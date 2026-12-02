@@ -7,7 +7,7 @@
   },
   "schedule": { "departures": ["20"], "timezone": "America/Toronto" },
   "gate": {
-    "image": "sha256:f8af43d2b148c29804195354f72d2da60713b331d3ab779a5ac295ce44ef598f",
+    "image": "sha256:181c0230c76795fc2159cfb1599bae6a4ca553540d13bae0362576f08629e8c0",
     "install": "npm ci",
     "steps": [
       { "name": "lint", "run": "tests/container/check lint" },

@@ -4,7 +4,7 @@
 
 Run image-maintenance commands from the repository root.
 
-The gate image is the immutable local image ID in `delivery-kit.json`, built from the custom Dockerfile's `toolchain` stage on the delivery host and tagged so that image pruning keeps it. The gate's own `npm ci` installs dependencies into its work copy:
+The gate image is the immutable local image ID in `delivery-kit.json`, built from the custom Dockerfile's `toolchain` stage on the delivery host. That stage carries `LABEL keep=true`, so the host's image pruning (`--filter 'label!=keep'`) keeps it. The gate's own `npm ci` installs dependencies into its work copy:
 
 ```sh
 tar --create --file "${TMPDIR:-/tmp}/chibi-gate-context.tar" \
