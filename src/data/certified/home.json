@@ -1,7 +1,7 @@
 {
   "arenas": [
     {
-      "hash": "c17cccd1655a6845",
+      "hash": "4b5df5d2b1ef9ebd",
       "id": "arena-raccoon-familiar-neighbourhood",
       "stage": "familiar-neighbourhood"
     }
@@ -458,7 +458,7 @@
       "work": 408
     }
   ],
-  "inputs": { "data": "a1f312d319517c22", "proofs": "cc14b371fcb745c4" },
+  "inputs": { "data": "a1f312d319517c22", "proofs": "8b08a6bb683b5bdd" },
   "version": 1,
   "zone": "home"
 }
