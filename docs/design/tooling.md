@@ -46,3 +46,4 @@ Reference: [developing](../../README.md#developing), [deploying](../../README.md
 | cwh-0349 | Pin Delivery Kit 8.8.0 for the shared layout migration                                        | [cwh-0349.md](../work/cwh-0349.md) |
 | cwh-0351 | Adopt Game Kit 0.95.2 grouped-startup recovery                                                | [cwh-0351.md](../work/cwh-0351.md) |
 | cwh-0352 | Adopt Game Kit 0.96.0 and Art Kit 0.35.1                                                      | [cwh-0352.md](../work/cwh-0352.md) |
+| cwh-0353 | Adopt Game Kit 0.97.0 and show the pause and menu pressed art                                 | [cwh-0353.md](../work/cwh-0353.md) |
