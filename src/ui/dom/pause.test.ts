@@ -6,7 +6,7 @@ import { DEV_TEXT } from "../../data/dev.ts";
 import { TEXT } from "../../data/text.ts";
 import type { SkillId } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
-import { createPauseView, showPauseDisc, showSkillButton } from "./pause.ts";
+import { createPauseView, showPauseEntry, showSkillButton } from "./pause.ts";
 
 const colour = (key: keyof typeof palette.colours) => parseInt(palette.colours[key].slice(1), 16);
 const COLOURS = {
@@ -100,7 +100,7 @@ it("shows the selected skill pressed and described by its readiness, and the oth
   expect(state(selected)).toMatchObject({ described: undefined, hidden: true, pressed: "false" });
 });
 
-it("marks a skill's disc ready and changes the entry's pose without replacing either button", () => {
+it("marks a skill's disc ready and changes the entry's mode without replacing either button", () => {
   const view = mount();
   const [skill] = SKILL_IDS as readonly [SkillId];
   const { button, glyph } = view.skills[skill];
@@ -117,11 +117,37 @@ it("marks a skill's disc ready and changes the entry's pose without replacing ei
   const shown = () => [...entry.querySelectorAll<SVGElement>("svg[data-shown]")];
   const rest = shown();
   expect(rest).toHaveLength(1);
-  showPauseDisc(COLOURS, { expanded: true, tag: "press" }, entry);
+  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: false }, entry);
   expect(shown()).toHaveLength(1);
   expect(shown()).not.toEqual(rest);
-  showPauseDisc(COLOURS, { expanded: false, tag: "rest" }, entry);
-  // Each pose keeps its own art, so a pose shown again is the same element.
+  showPauseEntry(COLOURS, { mode: "pause", reducedMotion: false }, entry);
+  // Each mode keeps its own art, so a mode shown again is the same element.
   expect(shown()).toEqual(rest);
   expect(view.entry.contains(entry)).toBe(true);
+});
+
+it("presses the entry in its mode's strip once cut, its held frame at once under reduced motion", () => {
+  const entry = mount().pauseButton;
+  const pressed = () => ({
+    art: entry.hasAttribute("data-pressed-art"),
+    duration: entry.style.getPropertyValue("--ui-hud-disc-pressed-duration"),
+    frames: entry.style.getPropertyValue("--ui-hud-disc-pressed-frames"),
+    strip: entry.style.getPropertyValue("--ui-hud-disc-pressed-strip"),
+  });
+  const none = { art: false, duration: "", frames: "", strip: "" };
+  // The kit plays only a disc made with pressedStrip.
+  expect(entry.hasAttribute("data-ui-hud-disc-pressed-strip")).toBe(true);
+  expect(pressed()).toEqual(none);
+  const strip = { durationMs: 180, frames: 3, url: "blob:menu" };
+  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: false, strip }, entry);
+  expect(pressed()).toEqual({
+    art: true,
+    duration: "180ms",
+    frames: "3",
+    strip: 'url("blob:menu")',
+  });
+  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: true, strip }, entry);
+  expect(pressed().duration).toBe("0ms");
+  showPauseEntry(COLOURS, { mode: "pause", reducedMotion: false }, entry);
+  expect(pressed()).toEqual(none);
 });

@@ -2,7 +2,6 @@ import {
   PAUSE_CHROME_FRAME,
   type PauseChromeColours,
   pauseChromeLayers,
-  type PauseChromePose,
 } from "../chrome/pauseChrome.ts";
 import { createPaletteSvg } from "./chrome.ts";
 
@@ -10,10 +9,9 @@ import { createPaletteSvg } from "./chrome.ts";
 export function createNavigationDisc(
   document: Document,
   colours: PauseChromeColours,
-  pose: PauseChromePose,
   mode: "exit" | "menu" | "pause",
 ): SVGSVGElement {
-  const layers = pauseChromeLayers(colours, pose, mode);
+  const layers = pauseChromeLayers(colours, mode);
   const disc = createPaletteSvg(
     document,
     colours,

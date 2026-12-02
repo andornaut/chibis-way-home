@@ -87,7 +87,7 @@ export function createStart(
   const at = layout.exit;
   if (at !== undefined) {
     const { element: button, face } = createGameHudDisc(document, {
-      art: createNavigationDisc(document, colours, "rest", "exit"),
+      art: createNavigationDisc(document, colours, "exit"),
       className: "start-icon-button ui-button-reset",
       name: words.exit,
       size: "entry",

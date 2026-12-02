@@ -55,12 +55,23 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   --ui-hud-disc-ring-inset: 2;
 }
 
-.pause-button[data-navigation-active] {
-  --navigation-face: var(--colour-dslate);
-  --navigation-glyph: var(--colour-white);
+/* Once its strip is cut (showPauseEntry), the entry's pressed face is art's press strip, which
+   draws the whole disc and glyph (the kit's pressedStrip), so the fill layer and the SVG glyph
+   step aside while it shows. Exit keeps the theme's pressed fill. */
+@media not (forced-colors: active) {
+  .pause-button[data-pressed-art]:not(:disabled, [aria-disabled="true"])[data-ui-pressed] {
+    --ui-hud-disc-pressed-fill: transparent;
+    --ui-hud-disc-pressed-ring-colour: transparent;
+    --ui-hud-disc-pressed-rim-colour: transparent;
+  }
+
+  .pause-button[data-pressed-art]:not(:disabled, [aria-disabled="true"])[data-ui-pressed]
+    .pause-disc {
+    visibility: hidden;
+  }
 }
 
-/* A pose fills the frame at every UI scale. */
+/* A glyph fills the frame at every UI scale. */
 .pause-disc {
   position: absolute;
   inset: 0;
@@ -148,11 +159,6 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
     --ui-hud-disc-rim-colour: ButtonText;
     --navigation-face: ButtonFace;
     --navigation-glyph: ButtonText;
-  }
-
-  .pause-button[data-navigation-active] {
-    --navigation-face: var(--ui-colour-button-pressed-face);
-    --navigation-glyph: var(--ui-colour-button-pressed-text);
   }
 
   button.ui-standard-button.ui-hud-disc.skill-button > .ui-hud-disc-face {

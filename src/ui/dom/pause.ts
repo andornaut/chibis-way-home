@@ -9,7 +9,6 @@ import { HUD_EDGE } from "../../data/layout.ts";
 import type { GameText, SkillId } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
 import { createGameHudDisc } from "../binding/index.ts";
-import type { PauseChromePose } from "../chrome/pauseChrome.ts";
 import {
   ENTRY_ORIGIN,
   ENTRY_WIDTH,
@@ -30,6 +29,7 @@ import { UI_COVERED } from "./layer.ts";
 import { registerLayout } from "./layout.ts";
 import { createNavigationDisc } from "./navigationDisc.ts";
 import type { SkillDiscLook } from "./skillDisc.ts";
+import type { PressedStrip } from "./skin.ts";
 
 // The pause scene's view in the HTML UI (pause.css, on ui.css and skillDisc.css): the pause card,
 // the entry disc at the view's top-left corner and the skill HUD along its top-right. The entry
@@ -58,10 +58,17 @@ export interface PauseColours {
   readonly yellow: number;
 }
 
-// One frame of the pause button's art: its tag, and whether it is a press's first, swollen frame.
-export interface PauseDiscPose {
-  readonly expanded: boolean;
-  readonly tag: PauseChromePose;
+// Each entry mode's art, whose press and held frames (PAUSE_ENTRY_PRESSED_TAGS) are its disc's
+// pressed strip.
+export const PAUSE_ENTRY_ART = { menu: "ui-menu", pause: "ui-pause" } as const;
+export const PAUSE_ENTRY_PRESSED_TAGS = ["press", "held"] as const;
+
+// How the entry shows: its mode's glyph and, once cut, its mode's pressed strip, which shows its
+// held frame at once under reduced motion.
+export interface PauseEntry {
+  readonly mode: "menu" | "pause";
+  readonly reducedMotion: boolean;
+  readonly strip?: PressedStrip | undefined;
 }
 
 export interface PauseWords {
@@ -169,15 +176,16 @@ export function createPauseView(
   card.root.hidden = true;
   const view = element("div", "ui-view pause-hud-view");
   const { element: pauseButton } = createGameHudDisc(document, {
-    art: element("span", "pause-disc-poses"),
+    art: element("span", "pause-disc-glyphs"),
     className: "pause-button ui-button-reset",
     name: words.button,
+    pressedStrip: true,
     size: "entry",
     sizes: HUD_DISC_SIZES,
   });
   pauseButton.tabIndex = -1;
   pauseButton.hidden = true;
-  showPauseDisc(colours, { expanded: false, tag: "rest" }, pauseButton);
+  showPauseEntry(colours, { mode: "pause", reducedMotion: false }, pauseButton);
   const entry = createActionGroup(document, { className: "pause-entry" });
   writeLayoutProperties(PAUSE_LAYOUT, entry.element);
   entry.element.append(pauseButton);
@@ -243,29 +251,49 @@ export function createPauseView(
   };
 }
 
-// Shows the entry's art in pose. Each pose is its own SVG in the disc's face art, drawn the first
-// time it shows and kept, so a pose change never replaces the element a press is on.
-export function showPauseDisc(
+// Shows entry on the entry's button. Each mode's glyph is its own SVG in the disc's face art,
+// drawn the first time it shows and kept, so a mode change never replaces the element a press is
+// on. Until its strip is cut the entry presses in the theme's pressed fill (pause.css).
+export function showPauseEntry(
   colours: PauseColours,
-  pose: PauseDiscPose,
+  entry: PauseEntry,
   button: HTMLButtonElement,
-  mode: "menu" | "pause" = "pause",
 ): void {
-  const key = `${mode}-${pose.tag}${pose.expanded ? "-expanded" : ""}`;
-  button.toggleAttribute("data-navigation-active", pose.tag !== "rest");
   const art = button.querySelector(`.${HUD_DISC_ART_CLASS}`)!;
-  const poses = [...art.querySelectorAll<SVGSVGElement>(".pause-disc")];
-  let shown = poses.find((svg) => svg.dataset.pose === key);
+  const glyphs = [...art.querySelectorAll<SVGSVGElement>(".pause-disc")];
+  let shown = glyphs.find((svg) => svg.dataset.mode === entry.mode);
   if (shown === undefined) {
-    shown = createNavigationDisc(button.ownerDocument, colours, pose.tag, mode);
+    shown = createNavigationDisc(button.ownerDocument, colours, entry.mode);
     shown.classList.add("pause-disc");
-    shown.dataset.pose = key;
+    shown.dataset.mode = entry.mode;
     art.append(shown);
   }
-  for (const svg of [...poses, shown]) {
+  for (const svg of [...glyphs, shown]) {
     svg.toggleAttribute("data-shown", svg === shown);
   }
+  const { strip } = entry;
+  button.toggleAttribute("data-pressed-art", strip !== undefined);
+  if (strip === undefined) {
+    for (const name of PRESSED_STRIP_PROPERTIES) {
+      button.style.removeProperty(name);
+    }
+    return;
+  }
+  writeLayoutProperties(
+    {
+      "--ui-hud-disc-pressed-duration": `${entry.reducedMotion ? 0 : strip.durationMs}ms`,
+      "--ui-hud-disc-pressed-frames": strip.frames,
+      "--ui-hud-disc-pressed-strip": `url("${strip.url}")`,
+    },
+    button,
+  );
 }
+
+const PRESSED_STRIP_PROPERTIES = [
+  "--ui-hud-disc-pressed-duration",
+  "--ui-hud-disc-pressed-frames",
+  "--ui-hud-disc-pressed-strip",
+] as const;
 
 // How a skill button shows: whether it has a slot in the row, its disc's look, and whether the
 // keyboard's focus may reach it.

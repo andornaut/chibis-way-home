@@ -43,6 +43,8 @@ vi.mock("./domUi.ts", () => {
   const layer = () => dom.layer as UiLayer;
   return {
     artFrameUrl: () => Promise.resolve("blob:glyph"),
+    artStripUrl: (_scene: unknown, art: string) =>
+      Promise.resolve({ durationMs: 180, frames: 3, url: `blob:${art}-strip` }),
     conversationControls: () => [...layer().element.querySelectorAll<HTMLElement>(".pause-button")],
     mountSceneView: (
       scene: { events: EventEmitter; scene: { key: string } },

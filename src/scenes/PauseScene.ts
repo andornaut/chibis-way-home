@@ -20,10 +20,14 @@ import {
   cardTurnAction,
   createPauseView,
   frameTurn,
+  PAUSE_ENTRY_ART,
+  PAUSE_ENTRY_PRESSED_TAGS,
   type PauseColours,
   type PauseView,
+  type PressedStrip,
+  reducedMotion,
   setTouchSettingShown,
-  showPauseDisc,
+  showPauseEntry,
   showPauseMenu,
   showSkillButton,
   SKILL_ART,
@@ -33,7 +37,7 @@ import {
 import type { AchievementsOpener, AchievementsScene } from "./AchievementsScene.ts";
 import type { CheatsOpener, CheatsScene } from "./CheatsScene.ts";
 import { bindSceneActions, bindSceneButtons } from "./domTaps.ts";
-import { artFrameUrl, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, artStripUrl, sceneDomUi } from "./domUi.ts";
 import { defaultForeground, registerGameplayForeground } from "./foreground.ts";
 import {
   MENU_CONTENT_SCENES,
@@ -49,7 +53,6 @@ import {
   type SceneInput,
   trackMenuActionBinding,
 } from "./modalInput.ts";
-import { type PauseDiscTimeline, pauseDiscTimeline, playPauseDiscPress } from "./pauseChrome.ts";
 import { activeSkill, savedSkills, selectActiveSkill } from "./save.ts";
 import { paletteColour } from "./scenePalette.ts";
 import type { SettingsData, SettingsOpener, SettingsScene } from "./SettingsScene.ts";
@@ -111,7 +114,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   private live = false;
   private view: PauseView | undefined;
   private colours!: PauseColours;
-  private timeline!: PauseDiscTimeline;
   private dim: ReturnType<typeof showModalBackdrop> | undefined;
   private state: NestedMenuCard | "closed" | "open" | "opening" | "skill" = "closed";
   // The conversation scene the card opened over, which it paused in the zone's place.
@@ -122,7 +124,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   // The card control to restore after a nested card closes.
   private nestedFocus: HTMLElement | undefined;
   private actionBindings: HoldActionsBinding[] = [];
-  private stopPausePress: (() => void) | undefined;
+  // Each entry mode's pressed strip, once cut, and what the entry last showed.
+  private strips = new Map<"menu" | "pause", PressedStrip>();
+  private shownEntry = "";
   // Each skill glyph's ready and muted sources, once cut.
   private glyphs = new Map<SkillId, { readonly muted: string; readonly ready: string }>();
   // What each skill button last showed, so a frame writes only what changed.
@@ -153,7 +157,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       white: colour("white"),
       yellow: colour("yellow"),
     };
-    this.timeline = pauseDiscTimeline(this.cache.json.get("ui-pause") as AsepriteSheet);
     const words = TEXT.pause;
     const view = createPauseView(document, this.colours, "pause-card", {
       button: words.button,
@@ -177,7 +180,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.watchPresses(entryRoot, view);
     modalInput(this).subscribe(() => {
       this.cancelPresses();
-      this.releasePauseButton();
       this.syncMenuVisibility();
     });
     this.watchKeys();
@@ -188,9 +190,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     }
     this.watchBackAndTurns();
     this.loadGlyphs();
+    this.loadStrips();
     this.events.once("shutdown", () => {
       this.cancelPresses();
-      this.releasePauseButton();
       this.closeModal?.();
       this.closeModal = undefined;
       if (this.state === "skill") {
@@ -221,6 +223,15 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
           this.shownSkills.delete(skill);
         })
         .catch((error: unknown) => console.warn("The skill glyphs failed to load", error));
+    }
+  }
+
+  // Cuts each entry mode's pressed strip from its art.
+  private loadStrips(): void {
+    for (const mode of ["menu", "pause"] as const) {
+      artStripUrl(this, PAUSE_ENTRY_ART[mode], PAUSE_ENTRY_PRESSED_TAGS)
+        .then((strip) => this.strips.set(mode, strip))
+        .catch((error: unknown) => console.warn("The pressed entry art failed to load", error));
     }
   }
 
@@ -319,7 +330,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.waitingFor = undefined;
     this.heldScenes = MENU_CONTENT_SCENES.filter((key) => this.scene.isActive(key));
     modalInput(this).open();
-    this.releasePauseButton();
     this.heldScenes.forEach((key) => this.scene.pause(key));
     this.scene.bringToTop();
     stopWakeLock();
@@ -600,8 +610,12 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     if (mode !== this.entryMode) {
       this.entryMode = mode;
       this.cancelPresses();
-      this.releasePauseButton();
-      showPauseDisc(this.colours, this.timeline.rest, view.pauseButton, mode);
+    }
+    const entry = { mode, reducedMotion: reducedMotion(window), strip: this.strips.get(mode) };
+    const entryKey = [mode, entry.reducedMotion, entry.strip?.url].join();
+    if (entryKey !== this.shownEntry) {
+      this.shownEntry = entryKey;
+      showPauseEntry(this.colours, entry, view.pauseButton);
     }
     view.pauseButton.setAttribute(
       "aria-label",
@@ -744,15 +758,8 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     return modalInput(content === undefined || content === ZONE ? this : this.scene.get(content));
   }
 
-  private releasePauseButton(): void {
-    const stop = this.stopPausePress;
-    this.stopPausePress = undefined;
-    stop?.();
-  }
-
   private cancelPresses(): void {
     this.actionBindings.forEach((binding) => binding.cancel());
-    this.releasePauseButton();
   }
 
   private watchPresses(entryRoot: HTMLElement, view: PauseView): void {
@@ -796,14 +803,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
             controls: [view.pauseButton],
             element: (button) => button,
             guard: { gate: entry },
-            show: (button) => {
-              this.releasePauseButton();
-              if (button !== undefined) {
-                this.stopPausePress = playPauseDiscPress(this.timeline, (pose) =>
-                  showPauseDisc(this.colours, pose, view.pauseButton, this.entryMode),
-                );
-              }
-            },
           },
         ),
       ),

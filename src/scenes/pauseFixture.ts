@@ -6,7 +6,6 @@ import palette from "../../public/art/palette.json" with { type: "json" };
 import dash from "../../public/art/sprites/icon-skill-dash.json" with { type: "json" };
 import doubleJump from "../../public/art/sprites/icon-skill-double-jump.json" with { type: "json" };
 import speedy from "../../public/art/sprites/icon-skill-speedy.json" with { type: "json" };
-import pause from "../../public/art/sprites/ui-pause.json" with { type: "json" };
 import type { SkillId } from "../data/types/index.ts";
 import { SKILL_ART } from "../ui/index.ts";
 import { PauseScene } from "./PauseScene.ts";
@@ -20,7 +19,6 @@ const SHEETS: Readonly<Record<string, unknown>> = {
   [SKILL_ART.dash]: dash,
   [SKILL_ART.doubleJump]: doubleJump,
   [SKILL_ART.speedy]: speedy,
-  "ui-pause": pause,
 };
 
 // The scene manager's calls the scene makes, keyed by scene key.
