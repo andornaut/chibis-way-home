@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const saved = vi.hoisted(() => ({
@@ -38,7 +39,9 @@ vi.mock("./domUi.ts", () => ({
   sceneDomUi: () => dom.layer,
 }));
 
+import { TEXT_BUTTON } from "../data/layout.ts";
 import { TEXT } from "../data/text.ts";
+import { actionRole } from "../ui/dom/actions.ts";
 import { createUiLayer, startScreenLayout, type UiLayer } from "../ui/index.ts";
 import { CelebrationScene } from "./CelebrationScene.ts";
 import { RestartScene } from "./RestartScene.ts";
@@ -105,6 +108,33 @@ it("shows the question as a dialog named from TEXT, focused on the card with not
     modal: "true",
     name: TEXT.restart.title,
   });
+});
+
+it("shows secondary Cancel on the left and primary Restart on the right, 16 px apart", async () => {
+  const { button } = await openCard();
+  const { cancel, restart } = TEXT.restart;
+  const room = 400;
+  const { actions, axis } = arrangeActions(
+    { width: room },
+    [cancel, restart].map((name) => ({
+      key: name,
+      role: actionRole(button(name)),
+      size: { height: TEXT_BUTTON.height, width: 112 },
+    })),
+  );
+  const faces = actions.map((action) => {
+    if (action.hidden) {
+      throw new Error("Both actions show");
+    }
+    return { key: action.key, x: action.face.x };
+  });
+  expect([cancel, restart].map((name) => actionRole(button(name)))).toEqual([
+    "secondary",
+    "primary",
+  ]);
+  expect(axis).toBe("row");
+  expect(faces.toSorted((a, b) => a.x - b.x).map(({ key }) => key)).toEqual([cancel, restart]);
+  expect(faces[1]!.x - (faces[0]!.x + 112)).toBe(TEXT_BUTTON.gap);
 });
 
 it("moves the keyboard's focus through Cancel, Restart and the X, wrapping, both ways", async () => {

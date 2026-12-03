@@ -25,13 +25,13 @@ type Target = "cancel" | "restart";
 const TARGETS: readonly Target[] = ["cancel", "restart"];
 
 // The card that asks before Restart clears progress, over the scene that opened it: a question,
-// Cancel, Restart, which confirms, and a close X. Restart clears only the progress save and opens
-// the map with him on the first zone and nothing completed; Cancel, the close X, back, Escape, P
-// and a tap outside the card close it. The card is HTML in the UI layer (src/ui/dom/card.ts),
-// shown once the dim of the scenes under it is ready: a button acts when a press lands on it and
-// lifts on it; Tab and the arrows move the keyboard's focus through Cancel, Restart and the close
-// X, starting on the card itself, and Enter and Space press the focused one (the kit's
-// modalLayer). The opener passes this scene back.
+// Cancel on the left, Restart, the primary button, which confirms, on the right, and a close X.
+// Restart clears only the progress save and opens the map with him on the first zone and nothing
+// completed; Cancel, the close X, back, Escape, P and a tap outside the card close it. The card is
+// HTML in the UI layer (src/ui/dom/card.ts), shown once the dim of the scenes under it is ready: a
+// button acts when a press lands on it and lifts on it; Tab and the arrows move the keyboard's
+// focus through Cancel, Restart and the close X, starting on the card itself, and Enter and Space
+// press the focused one (the kit's modalLayer). The opener passes this scene back.
 export class RestartScene extends Scene {
   private opener = "";
   private decided = false;
@@ -50,7 +50,7 @@ export class RestartScene extends Scene {
   create(): void {
     const words = TEXT.restart;
     const card: CardView<Target> = createCard(document, "restart-card", {
-      actions: TARGETS.map((key) => ({ key, label: words[key] })),
+      actions: TARGETS.map((key) => ({ key, label: words[key], primary: key === "restart" })),
       // The update card's close name: TEXT has no Restart close of its own.
       close: TEXT.update.close,
       text: words.question,
