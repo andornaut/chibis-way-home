@@ -242,7 +242,7 @@ export const STAGE_PREVIEW = { height: 84, width: 168 } satisfies Size;
 // Dialogue
 
 export const DIALOGUE_LAYOUT = {
-  // The departure footer's buttons' drawn edge in from the view's right and bottom.
+  // The dialogue action row's drawn bottom edge in from the view's bottom.
   departureInset: 16,
   // The gap between the panel and the action row.
   footer: { gap: 4 },

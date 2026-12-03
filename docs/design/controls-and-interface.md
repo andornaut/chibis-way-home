@@ -7,7 +7,8 @@ dialog, and Resume returns to play. Modal input and keyboard focus stay in the t
 On Start, Escape opens Menu. During active, pausable play, Escape opens Pause. A foreground
 surface keeps its own dismissal action, so Escape from Settings returns to Pause and
 the next fresh press resumes play. Enter and Space each toggle an available focused
-switch once per press.
+switch once per press. A footer with two actions centres them as one group, 16 px apart,
+with the primary on the right.
 
 Reference: [screen and controls](../../gameplay/design.md#screen-and-controls),
 [interface](../../gameplay/design.md#interface), [screens and UI](../../src/README.md#screens-and-ui),
@@ -73,3 +74,4 @@ Reference: [screen and controls](../../gameplay/design.md#screen-and-controls),
 | cwh-0346 | Keep Start button text inside the rotated face                          | [cwh-0346.md](../work/cwh-0346.md) |
 | cwh-0347 | Confirm platform Back before leaving Start                              | [cwh-0347.md](../work/cwh-0347.md) |
 | cwh-0350 | Open the Start Menu with Escape                                         | [cwh-0350.md](../work/cwh-0350.md) |
+| cwh-0355 | Centre two-action footers as one group                                  | [cwh-0355.md](../work/cwh-0355.md) |

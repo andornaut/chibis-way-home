@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => ({
@@ -44,7 +45,9 @@ vi.mock("./domUi.ts", () => ({
   sceneDomUi: () => dom.layer,
 }));
 
+import { TEXT_BUTTON } from "../data/layout.ts";
 import { TEXT } from "../data/text.ts";
+import { actionRole } from "../ui/dom/actions.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { installUpdateModalBridge, UpdateScene } from "./UpdateScene.ts";
@@ -131,6 +134,34 @@ it("shows the offer as an alert dialog named from TEXT, focused on the card", as
     modal: "true",
     name: TEXT.update.title,
   });
+});
+
+it("centres Cancel and primary Update now as one group, 16 px apart, each at its own width", async () => {
+  const { control } = await openCard();
+  const room = 400;
+  const widths = new Map([
+    [TEXT.update.accept, 144],
+    [TEXT.update.cancel, 112],
+  ]);
+  const { actions, axis } = arrangeActions(
+    { width: room },
+    [TEXT.update.accept, TEXT.update.cancel].map((name) => ({
+      key: name,
+      role: actionRole(control(name)),
+      size: { height: TEXT_BUTTON.height, width: widths.get(name)! },
+    })),
+  );
+  const [accept, cancel] = actions.map((action) => {
+    if (action.hidden) {
+      throw new Error("Both actions show");
+    }
+    return action.face;
+  });
+  expect(axis).toBe("row");
+  expect(TEXT_BUTTON.gap).toBe(16);
+  expect(accept!.x - (cancel!.x + cancel!.width)).toBe(TEXT_BUTTON.gap);
+  expect(cancel!.x).toBe(room - (accept!.x + accept!.width));
+  expect([cancel!.width, accept!.width]).toEqual([112, 144]);
 });
 
 it("moves the keyboard's focus through Update now, Cancel and the X, wrapping, both ways", async () => {

@@ -15,10 +15,10 @@ export type PathStroke =
 // Art's paper map (art/README.md, Map), in base pixels (MAP_LAYOUT). Offsets are from a node's
 // centre. The paper fills the screen; each marker's centre pixel sits on its node's
 // centre; a zone's icon sits centred over its marker; the bird stands on the current marker's
-// ring. Back to title and Continue share standard-height footer buttons, secondary left and
-// primary right. Labels use shared placement and press displacement without play marks; each
-// press area grows by hitAreas.ts's rule. A tap on a zone marker lands within nodeHit, the zone
-// marker's frame (ZONE_MARKER square) grown the same way.
+// ring. Back to title and Continue share standard-height footer buttons, centred as one group the
+// button gap apart with primary Continue on the right. Labels use shared placement and press
+// displacement without play marks; each press area grows by hitAreas.ts's rule. A tap on a zone
+// marker lands within nodeHit, the zone marker's frame (ZONE_MARKER square) grown the same way.
 const ZONE_MARKER = MAP_LAYOUT.zoneMarker;
 const NODE_HIT = hitAround({
   height: ZONE_MARKER,
