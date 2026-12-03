@@ -1,6 +1,7 @@
 import {
   ACTION_GAPS,
   type ActionArrangement,
+  type ActionEdge,
   type ActionGapSelection,
   type ActionGridArrangement,
 } from "@andornaut/game-kit/runtime/ui/actionGroup";
@@ -82,6 +83,8 @@ export function createActions(
   options: {
     readonly className?: string;
     readonly context?: ActionsContext | (() => ActionsContext);
+    // The footer edge each listed action sits at, whatever its role and the count shown.
+    readonly edges?: ReadonlyMap<HTMLElement, ActionEdge>;
     readonly grid?: () => ActionsGridContext | undefined;
     readonly size?: () => ButtonSize | undefined;
     // The room across in base px; "content" makes a row exactly as wide as its faces and gaps.
@@ -115,7 +118,10 @@ export function createActions(
     const shown = [...group.element.children].filter(
       (child): child is HTMLElement => child !== context?.middle?.element,
     ) as HTMLElement[];
-    const actions = measuredActions(group, shown, options.size?.());
+    const actions = measuredActions(group, shown, options.size?.()).map((action) => {
+      const edge = options.edges?.get(action.element);
+      return edge === undefined ? action : { ...action, edge };
+    });
     return group.arrange(
       {
         ...context,

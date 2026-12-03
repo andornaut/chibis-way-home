@@ -8,16 +8,21 @@ import { DIALOGUE_PANEL_ALPHA } from "../../data/dialogues.ts";
 import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
 import type { DialogueControl } from "../dialogue/conversation.ts";
-import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
-import { createActions } from "./actions.ts";
+import {
+  DIALOGUE_PORTRAIT_SIZE,
+  DIALOGUE_SCREEN,
+  dialogueSpeakerLayout,
+  PAGING_ROW,
+} from "../layout/index.ts";
+import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 
 // The dialogue panel in the HTML UI (dialogue.css, on ui.css): art's ui-dialogue-box at the
 // panel's alpha across the top of the view, the portrait in art's ui-portrait-frame at the
 // speaker's end, the speaker's name tab in art's ui-name-tab of their colour above the panel's
 // other end, and the paragraph's text column. Conversations, barks and unlock notices share it;
-// a conversation adds Skip and Continue below it in a kit action group, and a gift room shows it
-// above its card (room.ts).
+// a conversation adds Previous and Next below it in a kit action group and Skip at the top right,
+// and a gift room shows it above its card (room.ts).
 
 const { box } = DIALOGUE_SCREEN;
 const { nameTab } = DIALOGUE_LAYOUT;
@@ -135,12 +140,14 @@ export interface DialogueWords {
 }
 
 export interface DialogueView {
+  // Previous and Next in the paging row.
+  readonly actions: ActionsView;
   // The full-area backdrop under the panel, which takes presses off the navigation buttons.
   readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<DialogueControl, HTMLButtonElement>>;
   // The conversation: role dialog, named by its label, holding the panel and the buttons.
   readonly dialog: HTMLElement;
-  // The row of Previous and Next, a kit action group.
+  // The paging row's element.
   readonly footer: HTMLElement;
   readonly panel: DialoguePanelView;
   // The cleared stage's preview, filling the view behind a departure's panel; the caller sets its
@@ -150,9 +157,10 @@ export interface DialogueView {
   readonly root: HTMLElement;
 }
 
-// Previous and Next share the existing footer; Skip has its own top-right group. The keyboard's
-// focus moves Previous when visible and then Next, then Skip. A departure
-// fills the view with the cleared stage preview behind the same centred bottom row.
+// Previous and Next share the footer's paging row, Previous at its left edge and Next at its
+// right, alone or together; Skip has its own top-right group. The keyboard's focus moves
+// Previous when visible and then Next, then Skip. A departure fills the view with the cleared
+// stage preview behind the same bottom row.
 export function createDialogueView(
   document: Document,
   departure: boolean,
@@ -181,11 +189,16 @@ export function createDialogueView(
   buttons.previous.dataset.control = "previous";
   buttons.previous.hidden = true;
   buttons.skip.dataset.control = "skip";
-  const { element: footer } = createActions(document, [buttons.previous, buttons.continue], {
+  const actions = createActions(document, [buttons.previous, buttons.continue], {
     className: "dialogue-footer",
-    context: { axis: "row" },
-    width: "content",
+    context: PAGING_ROW.context,
+    edges: new Map([
+      [buttons.previous, PAGING_ROW.edges.previous],
+      [buttons.continue, PAGING_ROW.edges.next],
+    ]),
+    width: PAGING_ROW.width,
   });
+  const footer = actions.element;
   footer.toggleAttribute("data-departure", departure);
   const { element: topActions } = createActions(document, [buttons.skip], {
     className: "dialogue-top-actions",
@@ -194,7 +207,7 @@ export function createDialogueView(
   dialog.append(panel.element, footer, topActions);
   view.append(preview, dialog);
   root.append(backdrop, view);
-  return { backdrop, buttons, dialog, footer, panel, preview, root };
+  return { actions, backdrop, buttons, dialog, footer, panel, preview, root };
 }
 
 export interface StatusPanelView {

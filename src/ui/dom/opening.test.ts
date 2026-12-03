@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { ACTION_GAPS, arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { expect, it, vi } from "vitest";
 
 import { TEXT_BUTTON } from "../../data/layout.ts";
 import { OPENING } from "../../data/opening.ts";
 import { TEXT } from "../../data/text.ts";
-import { hitMargin } from "../layout/index.ts";
-import { actionRole, rowWidth } from "./actions.ts";
+import { PAGING_ROW } from "../layout/index.ts";
+import { actionRole } from "./actions.ts";
 import { createOpeningView, showOpeningCaption } from "./opening.ts";
 
 const WORDS = { ...TEXT.dialogue, name: TEXT.opening.name };
@@ -74,27 +74,37 @@ it("announces each caption as plain text without measuring during playback", () 
   }
 });
 
-it("places Previous to the left of primary Next in a row as wide as both", () => {
-  const gap = ACTION_GAPS.standard.row;
-  const margin = hitMargin({ ...face(TEXT_BUTTON.height), x: 0, y: 0 });
-  const width = rowWidth(undefined, [120, 72]);
-  expect(width).toBe(120 + TEXT_BUTTON.gap + 72);
-  expect(rowWidth(undefined, [120])).toBe(120);
-  // Focus order: Previous, then Next.
-  const arrangement = arrangeActions({ axis: "row", width }, [
-    { key: "previous", role: "secondary", size: face(72) },
-    { key: "continue", role: "primary", size: face(120) },
-  ]);
-  expect(arrangement.group).toMatchObject({ height: TEXT_BUTTON.height, width });
-  const placed = Object.fromEntries(
-    arrangement.actions.map((action) => [action.key, action] as const),
-  );
-  expect(placed.previous).toMatchObject({
-    face: { ...face(72), x: 0, y: 0 },
-    outset: { left: margin, right: gap / 2 },
-  });
-  expect(placed.continue).toMatchObject({
-    face: { ...face(120), x: 72 + gap, y: 0 },
-    outset: { left: gap / 2, right: margin },
-  });
-});
+it.each([false, true])(
+  "pins Previous to the paging row's left edge and Next to its right (Previous shown %s)",
+  (shown) => {
+    const view = createOpeningView(document, WORDS);
+    document.body.append(view.root);
+    try {
+      vi.spyOn(view.actions.element.parentElement!, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, PAGING_ROW.width, TEXT_BUTTON.height),
+      );
+      vi.spyOn(view.actions.group, "measure").mockReturnValue([face(72), face(120)]);
+      view.buttons.previous.hidden = !shown;
+      const row = view.actions.arrange() as ActionArrangement<HTMLElement>;
+      const faces = new Map(
+        row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action.face]])),
+      );
+      expect(row.group.width).toBe(PAGING_ROW.width);
+      expect(faces.get(view.buttons.previous)).toEqual(
+        shown ? { ...face(72), x: 0, y: 0 } : undefined,
+      );
+      expect(faces.get(view.buttons.continue)).toEqual({
+        ...face(120),
+        x: PAGING_ROW.width - 120,
+        y: 0,
+      });
+      expect([...view.actions.element.children]).toEqual([
+        view.buttons.previous,
+        view.buttons.continue,
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+      view.root.remove();
+    }
+  },
+);

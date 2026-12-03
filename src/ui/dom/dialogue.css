@@ -182,12 +182,12 @@
   text-align: start;
 }
 
-/* Center the content-width navigation group at the bottom, including a lone Next. */
+/* The paging row across the bottom, the shared page content inset from each side: the group
+   places Previous at its left edge and Next at its right. */
 .dialogue-region .dialogue-footer {
   position: absolute;
   bottom: calc(var(--ui-unit) * var(--dialogue-footer-bottom) * 1px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: calc(var(--ui-unit) * var(--card-padding) * 1px);
 }
 
 /* Skip is separate from paragraph navigation, at the shared page content inset. */

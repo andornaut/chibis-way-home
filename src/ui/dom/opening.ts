@@ -5,6 +5,7 @@ import {
 
 import { CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
 import { declareDefaultAction } from "../binding/index.ts";
+import { PAGING_ROW } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 
@@ -15,7 +16,7 @@ export const OPENING_PROPERTIES: LayoutValues = {
 };
 
 export interface OpeningView {
-  // Previous and Next in the footer, with Skip in its own top-right action group.
+  // Previous and Next in the footer's paging row, with Skip in its own top-right action group.
   readonly actions: ActionsView;
   readonly buttons: Readonly<Record<OpeningAction, HTMLButtonElement>>;
   readonly caption: HTMLElement;
@@ -30,8 +31,9 @@ export interface OpeningWords {
   readonly skip: string;
 }
 
-// The keyboard's focus moves left to right in screen order: Previous when visible and then Next,
-// then Skip. Next is the screen's default action.
+// Previous sits at the paging row's left edge and Next at its right, alone or together. The
+// keyboard's focus moves left to right in screen order: Previous when visible and then Next, then
+// Skip. Next is the screen's default action.
 export function createOpeningView(document: Document, words: OpeningWords): OpeningView {
   const root = document.createElement("div");
   root.className = "opening-scene";
@@ -59,8 +61,12 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
   declareDefaultAction(buttons.continue);
   const actions = createActions(document, [buttons.previous, buttons.continue], {
     className: "opening-actions",
-    context: { axis: "row" },
-    width: "content",
+    context: PAGING_ROW.context,
+    edges: new Map([
+      [buttons.previous, PAGING_ROW.edges.previous],
+      [buttons.continue, PAGING_ROW.edges.next],
+    ]),
+    width: PAGING_ROW.width,
   });
   const skip = createActions(document, [buttons.skip], {
     className: "opening-skip",

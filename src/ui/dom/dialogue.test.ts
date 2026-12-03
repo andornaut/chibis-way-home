@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
-import { expect, it } from "vitest";
+import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { expect, it, vi } from "vitest";
 
 import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { DIALOGUE_SCREEN, hitMargin } from "../layout/index.ts";
+import { DIALOGUE_SCREEN, hitMargin, PAGING_ROW } from "../layout/index.ts";
 import { createDialogueView, createStatusPanel, DIALOGUE_FOOTER_LAYOUT } from "./dialogue.ts";
 
 const HIT = hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 });
@@ -59,36 +59,42 @@ it("keeps the bottom row's full-height faces clear of the dialogue panel", () =>
   expect(top).toBeGreaterThanOrEqual(box.y + box.height + DIALOGUE_LAYOUT.footer.gap);
 });
 
-// The row is as wide as its faces and the gap, so its right edge is Continue's.
-it("puts Previous left of Next 16 apart, their press areas meeting half way", () => {
-  const [previous, next] = [face(70), face(106)];
-  const row = arrangeActions(
-    { axis: "row", width: previous.width + TEXT_BUTTON.gap + next.width },
-    [
-      { key: "previous", role: "secondary", size: previous },
-      { key: "continue", role: "primary", size: next },
-    ],
-  );
-  const placed = Object.fromEntries(
-    row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action]])),
-  );
-  expect(row.group).toEqual({ height: 48, width: 192, x: 0, y: 0 });
-  expect(placed.previous!.face).toEqual({ ...previous, x: 0, y: 0 });
-  expect(placed.continue!.face).toEqual({ ...next, x: 86, y: 0 });
-  expect(placed.previous!.outset).toEqual({ bottom: HIT, left: HIT, right: 8, top: HIT });
-  expect(placed.continue!.outset).toEqual({ bottom: HIT, left: 8, right: HIT, top: HIT });
-});
-
-it("gives a sole shown action the whole row and the full press margin", () => {
-  const next = face(106);
-  const row = arrangeActions({ axis: "row", width: next.width }, [
-    { hidden: true, key: "previous", role: "secondary", size: face(70) },
-    { key: "continue", role: "primary", size: next },
-  ]);
-  expect(row.group.width).toBe(next.width);
-  expect(row.actions[1]).toMatchObject({
-    face: { ...next, x: 0, y: 0 },
-    outset: { bottom: HIT, left: HIT, right: HIT, top: HIT },
-  });
-  expect(row.actions[0]).toMatchObject({ hidden: true });
-});
+it.each([
+  { departure: false, shown: true },
+  { departure: true, shown: true },
+  { departure: false, shown: false },
+])(
+  "pins Previous to the paging row's left edge and Next to its right (%o)",
+  ({ departure, shown }) => {
+    const view = createDialogueView(document, departure, "dialogue", TEXT.dialogue);
+    document.body.append(view.root);
+    try {
+      vi.spyOn(view.footer.parentElement!, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, SCREEN.width, SCREEN.height),
+      );
+      vi.spyOn(view.actions.group, "measure").mockReturnValue([face(70), face(106)]);
+      view.buttons.previous.hidden = !shown;
+      const row = view.actions.arrange() as ActionArrangement<HTMLElement>;
+      const placed = new Map(
+        row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action]])),
+      );
+      expect(row.group.width).toBe(PAGING_ROW.width);
+      expect(placed.get(view.buttons.previous)).toEqual(
+        shown
+          ? expect.objectContaining({
+              face: { ...face(70), x: 0, y: 0 },
+              outset: expect.objectContaining({ left: HIT, right: HIT }),
+            })
+          : undefined,
+      );
+      expect(placed.get(view.buttons.continue)).toMatchObject({
+        face: { ...face(106), x: PAGING_ROW.width - 106, y: 0 },
+        outset: { left: HIT, right: HIT },
+      });
+      expect([...view.footer.children]).toEqual([view.buttons.previous, view.buttons.continue]);
+    } finally {
+      vi.restoreAllMocks();
+      view.root.remove();
+    }
+  },
+);

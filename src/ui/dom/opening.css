@@ -1,4 +1,4 @@
-/* The caption has its own row above the centred navigation faces. */
+/* The caption has its own row above the paging row, which spans the footer's content width. */
 .opening-view {
   pointer-events: none;
 }

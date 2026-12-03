@@ -39,6 +39,7 @@ export {
   type PathStroke,
 } from "./mapScreen.ts";
 export { PAGE_TITLE } from "./pageTitle.ts";
+export { PAGING_ROW } from "./pagingRow.ts";
 export { ENTRY_ORIGIN, ENTRY_WIDTH, PAUSE_BUTTON } from "./pauseCard.ts";
 export { canvasSize, playView, shifted, viewShift } from "./playView.ts";
 export { ROOM_SCREEN } from "./roomScreen.ts";
