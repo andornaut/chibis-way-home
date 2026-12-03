@@ -18,8 +18,9 @@ import { registerLayout, rendered } from "./layout.ts";
 
 // A group of actions in the HTML UI on the kit's action group (actionGroup.css): the group owns
 // the gaps between its faces and each action's press area, which reaches the hit margin past its
-// face and half the gap toward a neighbour. Each action's box is its face. The DOM order is the
-// focus order; the arrangement shows a primary action last.
+// face and half the gap toward a neighbour. Each action's box is its face. Each arrangement puts
+// the group's children in screen order, a primary action last in a row, and the DOM order is the
+// focus order.
 
 export type ActionsContext = Omit<DomActionGroupContext, "width">;
 
@@ -72,7 +73,7 @@ function room(element: HTMLElement): number {
   return Math.floor(inner / readUnit(element) + 1e-6);
 }
 
-// A group holding elements in their focus order, arranged in context within width base px, or
+// A group holding elements, listed as they show, arranged in context within width base px, or
 // within its parent's content width, or as a grid while grid gives one. size fixes every face's
 // size instead of measuring it.
 export function createActions(

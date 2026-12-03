@@ -174,7 +174,8 @@ export interface CardFrame {
   readonly title: HTMLElement;
   // Measures and places the card; undefined while it is not rendered.
   layout(): ModalFrameLayout | undefined;
-  // Pins actions, in their focus order, in the card's footer below its scrolling body.
+  // Pins actions in the card's footer below its scrolling body, in screen order with any middle
+  // slot.
   setFooter(
     actions: readonly HTMLElement[],
     context?: ActionsContext | (() => ActionsContext),

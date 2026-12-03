@@ -10,8 +10,8 @@ export { type CardFrame, closeButton, createCardFrame } from "./cardFrame.ts";
 // in a row or a stack, with an optional close X.
 
 export interface CardWords<Key extends string> {
-  // Each button's key and label, in the order the keyboard's focus moves through them, and
-  // whether it takes art's primary button.
+  // Each button's key and label, left to right as they show, and whether it takes art's primary
+  // button.
   readonly actions: readonly {
     readonly key: Key;
     readonly label: string;
