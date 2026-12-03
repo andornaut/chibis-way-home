@@ -22,8 +22,9 @@ import { fitPlayCamera } from "./playCamera.ts";
 import { saveOpeningSeen } from "./save.ts";
 import { paletteColour } from "./scenePalette.ts";
 
-// Next stays the default action. Previous joins the focus order only when it is shown.
-const ACTIONS: readonly OpeningAction[] = ["continue", "previous", "skip"];
+// The keyboard's focus order: Previous when visible and then Next, then Skip. Next stays the
+// default action.
+const ACTIONS: readonly OpeningAction[] = ["previous", "continue", "skip"];
 
 export class OpeningScene extends Scene {
   private view: OpeningView | undefined;

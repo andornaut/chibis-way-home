@@ -5,7 +5,7 @@ import {
 
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { createGameHudDisc } from "../binding/index.ts";
+import { createGameHudDisc, declareDefaultAction } from "../binding/index.ts";
 import type { PauseChromeColours } from "../chrome/pauseChrome.ts";
 import { HUD_DISC_SIZES, type StartScreenLayout } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
@@ -67,17 +67,19 @@ export function createStart(
   logo.alt = words.logo;
   logo.draggable = false;
   box(layout.logo, logo);
-  // DOM order is the keyboard order, independent of the visual row order: Start, Restart, Exit.
+  // DOM order is the keyboard order, left to right as the row shows: Restart, when saved, then
+  // Start or Continue, the screen's default action; Exit, in the nav bar, comes last.
   const buttons = new Map<StartControl, HTMLButtonElement>();
   const action = (control: "restart" | "start", label: string) => {
     const button = textButton(document, label, control === "start");
     button.dataset.control = control;
     buttons.set(control, button);
+    return button;
   };
-  action("start", layout.saved ? words.continue : words.start);
   if (layout.saved) {
     action("restart", words.restart);
   }
+  declareDefaultAction(action("start", layout.saved ? words.continue : words.start));
   const actions = createActions(document, [...buttons.values()], {
     className: "start-actions",
     width: SCREEN.width,

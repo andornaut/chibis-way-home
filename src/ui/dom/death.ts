@@ -50,8 +50,8 @@ export const DEATH_LAYOUT: LayoutValues = {
 
 const ID = "death-card";
 
-// The death card for words. Its actions are primary Try again and Back to title, in focus order;
-// their group shows Back to title on the left.
+// The death card for words. Its actions are Back to title and primary Try again, left to right in
+// screen and focus order.
 export function createDeathCard(document: Document, words: DeathCardWords): DeathCardView {
   const line = (key: string, text: string) => {
     const paragraph = document.createElement("p");

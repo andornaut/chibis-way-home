@@ -1,7 +1,8 @@
 import { focusKeyAction, stepFocus } from "../focus/index.ts";
 
 export type DeathAction = "home" | "retry";
-export const DEATH_ACTIONS: readonly DeathAction[] = ["retry", "home"];
+// In screen order, left to right: the keyboard's focus order.
+export const DEATH_ACTIONS: readonly DeathAction[] = ["home", "retry"];
 
 // Retry is the safe default. Back, Escape and P cannot dismiss this required card.
 export function deathKeyAction(

@@ -29,14 +29,14 @@ it.each([
   { exit: true, saved: false },
   { exit: true, saved: true },
 ])(
-  "names the Start screen's controls and orders the focus Start, Restart, Exit with %o",
+  "names the Start screen's controls and orders the focus Restart, Start, Exit with %o",
   ({ exit, saved }) => {
     const layout = startScreenLayout(LOGO, exit, saved);
     const view = createStart(document, colours, TEXT.start, layout);
     expect(view.root.getAttribute("role")).toBe("region");
     expect(view.root.getAttribute("aria-label")).toBe(TEXT.start.name);
     expect(view.logo.alt).toBe(TEXT.start.logo);
-    const order = ["start", ...(saved ? ["restart"] : []), ...(exit ? ["exit"] : [])];
+    const order = [...(saved ? ["restart"] : []), "start", ...(exit ? ["exit"] : [])];
     expect([...view.buttons.keys()]).toEqual(order);
     expect([...view.root.querySelectorAll("button")]).toEqual([...view.buttons.values()]);
     expect(
@@ -45,6 +45,9 @@ it.each([
     const start = view.buttons.get("start")!;
     expect(start.textContent).toBe(saved ? TEXT.start.continue : TEXT.start.start);
     expect(actionRole(start)).toBe("primary");
+    expect(
+      [...view.buttons.values()].filter((button) => button.hasAttribute("data-default-action")),
+    ).toEqual([start]);
     expect(view.buttons.get("restart")?.textContent).toBe(saved ? TEXT.start.restart : undefined);
     expect(view.buttons.get("exit")?.getAttribute("aria-label")).toBe(
       exit ? TEXT.start.exit : undefined,
@@ -93,10 +96,10 @@ it("centres a sole Start across the view", () => {
 it("shows Restart on the left and Continue on the right, 16 px apart, centred as a pair", () => {
   const gap = ACTION_GAPS.standard.row;
   expect(gap).toBe(TEXT_BUTTON.gap);
-  // Focus order: Continue, then Restart.
+  // Focus order: Restart, then Continue.
   const arrangement = arrangeActions({ width: SCREEN.width }, [
-    { key: "start", role: "primary", size: face(128) },
     { key: "restart", role: "secondary", size: face(112) },
+    { key: "start", role: "primary", size: face(128) },
   ]);
   expect(arrangement.axis).toBe("row");
   const placed = Object.fromEntries(

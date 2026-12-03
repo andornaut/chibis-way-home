@@ -21,10 +21,9 @@ import { paletteColour } from "./scenePalette.ts";
 const MAP = "map";
 const RESTART = "restart";
 
-// The screen's buttons, in the order the keyboard's focus moves through them: Continue then
-// Restart, though Restart is drawn on the left.
+// The screen's buttons, left to right in screen and focus order. Continue is the default action.
 type Control = "continue" | "restart";
-const CONTROLS: readonly Control[] = ["continue", "restart"];
+const CONTROLS: readonly Control[] = ["restart", "continue"];
 
 // PLACEHOLDER: the celebration after he clears a last zone (one whose path leads on to the map's
 // finish), every time he clears it, until art draws one: the settings card's parts over ink,

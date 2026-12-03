@@ -150,7 +150,8 @@ export interface DialogueView {
   readonly root: HTMLElement;
 }
 
-// Previous and Next share the existing footer; Skip has its own top-right group. A departure
+// Previous and Next share the existing footer; Skip has its own top-right group. The keyboard's
+// focus moves Previous when visible and then Next, then Skip. A departure
 // fills the view with the cleared stage preview behind the same centred bottom row.
 export function createDialogueView(
   document: Document,
@@ -180,7 +181,7 @@ export function createDialogueView(
   buttons.previous.dataset.control = "previous";
   buttons.previous.hidden = true;
   buttons.skip.dataset.control = "skip";
-  const { element: footer } = createActions(document, [buttons.continue, buttons.previous], {
+  const { element: footer } = createActions(document, [buttons.previous, buttons.continue], {
     className: "dialogue-footer",
     context: { axis: "row" },
     width: "content",

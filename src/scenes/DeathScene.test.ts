@@ -111,7 +111,7 @@ it("shows the required card as an alert dialog worded from data, focused on the 
     title: dialog.querySelector("h2")?.textContent,
     waiting,
   }).toEqual({
-    buttons: [TEXT.death.retry, TEXT.pause.home],
+    buttons: [TEXT.pause.home, TEXT.death.retry],
     columns: [
       [
         [label(TEXT.stats.lastAttempt), "1:05"],
@@ -157,15 +157,15 @@ it("retries once for a fresh Enter on the card, or a press that lands and lifts 
   expect(opener.leaveDeath).not.toHaveBeenCalled();
 });
 
-it("moves the focus through Try again then Back to title, wrapping, and presses the focused one", async () => {
+it("moves the focus through Back to title then Try again, wrapping, and presses the focused one", async () => {
   const { key, opener } = await openCard();
-  const steps = (["Tab", "Tab", "ArrowRight", "ArrowLeft"] as const).map((value) => {
+  const steps = (["Tab", "Tab", "ArrowRight", "ArrowLeft", "Tab"] as const).map((value) => {
     key(value);
     return document.activeElement?.textContent;
   });
   const { home } = TEXT.pause;
   const { retry } = TEXT.death;
-  expect(steps).toEqual([retry, home, retry, home]);
+  expect(steps).toEqual([home, retry, home, retry, home]);
   key("Enter");
   expect(opener.leaveDeath).toHaveBeenCalledOnce();
   expect(opener.retryDeath).not.toHaveBeenCalled();

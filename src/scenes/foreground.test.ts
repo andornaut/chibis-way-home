@@ -5,7 +5,7 @@ import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { TEXT } from "../data/text.ts";
-import { bindGameActions } from "../ui/binding/actionBinding.ts";
+import { bindGameActions, declareDefaultAction } from "../ui/binding/actionBinding.ts";
 import { gameplayKeyHandlers } from "../ui/input/keyboardActions.ts";
 import { mapKeyAction } from "../ui/input/mapInput.ts";
 import {
@@ -65,6 +65,7 @@ it("uses Map aliases for focused UI, preserves each horizontal event once, and d
   primary.textContent = TEXT.map.continue;
   home.textContent = TEXT.pause.home;
   root.append(home, primary);
+  declareDefaultAction(primary);
   const activate = vi.fn();
   stops.push(
     bindGameActions(
@@ -72,12 +73,13 @@ it("uses Map aliases for focused UI, preserves each horizontal event once, and d
         guard: { gate },
         resolve: (target) =>
           target === primary ? { activate, available: () => true, element: primary } : null,
-        targets: () => [primary, home],
+        targets: () => [home, primary],
       },
       root,
     ),
   );
   stops.push(registerSceneForeground(scene, root));
+  // The declared default takes focus, though Back to title leads the focus order.
   events.emit("postupdate");
   expect(document.activeElement).toBe(primary);
   primary.blur();

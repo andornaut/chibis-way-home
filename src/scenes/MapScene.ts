@@ -369,8 +369,8 @@ export class MapScene extends Scene implements StageSelectOpener {
     mountSceneView(this, view.root);
     const live = () => this.domReady && !this.selectionOpen && !this.travelling;
     const controls = new Map<HTMLElement, Control>([
-      [view.buttons.continue, { kind: "continue" }],
       [view.buttons.home, { kind: "home" }],
+      [view.buttons.continue, { kind: "continue" }],
       [view.letterbox, { kind: "home" }],
       ...[...view.destinations].map(
         ([id, button]) => [button, { id, kind: "node" } as Control] as const,

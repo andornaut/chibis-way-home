@@ -55,21 +55,21 @@ it("is an alert named by its label and described by its lines, with no close", (
   ]);
 });
 
-it("moves the focus through Try again then Back to title, both enabled, and nothing else", () => {
+it("moves the focus through Back to title then Try again, both enabled, and nothing else", () => {
   const card = createDeathCard(document, WORDS);
   const focusable = [...card.dialog.querySelectorAll("button")];
-  expect(focusable).toEqual([card.buttons.retry, card.buttons.home]);
+  expect(focusable).toEqual([card.buttons.home, card.buttons.retry]);
   expect(focusable.map(({ textContent }) => textContent)).toEqual([
-    TEXT.death.retry,
     TEXT.pause.home,
+    TEXT.death.retry,
   ]);
   expect(focusable.every((button) => !button.disabled && !button.hidden)).toBe(true);
 });
 
 it("shows Back to title left of Try again, the game's gap apart and centred as a pair", () => {
   const card = createDeathCard(document, WORDS);
-  const { actions, axis } = arranged([card.buttons.retry, card.buttons.home]);
-  const [retry, home] = actions.map((action) => {
+  const { actions, axis } = arranged([card.buttons.home, card.buttons.retry]);
+  const [home, retry] = actions.map((action) => {
     if (action.hidden) {
       throw new Error("Both actions show");
     }
@@ -87,7 +87,7 @@ it("shows Back to title left of Try again, the game's gap apart and centred as a
 it("centres a sole shown action", () => {
   const card = createDeathCard(document, WORDS);
   card.buttons.home.hidden = true;
-  const [retry] = arranged([card.buttons.retry, card.buttons.home]).actions;
+  const [, retry] = arranged([card.buttons.home, card.buttons.retry]).actions;
   expect(retry).toMatchObject({ face: { width: FACE.width, x: (ROOM - FACE.width) / 2 } });
 });
 

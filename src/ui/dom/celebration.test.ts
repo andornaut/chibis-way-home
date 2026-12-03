@@ -21,13 +21,13 @@ it("is a region named by its title and described by its message, with no close",
   expect(view.close).toBeUndefined();
 });
 
-it("moves the focus through Continue then Restart, both enabled and named from data", () => {
+it("moves the focus through Restart then Continue, both enabled and named from data", () => {
   const view = createCelebrationView(document, TEXT.celebration);
   const focusable = [...view.dialog.querySelectorAll("button")];
-  expect(focusable).toEqual([view.buttons.continue, view.buttons.restart]);
+  expect(focusable).toEqual([view.buttons.restart, view.buttons.continue]);
   expect(focusable.map(({ textContent }) => textContent)).toEqual([
-    TEXT.celebration.continue,
     TEXT.celebration.restart,
+    TEXT.celebration.continue,
   ]);
   expect(focusable.every((button) => !button.disabled && !button.hidden)).toBe(true);
 });
@@ -36,13 +36,13 @@ it("shows Restart left of primary Continue, the game's gap apart", () => {
   const view = createCelebrationView(document, TEXT.celebration);
   const { actions } = arrangeActions(
     { width: CARD_WIDTH.small - 2 * CARD_CONTENT.padding },
-    [view.buttons.continue, view.buttons.restart].map((key) => ({
+    [view.buttons.restart, view.buttons.continue].map((key) => ({
       key,
       role: actionRole(key),
       size: { height: TEXT_BUTTON.height, width: 120 },
     })),
   );
-  const [proceed, restart] = actions.map((action) => {
+  const [restart, proceed] = actions.map((action) => {
     if (action.hidden) {
       throw new Error("Both actions show");
     }

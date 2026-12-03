@@ -7,6 +7,7 @@ import {
   foregroundInput,
   foregroundSkip,
   foregroundTargets,
+  isDefaultAction,
 } from "../ui/binding/index.ts";
 import { globalMenuInput, menuSourceReady, modalInput } from "./modalInput.ts";
 
@@ -73,14 +74,16 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
     }
     const active = root.ownerDocument.activeElement;
     if (active === root.ownerDocument.body || active === root.ownerDocument.documentElement) {
-      const first = foregroundTargets(root).find(
+      // The declared default action, or else the first available control.
+      const available = foregroundTargets(root).filter(
         (target) =>
           foregroundAction(target) !== null &&
           !target.hidden &&
           target.closest("[hidden],[inert]") === null,
       );
-      if (first !== undefined) {
-        focusTarget(first);
+      const target = available.find(isDefaultAction) ?? available[0];
+      if (target !== undefined) {
+        focusTarget(target);
       }
     }
   };

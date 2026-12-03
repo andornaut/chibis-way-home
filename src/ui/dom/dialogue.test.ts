@@ -32,12 +32,12 @@ it.each([false, true])(
       preview: view.preview.hidden,
       role: view.dialog.getAttribute("role"),
     }).toEqual({
-      controls: ["continue", "previous", "skip"],
+      controls: ["previous", "continue", "skip"],
       disabled: [false, false, false],
       footer: true,
-      hidden: [false, true, false],
+      hidden: [true, false, false],
       label: TEXT.dialogue.label,
-      names: [TEXT.dialogue.continue, TEXT.dialogue.previous, TEXT.dialogue.skip],
+      names: [TEXT.dialogue.previous, TEXT.dialogue.continue, TEXT.dialogue.skip],
       preview: !departure,
       role: "dialog",
     });
@@ -65,8 +65,8 @@ it("puts Previous left of Next 16 apart, their press areas meeting half way", ()
   const row = arrangeActions(
     { axis: "row", width: previous.width + TEXT_BUTTON.gap + next.width },
     [
-      { key: "continue", role: "primary", size: next },
       { key: "previous", role: "secondary", size: previous },
+      { key: "continue", role: "primary", size: next },
     ],
   );
   const placed = Object.fromEntries(
@@ -82,13 +82,13 @@ it("puts Previous left of Next 16 apart, their press areas meeting half way", ()
 it("gives a sole shown action the whole row and the full press margin", () => {
   const next = face(106);
   const row = arrangeActions({ axis: "row", width: next.width }, [
-    { key: "continue", role: "primary", size: next },
     { hidden: true, key: "previous", role: "secondary", size: face(70) },
+    { key: "continue", role: "primary", size: next },
   ]);
   expect(row.group.width).toBe(next.width);
-  expect(row.actions[0]).toMatchObject({
+  expect(row.actions[1]).toMatchObject({
     face: { ...next, x: 0, y: 0 },
     outset: { bottom: HIT, left: HIT, right: HIT, top: HIT },
   });
-  expect(row.actions[1]).toMatchObject({ hidden: true });
+  expect(row.actions[0]).toMatchObject({ hidden: true });
 });

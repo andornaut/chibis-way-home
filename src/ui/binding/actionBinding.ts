@@ -395,6 +395,18 @@ export function foregroundTargets(root: HTMLElement): readonly HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea,[tabindex]")];
 }
 
+// A page's declared default action: the control its keyboard focus starts on, wherever it sits in
+// the focus order.
+const DEFAULT_ACTION = "data-default-action";
+
+export function declareDefaultAction(element: HTMLElement): void {
+  element.setAttribute(DEFAULT_ACTION, "");
+}
+
+export function isDefaultAction(element: HTMLElement): boolean {
+  return element.hasAttribute(DEFAULT_ACTION);
+}
+
 export function foregroundSkip(root: HTMLElement): ForegroundAction | null {
   const skip = root.querySelector<HTMLElement>('[data-control="skip"]');
   return skip === null || skip.hidden ? null : foregroundAction(skip);

@@ -4,6 +4,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import { PLAY_MARK } from "../../data/layout.ts";
+import { declareDefaultAction } from "../binding/index.ts";
 import { type CardView, createCard } from "./card.ts";
 
 export type CelebrationControl = "continue" | "restart";
@@ -18,8 +19,9 @@ export interface CelebrationView extends CardView<CelebrationControl> {
 }
 
 // The celebration card in the HTML UI (celebration.css, on card.ts): its title, its message, one
-// centred line, and Continue, art's green face with the play mark, beside Restart. Only the
-// decorative play mark has Celebration-specific geometry.
+// centred line, and Restart, then Continue, art's green face with the play mark, left to right in
+// screen and focus order. Continue is the screen's default action. Only the decorative play mark
+// has Celebration-specific geometry.
 export const CELEBRATION_DOM_LAYOUT: LayoutValues = {
   "--celebration-mark-gap": PLAY_MARK.gap,
   "--celebration-mark-height": PLAY_MARK.height,
@@ -32,8 +34,8 @@ export function createCelebrationView(
 ): CelebrationView {
   const card = createCard(document, "celebration", {
     actions: [
-      { key: "continue", label: words.continue, primary: true },
       { key: "restart", label: words.restart },
+      { key: "continue", label: words.continue, primary: true },
     ],
     text: words.message,
     title: words.title,
@@ -44,6 +46,7 @@ export function createCelebrationView(
   card.dialog.setAttribute("role", "region");
   writeLayoutProperties(CELEBRATION_DOM_LAYOUT, card.root);
   card.buttons.continue.dataset.action = "continue";
+  declareDefaultAction(card.buttons.continue);
   card.buttons.restart.dataset.action = "restart";
 
   const mark = document.createElement("span");

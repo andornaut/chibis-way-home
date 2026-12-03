@@ -36,7 +36,7 @@ export interface DeathOpener {
 // close it: back, Escape, P and a tap outside the card do nothing. The card is HTML in the UI
 // layer (src/ui/dom/death.ts), shown once the dim of the zone under it is ready: a button acts
 // when a press lands on it and lifts on it; Tab and the arrows move the keyboard's focus through
-// Try again then Back to title, starting on the card itself, where Enter and Space press Try
+// Back to title then Try again, starting on the card itself, where Enter and Space press Try
 // again (deathKeyAction), and Enter and Space press the focused button (the kit's modalLayer).
 export class DeathScene extends Scene {
   private summary!: DeathData;

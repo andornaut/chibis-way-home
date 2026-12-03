@@ -9,6 +9,7 @@ export {
   createGameFormRow,
   createGameHudDisc,
   createGamePager,
+  declareDefaultAction,
   disposeGameButtons,
   foregroundAction,
   foregroundPolicy,
@@ -17,5 +18,6 @@ export {
   type GameAction,
   type GameActionOptions,
   type GamePager,
+  isDefaultAction,
 } from "./actionBinding.ts";
 export { foregroundGameEscape, foregroundInput, hasForegroundInput } from "./foreground.ts";

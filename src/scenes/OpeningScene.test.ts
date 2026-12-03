@@ -242,7 +242,7 @@ it("returns to the first caption without saving and moves focus from hidden Prev
   expect(caption.textContent).toBe(TEXT.lines[OPENING[1]!.text]);
   expect(previous.hidden).toBe(false);
   next.focus();
-  next.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Tab" }));
+  next.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey: true }));
   expect(document.activeElement).toBe(previous);
   previous.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
   expect(caption.textContent).toBe(TEXT.lines[OPENING[0]!.text]);
@@ -250,6 +250,26 @@ it("returns to the first caption without saving and moves focus from hidden Prev
   expect(document.activeElement).toBe(next);
   expect(saveOpeningSeen).not.toHaveBeenCalled();
   expect(scene.scene.start).not.toHaveBeenCalled();
+});
+
+it("steps Previous when visible and then Next, then Skip, with Next the default focus", async () => {
+  const { root, scene } = await htmlOpening();
+  const caption = root.querySelector(".opening-caption")!;
+  const control = (name: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-control="${name}"]`)!;
+  key(scene, "Enter");
+  expect(control("previous").hidden).toBe(false);
+  (document.activeElement as HTMLElement).blur();
+  scene.events.emit("postupdate");
+  expect(document.activeElement).toBe(control("continue"));
+  const steps = [];
+  for (let step = 0; step < 3; step += 1) {
+    key(scene, "Tab");
+    steps.push((document.activeElement as HTMLElement).dataset.control);
+  }
+  expect(steps).toEqual(["skip", "previous", "continue"]);
+  key(scene, "Enter");
+  expect(caption.textContent).toBe(TEXT.lines[OPENING[2]!.text]);
 });
 
 it("rejects HTML inherited releases, outside taps, drags and covered gestures", async () => {

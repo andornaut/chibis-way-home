@@ -53,6 +53,7 @@ import markerSheet from "../../public/art/sprites/map-zone.json" with { type: "j
 import { ZONE_MAP } from "../data/map.ts";
 import { SCREEN } from "../data/screen.ts";
 import { TEXT } from "../data/text.ts";
+import { foregroundTargets } from "../ui/binding/index.ts";
 import { MapScene } from "./MapScene.ts";
 import { modalInput } from "./modalInput.ts";
 
@@ -336,6 +337,11 @@ it("reaches Back to title with arrows and activates only the focused footer acti
     target.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, code, key: code }));
   };
   expect(document.activeElement).toBe(root.querySelector('[data-control="continue"]'));
+  // Continue takes the default focus; the focus order runs left to right as the footer shows.
+  expect(foregroundTargets(root).map(({ dataset }) => dataset.control)).toEqual([
+    "home",
+    "continue",
+  ]);
   expect(route.launch).not.toHaveBeenCalled();
   key("ArrowDown");
   expect(document.activeElement).toBe(root.querySelector('[data-control="home"]'));

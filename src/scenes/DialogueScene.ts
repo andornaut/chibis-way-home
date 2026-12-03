@@ -42,8 +42,8 @@ export interface DialogueChoiceOpener {
   choiceSelected(selection: string): void;
 }
 
-// The keyboard's focus order.
-const CONTROLS: readonly DialogueControl[] = ["continue", "previous", "skip"];
+// The keyboard's focus order: Previous when visible and then Next, then Skip.
+const CONTROLS: readonly DialogueControl[] = ["previous", "continue", "skip"];
 
 // Button presses navigate or skip; a fresh panel press advances within the fitted game frame.
 // Letterbox bars take no action.

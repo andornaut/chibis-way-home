@@ -4,6 +4,7 @@ import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/la
 import { MAP_LAYOUT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
+import { declareDefaultAction } from "../binding/index.ts";
 import type { MapAction } from "../input/mapInput.ts";
 import { MAP_SCREEN } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
@@ -91,14 +92,16 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
   title.id = "map-title";
   title.textContent = words.title;
   writeLayoutProperties(MAP_TITLE_PROPERTIES, title);
-  // Continue leads the focus order; the group shows it on the right.
+  // Back to title then Continue, left to right in screen and focus order. Continue is the screen's
+  // default action.
   const buttons = {
     continue: textButton(document, words.continue, true),
     home: textButton(document, words.home),
   };
   buttons.continue.dataset.control = "continue";
   buttons.home.dataset.control = "home";
-  const actions = createActions(document, [buttons.continue, buttons.home], {
+  declareDefaultAction(buttons.continue);
+  const actions = createActions(document, [buttons.home, buttons.continue], {
     className: "map-actions",
     width: SCREEN.width,
   });

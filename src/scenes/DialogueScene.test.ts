@@ -157,7 +157,7 @@ it("shows the first paragraph in a labelled conversation, the focus on neither b
     line: PARAGRAPHS[0]!.text,
     modal: "true",
     name: PARAGRAPHS[0]!.name,
-    order: [TEXT.dialogue.continue, TEXT.dialogue.previous],
+    order: [TEXT.dialogue.previous, TEXT.dialogue.continue],
   });
   expect(button("continue").textContent).toBe(TEXT.dialogue.continue);
 });
@@ -201,8 +201,8 @@ it("restores Previous once, hides it at the first paragraph and preserves fresh 
     pressKey([], key);
     return document.activeElement?.textContent;
   });
-  expect(order).toEqual([TEXT.dialogue.previous, TEXT.dialogue.skip, TEXT.dialogue.continue]);
-  pressKey([], "ArrowRight");
+  expect(order).toEqual([TEXT.dialogue.skip, TEXT.dialogue.previous, TEXT.dialogue.continue]);
+  pressKey([], "ArrowLeft");
   expect(document.activeElement).toBe(previous);
   pressKey([], " ", { repeat: true });
   expect(line()).toBe(PARAGRAPHS[1]!.text);
@@ -273,6 +273,22 @@ it("steps the focus through Continue then Skip, wrapping, and presses the focuse
   expect(opener.dialogueClosed).toHaveBeenCalledOnce();
 });
 
+it("steps Previous when visible and then Next, then Skip, while Enter on the conversation advances", async () => {
+  const { button, line, press, root } = await conversation();
+  press(button("continue"));
+  expect(line()).toBe(PARAGRAPHS[1]!.text);
+  const dialog = root.querySelector<HTMLElement>("[role=dialog]")!;
+  dialog.focus();
+  const steps = ["Tab", "Tab", "Tab"].map((key) => {
+    pressKey([], key);
+    return (document.activeElement as HTMLElement).dataset.control;
+  });
+  expect(steps).toEqual(["previous", "continue", "skip"]);
+  dialog.focus();
+  pressKey([], "Enter");
+  expect(line()).toBe(PARAGRAPHS[2]!.text);
+});
+
 it("focuses a touched dialogue control without a ring and keeps keyboard focus visible", async () => {
   const { button, press } = await conversation();
   const next = button("continue");
@@ -282,7 +298,7 @@ it("focuses a touched dialogue control without a ring and keeps keyboard focus v
   press(next);
   expect(document.activeElement).toBe(next);
   expect(touchFocus).toHaveBeenCalledWith({ focusVisible: false, preventScroll: true });
-  pressKey([], "Tab");
+  pressKey([], "Tab", { shiftKey: true });
   expect(document.activeElement).toBe(previous);
   expect(keyboardFocus).toHaveBeenCalledWith();
 });

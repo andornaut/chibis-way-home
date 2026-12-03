@@ -4,6 +4,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import { CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
+import { declareDefaultAction } from "../binding/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 
@@ -29,7 +30,8 @@ export interface OpeningWords {
   readonly skip: string;
 }
 
-// Next leads the focus order, with the primary face drawn to the right of Previous.
+// The keyboard's focus moves left to right in screen order: Previous when visible and then Next,
+// then Skip. Next is the screen's default action.
 export function createOpeningView(document: Document, words: OpeningWords): OpeningView {
   const root = document.createElement("div");
   root.className = "opening-scene";
@@ -54,7 +56,8 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
     button.dataset.control = action;
   }
   buttons.previous.hidden = true;
-  const actions = createActions(document, [buttons.continue, buttons.previous], {
+  declareDefaultAction(buttons.continue);
+  const actions = createActions(document, [buttons.previous, buttons.continue], {
     className: "opening-actions",
     context: { axis: "row" },
     width: "content",

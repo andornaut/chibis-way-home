@@ -239,8 +239,8 @@ export class StartScene extends Scene implements RestartOpener {
     }
   }
 
-  // Tab and the arrows move the keyboard's focus through Start, Restart and the nav's buttons; Enter and
-  // Space press the focused one, or Start with nothing focused.
+  // Tab and the arrows move the keyboard's focus through Restart, Start and the nav's buttons; Enter
+  // and Space press the focused one, or Start with nothing focused.
   private key(event: KeyboardEvent): void {
     // The cards take their keys in the page (src/ui/dom).
     if (!this.native || this.card !== undefined) {
@@ -261,8 +261,8 @@ export class StartScene extends Scene implements RestartOpener {
   // The controls the keyboard's focus moves through, in order.
   private targets(): Control[] {
     return [
-      "start",
       ...(this.layout.saved ? ["restart" as const] : []),
+      "start",
       ...(this.layout.exit === undefined ? [] : ["exit" as const]),
     ];
   }

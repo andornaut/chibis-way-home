@@ -43,12 +43,15 @@ it("names the Map by its title and its footer actions from the text data", () =>
   }
 });
 
-it("moves the Tab focus from Continue to Back to title and never to a destination", () => {
+it("moves the Tab focus from Back to title to Continue, the default, and never to a destination", () => {
   const view = createMap(document, WORDS, FACES);
   const buttons = [...view.root.querySelectorAll("button")];
   expect(buttons.filter((button) => button.tabIndex >= 0)).toEqual([
-    view.buttons.continue,
     view.buttons.home,
+    view.buttons.continue,
+  ]);
+  expect(buttons.filter((button) => button.hasAttribute("data-default-action"))).toEqual([
+    view.buttons.continue,
   ]);
   expect(buttons.slice(2)).toEqual([...view.destinations.values()]);
 });
@@ -112,10 +115,10 @@ it("shows Back to title on the left and Continue on the right, 16 px apart, cent
   const gap = ACTION_GAPS.standard.row;
   const margin = hitMargin({ ...face(TEXT_BUTTON.height), x: 0, y: 0 });
   expect(gap).toBe(TEXT_BUTTON.gap);
-  // Focus order: Continue, then Back to title.
+  // Focus order: Back to title, then Continue.
   const arrangement = arrangeActions({ width: SCREEN.width }, [
-    { key: "continue", role: "primary", size: face(128) },
     { key: "home", role: "secondary", size: face(160) },
+    { key: "continue", role: "primary", size: face(128) },
   ]);
   expect(arrangement.axis).toBe("row");
   const placed = Object.fromEntries(

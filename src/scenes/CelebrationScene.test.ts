@@ -108,6 +108,24 @@ it("enables HTML input only after reveal", async () => {
   events.emit("shutdown");
 });
 
+it("starts on Continue, its default action, and steps Restart then Continue", async () => {
+  const { events, launch, start } = setup();
+  state.resolve!(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  const focused = () => (document.activeElement as HTMLElement).dataset.action;
+  const steps = [focused()];
+  for (let step = 0; step < 2; step += 1) {
+    key("Tab");
+    steps.push(focused());
+  }
+  expect(steps).toEqual(["continue", "restart", "continue"]);
+  key("Enter");
+  expect(start).toHaveBeenCalledExactlyOnceWith("map");
+  expect(launch).not.toHaveBeenCalled();
+  events.emit("shutdown");
+});
+
 it("keeps input disabled after a failed reveal", async () => {
   const { events, launch, start } = setup();
   state.resolve!(false);

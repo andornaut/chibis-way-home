@@ -17,12 +17,13 @@ describe("required death card input", () => {
       deathKeyAction(undefined, { key, repeat: false, shiftKey: false }).action,
     ).toBeUndefined();
   });
-  it("requires explicit focus before Back to title can activate", () => {
+  it("steps through Back to title then Try again, and presses the focused one", () => {
     const key = { key: "Tab", repeat: false, shiftKey: false };
     const first = deathKeyAction(undefined, key);
-    expect(first.focus).toBe("retry");
+    expect(first.focus).toBe("home");
+    expect(deathKeyAction(first.focus, { ...key, key: "Enter" }).action).toBe("home");
     const second = deathKeyAction(first.focus, key);
-    expect(second.focus).toBe("home");
-    expect(deathKeyAction(second.focus, { ...key, key: "Enter" }).action).toBe("home");
+    expect(second.focus).toBe("retry");
+    expect(deathKeyAction(second.focus, { ...key, key: "Enter" }).action).toBe("retry");
   });
 });

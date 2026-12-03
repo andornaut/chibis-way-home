@@ -29,17 +29,20 @@ it("names the opening story region and its actions from the text data", () => {
   expect(view.buttons.continue.querySelector("svg, img")).toBeNull();
 });
 
-it("keeps Next and Previous in the footer, with Skip in a separate action group", () => {
+it("keeps Previous and Next in the footer, with Skip in a separate action group", () => {
   const view = createOpeningView(document, WORDS);
   expect([...view.root.querySelectorAll("button")]).toEqual([
-    view.buttons.continue,
     view.buttons.previous,
+    view.buttons.continue,
     view.buttons.skip,
   ]);
   expect([...view.actions.element.children]).toEqual([
-    view.buttons.continue,
     view.buttons.previous,
+    view.buttons.continue,
   ]);
+  expect(
+    Object.values(view.buttons).filter((button) => button.hasAttribute("data-default-action")),
+  ).toEqual([view.buttons.continue]);
   expect(view.actions.element.parentElement?.classList.contains("opening-footer")).toBe(true);
   const skipGroup = view.buttons.skip.parentElement!;
   expect(skipGroup.matches(".opening-skip[data-ui-layout]")).toBe(true);
@@ -77,10 +80,10 @@ it("places Previous to the left of primary Next in a row as wide as both", () =>
   const width = rowWidth(undefined, [120, 72]);
   expect(width).toBe(120 + TEXT_BUTTON.gap + 72);
   expect(rowWidth(undefined, [120])).toBe(120);
-  // Focus order: Next, then Previous.
+  // Focus order: Previous, then Next.
   const arrangement = arrangeActions({ axis: "row", width }, [
-    { key: "continue", role: "primary", size: face(120) },
     { key: "previous", role: "secondary", size: face(72) },
+    { key: "continue", role: "primary", size: face(120) },
   ]);
   expect(arrangement.group).toMatchObject({ height: TEXT_BUTTON.height, width });
   const placed = Object.fromEntries(
