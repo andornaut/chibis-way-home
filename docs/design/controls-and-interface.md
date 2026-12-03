@@ -76,3 +76,4 @@ Reference: [screen and controls](../../gameplay/design.md#screen-and-controls),
 | cwh-0350 | Open the Start Menu with Escape                                         | [cwh-0350.md](../work/cwh-0350.md) |
 | cwh-0355 | Centre two-action footers as one group                                  | [cwh-0355.md](../work/cwh-0355.md) |
 | cwh-0356 | Give the Restart card's Restart the primary face                        | [cwh-0356.md](../work/cwh-0356.md) |
+| cwh-0357 | Order keyboard focus left to right in screen order                      | [cwh-0357.md](../work/cwh-0357.md) |
