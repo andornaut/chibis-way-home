@@ -50,3 +50,4 @@ Reference: [developing](../../README.md#developing), [deploying](../../README.md
 | cwh-0354 | Adopt Game Kit 0.98.0                                                                         | [cwh-0354.md](../work/cwh-0354.md) |
 | cwh-0358 | Adopt Game Kit 0.100.0                                                                        | [cwh-0358.md](../work/cwh-0358.md) |
 | cwh-0360 | Pin Delivery Kit 8.9.0 for the Coordination Kit 10 reader                                     | [cwh-0360.md](../work/cwh-0360.md) |
+| cwh-0361 | Prune redundant routine tests and reuse expensive fixtures                                    | [cwh-0361.md](../work/cwh-0361.md) |
