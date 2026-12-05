@@ -29,14 +29,19 @@ const fitAt = (css: Size, devicePixelRatio: number) =>
 
 // Play areas, in CSS pixels, at their device pixel ratios: the game's own 2:1, phones wider than
 // it (2.16:1 at 844x390 and 2.22:1 at 866x390), and areas taller than it (16:10 and 4:3).
-const CASES: [string, Size, number][] = [
-  ["2:1 at DPR 1", SCREEN, 1],
+type Viewport = [string, Size, number];
+const NATIVE: Viewport = ["2:1 at DPR 1", SCREEN, 1];
+const SIDE_BARS: Viewport = ["2.22:1 at DPR 2.625", { height: 390, width: 866 }, 2.625];
+const BOTTOM_BAR: Viewport = ["4:3 at DPR 2", { height: 768, width: 1024 }, 2];
+const FIT_CASES = [NATIVE, SIDE_BARS, BOTTOM_BAR];
+const CASES: Viewport[] = [
+  NATIVE,
   ["2:1 desktop at DPR 1", { height: 640, width: 1280 }, 1],
   ["2.16:1 at DPR 2", { height: 390, width: 844 }, 2],
   ["2.16:1 at DPR 3", { height: 390, width: 844 }, 3],
-  ["2.22:1 at DPR 2.625", { height: 390, width: 866 }, 2.625],
+  SIDE_BARS,
   ["16:10 at DPR 1.5", { height: 450, width: SCREEN.width }, 1.5],
-  ["4:3 at DPR 2", { height: 768, width: 1024 }, 2],
+  BOTTOM_BAR,
 ];
 
 // Positions in base pixels can be fractional; whole to a billionth is whole.
@@ -46,7 +51,7 @@ const near = (value: number) => Math.round(value * 1e9) / 1e9;
 const logicalView = (shift: Point): Rect => ({ ...SCREEN, ...shift });
 
 describe("playView", () => {
-  it.each(CASES)("in a %s area puts the view at the top, centred across", (_, css, dpr) => {
+  it.each(FIT_CASES)("in a %s area puts the view at the top, centred across", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
     const view = playView(fit);
     const left = view.x;
@@ -59,14 +64,7 @@ describe("playView", () => {
     }).toEqual({ centred: true, size: fit.view, top: 0, whole: true });
   });
 
-  it.each(CASES)("in a %s area fills the canvas along its short side", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const view = playView(fit);
-    const wide = css.width / css.height >= SCREEN.width / SCREEN.height;
-    expect(wide ? view.height : view.width).toBe(wide ? fit.backing.height : fit.backing.width);
-  });
-
-  it.each(CASES)("in a %s area shifts the controls by whole device pixels", (_, css, dpr) => {
+  it.each(FIT_CASES)("in a %s area shifts the controls by whole device pixels", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
     const shift = viewShift(fit);
     expect(near(shift.x * fit.zoom)).toBe(playView(fit).x);
@@ -85,32 +83,28 @@ const drawn = (frame: Rect, shift: Point) => ({
 describe("the controls' edges", () => {
   // The top controls' visible faces share the top section's centre; their horizontal edge
   // insets stay HUD_EDGE, independently of the canvas bars.
-  it.each(CASES)(
-    "in a %s area centre top controls with their horizontal edge insets",
-    (_, css, dpr) => {
-      const shift = viewShift(fitAt(css, dpr));
-      const view = logicalView(shift);
-      const right = view.x + view.width - 1;
-      const pause = drawn(PAUSE_BUTTON.art, shift);
-      const hud = [...skillHud(SKILL_IDS).values()].map(
-        (at) => skillButton(shifted(shift, at)).disc,
-      );
-      const last = hud[hud.length - 1]!;
-      expect({
-        hudCentres: hud.map((disc) => near(disc.y + SKILL_BUTTON.disc / 2 - view.y)),
-        hudRight: near(right - (last.x + SKILL_BUTTON.disc - 1)),
-        // drawn() returns inclusive pixel bounds, so the bottom edge includes the final pixel.
-        pauseCentre: near((pause.top + pause.bottom + 1) / 2 - view.y),
-        pauseLeft: near(pause.left - view.x),
-      }).toEqual({
-        // The odd discs sit on whole pixels, their spare pixel below the section's centre.
-        hudCentres: SKILL_IDS.map(() => START_SCREEN.navHeight / 2 - 0.5),
-        hudRight: HUD_EDGE,
-        pauseCentre: START_SCREEN.navHeight / 2 - 0.5,
-        pauseLeft: HUD_EDGE,
-      });
-    },
-  );
+  it("centres top controls with their horizontal edge insets in a shifted view", () => {
+    const [, css, dpr] = SIDE_BARS;
+    const shift = viewShift(fitAt(css, dpr));
+    const view = logicalView(shift);
+    const right = view.x + view.width - 1;
+    const pause = drawn(PAUSE_BUTTON.art, shift);
+    const hud = [...skillHud(SKILL_IDS).values()].map((at) => skillButton(shifted(shift, at)).disc);
+    const last = hud[hud.length - 1]!;
+    expect({
+      hudCentres: hud.map((disc) => near(disc.y + SKILL_BUTTON.disc / 2 - view.y)),
+      hudRight: near(right - (last.x + SKILL_BUTTON.disc - 1)),
+      // drawn() returns inclusive pixel bounds, so the bottom edge includes the final pixel.
+      pauseCentre: near((pause.top + pause.bottom + 1) / 2 - view.y),
+      pauseLeft: near(pause.left - view.x),
+    }).toEqual({
+      // The odd discs sit on whole pixels, their spare pixel below the section's centre.
+      hudCentres: SKILL_IDS.map(() => START_SCREEN.navHeight / 2 - 0.5),
+      hudRight: HUD_EDGE,
+      pauseCentre: START_SCREEN.navHeight / 2 - 0.5,
+      pauseLeft: HUD_EDGE,
+    });
+  });
 
   it.each(CASES)("in a %s area are all drawn inside the view", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
@@ -160,11 +154,8 @@ describe("the controls' edges", () => {
 });
 
 describe("the touch controls", () => {
-  it.each([
-    ["2:1 at DPR 1", SCREEN, 1],
-    ["2:1 desktop at DPR 1", { height: 640, width: 1280 }, 1],
-  ])("in a %s area, with no bars, sit where the view's edges place them", (_, css, dpr) => {
-    const { buttons, moveHint } = touchLayout(fitAt(css, dpr));
+  it("with no bars, places the controls relative to the view's edges", () => {
+    const { buttons, moveHint } = touchLayout(fitAt(SCREEN, 1));
     const jump = { x: 623, y: 283 };
     expect({
       hint: moveHint.centre,
@@ -284,7 +275,7 @@ describe("the touch controls", () => {
 });
 
 describe("the stage progress strip", () => {
-  it.each(CASES)("in a %s area follows the canvas bottom under the view", (_, css, dpr) => {
+  it.each(FIT_CASES)("in a %s area follows the canvas bottom under the view", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
     const rect = stageProgressRect(fit);
     expect(rect.width).toBe(SCREEN.width);

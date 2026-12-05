@@ -9,6 +9,7 @@ import { CHUNK_LIBRARY, STAGE_CONTEXT, STAGE_RECIPES } from "./zonePlans.ts";
 // The rules every assembled plan of every stage recipe keeps, over a fixed seed set, planned
 // afresh and again avoiding the first plan's middle chunks.
 const SEEDS = Array.from({ length: 16 }, (_, seed) => seed);
+const REPLAY_SEEDS = SEEDS.slice(0, 2);
 const RECIPES = Object.entries(STAGE_RECIPES).sort(([a], [b]) => (a < b ? -1 : 1));
 
 const chunkOf = (id: string): ChunkPlan => {
@@ -82,20 +83,27 @@ function planProblems(key: string, recipe: StageRecipe, zone: ZonePlan): string[
 describe.each(RECIPES)(
   "stage %s",
   (key, recipe) => {
+    // The replay still plans afresh; its baseline also serves joins and starts avoidance.
+    let originals: ReturnType<typeof plan>[] | undefined;
+    const replayBaselines = () => (originals ??= REPLAY_SEEDS.map((seed) => plan(key, seed)));
+
     it("plans the same stage for the same seed", () => {
-      for (const seed of SEEDS.slice(0, 2)) {
-        expect(plan(key, seed)).toEqual(plan(key, seed));
+      const baselines = replayBaselines();
+      for (const [index, seed] of REPLAY_SEEDS.entries()) {
+        expect(plan(key, seed)).toEqual(baselines[index]);
       }
     });
 
     it("joins one-screen chunks at matching seams, within band, limits and loop cap", () => {
-      for (const seed of SEEDS) {
-        expect(planProblems(key, recipe, plan(key, seed).plan), `seed ${seed}`).toEqual([]);
+      const baselines = replayBaselines();
+      for (const [index, seed] of SEEDS.entries()) {
+        const original = baselines[index] ?? plan(key, seed);
+        expect(planProblems(key, recipe, original.plan), `seed ${seed}`).toEqual([]);
       }
     });
 
     it("leaves out the avoided chunks it honours, but the arena and required step sources", () => {
-      const avoided = plan(key, 0).middle;
+      const avoided = replayBaselines()[0]!.middle;
       const kept = new Set<string>(
         "sections" in recipe
           ? []

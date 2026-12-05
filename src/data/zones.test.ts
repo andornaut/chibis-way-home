@@ -177,53 +177,30 @@ describe("the real zones", () => {
   });
 });
 
-// His collision box where a plan starts him: it must start clear of the first column, or he
-// would turn back (rules/zone's turnedBack) on arrival.
-const startsClear = (plan: ZonePlan) => {
-  const layout = zoneLayout(TILE, BIRD_FRAME, CATALOGUE, HITBOXES, TILESETS, new Set(), plan);
-  const start = startZone(BIRD, layout, 1);
-  const area = layout.areas[start.area];
-  return area !== undefined && start.bird.x >= area.backX && !start.turnedBack;
-};
-
-describe("every zone's start", () => {
-  it.each(TEST_ZONES.map((plan, index): [string, ZonePlan] => [`test zone ${index + 1}`, plan]))(
-    "starts %s clear of its first column",
-    (_, plan) => {
-      expect(startsClear(plan)).toBe(true);
-    },
-  );
-
-  it.each(RECIPE_PLANS)("starts recipe %s clear of its first column", (_, plan) => {
-    expect(startsClear(plan)).toBe(true);
-  });
-});
-
-// Whether, held left with no jump from the plan's start, on art's real tiles and sprites, he
-// turns back within seconds: nothing in a zone's first column may stop him reaching it.
-const turnsBackWithin = (seconds: number, plan: ZonePlan) => {
-  const layout = zoneLayout(TILE, BIRD_FRAME, CATALOGUE, HITBOXES, TILESETS, new Set(), plan);
-  let zone = startZone(BIRD, layout, 1);
-  for (let step = 0; step < Math.round(seconds / STEP_SECONDS) && !zone.turnedBack; step++) {
-    zone = stepZone(
-      preparedZone(layout),
-      SKILL_PROFILES,
-      BIRD,
-      layout,
-      STEP_SECONDS,
-      { jumpHeld: false, move: -1, useHeld: false },
-      zone,
-    );
-  }
-  return zone.turnedBack;
-};
-
 describe("going back from a zone's start", () => {
   it.each([
     ...TEST_ZONES.map((plan, index): [string, ZonePlan] => [`test zone ${index + 1}`, plan]),
     ...RECIPE_PLANS.map(([key, plan]): [string, ZonePlan] => [`recipe ${key}`, plan]),
-  ])("held left from %s's start, he turns back", (_, plan) => {
-    expect(turnsBackWithin(3, plan)).toBe(true);
+  ])("starts %s clear of its first column and can walk back to it", (_, plan) => {
+    const layout = zoneLayout(TILE, BIRD_FRAME, CATALOGUE, HITBOXES, TILESETS, new Set(), plan);
+    let zone = startZone(BIRD, layout, 1);
+    const area = layout.areas[zone.area];
+    expect(area).toBeDefined();
+    expect(zone.bird.x).toBeGreaterThanOrEqual(area!.backX);
+    expect(zone.turnedBack).toBe(false);
+    const prepared = preparedZone(layout);
+    for (let step = 0; step < Math.round(3 / STEP_SECONDS) && !zone.turnedBack; step++) {
+      zone = stepZone(
+        prepared,
+        SKILL_PROFILES,
+        BIRD,
+        layout,
+        STEP_SECONDS,
+        { jumpHeld: false, move: -1, useHeld: false },
+        zone,
+      );
+    }
+    expect(zone.turnedBack).toBe(true);
   });
 });
 

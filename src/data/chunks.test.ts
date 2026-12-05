@@ -82,6 +82,13 @@ const RULE_CHUNKS = distinctInputs(
   ([, library, chunk]) => [LIBRARIES.indexOf(library), chunk],
   ALL_CHUNKS,
 );
+const ORDINARY_ROOM_SLOTS = new Set([
+  "apartment-room",
+  "country-room",
+  "depot-room",
+  "encounter-room",
+  "loading-room",
+]);
 
 it.each(TILE_THEMES)(
   "theme %s draws from a tileset art has, with every look's tiles, or from a placeholder drawn flat",
@@ -122,16 +129,16 @@ describe.each(RULE_CHUNKS)("chunk %s", (_, library, chunk) => {
     expect(chunkProblems(library, CATALOGUE, chunk)).toEqual([]);
   });
 
-  if ((chunk.slots ?? []).some(({ kind }) => kind === "door")) {
-    it("fits each of its themes' doors in each door slot", () => {
+  const otherDoorSlots = (chunk.slots ?? []).filter(
+    ({ id, kind }) => kind === "door" && !ORDINARY_ROOM_SLOTS.has(id),
+  );
+  if (otherDoorSlots.length > 0) {
+    it("fits each of its themes' doors in slots outside the ordinary room checks", () => {
       const tooSmall = themesOf(chunk).flatMap((key) => {
         const theme = library.themes[key];
         const door = CHARACTERS[theme?.bindings[theme.door]?.character ?? ""];
-        return (chunk.slots ?? [])
-          .filter(
-            ({ area, kind }) =>
-              kind === "door" && (!door || area.cols < door.cols || area.rows < door.rows),
-          )
+        return otherDoorSlots
+          .filter(({ area }) => !door || area.cols < door.cols || area.rows < door.rows)
           .map(({ id }) => `${id} for ${key}`);
       });
       expect(tooSmall).toEqual([]);
@@ -140,17 +147,10 @@ describe.each(RULE_CHUNKS)("chunk %s", (_, library, chunk) => {
 });
 
 it("supports ordinary room doors without intersecting terrain or platforms", () => {
-  const roomSlots = new Set([
-    "apartment-room",
-    "country-room",
-    "depot-room",
-    "encounter-room",
-    "loading-room",
-  ]);
   let checked = 0;
   for (const [id, library, chunk] of ALL_CHUNKS) {
     for (const slot of chunk.slots ?? []) {
-      if (slot.kind !== "door" || !roomSlots.has(slot.id)) {
+      if (slot.kind !== "door" || !ORDINARY_ROOM_SLOTS.has(slot.id)) {
         continue;
       }
       for (const key of themesOf(chunk)) {
