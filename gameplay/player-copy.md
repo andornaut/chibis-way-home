@@ -26,7 +26,7 @@ The game’s voice, dialogue, barks and tips. Exact player-facing text is mainta
 ## Quips
 
 - **Barks:** each of the six antagonists has one live spotting bark and one escape bark ([boss behaviour](bosses.md#boss-behaviour)), with no Next, Skip or other controls. Gameplay continues while one shows for up to `BARK_DURATION_SECONDS` in `src/data/dialogues.ts`. The spotting bark appears once per area, object and attempt. Re-entering an area in the same attempt retains the seen state; retrying clears it. A bark starts only while its actual speaking world actor is rendered on screen in the current area and attempt. If that actor leaves view, dismiss the shown bark without requeuing it; keep unshown queued lines pending until their owner is visible. Pausing the world freezes its timer, and modal cards appear above it. Paused multi-exchange conversations remain manually advanced and untimed
-- **Panel taps:** a tap on the foreground conversation text or body advances. Previous and Skip take only their own actions. A tap on a bark, unlock notice or tip dismisses only it and preserves queued and scheduled lines
+- **Panel taps:** Previous and Skip take only their own actions. A tap on a bark, unlock notice or tip dismisses only it and preserves queued and scheduled lines
 
 ## Exact copy sources
 

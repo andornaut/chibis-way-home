@@ -14,7 +14,7 @@ Treat the depot as an organized place with one conspicuous administrative proble
 
 ## Proposed optional room and detour
 
-**Friendly character proposal:** Mallow, a mouse parcel clerk, in a sorting office. Mallow recognizes an odd delivery but neither knows the fight's cause nor speaks for Fert.
+**Sorting office proposal:** Mallow, the mouse parcel clerk from [gift rooms](../stages.md#rooms), recognizes an odd delivery. Mallow neither knows the fight's cause nor speaks for Fert.
 
 **Item proposal:** a loose sorting stamp, visible on an upper shelf from the primary route. Reach it through a short low-ceiling hop and an upper ledge, then drop through a clearly visible return opening beside the office. This teaches a different use of familiar movement without hiding the stage exit.
 

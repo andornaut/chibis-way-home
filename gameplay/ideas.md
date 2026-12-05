@@ -22,7 +22,7 @@ Format: `- [status] **Idea**: short description · notes`. Statuses: **floated**
   3. **Other buffs:** deferred. Extra lives add little with unlimited retries; speed or jump buffs change traversal calibration and can invalidate authored routes
 - [exploring] **Parcel cart lane**: an unattended parcel cart rolls back and forth along a Blue cityscape sidewalk with red bumpers; Chibi jumps it with a full jump or waits on an awning above · second option for Blue after the crosswalk signal; the cart must not be an animal
 - [exploring] **Pinecone drop**: a shaking Woodland branch drops lethal pinecones straight down in a steady rhythm; Chibi crosses between drops or under cover · second option for Woodland after ravine gusts; undecided whether pinecones affect bosses
-- [exploring] **Room shops and quests**: rooms offer items to buy or sell, quests to take, rewards, threats and talk that advances the story, with friendly animals inside · current rooms hold an entry dialogue and a skill gift
+- [exploring] **Room shops and quests**: rooms offer items to buy or sell, quests to take, rewards, threats and talk that advances the story, with friendly animals inside · current gift rooms offer a skill, a summary and optional [Talk](stages.md#rooms)
 - [exploring] **Stamping press**: an Industrial press block drops to the floor and rises with long pauses; its underside is red, its top is a ride, and it shudders before dropping · second option for Industrial after the gantry crane ride
 - [exploring] **Waterlogged raft**: a Countryside river raft sinks shortly after Chibi lands and floats back, like a crumbling support · second option for Countryside after windmill sails
 
@@ -33,7 +33,7 @@ These are unresolved, not current implementation requirements.
 - **Beginning:** the cause of Chibi and Fert's fight
 - **Ending:** the outcome of their friendship when Chibi returns to the shared apartment
 - **Friends:** the identities of the friends Fert enlists beyond Archie, Pebble, Trixi, Bini and Kiwi, and their encounters
-- **Rooms:** the currency and what items do; what quests and rewards give and how they are tracked; what a threat leads to; whether a room can be revisited, and whether its dialogue changes
+- **Rooms:** the currency and what items do; what quests and rewards give and how they are tracked; what a threat leads to; whether these proposed rooms can be revisited and whether their dialogue changes
 - **Use:** what it acts on besides doors (assumed: talking to animals, and objects at route forks)
 
 ## Cut
