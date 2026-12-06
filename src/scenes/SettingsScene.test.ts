@@ -272,7 +272,7 @@ it.each(["tap", "hold", "keyboard"] as const)(
 
 it("keeps secondary Install before primary Back in the footer and wraps keyboard focus", async () => {
   const { dialog, focused, key, name } = await openCard("start", true);
-  const footer = [...dialog.querySelectorAll(".ui-modal-footer button")];
+  const footer = [...dialog.querySelectorAll(".ui-modal-footer > .ui-action-group > button")];
   expect(footer.map(name)).toEqual([WORDS.install, WORDS.back]);
   expect(footer.map((button) => button.classList.contains("ui-text-button-primary"))).toEqual([
     false,
