@@ -141,28 +141,11 @@
   stroke: currentColor;
 }
 
-/* One standard Install face holds its decorative icon and its label, centred in the right column
-   as a lone action. The face is its press target. */
-.settings-install {
-  align-self: center;
-}
-
+/* The standard Install face holds its decorative icon beside the label. */
 .settings-install .ui-text-button-label {
   display: flex;
   align-items: center;
   gap: calc(var(--ui-unit) * var(--settings-install-gap) * 1px);
-}
-
-.settings-tools {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ui-button-gap);
-  width: 100%;
-}
-
-.settings-tools .settings-install {
-  flex: none;
 }
 
 .settings-meta {

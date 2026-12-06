@@ -1,7 +1,10 @@
+import type { ButtonSize } from "@andornaut/game-kit/runtime/ui/buttonLayout";
+import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import fpsCounterIcon from "../../../art/icons/icon-fps-counter.svg?raw";
+import { TEXT_BUTTON } from "../../data/layout.ts";
 import { createGameFormRow } from "../binding/index.ts";
 import { SETTINGS_LAYOUT, SETTINGS_ROWS } from "../layout/index.ts";
 import {
@@ -10,14 +13,16 @@ import {
   type TouchSetting,
 } from "../settings/touchControls.ts";
 import { createActionIcon } from "./actionHelp.ts";
+import { measuredActions, rowWidth } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
+import { registerLayout, rendered } from "./layout.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
-// Graphics and build status beside Install while the game can be installed, Back in
-// the footer and the close X; and in the same view, hidden until Install needs it, the install
+// Graphics and build status, and Install beside the centred Back button in the footer while the
+// game can be installed. The same view holds the close X and, hidden until needed, the install
 // steps card over it, with its title, the browser's steps beside their glyph and its own close X.
 // A switch row is one button and its whole press area (role switch, aria-checked, named by its
 // label and described by its note): its icons, its label over its note and the switch over
@@ -90,6 +95,38 @@ function isTouchSetting(key: string): key is TouchSetting {
   return (TOUCH_SETTINGS as readonly string[]).includes(key);
 }
 
+function setSettingsFooter(
+  frame: CardFrame,
+  back: HTMLButtonElement,
+  install: HTMLButtonElement | undefined,
+): void {
+  if (install === undefined) {
+    frame.setFooter([back]);
+    return;
+  }
+  const group = createActionGroup(back.ownerDocument);
+  const buttons = [install, back];
+  group.element.append(...buttons);
+  const slot = back.ownerDocument.createElement("div");
+  slot.append(group.element);
+  frame.frame.footer.element.append(slot);
+  let size: ButtonSize = { height: TEXT_BUTTON.height, width: 1 };
+  frame.setFooter([], () => ({ middle: { element: slot, size } }));
+  frame.presses.add(group);
+  registerLayout(() => {
+    if (!rendered(frame.dialog)) {
+      return;
+    }
+    const actions = measuredActions(group, buttons);
+    const widths = actions.map(({ size }) => size.width);
+    const width = rowWidth(undefined, widths);
+    const arranged = group.arrange({ axis: "row", width }, actions);
+    // Reserve the Install width and gap on the right as well, so the slot centres Back alone.
+    size = { height: arranged.group.height, width: 2 * width - widths[1]! };
+    frame.layout();
+  }, slot);
+}
+
 export function createSettingsCard(
   document: Document,
   colours: SettingsCardColours,
@@ -148,7 +185,7 @@ export function createSettingsCard(
     icons[key] = icon;
     return icon;
   };
-  // Touch settings fill the left column; the display settings and Install fill the right.
+  // Touch settings fill the left column and display settings fill the right.
   const columns = element("div", "settings-columns");
   const column = () => {
     const list = createFormRows(document, SETTINGS_ROWS, { className: "switch-rows" });
@@ -186,11 +223,9 @@ export function createSettingsCard(
   const build = element("p", "ui-card-text settings-build");
   build.textContent = rows.build;
   meta.append(graphics, build);
-  const tools = element("div", "settings-tools");
-  tools.append(meta, ...(install ? [install] : []));
-  frame.content.append(columns, tools);
+  frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
-  frame.setFooter([back]);
+  setSettingsFooter(frame, back, install);
   // The steps card's view sits over the settings card's, under the one backdrop.
   const steps = createCardFrame(document, {
     bodyOutset: 0,
