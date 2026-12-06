@@ -92,7 +92,7 @@ function lines(text: string, width: number): number {
   return count;
 }
 
-// A switch row's height: its label over its note, at least the row's least height.
+// A switch row fits its text block and value stack within its minimum height where possible.
 function rowHeight(
   layout: FormRowLayout,
   width: number,
@@ -104,7 +104,8 @@ function rowHeight(
   const icon = layout.icon === undefined ? 0 : layout.icon.slot + layout.columnGap;
   const text = width - icon - layout.columnGap - value;
   const count = lines(label, text) + (note === undefined ? 0 : lines(note, text));
-  return Math.max(layout.height, count * BODY.lineHeight);
+  const valueHeight = layout.switch!.height + (layout.value?.gap ?? 0) + BODY.lineHeight;
+  return Math.max(layout.height, count * BODY.lineHeight, valueHeight);
 }
 
 const stacked = (heights: readonly number[]) =>
@@ -115,12 +116,15 @@ it("spaces switch rows by the stacked gap, centres each row and sizes its value 
   const { attributes, properties } = formRowPresentation(SETTINGS_ROWS);
   expect(properties["--ui-form-rows-gap"]).toBe(ACTION_GAPS.standard.stack);
   expect(properties["--ui-form-row-height"]).toBe(HIT_RULE.minTarget);
+  expect(properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap + 2);
   expect(properties["--ui-form-value-track"]).toBeUndefined();
   expect([attributes["data-ui-form-align"], attributes["data-ui-form-state"]]).toEqual([
     "center",
     "center",
   ]);
-  expect(formRowPresentation(SWITCH_ROWS).attributes["data-ui-form-icons"]).toBe("none");
+  const cheats = formRowPresentation(SWITCH_ROWS);
+  expect(cheats.attributes["data-ui-form-icons"]).toBe("none");
+  expect(cheats.properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap);
 });
 
 it("fits the Settings card with Install in the view without scrolling", () => {

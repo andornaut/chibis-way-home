@@ -26,6 +26,7 @@ const ICON_GAP = ACTION_HELP.gap;
 export const SETTINGS_ROWS = {
   ...SWITCH_ROWS,
   icon: { size: SETTINGS_CARD.icon, slot: 2 * FONT_METRICS.body.lineHeight + ICON_GAP },
+  value: { ...SWITCH_ROWS.value, gap: CARD_CONTENT.rowGap + 2 },
 } as const satisfies FormRowLayout;
 
 // The lengths settings.css reads, in base px: the sprite icon's side, the gap between a touch
