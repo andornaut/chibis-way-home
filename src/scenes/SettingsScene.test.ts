@@ -44,6 +44,7 @@ vi.mock("./domUi.ts", () => ({
   sceneDomUi: () => dom.layer,
 }));
 
+import { BUILD_LABEL } from "../buildLabel.ts";
 import { DEV_TEXT } from "../data/dev.ts";
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
@@ -337,12 +338,24 @@ it("refreshes graphics on the live canvas and copies only through the active Set
   expect(write).not.toHaveBeenCalled();
 
   const copy = control(COPY_DIAGNOSTICS);
+  const metadata = dialog.querySelectorAll(
+    ".settings-build, .game-kit-graphics-row [role=status], .settings-copy-diagnostics",
+  );
+  expect([...metadata].map((element) => element.textContent)).toEqual([
+    BUILD_LABEL,
+    "Graphics: Software · WebGL 2",
+    COPY_DIAGNOSTICS,
+  ]);
+  expect(copy.querySelector(".ui-frame")).toBeNull();
   copy.focus();
   key("Enter");
   expect(write).toHaveBeenCalledExactlyOnceWith(
     `Graphics: Software\nGraphics API: WebGL 2\nGraphics driver: ${software}`,
   );
   await settle();
+  expect(dialog.querySelector<HTMLTextAreaElement>(".settings-graphics textarea")?.hidden).toBe(
+    true,
+  );
   control(WORDS.install).click();
   await settle();
   copy.click();

@@ -9,7 +9,7 @@ import { Scene } from "phaser";
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { TEXT } from "../data/text.ts";
 import { installOffer } from "../pwa/index.ts";
-import { disposeGameButtons } from "../ui/binding/index.ts";
+import { createGameButton } from "../ui/binding/index.ts";
 import {
   createSettingsCard,
   fpsCounterShown,
@@ -20,7 +20,6 @@ import {
   type SettingsSpriteRow,
   type SettingsSwitch,
   showSteps,
-  textButton,
   TOUCH_SETTINGS,
   type TouchSetting,
   touchSettingShown,
@@ -153,16 +152,17 @@ export class SettingsScene extends Scene {
     const graphics = mountGraphicsStatus(
       {
         createCopyAction: ({ activate, label }) => {
-          const element = textButton(document, label);
+          const control = createGameButton(
+            document,
+            { className: "ui-button-reset settings-copy-diagnostics" },
+            { kind: "text", label },
+          );
           graphicsActions.push({
             activate,
             available: () => settingsShown() && acceptsDismissal(),
-            element,
+            element: control.element,
           });
-          return {
-            dispose: () => disposeGameButtons(element),
-            element,
-          };
+          return control;
         },
         getContext: () => {
           const { renderer } = this.game;

@@ -148,17 +148,46 @@
   gap: calc(var(--ui-unit) * var(--settings-install-gap) * 1px);
 }
 
-.settings-meta {
+.settings-meta,
+.settings-graphics .game-kit-graphics-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-button-gap);
+  gap: calc(var(--ui-unit) * var(--card-gap) * 1px);
   max-width: 100%;
 }
 
 .settings-graphics {
   min-width: 0;
+}
+
+/* Keep the kit status and Copy action in reading order as the metadata wraps. */
+.settings-graphics .game-kit-graphics-row {
+  display: contents !important;
+}
+
+.settings-graphics .game-kit-graphics-status > [role="status"] {
+  flex-basis: 100%;
+}
+
+.settings-graphics .game-kit-graphics-status > [role="status"]:empty {
+  position: absolute;
+}
+
+.settings-copy-diagnostics.ui-standard-button,
+.settings-copy-diagnostics.ui-standard-button:focus-visible {
+  min-height: calc(var(--ui-unit) * var(--button-height) * 1px);
+  padding-inline: calc(var(--ui-unit) * var(--card-gap) * 1px);
+  border: 0;
+  background: none;
+  color: inherit;
+  forced-color-adjust: auto;
+  text-decoration: underline;
+}
+
+.settings-copy-diagnostics:is(:focus-visible, [data-pressed], [data-ui-pressed]) {
+  text-decoration-thickness: calc(var(--ui-unit) * 2 * 1px);
 }
 
 .settings-graphics textarea:not([hidden]) {

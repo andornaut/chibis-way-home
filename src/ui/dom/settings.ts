@@ -65,7 +65,7 @@ export interface SettingsCardView {
   readonly close: HTMLButtonElement;
   // Each sprite row's leading icon, for the caller to set its source.
   readonly icons: Readonly<Partial<Record<SettingsSpriteRow, HTMLImageElement>>>;
-  // The live graphics status mounts beside the build label.
+  // The live graphics status mounts after the build label.
   readonly graphics: HTMLElement;
   // The Install button, while the card shows one.
   readonly install?: HTMLButtonElement;
@@ -185,7 +185,7 @@ export function createSettingsCard(
   const graphics = element("div", "settings-graphics");
   const build = element("p", "ui-card-text settings-build");
   build.textContent = rows.build;
-  meta.append(graphics, build);
+  meta.append(build, graphics);
   frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
   frame.setFooter(install === undefined ? [back] : [install, back]);
