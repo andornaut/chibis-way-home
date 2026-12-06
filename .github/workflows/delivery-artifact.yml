@@ -12,7 +12,7 @@ jobs:
       contents: read
       actions: read
       checks: read
-    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@05ca4a24e0b4a6b1d4c1a802f18c4d2acd995f95
+    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@4d41393c75a35b944392e15a9b6a1850aead8b7e
     with:
       admission_actor_id: ${{ fromJSON(vars.DELIVERY_ADMISSION_ACTOR_ID) }}
       build_command: >-
