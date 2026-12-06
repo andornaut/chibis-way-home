@@ -89,7 +89,7 @@
   }
 }
 
-/* Two columns of rows the button gap apart, each column's rows and Install the stack gap apart. */
+/* Two columns of switches the button gap apart. */
 .settings-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -151,6 +151,38 @@
   display: flex;
   align-items: center;
   gap: calc(var(--ui-unit) * var(--settings-install-gap) * 1px);
+}
+
+.settings-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-button-gap);
+  width: 100%;
+}
+
+.settings-tools .settings-install {
+  flex: none;
+}
+
+.settings-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-button-gap);
+  max-width: 100%;
+}
+
+.settings-graphics {
+  min-width: 0;
+}
+
+.settings-graphics textarea:not([hidden]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: none;
 }
 
 /* The steps beside their glyph, wrapped within the steps width, or across the glyph's width as

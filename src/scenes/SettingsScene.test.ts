@@ -61,6 +61,7 @@ import { SettingsScene } from "./SettingsScene.ts";
 
 const WORDS = TEXT.settings;
 const SWITCHES = [WORDS.moveControls, WORDS.actionButtons, WORDS.fps, WORDS.reducedMotion];
+const COPY_DIAGNOSTICS = "Copy diagnostics";
 let layer: UiLayer;
 
 beforeEach(() => {
@@ -89,6 +90,10 @@ const settle = () =>
 async function openCard(opener = "start", install = false) {
   offer.state.mockReturnValue(install ? "steps" : "installed");
   const events = new EventEmitter();
+  const game = {
+    canvas: document.createElement("canvas"),
+    renderer: { gl: undefined as unknown },
+  };
   const owner = {
     setTouchSetting: vi.fn(setTouchSettingShown),
     settingsClosed: vi.fn(),
@@ -96,6 +101,7 @@ async function openCard(opener = "start", install = false) {
   const stop = vi.fn();
   const scene = Object.assign(new SettingsScene(), {
     events,
+    game,
     scene: { get: () => owner, isActive: () => true, restart: vi.fn(), stop },
     sys: { isActive: (): boolean => true },
     textures: { exists: () => true },
@@ -129,6 +135,7 @@ async function openCard(opener = "start", install = false) {
     dialog: dialog!,
     events,
     focused,
+    game,
     hidden,
     key,
     name,
@@ -278,11 +285,70 @@ it("moves the keyboard's focus through the rows, Install, Back and the close X, 
       "ArrowDown",
       "Tab",
       "ArrowDown",
+      "Tab",
       "ArrowDown",
       "Tab",
       "ArrowUp",
     ]),
-  ).toEqual([...SWITCHES, WORDS.install, WORDS.back, WORDS.close, WORDS.moveControls, WORDS.close]);
+  ).toEqual([
+    ...SWITCHES,
+    COPY_DIAGNOSTICS,
+    WORDS.install,
+    WORDS.back,
+    WORDS.close,
+    WORDS.moveControls,
+    WORDS.close,
+  ]);
+});
+
+it("refreshes graphics on the live canvas and copies only through the active Settings action", async () => {
+  const { control, dialog, events, game, key } = await openCard("pause", true);
+  const status = dialog.querySelector(".settings-graphics [role=status]")!;
+  const hardware = "ANGLE (NVIDIA GeForce GTX 1080)";
+  const software = "SwiftShader";
+  const gl = {
+    getExtension: vi.fn(() => ({ UNMASKED_RENDERER_WEBGL: 1 })),
+    getParameter: vi.fn(() => hardware),
+    isContextLost: vi.fn(() => false),
+  };
+  const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  game.renderer.gl = gl;
+  game.canvas.dispatchEvent(new Event("webglcontextrestored"));
+  expect(status.textContent).toBe("Graphics: Hardware · WebGL");
+  expect(dialog.textContent).not.toContain(hardware);
+
+  gl.isContextLost.mockReturnValue(true);
+  game.canvas.dispatchEvent(new Event("webglcontextlost"));
+  expect(status.textContent).toBe("Graphics: Unknown · WebGL");
+  game.renderer.gl = {
+    ...gl,
+    getParameter: () => software,
+    isContextLost: () => false,
+    texStorage2D: () => undefined,
+  };
+  game.canvas.dispatchEvent(new Event("webglcontextrestored"));
+  expect(status.textContent).toBe("Graphics: Software · WebGL 2");
+  expect(write).not.toHaveBeenCalled();
+
+  const copy = control(COPY_DIAGNOSTICS);
+  copy.focus();
+  key("Enter");
+  expect(write).toHaveBeenCalledExactlyOnceWith(
+    `Graphics: Software\nGraphics API: WebGL 2\nGraphics driver: ${software}`,
+  );
+  await settle();
+  control(WORDS.install).click();
+  await settle();
+  copy.click();
+  expect(write).toHaveBeenCalledOnce();
+
+  const removeListener = vi.spyOn(game.canvas, "removeEventListener");
+  events.emit("shutdown");
+  expect(removeListener.mock.calls).toEqual([
+    ["webglcontextlost", expect.any(Function)],
+    ["webglcontextrestored", expect.any(Function)],
+  ]);
+  expect(dialog.querySelector(".game-kit-graphics-status")).toBeNull();
 });
 
 it("toggles and saves Reduced motion on a press, never through the opener", async () => {

@@ -16,7 +16,7 @@ import { createSwitchGlyph } from "./controlGlyphs.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
-// Install button under the right column while the game can be installed, the build label, Back in
+// Graphics and build status beside Install while the game can be installed, Back in
 // the footer and the close X; and in the same view, hidden until Install needs it, the install
 // steps card over it, with its title, the browser's steps beside their glyph and its own close X.
 // A switch row is one button and its whole press area (role switch, aria-checked, named by its
@@ -24,7 +24,7 @@ import { createSwitchGlyph } from "./controlGlyphs.ts";
 // its state word. Touch rows draw the controls they show or hide as inline control icons; FPS
 // counter, Reduced motion and Install use art's icons. The icons are decorative, hidden from
 // assistive technology. Install is one standard face holding its icon and label. The keyboard's
-// focus moves through the rows in order, then Install, Back and the close X.
+// focus moves through the rows in order, then Copy diagnostics, Install, Back and the close X.
 
 export type SettingsSwitch = "fps" | "reducedMotion" | TouchSetting;
 
@@ -65,6 +65,8 @@ export interface SettingsCardView {
   readonly close: HTMLButtonElement;
   // Each sprite row's leading icon, for the caller to set its source.
   readonly icons: Readonly<Partial<Record<SettingsSpriteRow, HTMLImageElement>>>;
+  // The live graphics status mounts beside the build label.
+  readonly graphics: HTMLElement;
   // The Install button, while the card shows one.
   readonly install?: HTMLButtonElement;
   // The scene's view, which the UI layer mounts.
@@ -153,7 +155,7 @@ export function createSettingsCard(
     const box = element("div", "settings-column");
     box.append(list.element);
     columns.append(box);
-    return { box, list: list.element };
+    return list.element;
   };
   const left = column();
   const right = column();
@@ -167,7 +169,7 @@ export function createSettingsCard(
       switch: true,
     });
     view.switch!.append(createSwitchGlyph(document));
-    (isTouchSetting(key) ? left : right).list.append(view.element);
+    (isTouchSetting(key) ? left : right).append(view.element);
     return [key, view] as const;
   });
   let install: HTMLButtonElement | undefined;
@@ -178,11 +180,15 @@ export function createSettingsCard(
     icon.setAttribute("aria-hidden", "true");
     icons.install = icon;
     install.querySelector(".ui-text-button-label")!.prepend(icon);
-    right.box.append(install);
   }
-  const build = element("p", "ui-card-text ui-text-supporting settings-build");
+  const meta = element("div", "ui-text-supporting settings-meta");
+  const graphics = element("div", "settings-graphics");
+  const build = element("p", "ui-card-text settings-build");
   build.textContent = rows.build;
-  frame.content.append(columns, build);
+  meta.append(graphics, build);
+  const tools = element("div", "settings-tools");
+  tools.append(meta, ...(install ? [install] : []));
+  frame.content.append(columns, tools);
   const back = textButton(document, words.back, true);
   frame.setFooter([back]);
   // The steps card's view sits over the settings card's, under the one backdrop.
@@ -209,6 +215,7 @@ export function createSettingsCard(
     backdrop: frame.backdrop,
     close: frame.close!,
     dialog: frame.dialog,
+    graphics,
     icons,
     ...(install && { install }),
     root: frame.root,

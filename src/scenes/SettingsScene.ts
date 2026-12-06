@@ -3,11 +3,13 @@ import {
   offersInstall,
 } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { mountGraphicsStatus } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 import { Scene } from "phaser";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { TEXT } from "../data/text.ts";
 import { installOffer } from "../pwa/index.ts";
+import { disposeGameButtons } from "../ui/binding/index.ts";
 import {
   createSettingsCard,
   fpsCounterShown,
@@ -18,11 +20,12 @@ import {
   type SettingsSpriteRow,
   type SettingsSwitch,
   showSteps,
+  textButton,
   TOUCH_SETTINGS,
   type TouchSetting,
   touchSettingShown,
 } from "../ui/index.ts";
-import { bindSceneButtons } from "./domTaps.ts";
+import { bindSceneButtons, type SceneButtonAction } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
@@ -74,15 +77,15 @@ function settingOn(setting: SettingsSwitch): boolean {
 
 // The settings card, which the pause card opens in its place over the same dim, or the start
 // screen over itself: the touch and display switches, the Install row
-// until the game is installed, and the build label. A switch row toggles its setting, saving it
-// at once; a touch setting shows in the opener's dim as it changes. The close X, back, Escape, P
+// until the game is installed, and graphics diagnostics beside the build label. Switches save at
+// once and touch controls update in the opener's dim as they change. The close X, back, Escape, P
 // and a tap outside close the card, back to the scene that opened it. Install shows the browser's
 // install prompt where it holds one, otherwise the install steps card for the browser's own
 // install steps over the settings card, which the same controls close, back to the
 // settings card. The card is HTML in the UI layer (src/ui/dom/settings.ts), shown once the dim
 // under it and the rows' sprite icons are ready: a row acts when a press lands on it and lifts on
 // it; Tab and the arrows move the keyboard's focus, which starts on the card itself, through the
-// rows, Install, Back and the close X, and Enter and Space press the focused one (the kit's
+// rows, Copy diagnostics, Install, Back and the close X. Enter and Space press the focused one (the kit's
 // modalLayer).
 // The steps card's focus starts on its close X, so Enter and Space close it.
 export class SettingsScene extends Scene {
@@ -145,6 +148,31 @@ export class SettingsScene extends Scene {
     const guard = { gate: input };
     const settingsShown = () => !this.steps;
     const acceptsDismissal = () => !this.closed && this.sys.isActive() && input.accepts();
+    const graphicsActions: SceneButtonAction[] = [];
+    const canvas = this.game.canvas;
+    const graphics = mountGraphicsStatus(
+      {
+        createCopyAction: ({ activate, label }) => {
+          const element = textButton(document, label);
+          graphicsActions.push({
+            activate,
+            available: () => settingsShown() && acceptsDismissal(),
+            element,
+          });
+          return {
+            dispose: () => disposeGameButtons(element),
+            element,
+          };
+        },
+        getContext: () => {
+          const { renderer } = this.game;
+          return "gl" in renderer ? renderer.gl : renderer.gameContext;
+        },
+      },
+      card.graphics,
+    );
+    canvas.addEventListener("webglcontextlost", graphics.refresh);
+    canvas.addEventListener("webglcontextrestored", graphics.refresh);
     const stops = [
       bindSceneButtons(
         input,
@@ -155,6 +183,7 @@ export class SettingsScene extends Scene {
             available: settingsShown,
             element: card.switches[setting],
           })),
+          ...graphicsActions,
           ...(card.install === undefined
             ? []
             : [
@@ -198,11 +227,14 @@ export class SettingsScene extends Scene {
     let shown = true;
     this.events.once("shutdown", () => {
       shown = false;
+      canvas.removeEventListener("webglcontextlost", graphics.refresh);
+      canvas.removeEventListener("webglcontextrestored", graphics.refresh);
       this.closeStepsModal?.();
       this.closeStepsModal = undefined;
       this.closeModal?.();
       this.closeModal = undefined;
       stops.forEach((stop) => stop());
+      graphics.dispose();
     });
     mountSceneView(this, card.root);
     void Promise.all([backdrop, icons]).then(() => {
