@@ -177,7 +177,9 @@
 
 .settings-copy-diagnostics.ui-standard-button,
 .settings-copy-diagnostics.ui-standard-button:focus-visible {
-  min-height: calc(var(--ui-unit) * var(--button-height) * 1px);
+  min-height: calc(
+    var(--ui-unit) * (var(--ui-text-supporting-line-height) + var(--card-gap) / 2) * 1px
+  );
   padding-inline: calc(var(--ui-unit) * var(--card-gap) * 1px);
   border: 0;
   background: none;
