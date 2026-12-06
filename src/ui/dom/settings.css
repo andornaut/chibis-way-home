@@ -185,6 +185,11 @@
   resize: none;
 }
 
+/* The shared row reveals and scrolls to its text field before the card's next measurement. */
+.settings-card:has(.settings-graphics textarea:not([hidden])) > .ui-modal-body {
+  overflow-y: auto;
+}
+
 /* The steps beside their glyph, wrapped within the steps width, or across the glyph's width as
    well for a browser without one. */
 .settings-steps-body {
