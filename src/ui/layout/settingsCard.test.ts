@@ -112,17 +112,18 @@ const stacked = (heights: readonly number[]) =>
   heights.reduce((sum, height) => sum + height, 0) +
   (heights.length - 1) * ACTION_GAPS.standard.stack;
 
-it("spaces switch rows by the stacked gap, centres each row and sizes its value column in CSS", () => {
+it("top-aligns Settings labels and icons while keeping state words centred under switches", () => {
   const { attributes, properties } = formRowPresentation(SETTINGS_ROWS);
   expect(properties["--ui-form-rows-gap"]).toBe(ACTION_GAPS.standard.stack);
   expect(properties["--ui-form-row-height"]).toBe(HIT_RULE.minTarget);
   expect(properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap + 2);
   expect(properties["--ui-form-value-track"]).toBeUndefined();
   expect([attributes["data-ui-form-align"], attributes["data-ui-form-state"]]).toEqual([
-    "center",
+    "start",
     "center",
   ]);
   const cheats = formRowPresentation(SWITCH_ROWS);
+  expect(cheats.attributes["data-ui-form-align"]).toBe("center");
   expect(cheats.attributes["data-ui-form-icons"]).toBe("none");
   expect(cheats.properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap);
 });

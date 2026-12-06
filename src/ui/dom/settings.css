@@ -105,6 +105,15 @@
   min-width: 0;
 }
 
+/* The leading icon centres on the first label line while the switch stack centres in the row. */
+.settings-columns .ui-form-row-icon {
+  min-height: calc(var(--ui-unit) * var(--ui-text-label-line-height) * 1px);
+}
+
+.settings-columns .ui-form-row-value {
+  align-self: center;
+}
+
 /* A touch row's inline control icons (actionHelp.css) side by side in the row's icon slot. */
 .settings-icons {
   display: flex;

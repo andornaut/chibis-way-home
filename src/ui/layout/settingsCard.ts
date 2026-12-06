@@ -22,9 +22,10 @@ export const SWITCH_ROWS = {
 const ICON_GAP = ACTION_HELP.gap;
 
 // A Settings row leads with its icons, centred in one slot as wide as Action buttons' Use and
-// Jump icons, each one body line square, so every row's label starts at the same x.
+// Jump icons. The icon and label start on the first line, with the note beneath the label.
 export const SETTINGS_ROWS = {
   ...SWITCH_ROWS,
+  align: "start",
   icon: { size: SETTINGS_CARD.icon, slot: 2 * FONT_METRICS.body.lineHeight + ICON_GAP },
   value: { ...SWITCH_ROWS.value, gap: CARD_CONTENT.rowGap + 2 },
 } as const satisfies FormRowLayout;
