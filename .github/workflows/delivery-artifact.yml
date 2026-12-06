@@ -1,0 +1,27 @@
+name: Delivery artifact
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  protected-delivery:
+    name: Protected delivery
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@05ca4a24e0b4a6b1d4c1a802f18c4d2acd995f95
+    with:
+      admission_actor_id: ${{ fromJSON(vars.DELIVERY_ADMISSION_ACTOR_ID) }}
+      build_command: >-
+        HUSKY=0 npm ci &&
+        WORKERS_CI_COMMIT_SHA="$GITHUB_SHA"
+        SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+        tests/container/check build
+      output_directory: dist
+      wrangler_config: wrangler.jsonc
+      required_checks: >-
+        [{"workflow":"ai-attributions.yml","jobs":["AI attributions"]},
+        {"workflow":"test.yml","jobs":["Changes","Lint","Test"]}]
