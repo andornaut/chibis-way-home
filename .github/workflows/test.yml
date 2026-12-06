@@ -105,23 +105,17 @@ jobs:
       - name: Test
         run: make test
 
-      - name: Build unless the protected producer took over
-        env:
-          ADMISSION_ACTOR_ID: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
-        run: |
-          # Keep the existing build check unless this is an exact admitted main push.
-          # A missing, mismatched or unreadable marker keeps the check in place.
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main &&
-                "$ADMISSION_ACTOR_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_ACTOR_ID" == "$ADMISSION_ACTOR_ID" &&
-                "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]; then
-            marker="refs/tags/delivery-kit-admitted/$GITHUB_SHA"
-            if row=$(timeout 15s git ls-remote --exit-code --refs origin "$marker") &&
-               [[ "$row" == "$GITHUB_SHA"$'\t'"$marker" ]]; then
-              echo "The protected delivery workflow builds the admitted commit."
-              exit 0
-            fi
-          fi
-          make build
+      - name: Check hosted delivery admission
+        id: delivery-admission
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        uses: andornaut/delivery-kit/.github/actions/delivery-admission@2b69113fe6f09701f048249b4126f416c00ce288
+        with:
+          admission_actor_id: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
+
+      - name: Build
+        if: ${{ steps.delivery-admission.outputs.state != 'admitted' }}
+        run: make build
 
   lint:
     name: Lint
