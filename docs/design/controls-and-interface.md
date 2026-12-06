@@ -79,3 +79,4 @@ Reference: [screen and controls](../../gameplay/design.md#screen-and-controls),
 | cwh-0357 | Order keyboard focus left to right in screen order                      | [cwh-0357.md](../work/cwh-0357.md) |
 | cwh-0359 | Pin uncounted paging buttons to the row edges                           | [cwh-0359.md](../work/cwh-0359.md) |
 | cwh-0362 | Centre the Settings footer actions                                      | [cwh-0362.md](../work/cwh-0362.md) |
+| cwh-0363 | Match Ada's Settings diagnostics layout                                 | [cwh-0363.md](../work/cwh-0363.md) |
