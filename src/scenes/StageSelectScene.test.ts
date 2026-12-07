@@ -325,7 +325,7 @@ describe("refusals", () => {
     next.click();
     expect(refusing(next)).toBe(false);
     pointer("pointerdown", next);
-    expect(next.hasAttribute("data-pressed")).toBe(false);
+    expect(next.hasAttribute("data-ui-pressed")).toBe(false);
     vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
     expect(refusing(next)).toBe(true);
     release(next);
@@ -336,7 +336,9 @@ describe("refusals", () => {
     });
 
     pointer("pointerdown", previous);
+    expect(previous.hasAttribute("data-ui-pressed")).toBe(true);
     release(previous);
+    expect(previous.hasAttribute("data-ui-pressed")).toBe(false);
     expect({
       nextTabIndex: next.tabIndex,
       nextUnavailable: next.getAttribute("aria-disabled"),

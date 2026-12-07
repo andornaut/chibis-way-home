@@ -179,10 +179,14 @@ export interface GamePager {
 // runs the pager's own step under its guard, or its refusal.
 export function createGamePager(
   document: Document,
-  options: Omit<PagerOptions, "rule">,
+  options: Omit<PagerOptions, "pressFeedback" | "rule">,
 ): GamePager {
   const mounted: { element?: HTMLElement } = {};
-  const view = createPager(document, { ...options, rule: gameHoldRule(mounted) });
+  const view = createPager(document, {
+    ...options,
+    pressFeedback: "owned",
+    rule: gameHoldRule(mounted),
+  });
   mounted.element = view.element;
   const action = (button: ButtonView): GameAction => {
     standardButtons.set(button.element, button);

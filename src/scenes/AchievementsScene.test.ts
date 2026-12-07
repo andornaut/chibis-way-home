@@ -305,18 +305,22 @@ it("prevents compatibility mouse defaults only on eligible primary touch dismiss
   expect(achievementsClosed).toHaveBeenCalledOnce();
 });
 
-it("never shows a disabled pager button pressed", async () => {
-  const { button } = await openCard();
-  const press = (target: HTMLElement) =>
+it("shows only the available pager button pressed and clears it on pointer release", async () => {
+  const { button, shown } = await openCard();
+  const previous = button(WORDS.pages.previous);
+  const next = button(WORDS.pages.next);
+  const pointer = (target: HTMLElement, type: string) =>
     target.dispatchEvent(
-      new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),
+      new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),
     );
-  press(button(WORDS.pages.previous));
-  press(button(WORDS.pages.next));
-  expect({
-    next: "pressed" in button(WORDS.pages.next).dataset,
-    previous: "pressed" in button(WORDS.pages.previous).dataset,
-  }).toEqual({ next: true, previous: false });
+  pointer(previous, "pointerdown");
+  expect(previous.hasAttribute("data-ui-pressed")).toBe(false);
+  pointer(next, "pointerdown");
+  expect(next.hasAttribute("data-ui-pressed")).toBe(true);
+  expect(next.hasAttribute("data-pressed")).toBe(false);
+  pointer(next, "pointerup");
+  expect(next.hasAttribute("data-ui-pressed")).toBe(false);
+  expect(shown()).toEqual(titles(1));
 });
 
 it("removes the card and gives back the keys when the scene shuts down", async () => {

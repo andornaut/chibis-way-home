@@ -1,3 +1,4 @@
+import { remapRgb } from "@andornaut/game-kit/runtime/rgba";
 import { setPageDivider } from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 import {
   type LayoutValues,
@@ -96,19 +97,7 @@ export function remappedFrame(
   }
   context.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
   const image = context.getImageData(0, 0, rect.width, rect.height);
-  const { data } = image;
-  const remapped = new Map<number, number>();
-  for (let index = 0; index < data.length; index += 4) {
-    if (data[index + 3] === 0) {
-      continue;
-    }
-    const colour = (data[index]! << 16) | (data[index + 1]! << 8) | data[index + 2]!;
-    const to = remapped.get(colour) ?? remap(colour);
-    remapped.set(colour, to);
-    data[index] = (to >> 16) & 0xff;
-    data[index + 1] = (to >> 8) & 0xff;
-    data[index + 2] = to & 0xff;
-  }
+  remapRgb({ preserveTransparentRgb: true, remap }, image.data);
   context.putImageData(image, 0, 0);
   return canvas;
 }

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 
 import { MODAL_DIM } from "@andornaut/game-kit/runtime/view/modalDim";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
 import { createUiLayer, UI_COVERED, UI_DIMMED, type UiLayer } from "./layer.ts";
@@ -32,39 +32,53 @@ describe("the dimmed skin", () => {
     }
   });
 
-  it("remaps every opaque pixel of a frame down the ramp, keeping its alpha", () => {
-    const sources = UI_COLOURS.map((name) => palette.colours[name]);
-    // One pixel per UI colour, the last of them clear, in a 2D canvas that keeps its pixels.
-    const pixels = new Uint8ClampedArray(
-      sources.flatMap((colour, index) => {
-        const value = Number.parseInt(colour.slice(1), 16);
-        const alpha = index === sources.length - 1 ? 0 : 128 + index;
-        return [(value >> 16) & 255, (value >> 8) & 255, value & 255, alpha];
-      }),
-    );
-    let written: Uint8ClampedArray | undefined;
+  it("remaps the cropped frame in place and keeps alpha and hidden RGB byte for byte", () => {
+    const sources = [
+      ...UI_COLOURS.map((name, index) => ({ alpha: 128 + index, colour: palette.colours[name] })),
+      { alpha: 255, colour: palette.colours.ink },
+      { alpha: 0, colour: "#123456" },
+    ];
+    const rgb = (colour: string) => Number.parseInt(colour.slice(1), 16);
+    const bytes = ({ alpha, colour }: (typeof sources)[number]) => {
+      const value = rgb(colour);
+      return [(value >> 16) & 255, (value >> 8) & 255, value & 255, alpha];
+    };
+    const image = { data: Uint8ClampedArray.from(sources.flatMap(bytes)) };
     const context = {
-      drawImage: () => {},
-      getImageData: () => ({ data: pixels.slice() }),
-      putImageData: (image: { data: Uint8ClampedArray }) => {
-        written = image.data;
-      },
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => image),
+      putImageData: vi.fn(),
     };
     const stub = {
       createElement: () => ({ getContext: () => context, height: 0, width: 0 }),
     } as unknown as Document;
-    const rect = { height: 1, width: sources.length, x: 0, y: 0 };
-    const remap = (colour: number) => Number.parseInt(ramp(hex(colour)).slice(1), 16);
-    remappedFrame(stub, remap, {} as CanvasImageSource, rect);
-    const out = [...Array(sources.length).keys()].map((index) => {
-      const [r, g, b, alpha] = written!.slice(index * 4, index * 4 + 4);
-      return [hex((r! << 16) | (g! << 8) | b!), alpha];
-    });
-    expect(out).toEqual(
-      sources.map((colour, index) =>
-        index === sources.length - 1 ? [colour, 0] : [ramp(colour), 128 + index],
+    const rect = { height: 1, width: sources.length, x: 4, y: 8 };
+    const source = {} as CanvasImageSource;
+    const remap = vi.fn((colour: number) => rgb(ramp(hex(colour))));
+    const canvas = remappedFrame(stub, remap, source, rect);
+    expect([canvas.width, canvas.height]).toEqual([rect.width, rect.height]);
+    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
+      source,
+      rect.x,
+      rect.y,
+      rect.width,
+      rect.height,
+      0,
+      0,
+      rect.width,
+      rect.height,
+    );
+    expect(context.putImageData).toHaveBeenCalledExactlyOnceWith(image, 0, 0);
+    expect(image.data).toEqual(
+      Uint8ClampedArray.from(
+        sources.flatMap(({ alpha, colour }) =>
+          bytes({ alpha, colour: alpha === 0 ? colour : ramp(colour) }),
+        ),
       ),
     );
+    expect(remap.mock.calls.flat()).toEqual([
+      ...new Set(sources.filter(({ alpha }) => alpha !== 0).map(({ colour }) => rgb(colour))),
+    ]);
   });
 
   it("paints SVG chrome's fills and strokes in each UI colour's custom property", () => {
