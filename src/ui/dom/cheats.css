@@ -1,4 +1,4 @@
-/* The cheats card (cheats.ts) on the card frame: a stack of unlock actions, the Invincibility
+/* The cheats card (cheats.ts) on the card frame: a row of unlock actions, the Invincibility
    switch row (settings.css .switch-rows) the card gap below it, and the feedback line. */
 
 .cheats-rows {

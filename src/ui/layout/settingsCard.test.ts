@@ -172,8 +172,8 @@ it("fits the Settings card with Install in the view without scrolling", () => {
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
 });
 
-it("fits equally wide Cheats unlock faces, a switch row and centred Back in the small card", () => {
-  const context = frame("small");
+it("fits both Cheats unlock buttons in a centred row in the medium card", () => {
+  const context = frame("medium");
   const width = modalFrameRooms(context).body;
   const face = (label: string) => ({
     height: TEXT_BUTTON.height,
@@ -181,23 +181,17 @@ it("fits equally wide Cheats unlock faces, a switch row and centred Back in the 
   });
   const powerUps = face(DEV_TEXT.unlockAllPowerUps);
   const zones = face(DEV_TEXT.unlockAllZones);
-  const stack = arrangeActions({ axis: "stack", width }, [
+  const unlocks = arrangeActions({ axis: "row", width }, [
     { key: "unlockAllPowerUps", role: "secondary", size: powerUps },
     { key: "unlockAllZones", role: "secondary", size: zones },
   ]);
-  const widest = Math.max(powerUps.width, zones.width);
-  expect(widest).toBeGreaterThanOrEqual(HIT_RULE.minTarget);
-  expect(widest).toBeLessThan(width);
-  const x = Math.floor((width - widest) / 2);
-  const faces = stack.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
+  const gap = ACTION_GAPS.standard.row;
+  const x = Math.floor((width - powerUps.width - gap - zones.width) / 2);
+  expect(x).toBeGreaterThanOrEqual(0);
+  const faces = unlocks.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
   expect(faces).toEqual([
-    { height: TEXT_BUTTON.height, width: widest, x, y: 0 },
-    {
-      height: TEXT_BUTTON.height,
-      width: widest,
-      x,
-      y: TEXT_BUTTON.height + ACTION_GAPS.standard.stack,
-    },
+    { ...powerUps, x, y: 0 },
+    { ...zones, x: x + powerUps.width + gap, y: 0 },
   ]);
   const backFace = face(TEXT.achievements.back);
   const footer = arrangeActions({ variant: "footer", width }, [
@@ -212,7 +206,7 @@ it("fits equally wide Cheats unlock faces, a switch row and centred Back in the 
     DEV_TEXT.invulnerable,
     DEV_TEXT.invulnerableNote,
   );
-  const body = stack.group.height + CARD_CONTENT.gap + row;
+  const body = unlocks.group.height + CARD_CONTENT.gap + row;
   const placed = placeModalFrame(context, parts(body));
   expect(placed.scrolls).toBe(false);
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);

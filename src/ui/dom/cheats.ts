@@ -7,12 +7,8 @@ import { textButton } from "./card.ts";
 import { createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
 
-// The cheats card in the HTML UI (cardFrame.ts, cheats.css): its title, the unlock actions as a
-// content-sized stack, the Invincibility switch row on the kit's form rows (role switch,
-// aria-checked, named by its label and described by its note), a feedback line, Back in the
-// footer and the close X. The card's press context clamps the stack's, the row's and Back's press
-// areas toward each other. The keyboard's focus moves through the unlock actions, the switch row,
-// Back and the close X.
+// The Cheats card keeps the unlock buttons in a centred row above the Invincibility switch.
+// Focus moves through the unlock actions, the switch, Back and the close X.
 
 export type CheatAction = "unlockAllPowerUps" | "unlockAllZones";
 
@@ -50,15 +46,15 @@ export function createCheatsCard(
     close: words.close,
     id,
     title: words.title,
-    width: "small",
+    width: "medium",
   });
   const actions = {
     unlockAllPowerUps: textButton(document, words.unlockAllPowerUps),
     unlockAllZones: textButton(document, words.unlockAllZones),
   };
-  const stack = createActions(document, [actions.unlockAllPowerUps, actions.unlockAllZones], {
+  const unlocks = createActions(document, [actions.unlockAllPowerUps, actions.unlockAllZones], {
     className: "ui-card-actions cheats-actions",
-    context: { axis: "stack" },
+    context: { axis: "row" },
   });
   let enabled = false;
   const rows = createFormRows(document, SWITCH_ROWS, { className: "switch-rows cheats-rows" });
@@ -75,10 +71,10 @@ export function createCheatsCard(
   status.className = "ui-card-text ui-text-body cheats-status";
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
-  frame.content.append(stack.element, rows.element, status);
+  frame.content.append(unlocks.element, rows.element, status);
   const back = textButton(document, words.back, true);
   frame.setFooter([back]);
-  frame.presses.add(stack.group);
+  frame.presses.add(unlocks.group);
   frame.presses.add(invincibility.element);
   return {
     actions,
