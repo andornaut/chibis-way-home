@@ -172,8 +172,8 @@ it("fits the Settings card with Install in the view without scrolling", () => {
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
 });
 
-it("fits equally wide Cheats unlock faces, a switch row and centred Back", () => {
-  const context = frame("medium");
+it("fits equally wide Cheats unlock faces, a switch row and centred Back in the small card", () => {
+  const context = frame("small");
   const width = modalFrameRooms(context).body;
   const face = (label: string) => ({
     height: TEXT_BUTTON.height,

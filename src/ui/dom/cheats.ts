@@ -50,7 +50,7 @@ export function createCheatsCard(
     close: words.close,
     id,
     title: words.title,
-    width: "medium",
+    width: "small",
   });
   const actions = {
     unlockAllPowerUps: textButton(document, words.unlockAllPowerUps),
