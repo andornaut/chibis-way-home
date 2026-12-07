@@ -1,6 +1,7 @@
 // Ground pursuit route choice on the boss's movement map. The map picks the next edge of the
 // fastest path to Chibi's node, or the reachable spot nearest him to pace at; the existing
 // traversal kernel executes and proves every leg.
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import {
   type EdgeId,
   locate,
@@ -318,8 +319,6 @@ export function mapReachable(
   return pathTo(entry.map, view.mask, view.from, { predicate: view.predicate }) !== undefined;
 }
 
-const clamp = (low: number, high: number, value: number) => Math.max(low, Math.min(high, value));
-
 function edgeLeg(entry: PursuitGroundMap, id: EdgeId, x: number): MapLeg {
   const { map } = entry;
   const edge = map.edges[id]!;
@@ -390,7 +389,8 @@ export function planMapLeg(
   }
   const node = map.nodes[from.node]!;
   const half = Math.min(pace.distance, node.right - node.left) / 2;
-  const low = clamp(node.left, node.right - 2 * half, next.pace - half);
+  // Keep a full-span pace at the left edge if subtraction rounds the upper bound below it.
+  const low = clamp(node.left, Math.max(node.left, node.right - 2 * half), next.pace - half);
   const high = low + 2 * half;
   let direction = prior?.paceDirection ?? (from.x < next.pace ? 1 : -1);
   const turned = Math.abs((direction === 1 ? high : low) - from.x) <= step + EDGE;
