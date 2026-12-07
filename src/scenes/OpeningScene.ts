@@ -178,10 +178,6 @@ export class OpeningScene extends Scene {
         controls: ACTIONS,
         element: (action) => view.buttons[action],
         land: (action) => focusTarget(view.buttons[action]),
-        show: (held) =>
-          ACTIONS.forEach((action) =>
-            view.buttons[action].toggleAttribute("data-pressed", held === action),
-          ),
       },
     );
     const keep = (event: Event) => event.preventDefault();

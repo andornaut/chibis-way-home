@@ -5,6 +5,7 @@ import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { TOUCH } from "../data/touch.ts";
+import { createGameButton, foregroundInput, foregroundPolicy } from "../ui/binding/index.ts";
 import { bindGameActions } from "../ui/index.ts";
 import {
   globalMenuInput,
@@ -60,6 +61,45 @@ it("cancels an installed binding synchronously when actual scene readiness chang
   pointer(element, "pointerdown", 2);
   pointer(element, "pointerup", 2);
   expect(activate).toHaveBeenCalledOnce();
+});
+
+it("paints guarded foreground keys immediately and clears the cue on release or readiness loss", () => {
+  const root = document.createElement("section");
+  const canvas = document.createElement("canvas");
+  const { element } = createGameButton(document, {}, { kind: "text", label: "Continue" });
+  root.append(element, canvas);
+  document.body.append(root);
+  const input = modalInput(scene({ canvas }));
+  const activate = vi.fn(() => expect(element.hasAttribute("data-ui-pressed")).toBe(true));
+  const action = { activate, available: () => true, element };
+  stops.push(bindGameActions({ guard: { gate: input }, resolve: () => action }, root));
+  stops.push(foregroundInput(document).register({ ...foregroundPolicy(root), root }));
+  element.focus();
+  const key = (type: string, code: string, key: string, repeat = false) => {
+    const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, code, key, repeat });
+    element.dispatchEvent(event);
+    return event;
+  };
+  const keys = [
+    ["Enter", "Enter"],
+    ["Space", " "],
+    ["KeyE", "e"],
+  ] as const;
+  for (const [index, [code, name]] of keys.entries()) {
+    expect(key("keydown", code, name).defaultPrevented).toBe(true);
+    expect(activate).toHaveBeenCalledTimes(index + 1);
+    expect(element.hasAttribute("data-ui-pressed")).toBe(true);
+    key("keydown", code, name, true);
+    expect(activate).toHaveBeenCalledTimes(index + 1);
+    if (code === "KeyE") {
+      input.ready(false);
+      expect(element.hasAttribute("data-ui-pressed")).toBe(false);
+      input.ready(true);
+    }
+    key("keyup", code, name);
+    expect(element.hasAttribute("data-ui-pressed")).toBe(false);
+    expect(activate).toHaveBeenCalledTimes(index + 1);
+  }
 });
 
 it("keeps release suppression when the held action opens a modal and cancels reentrantly", () => {

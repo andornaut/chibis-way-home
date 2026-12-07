@@ -129,12 +129,12 @@
   white-space: nowrap;
 }
 
-.ui-text-button[data-pressed] .ui-text-button-face {
+.ui-text-button:is([data-pressed], [data-ui-pressed]) .ui-text-button-face {
   --ui-frame-image: var(--ui-button-pressed-image);
   --ui-frame-slice: var(--ui-button-pressed-slice);
 }
 
-.ui-text-button[data-pressed] .ui-text-button-label {
+.ui-text-button:is([data-pressed], [data-ui-pressed]) .ui-text-button-label {
   translate: 0 var(--button-sink);
 }
 
@@ -145,7 +145,7 @@
   --ui-frame-width: var(--ui-button-primary-border);
 }
 
-.ui-text-button-primary[data-pressed] .ui-text-button-face {
+.ui-text-button-primary:is([data-pressed], [data-ui-pressed]) .ui-text-button-face {
   --ui-frame-image: var(--ui-button-primary-pressed-image);
   --ui-frame-slice: var(--ui-button-primary-pressed-slice);
 }

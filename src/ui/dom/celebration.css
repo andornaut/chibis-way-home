@@ -18,7 +18,9 @@
   color: var(--ui-colour-button-primary-text);
 }
 
-.celebration-card .ui-text-button-primary[data-pressed] .ui-text-button-face {
+.celebration-card
+  .ui-text-button-primary:is([data-pressed], [data-ui-pressed])
+  .ui-text-button-face {
   --ui-frame-image: var(--ui-resume-pressed-image);
 }
 

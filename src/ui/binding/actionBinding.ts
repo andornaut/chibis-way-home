@@ -53,7 +53,10 @@ interface ActionRegistration {
 
 const registrations = new WeakMap<HTMLElement, Set<ActionRegistration>>();
 // A standard control's part in the binding: a button's, or a form row's.
-type StandardControl = Pick<ButtonView, "dispose" | "holdAction" | "setPressed">;
+type StandardControl = Pick<
+  ButtonView,
+  "dispose" | "foregroundAction" | "holdAction" | "setPressed"
+>;
 
 const standardButtons = new WeakMap<HTMLElement, StandardControl>();
 const DISCRETE_CONTROLS = [
@@ -140,6 +143,7 @@ export function createGameButton(
     getAction: currentButtonAction,
     getState: gameButtonState,
     ...state,
+    pressFeedback: "owned",
     rule: gameHoldRule(mounted),
   });
   mounted.element = view.element;
@@ -150,12 +154,13 @@ export function createGameButton(
 // A kit form row as a standard control: the whole row takes the action its scene binds to it.
 export function createGameFormRow(
   document: Document,
-  options: Omit<FormRowOptions, "getAction" | "rule">,
+  options: Omit<FormRowOptions, "getAction" | "pressFeedback" | "rule">,
 ): FormRowView {
   const mounted: { element?: HTMLButtonElement } = {};
   const view = createFormRow(document, {
     ...options,
     getAction: currentButtonAction,
+    pressFeedback: "owned",
     rule: gameHoldRule(mounted),
   });
   mounted.element = view.element;
@@ -293,7 +298,10 @@ export function bindGameActions(options: GameActionOptions, root: HTMLElement): 
       guard: options.guard,
       onPressChange: (action) => {
         pressed?.setPressed(false);
-        pressed = action === null ? undefined : standardButtons.get(action.element);
+        pressed =
+          action === null || action.element.getAttribute("data-ui-press-feedback") === "owned"
+            ? undefined
+            : standardButtons.get(action.element);
         pressed?.setPressed(true);
         options.onPressChange?.(action);
       },
@@ -368,17 +376,29 @@ export function foregroundAction(target: EventTarget): ForegroundAction | null {
     'button,[role="button"],[role="switch"],[data-control]',
   );
   if (control !== null && control !== undefined) {
-    const action = currentButtonAction(control);
-    return action === null ? null : { ...action, identity: action.identity ?? action.element };
+    return semanticAction(control);
   }
   while (node !== null) {
-    const action = currentButtonAction(node);
+    const action = semanticAction(node);
     if (action !== null) {
-      return { ...action, identity: action.identity ?? action.element };
+      return action;
     }
     node = node.parentElement;
   }
   return null;
+}
+
+function semanticAction(element: HTMLElement): ForegroundAction | null {
+  const action = currentButtonAction(element);
+  if (action === null) {
+    return null;
+  }
+  const beginPressFeedback = standardButtons.get(element)?.foregroundAction()?.beginPressFeedback;
+  return {
+    ...action,
+    identity: action.identity ?? action.element,
+    ...(beginPressFeedback === undefined ? {} : { beginPressFeedback }),
+  };
 }
 
 export function foregroundTargets(root: HTMLElement): readonly HTMLElement[] {

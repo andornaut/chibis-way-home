@@ -326,9 +326,9 @@ export function showSkillButton(
 }
 
 // The four-action menu is one stack of content-sized faces. With Back to title shown, the five
-// actions are a grid of two equal columns, the primary last in a centred row of its own.
+// actions fill two columns when their labels fit, with the primary centred on its own last row.
 const STACK: ActionsContext = { axis: "stack" };
-const GRID: ActionsGridContext = { cellWidth: "fill", columns: 2 };
+const GRID: ActionsGridContext = { cellWidth: "row-fill", columns: 2 };
 
 // Vertical menu actions keep the primary last in both reading and visual order.
 export function pauseMenuActions(words: PauseWords["card"]): readonly {

@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
-import { FORM_ROW_STATE_CLASS } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
-import { expect, it } from "vitest";
+import {
+  FORM_ROW_STATE_CLASS,
+  FORM_ROWS_PROJECTED_ATTRIBUTE,
+} from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { expect, it, vi } from "vitest";
 
 import { DEV_TEXT } from "../../data/dev.ts";
 import { TEXT } from "../../data/text.ts";
 import { TOUCH_SETTINGS } from "../settings/touchControls.ts";
 import { type CheatsCardWords, createCheatsCard } from "./cheats.ts";
+import { layoutWithin } from "./layout.ts";
 import { createSettingsCard, type SettingsSwitch, showSteps } from "./settings.ts";
 
 const WORDS = TEXT.settings;
@@ -130,6 +134,43 @@ it("shows each Settings switch's state as aria-checked and its decorative state 
     ["false", WORDS.state.off, true],
   ]);
   expect(SWITCHES.map(switchArt)).toEqual(glyphs);
+});
+
+it("re-places a measured Settings switch in place as its state word changes", () => {
+  const view = settingsCard(false);
+  const content = view.dialog.querySelector<HTMLElement>(".ui-card-content")!;
+  vi.spyOn(content, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 656, 120));
+  const lists = [...content.querySelectorAll<HTMLElement>(".ui-form-rows")];
+  lists.forEach((list) => {
+    list.style.width = "320px";
+  });
+  const context = {
+    measureText(text: string) {
+      return {
+        actualBoundingBoxAscent: text === WORDS.state.on ? 188 : 164,
+        actualBoundingBoxDescent: 12,
+        width: text.length * 112,
+      };
+    },
+  } as CanvasRenderingContext2D;
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+  try {
+    const fps = view.switches.fps;
+    view.showSwitches(() => false);
+    layoutWithin(content);
+    expect(lists.every((list) => list.hasAttribute(FORM_ROWS_PROJECTED_ATTRIBUTE))).toBe(true);
+    const before = fps.style.getPropertyValue("--ui-form-value-offset");
+    expect(before).not.toBe("");
+    fps.focus();
+    view.showSwitches((setting) => setting === "fps");
+    layoutWithin(content);
+    expect(fps.style.getPropertyValue("--ui-form-value-offset")).not.toBe(before);
+    expect(document.activeElement).toBe(fps);
+    expect(fps.getAttribute("aria-checked")).toBe("true");
+    expect(description(fps)).toBe(WORDS.descriptions.fps);
+  } finally {
+    getContext.mockRestore();
+  }
 });
 
 it("shows the install steps card named by its title and described by its steps, with or without a glyph", () => {

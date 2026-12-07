@@ -110,7 +110,11 @@ it("presses a switch row, a HUD disc and a pager's steps through the same bindin
   ]);
   expect(() => assertGameActions(root)).not.toThrow();
   expect(row.element.getAttribute("role")).toBe("switch");
-  tap(row.element);
+  pointer(row.element, "pointerdown");
+  expect(row.element.getAttribute("data-ui-press-feedback")).toBe("owned");
+  expect(row.element.hasAttribute("data-ui-pressed")).toBe(true);
+  pointer(row.element, "pointerup");
+  expect(row.element.hasAttribute("data-ui-pressed")).toBe(false);
   tap(disc.element);
   tap(pager.view.next.element);
   expect([toggled.mock.calls.length, opened.mock.calls.length, page]).toEqual([1, 1, 1]);

@@ -75,7 +75,6 @@ export class RoomScene extends Scene implements DialogueOpener {
   private talking = false;
   private zoneScopedGift = false;
   private leaving = false;
-  private pressed: RoomControl | undefined;
   private room!: RoomPlan;
   private roomKey = "";
   private stage = "";
@@ -109,7 +108,6 @@ export class RoomScene extends Scene implements DialogueOpener {
         ? GIFT_CONVERSATIONS[destination.id]
         : room.conversation;
     this.leaving = false;
-    this.pressed = undefined;
     this.domReady = false;
     this.portrait = undefined;
     this.portraitFrames = new Map();
@@ -143,10 +141,6 @@ export class RoomScene extends Scene implements DialogueOpener {
     modalInput(this).ready(false);
     this.drawRoom();
     this.watchInput();
-    modalInput(this).subscribe(() => {
-      this.pressed = undefined;
-      this.render();
-    });
     this.createDomView();
   }
 
@@ -336,20 +330,11 @@ export class RoomScene extends Scene implements DialogueOpener {
               : null,
         controls: view.talk === undefined ? ["leave"] : ["talk", "leave"],
         element: (control) => (control === "talk" ? view.talk! : view.leave),
-        show: (pressed) => {
-          this.pressed = pressed;
-          this.render();
-        },
       },
     );
     return () => {
       stopTaps();
     };
-  }
-
-  private render(): void {
-    this.view?.leave.toggleAttribute("data-pressed", this.pressed === "leave");
-    this.view?.talk?.toggleAttribute("data-pressed", this.pressed === "talk");
   }
 
   private watchInput(): void {
@@ -408,7 +393,6 @@ export class RoomScene extends Scene implements DialogueOpener {
     const outcome = roomEvent(this.focused === "leave", event);
     if (outcome.focused && this.focused !== "leave") {
       this.focused = "leave";
-      this.render();
       this.restoreFocus();
     }
     if (outcome.leaves) {
@@ -432,9 +416,7 @@ export class RoomScene extends Scene implements DialogueOpener {
     }
     this.talking = true;
     this.focused = "talk";
-    this.pressed = undefined;
     modalInput(this).ready(false);
-    this.render();
     this.scene.launch("dialogue", {
       linear: true,
       opener: "room",
@@ -448,7 +430,6 @@ export class RoomScene extends Scene implements DialogueOpener {
       return;
     }
     this.talking = false;
-    this.pressed = undefined;
     this.clock = startStepClock;
     this.scene.resume();
     modalInput(this).ready(this.domReady);

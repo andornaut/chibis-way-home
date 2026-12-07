@@ -235,7 +235,9 @@ export class StartScene extends Scene implements RestartOpener {
 
   private showPressed(control: Control | undefined): void {
     for (const [name, button] of this.view?.buttons ?? []) {
-      button.toggleAttribute("data-pressed", name === control);
+      if (button.getAttribute("data-ui-press-feedback") !== "owned") {
+        button.toggleAttribute("data-pressed", name === control);
+      }
     }
   }
 

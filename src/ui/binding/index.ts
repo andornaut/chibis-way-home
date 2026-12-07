@@ -20,4 +20,9 @@ export {
   type GamePager,
   isDefaultAction,
 } from "./actionBinding.ts";
-export { foregroundGameEscape, foregroundInput, hasForegroundInput } from "./foreground.ts";
+export {
+  foregroundGameEscape,
+  foregroundInput,
+  hasForegroundInput,
+  refreshForegroundInput,
+} from "./foreground.ts";

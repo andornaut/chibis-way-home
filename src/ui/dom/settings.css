@@ -110,8 +110,17 @@
   min-height: calc(var(--ui-unit) * var(--ui-text-label-line-height) * 1px);
 }
 
-.settings-columns .ui-form-row-value {
+.settings-columns .ui-form-rows:not([data-ui-form-projected]) .ui-form-row-value {
   align-self: center;
+}
+
+/* Keep the first label and its icon aligned in the placed Settings rows. */
+.settings-columns .ui-form-row-text {
+  align-self: start;
+}
+
+.settings-columns [data-ui-form-projected] .ui-form-row-icon {
+  justify-content: center;
 }
 
 /* Stack the touch row's control icons within the width of one glyph. */

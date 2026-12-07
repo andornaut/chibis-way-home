@@ -150,7 +150,8 @@ export class CutsceneScene extends Scene {
         controls: view.statement === undefined ? ["continue"] : ["continue", "statement"],
         element: (control) => (control === "statement" ? view.statement! : view.continue),
         land: () => focusTarget(view.continue),
-        show: (control) => view.continue.toggleAttribute("data-pressed", control !== undefined),
+        // Pressing the statement still cues its separate Continue button.
+        show: (control) => view.continue.toggleAttribute("data-pressed", control === "statement"),
       },
     );
     return () => {

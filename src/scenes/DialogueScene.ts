@@ -312,10 +312,6 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
         controls: [...CONTROLS, "panel"],
         element: (control) => (control === "panel" ? view.dialog : view.buttons[control]),
         land: (control) => focusTarget(control === "panel" ? view.dialog : view.buttons[control]),
-        show: (control) =>
-          CONTROLS.forEach((name) =>
-            view.buttons[name].toggleAttribute("data-pressed", name === control),
-          ),
       },
     );
     // Phaser handles a touch off the canvas unless its default is prevented.

@@ -155,6 +155,9 @@ export function bindSceneButtons(
     rule: (action) => action.rule,
     show: (pressed) => {
       for (const action of actions) {
+        if (action.element.getAttribute("data-ui-press-feedback") === "owned") {
+          continue;
+        }
         action.element.toggleAttribute(
           action.pressedAttribute ?? "data-pressed",
           action === pressed && action.element.getAttribute("aria-disabled") !== "true",

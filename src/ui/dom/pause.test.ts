@@ -44,7 +44,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it("centres the Menu stack at its widest face and retains the separate Pause grid", () => {
+it("centres the Menu stack and fits unequal labels in the two-column Pause grid", () => {
   const view = mount();
   const { buttons, menu, root } = view.card;
   root.hidden = false;
@@ -53,7 +53,7 @@ it("centres the Menu stack at its widest face and retains the separate Pause gri
   body.style.padding = "0px";
   vi.spyOn(body, "clientWidth", "get").mockReturnValue(room);
   vi.spyOn(body, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, room, 1));
-  const widest = 142;
+  let widest = 142;
   const ordinary = 96;
   vi.spyOn(menu.group, "measure").mockImplementation((elements) =>
     elements.map((element) => ({
@@ -71,6 +71,7 @@ it("centres the Menu stack at its widest face and retains the separate Pause gri
     Array.from({ length: 4 }, () => [widest, (room - widest) / 2]),
   );
 
+  widest = Math.floor(room / 2) + 20;
   showPauseMenu(TEXT, "pause", true, view);
   const grid = menu.arrange();
   expect(grid?.axis).toBe("grid");
@@ -78,8 +79,29 @@ it("centres the Menu stack at its widest face and retains the separate Pause gri
     throw new Error("Pause has a grid when Back to title shows");
   }
   expect(grid.columns).toBe(2);
-  const resume = grid.actions.find(({ key }) => key === buttons.resume);
-  expect(resume?.hidden ? undefined : resume?.face.width).toBe(ordinary);
+  const faces = grid.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
+  expect(faces.slice(0, 2)).toEqual([
+    { height: TEXT_BUTTON.height, width: widest, x: 0, y: 0 },
+    {
+      height: TEXT_BUTTON.height,
+      width: room - widest - TEXT_BUTTON.gap,
+      x: widest + TEXT_BUTTON.gap,
+      y: 0,
+    },
+  ]);
+  expect(faces.at(-1)).toMatchObject({ width: ordinary, x: (room - ordinary) / 2 });
+
+  widest = room - ordinary - TEXT_BUTTON.gap + 1;
+  const fallback = menu.arrange();
+  if (fallback?.axis !== "grid") {
+    throw new Error("An overfull pair falls back to a single column");
+  }
+  expect(fallback.columns).toBe(1);
+  const primary = fallback.actions.find(({ key }) => key === buttons.resume);
+  expect(primary?.hidden ? undefined : primary?.face).toMatchObject({
+    width: ordinary,
+    x: (room - ordinary) / 2,
+  });
 });
 
 it("names the entry and each skill from the game's text, one button each, hidden until shown", () => {

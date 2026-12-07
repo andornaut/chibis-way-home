@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import { ACTION_GAPS, arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
-import { type FormRowLayout, formRowPresentation } from "@andornaut/game-kit/runtime/ui/formRow";
+import {
+  FORM_ROW_ICON_TEXT_GAP,
+  FORM_ROW_SPACING,
+  type FormRowLayout,
+  formRowPresentation,
+} from "@andornaut/game-kit/runtime/ui/formRow";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import { modalFrameRooms, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { Blob, Buffer, Face, Font, shape } from "harfbuzzjs";
@@ -101,7 +106,8 @@ function lines(text: string, width: number): number {
 
 function rowTextWidth(layout: FormRowLayout, width: number, states: readonly string[]): number {
   const value = Math.max(layout.switch!.width, ...states.map((state) => advance(state)));
-  const icon = layout.icon === undefined ? 0 : layout.icon.slot + layout.columnGap;
+  const icon =
+    layout.icon === undefined ? 0 : layout.icon.slot + (layout.iconTextGap ?? layout.columnGap);
   return width - icon - layout.columnGap - value;
 }
 
@@ -115,19 +121,21 @@ function rowHeight(
 ): number {
   const text = rowTextWidth(layout, width, states);
   const count = lines(label, text) + (note === undefined ? 0 : lines(note, text));
-  const valueHeight = layout.switch!.height + (layout.value?.gap ?? 0) + BODY.lineHeight;
-  return Math.max(layout.height, count * BODY.lineHeight, valueHeight);
+  const noteGap = note === undefined ? 0 : FORM_ROW_SPACING.pairGap;
+  const valueHeight = layout.switch!.height + FORM_ROW_SPACING.pairGap + BODY.lineHeight;
+  return Math.max(layout.height, count * BODY.lineHeight + noteGap, valueHeight);
 }
 
 const stacked = (heights: readonly number[]) =>
-  heights.reduce((sum, height) => sum + height, 0) +
-  (heights.length - 1) * ACTION_GAPS.standard.stack;
+  heights.reduce((sum, height) => sum + height, 0) + (heights.length - 1) * FORM_ROW_SPACING.rowGap;
 
 it("top-aligns Settings labels and icons while keeping state words centred under switches", () => {
   const { attributes, properties } = formRowPresentation(SETTINGS_ROWS);
   expect(properties["--ui-form-rows-gap"]).toBe(ACTION_GAPS.standard.stack);
   expect(properties["--ui-form-row-height"]).toBe(HIT_RULE.minTarget);
   expect(properties["--ui-form-icon-slot"]).toBe(BODY.lineHeight);
+  expect(properties["--ui-form-icon-text-gap"]).toBe(FORM_ROW_ICON_TEXT_GAP);
+  expect(properties["--ui-form-row-column-gap"]).toBe(CARD_CONTENT.gap);
   expect(properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap + 2);
   expect(properties["--ui-form-value-track"]).toBeUndefined();
   expect([attributes["data-ui-form-align"], attributes["data-ui-form-state"]]).toEqual([
@@ -137,10 +145,11 @@ it("top-aligns Settings labels and icons while keeping state words centred under
   const cheats = formRowPresentation(SWITCH_ROWS);
   expect(cheats.attributes["data-ui-form-align"]).toBe("center");
   expect(cheats.attributes["data-ui-form-icons"]).toBe("none");
+  expect(cheats.properties["--ui-form-icon-text-gap"]).toBeUndefined();
   expect(cheats.properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap);
 });
 
-it("fits the Settings card with Install in the view without scrolling", () => {
+it("fits Settings with Install even when the full painted gap is reserved between row boxes", () => {
   const context = frame("large");
   const column = (modalFrameRooms(context).body - ACTION_GAPS.standard.row) / 2;
   const touch = [WORDS.state.shown, WORDS.state.hidden];

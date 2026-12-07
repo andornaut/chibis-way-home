@@ -1,4 +1,8 @@
-import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import {
+  createFormRows,
+  type FormRowsView,
+  type FormRowView,
+} from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import fpsCounterIcon from "../../../art/icons/icon-fps-counter.svg?raw";
@@ -13,6 +17,7 @@ import { createActionIcon } from "./actionHelp.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
+import { registerSwitchRows } from "./switchRows.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
@@ -90,6 +95,28 @@ function isTouchSetting(key: string): key is TouchSetting {
   return (TOUCH_SETTINGS as readonly string[]).includes(key);
 }
 
+function registerSettingsRows(
+  frame: CardFrame,
+  [left, right]: readonly [FormRowsView, FormRowsView],
+  views: readonly (readonly [SettingsSwitch, FormRowView])[],
+  state: SettingsCardWords["state"],
+): void {
+  registerSwitchRows(frame, [
+    {
+      layout: SETTINGS_ROWS,
+      list: left,
+      rows: views.filter(([key]) => isTouchSetting(key)).map(([, view]) => view),
+      stateWords: [state.hidden, state.shown],
+    },
+    {
+      layout: SETTINGS_ROWS,
+      list: right,
+      rows: views.filter(([key]) => !isTouchSetting(key)).map(([, view]) => view),
+      stateWords: [state.off, state.on],
+    },
+  ]);
+}
+
 export function createSettingsCard(
   document: Document,
   colours: SettingsCardColours,
@@ -155,7 +182,7 @@ export function createSettingsCard(
     const box = element("div", "settings-column");
     box.append(list.element);
     columns.append(box);
-    return list.element;
+    return list;
   };
   const left = column();
   const right = column();
@@ -169,7 +196,7 @@ export function createSettingsCard(
       switch: true,
     });
     view.switch!.append(createSwitchGlyph(document));
-    (isTouchSetting(key) ? left : right).append(view.element);
+    (isTouchSetting(key) ? left : right).element.append(view.element);
     return [key, view] as const;
   });
   let install: HTMLButtonElement | undefined;
@@ -189,6 +216,7 @@ export function createSettingsCard(
   frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
   frame.setFooter(install === undefined ? [back] : [install, back]);
+  registerSettingsRows(frame, [left, right], views, words.state);
   // The steps card's view sits over the settings card's, under the one backdrop.
   const steps = createCardFrame(document, {
     bodyOutset: 0,

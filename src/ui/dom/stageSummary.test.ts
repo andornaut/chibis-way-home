@@ -61,6 +61,9 @@ it("names the summary by its zone, with a sole enabled primary Continue last", (
 
 it("reads the stage's metrics, then the totals, each label before its value", () => {
   const view = createStageSummary(document, NO_INK, "summary", WORDS);
+  const divider = view.dialog.querySelector("hr[data-ui-page-divider-clearance]");
+  expect(divider?.getAttribute("aria-orientation")).toBe("vertical");
+  expect(divider?.getAttribute("aria-hidden")).toBe("true");
   expect(
     [...view.dialog.querySelectorAll("dl")].map((list) =>
       [...list.querySelectorAll("dt, dd")].map(({ textContent }) => textContent),

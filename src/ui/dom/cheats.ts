@@ -6,6 +6,7 @@ import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
+import { registerSwitchRows } from "./switchRows.ts";
 
 // The Cheats card keeps the unlock buttons in a centred row above the Invincibility switch.
 // Focus moves through the unlock actions, the switch, Back and the close X.
@@ -76,6 +77,14 @@ export function createCheatsCard(
   frame.setFooter([back]);
   frame.presses.add(unlocks.group);
   frame.presses.add(invincibility.element);
+  registerSwitchRows(frame, [
+    {
+      layout: SWITCH_ROWS,
+      list: rows,
+      rows: [invincibility],
+      stateWords: [words.state.off, words.state.on],
+    },
+  ]);
   return {
     actions,
     back,

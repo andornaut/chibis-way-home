@@ -150,8 +150,6 @@ export class MapScene extends Scene implements StageSelectOpener {
     this.drawPaths();
     this.drawNodes();
     this.addDom();
-    this.showPressed(undefined);
-    modalInput(this).subscribe(() => this.showPressed(undefined));
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => this.key(event));
     captureTab(this, true);
     const onBack = (event: Event) => {
@@ -223,7 +221,6 @@ export class MapScene extends Scene implements StageSelectOpener {
     }
     this.input.enabled = false;
     this.focus = undefined;
-    this.showPressed(undefined);
     this.journey = { bird, bottomOffset, distance: 0, path, previousX: fromAt.x, stage };
     this.maskTravelBird();
   }
@@ -420,12 +417,15 @@ export class MapScene extends Scene implements StageSelectOpener {
           focusTarget(button);
         },
         show: (button) =>
-          controls.forEach((_control, target) =>
+          controls.forEach((_control, target) => {
+            if (target === view.buttons.continue || target === view.buttons.home) {
+              return;
+            }
             target.toggleAttribute(
               "data-pressed",
               button === target && target.getAttribute("aria-disabled") !== "true",
-            ),
-          ),
+            );
+          }),
       },
     );
     view.root.addEventListener("keydown", (event) => this.key(event));
@@ -493,11 +493,6 @@ export class MapScene extends Scene implements StageSelectOpener {
     root.toggleAttribute("data-bird-flipped", bird.flipX);
   }
 
-  private showPressed(control: Control | undefined): void {
-    this.view?.buttons.continue.toggleAttribute("data-pressed", control?.kind === "continue");
-    this.view?.buttons.home.toggleAttribute("data-pressed", control?.kind === "home");
-  }
-
   private key(event: KeyboardEvent): void {
     if (!mapDirectionalKey(event)) {
       return;
@@ -554,7 +549,6 @@ export class MapScene extends Scene implements StageSelectOpener {
     this.stand = selection.latest;
     saveStand(this.stand);
     this.selectionOpen = true;
-    this.showPressed(undefined);
     this.scene.launch("stageSelect", { destination: id } satisfies StageSelectData);
   }
 

@@ -1,4 +1,4 @@
-import type { FormRowLayout } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FORM_ROW_ICON_TEXT_GAP, type FormRowLayout } from "@andornaut/game-kit/runtime/ui/formRow";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import type { LayoutValues } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
@@ -26,6 +26,7 @@ export const SETTINGS_ROWS = {
   ...SWITCH_ROWS,
   align: "start",
   icon: { size: SETTINGS_CARD.icon, slot: FONT_METRICS.body.lineHeight },
+  iconTextGap: FORM_ROW_ICON_TEXT_GAP,
   value: { ...SWITCH_ROWS.value, gap: CARD_CONTENT.rowGap + 2 },
 } as const satisfies FormRowLayout;
 

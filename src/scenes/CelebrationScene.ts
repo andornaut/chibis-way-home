@@ -142,10 +142,6 @@ export class CelebrationScene extends Scene implements RestartOpener {
         controls: CONTROLS,
         element: (key) => view.buttons[key],
         land: (key) => focusTarget(view.buttons[key]),
-        show: (key) =>
-          CONTROLS.forEach((control) =>
-            view.buttons[control].toggleAttribute("data-pressed", control === key),
-          ),
       },
     );
     this.events.once("shutdown", () => {
