@@ -103,7 +103,7 @@ describe("Duck modal backdrop adapter", () => {
       Number.parseInt(paletteData.colours.slate.slice(1), 16),
     );
     expect(modalInput(scene).accepts()).toBe(false);
-    expect(scene.cameras.cameras[0]).toBe(background);
+    expect(scene.cameras.cameras).toEqual([background, card]);
     expect(capture.mount.mock.calls.at(-1)?.[1]).toEqual(BACKING);
     const fill = placed("Rectangle", { height: 1, width: 1 });
     scene.events.emit("addedtoscene", fill);
@@ -126,7 +126,7 @@ describe("Duck modal backdrop adapter", () => {
   });
 
   it("never restores card cameras after shutdown during a pending capture", async () => {
-    const { card, destroy, resolve, scene } = fixture();
+    const { background, card, destroy, resolve, scene } = fixture();
     const modal = showModalBackdrop(scene, true);
     const context = capture.mount.mock.calls.at(-1)?.[0] as { remap(colour: number): number };
     expect(context.remap(0x123456)).toBe(0x123456);
@@ -135,6 +135,7 @@ describe("Duck modal backdrop adapter", () => {
     await modal.ready;
     expect(card.visible).toBe(false);
     expect(destroy).toHaveBeenCalledOnce();
+    expect(scene.cameras.remove).toHaveBeenCalledExactlyOnceWith(background);
   });
 
   it("settles readiness and cancels its paint listener on shutdown after capture", async () => {

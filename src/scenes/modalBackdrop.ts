@@ -1,3 +1,4 @@
+import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import { mountModalBackdrop } from "@andornaut/game-kit/runtime/view/phaser/modalBackdrop";
 import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import { Core, type GameObjects, type Scene, Scenes } from "phaser";
@@ -21,7 +22,7 @@ export function showModalBackdrop(
   fitCanvasCamera(scene, backdropCamera);
   backdropCamera.ignore(scene.children.list);
   const list = scene.cameras.cameras;
-  list.splice(list.indexOf(backdropCamera), 1);
+  removeItem(backdropCamera, list);
   list.unshift(backdropCamera);
   cameras.forEach(({ camera }) => camera.setVisible(false));
   backdropCamera.setVisible(false);
