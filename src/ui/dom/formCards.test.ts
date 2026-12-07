@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ACTION_GAPS } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import {
   FORM_ROW_STATE_CLASS,
   FORM_ROWS_PROJECTED_ATTRIBUTE,
@@ -6,6 +7,8 @@ import {
 import { expect, it, vi } from "vitest";
 
 import { DEV_TEXT } from "../../data/dev.ts";
+import { TEXT_BUTTON } from "../../data/layout.ts";
+import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { TOUCH_SETTINGS } from "../settings/touchControls.ts";
 import { type CheatsCardWords, createCheatsCard } from "./cheats.ts";
@@ -84,6 +87,44 @@ it.each([true, false])(
     ]);
   },
 );
+
+it("centres the Settings footer at narrow scale even with odd measured face widths", () => {
+  const view = settingsCard(true);
+  const install = view.install!;
+  const back = view.back;
+  const group = back.parentElement!;
+  const unit = 390 / SCREEN.width;
+  const frame = view.dialog.parentElement!;
+  const box = new DOMRect(0, 0, 390, SCREEN.height * unit);
+  vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(box);
+  group.style.setProperty("--ui-unit", String(unit));
+  for (const [button, width] of [
+    [install, 100],
+    [back, 73],
+  ] as const) {
+    button.style.width = `${width * unit}px`;
+    button.style.height = `${TEXT_BUTTON.height * unit}px`;
+    vi.spyOn(button, "getClientRects").mockReturnValue([box] as unknown as DOMRectList);
+  }
+  const value = (element: HTMLElement, property: string) =>
+    Number(element.style.getPropertyValue(property));
+  const left = (button: HTMLElement) => value(button, "--ui-action-x");
+  const width = (button: HTMLElement) => value(button, "--ui-action-width");
+  const midpoint = () =>
+    value(view.dialog, "--ui-modal-card-width") / 2 - value(view.dialog, "--ui-modal-footer-x");
+  layoutWithin(view.root);
+  expect([width(install), width(back)]).toEqual([100, 73]);
+  expect((left(install) + left(back) + width(back)) / 2).toBe(midpoint());
+  expect(left(back) - left(install) - width(install)).toBe(ACTION_GAPS.standard.row);
+  expect(value(back, "--ui-action-height") * unit).toBeGreaterThanOrEqual(24);
+  expect(view.dialog.hasAttribute("data-ui-modal-scrolls")).toBe(false);
+
+  back.focus();
+  install.hidden = true;
+  layoutWithin(view.root);
+  expect(left(back) + width(back) / 2).toBe(midpoint());
+  expect(document.activeElement).toBe(back);
+});
 
 it("names each Settings switch by its label and describes it by its note", () => {
   const view = settingsCard(false);
