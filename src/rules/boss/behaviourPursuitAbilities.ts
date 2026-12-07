@@ -1,3 +1,5 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { Ability } from "../../ai/index.ts";
 import { EDGE, STEP_SECONDS } from "../../core/index.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
@@ -185,8 +187,8 @@ export const OVERHEAD_SWOOP: PursuitAbility<"overhead-swoop"> = {
         const distance = Math.hypot(waypoint.x - position.x, waypoint.y - position.y);
         const fraction = Math.min(1, remaining / (distance || 1));
         position = {
-          x: position.x + (waypoint.x - position.x) * fraction,
-          y: position.y + (waypoint.y - position.y) * fraction,
+          x: lerp(position.x, waypoint.x, fraction),
+          y: lerp(position.y, waypoint.y, fraction),
         };
         remaining -= distance * fraction;
         if (fraction < 1) {
@@ -382,8 +384,8 @@ export const GROUND_CHASE: PursuitAbility<"ground-chase"> = {
         Math.min(1, (atSeconds - leg.startSeconds) / (leg.endSeconds - leg.startSeconds)),
       );
       return {
-        x: leg.from.x + (leg.to.x - leg.from.x) * fraction,
-        y: leg.from.y + (leg.to.y - leg.from.y) * fraction,
+        x: lerp(leg.from.x, leg.to.x, fraction),
+        y: lerp(leg.from.y, leg.to.y, fraction),
       };
     };
     const endPoint = pointAt(endSeconds);
@@ -431,13 +433,13 @@ export const ESCAPE_SETTLE: PursuitAbility<"escape-settle"> = {
     const distance = Math.hypot(target.x - at.x, target.y - at.y);
     const limited = Math.min(slice, distance / motion.speed);
     const fraction = Math.min(1, (motion.speed * limited) / distance);
-    const x = flightAxis(object, world, at, "x", at.x + (target.x - at.x) * fraction);
+    const x = flightAxis(object, world, at, "x", lerp(at.x, target.x, fraction));
     return {
       slice: limited,
       state,
       to: {
         x,
-        y: flightAxis(object, world, { ...at, x }, "y", at.y + (target.y - at.y) * fraction),
+        y: flightAxis(object, world, { ...at, x }, "y", lerp(at.y, target.y, fraction)),
       },
     };
   },

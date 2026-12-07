@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { TraversalSafety } from "@andornaut/game-kit/runtime/terrain/traversal";
 
 import { sweptContact } from "../../core/index.ts";
@@ -164,8 +165,8 @@ export function timedHazardSafe(sampler: TimedHazardSampler, request: TraversalS
       endSeconds === startSeconds ? 0 : (time - startSeconds) / (endSeconds - startSeconds);
     return {
       ...from,
-      x: from.x + (to.x - from.x) * fraction,
-      y: from.y + (to.y - from.y) * fraction,
+      x: lerp(from.x, to.x, fraction),
+      y: lerp(from.y, to.y, fraction),
     };
   };
   return contacts.every(

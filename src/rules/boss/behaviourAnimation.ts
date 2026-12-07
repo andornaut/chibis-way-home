@@ -1,3 +1,5 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import { contactFrameAt } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
 import type { BehaviourSegment, BehaviourState } from "./behaviour.ts";
@@ -71,8 +73,8 @@ export function animateSegments(
     const point = (at: number) => {
       const fraction = (at - leg.start) / (leg.end - leg.start);
       return {
-        x: leg.from.x + (leg.to.x - leg.from.x) * fraction,
-        y: leg.from.y + (leg.to.y - leg.from.y) * fraction,
+        x: lerp(leg.from.x, leg.to.x, fraction),
+        y: lerp(leg.from.y, leg.to.y, fraction),
       };
     };
     while (time < leg.end) {

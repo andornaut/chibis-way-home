@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import {
   findTraversal,
   type TraversalCommand,
@@ -399,8 +400,8 @@ export function advanceSupportedRecovery(
       const duration = Math.min(seconds - time, distance / motion.speed);
       const fraction = distance === 0 ? 1 : Math.min(1, (motion.speed * duration) / distance);
       const to = {
-        x: current.x + (target.x - current.x) * fraction,
-        y: current.y + (target.y - current.y) * fraction,
+        x: lerp(current.x, target.x, fraction),
+        y: lerp(current.y, target.y, fraction),
       };
       segments.push({ end: time + duration, from: current, start: time, to });
       current = to;

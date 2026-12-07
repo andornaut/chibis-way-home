@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { TraversalSafety } from "@andornaut/game-kit/runtime/terrain/traversal";
 
 import type { Ability, AbilityResult, AbilityTable } from "../../ai/index.ts";
@@ -178,8 +179,8 @@ function flyToward(
   }
   const limited = Math.min(slice, distance / speed);
   const fraction = Math.min(1, (speed * limited) / distance);
-  const x = flightAxis(object, world, at, "x", at.x + (target.x - at.x) * fraction);
-  const y = flightAxis(object, world, { ...at, x }, "y", at.y + (target.y - at.y) * fraction);
+  const x = flightAxis(object, world, at, "x", lerp(at.x, target.x, fraction));
+  const y = flightAxis(object, world, { ...at, x }, "y", lerp(at.y, target.y, fraction));
   return {
     slice: limited,
     state: x === at.x ? state : { ...state, facing: x < at.x ? -1 : 1 },
