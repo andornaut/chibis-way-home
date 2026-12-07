@@ -27,26 +27,43 @@ describe("texture filters", () => {
     expect(manifest.fonts.some(({ key }) => filters.has(key))).toBe(false);
   });
 
-  it("set each loaded texture's source and skip one that failed to load", () => {
+  it("skips verified nearest art and repairs a shared atlas source with stale GL filtering", () => {
     const font = { setFilter: vi.fn() };
-    const page = { setFilter: vi.fn() };
+    const gl = { LINEAR: 0x2601, NEAREST: 0x2600, isContextLost: () => false };
+    const source = (minFilter: number) => ({
+      glTexture: { magFilter: gl.NEAREST, minFilter, webGLTexture: {} },
+      renderer: { gl },
+      scaleMode: 1,
+      setFilter: vi.fn(),
+    });
+    const matching = source(gl.NEAREST);
+    const stale = source(gl.LINEAR);
     const list: Record<string, { source: { setFilter: ReturnType<typeof vi.fn> }[] }> = {
-      [atlasPageKey(0)]: { source: [page] },
+      [atlasPageKey(0)]: { source: [stale] },
+      cover: { source: [matching] },
       "font-body": { source: [font] },
-      sprite: { source: [page] },
+      sprite: { source: [stale] },
     };
-    const textures = { exists: (key: string) => key in list, get: (key: string) => list[key] };
+    const textures = {
+      exists: (key: string) => key in list,
+      get: vi.fn((key: string) => list[key]),
+    };
     const art = {
       backdrops: [],
       fonts: [{ fnt: "body.fnt", key: "font-body", png: "body.png" }],
-      images: [{ key: "missing", png: "missing.png" }],
+      images: [
+        { key: "missing", png: "missing.png" },
+        { key: "cover", png: "cover.png" },
+      ],
       sprites: [{ json: "sprite.json", key: "sprite", once: [], png: "sprite.png" }],
       tilesets: [],
     };
     filterLoadedArt({ textures } as never, art as unknown as ArtManifest, {
       pages: [{ height: 1, url: "", width: 1 }],
     });
+    expect(textures.get.mock.calls.flat()).toEqual(["cover", "sprite", atlasPageKey(0)]);
     expect(font.setFilter).not.toHaveBeenCalled();
-    expect(page.setFilter).toHaveBeenCalledExactlyOnceWith(1);
+    expect(matching.setFilter).not.toHaveBeenCalled();
+    expect(stale.setFilter).toHaveBeenCalledExactlyOnceWith(1);
   });
 });

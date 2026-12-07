@@ -32,8 +32,8 @@ export function textureFilters(
   return filters;
 }
 
-// Sets the filter of every loaded texture (textureFilters). A texture that failed to load, which
-// BootScene reports, is left out rather than stopping the game.
+// Applies the filter to loaded art sources that need it. BootScene reports a failed texture load
+// separately.
 export function filterLoadedArt(
   scene: Pick<Scene, "textures">,
   manifest: Pick<ArtManifest, keyof typeof MANIFEST_FILTERS>,
@@ -41,7 +41,7 @@ export function filterLoadedArt(
 ): void {
   const filters = textureFilters(manifest, atlas);
   setTextureFilters(
-    scene.textures,
+    { skipUnchanged: true, textures: scene.textures },
     new Map([...filters].filter(([key]) => scene.textures.exists(key))),
   );
 }
