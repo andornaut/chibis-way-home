@@ -1,5 +1,6 @@
 import { encodeSave } from "@andornaut/game-kit/runtime/save/versionedSave";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ACHIEVEMENTS } from "../data/achievements.ts";
@@ -34,11 +35,9 @@ afterEach(() => {
 // localStorage holding a map save with completed done, standing on the last of them or the start,
 // or no save without done.
 function storage(done?: readonly string[]): Map<string, string> {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  const fixture = failingLocalStorage();
+  vi.stubGlobal("localStorage", fixture);
+  const values = fixture.entries;
   if (done === undefined) {
     return values;
   }

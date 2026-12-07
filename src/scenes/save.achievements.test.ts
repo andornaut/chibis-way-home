@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ACHIEVEMENTS } from "../data/achievements.ts";
@@ -48,12 +49,9 @@ afterEach(() => {
 });
 
 function storage(initial: readonly (readonly [string, string])[] = []): Map<string, string> {
-  const values = new Map<string, string>(initial);
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
-  return values;
+  const fixture = failingLocalStorage({}, new Map(initial));
+  vi.stubGlobal("localStorage", fixture);
+  return fixture.entries;
 }
 
 async function settle(): Promise<void> {

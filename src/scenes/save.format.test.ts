@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ZONE_MAP } from "../data/map.ts";
@@ -120,17 +121,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function storage(initial: readonly (readonly [string, string])[]): [string, string][] {
-  const values = new Map<string, string>(initial);
-  const writes: [string, string][] = [];
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      writes.push([key, value]);
-      values.set(key, value);
-    },
-  });
-  return writes;
+function storage(initial: readonly (readonly [string, string])[]) {
+  const fixture = failingLocalStorage({}, new Map(initial));
+  vi.stubGlobal("localStorage", fixture);
+  return vi.spyOn(fixture, "setItem");
 }
 
 it("writes the same records under the same keys as before the move", async () => {
@@ -168,7 +162,7 @@ it("writes the same records under the same keys as before the move", async () =>
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-  expect(writes).toEqual(SESSION_WRITES);
+  expect(writes.mock.calls).toEqual(SESSION_WRITES);
 });
 
 it("reopens records saved before the move and writes them back byte for byte", async () => {
@@ -203,6 +197,6 @@ it("reopens records saved before the move and writes them back byte for byte", a
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-  expect(writes).toEqual(REOPEN_WRITES);
-  expect(writes[0]).toEqual(finals.find(([key]) => key === "chibis-way-home.save"));
+  expect(writes.mock.calls).toEqual(REOPEN_WRITES);
+  expect(writes.mock.calls[0]).toEqual(finals.find(([key]) => key === "chibis-way-home.save"));
 });

@@ -1,3 +1,4 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 const KEY = "chibis-way-home.invincibility";
@@ -7,17 +8,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-function storage(values: Map<string, string>) {
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    removeItem: (key: string) => values.delete(key),
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
-}
-
 it("keeps Invincibility off by default and on across a reload until switched off", async () => {
-  const values = new Map<string, string>();
-  storage(values);
+  const fixture = failingLocalStorage();
+  vi.stubGlobal("localStorage", fixture);
   const first = await import("./mode.ts");
   expect(first.invulnerabilityEnabled()).toBe(false);
   first.setInvulnerability(true);
@@ -26,21 +19,12 @@ it("keeps Invincibility off by default and on across a reload until switched off
   const reloaded = await import("./mode.ts");
   expect(reloaded.invulnerabilityEnabled()).toBe(true);
   reloaded.setInvulnerability(false);
-  expect([reloaded.invulnerabilityEnabled(), values.has(KEY)]).toEqual([false, false]);
+  expect([reloaded.invulnerabilityEnabled(), fixture.entries.has(KEY)]).toEqual([false, false]);
 });
 
 it("keeps Invincibility for the page where storage is blocked", async () => {
-  vi.stubGlobal("localStorage", {
-    getItem: () => {
-      throw new Error("blocked");
-    },
-    removeItem: () => {
-      throw new Error("blocked");
-    },
-    setItem: () => {
-      throw new Error("blocked");
-    },
-  });
+  const blocked = new Error("blocked");
+  vi.stubGlobal("localStorage", failingLocalStorage({ readThrows: blocked, writeThrows: blocked }));
   const mode = await import("./mode.ts");
   expect(mode.invulnerabilityEnabled()).toBe(false);
   mode.setInvulnerability(true);

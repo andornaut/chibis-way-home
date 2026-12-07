@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createPageSave } from "../save/index.ts";
@@ -12,17 +13,10 @@ afterEach(() => {
 });
 
 // Storage holding initial, recording every write.
-function storage(initial: readonly (readonly [string, string])[]): [string, string][] {
-  const values = new Map<string, string>(initial);
-  const writes: [string, string][] = [];
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      writes.push([key, value]);
-      values.set(key, value);
-    },
-  });
-  return writes;
+function storage(initial: readonly (readonly [string, string])[]) {
+  const fixture = failingLocalStorage({}, new Map(initial));
+  vi.stubGlobal("localStorage", fixture);
+  return vi.spyOn(fixture, "setItem");
 }
 
 it("reports the saves current when no newer version wrote them", async () => {
@@ -41,6 +35,6 @@ it.each(["chibis-way-home.achievements", "chibis-way-home.save", "chibis-way-hom
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
-    expect(writes).toEqual([]);
+    expect(writes.mock.calls).toEqual([]);
   },
 );
