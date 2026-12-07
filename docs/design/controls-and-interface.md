@@ -81,3 +81,4 @@ Reference: [screen and controls](../../gameplay/design.md#screen-and-controls),
 | cwh-0362 | Centre the Settings footer actions                                      | [cwh-0362.md](../work/cwh-0362.md) |
 | cwh-0363 | Match Ada's Settings diagnostics layout                                 | [cwh-0363.md](../work/cwh-0363.md) |
 | cwh-0365 | Space Settings toggle state labels                                      | [cwh-0365.md](../work/cwh-0365.md) |
+| cwh-0366 | Use the shared form spacing contract                                    | [cwh-0366.md](../work/cwh-0366.md) |
