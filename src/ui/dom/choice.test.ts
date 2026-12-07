@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { STACK_BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { TEXT } from "../../data/text.ts";
-import { actionRole } from "./actions.ts";
 import { createChoiceCard } from "./choice.ts";
 
 const WORDS = {
@@ -37,26 +35,34 @@ it("moves the focus through its answers in their order, each enabled, by its id"
   ).toEqual(WORDS.options.map(({ id, label }) => ({ enabled: true, id, label })));
 });
 
-it("stacks its answers at the card's content width, the stack gap apart, in their order", () => {
+it("centres answers that share the widest measured face, in order", () => {
   const card = createChoiceCard(document, "choice", WORDS);
-  const { actions, axis } = arrangeActions(
-    { axis: "stack", stackWidth: "fill", width: ROOM },
-    [...card.buttons.values()].map((key) => ({
-      key,
-      role: actionRole(key),
-      size: { height: TEXT_BUTTON.height, width: 120 },
-    })),
-  );
-  const faces = actions.map((action) => {
-    if (action.hidden) {
-      throw new Error("Every answer shows");
-    }
-    return action.face;
-  });
-  expect(axis).toBe("stack");
-  expect(faces.map(({ width, x }) => ({ width, x }))).toEqual(
-    faces.map(() => ({ width: ROOM, x: 0 })),
-  );
-  expect(faces[1]!.y - (faces[0]!.y + faces[0]!.height)).toBe(STACK_BUTTON_GAP);
-  expect(STACK_BUTTON_GAP).toBe(8);
+  document.body.append(card.root);
+  const { actions } = card;
+  const room = actions.element.parentElement!;
+  room.style.padding = "0px";
+  const width = vi.spyOn(room, "clientWidth", "get").mockReturnValue(ROOM);
+  const bounds = vi
+    .spyOn(room, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, 0, ROOM, 1));
+  const natural = [
+    { height: TEXT_BUTTON.height, width: 120 },
+    { height: TEXT_BUTTON.height, width: 64 },
+  ];
+  const measure = vi.spyOn(actions.group, "measure").mockReturnValue(natural);
+  try {
+    const arranged = actions.arrange();
+    expect(arranged?.axis).toBe("stack");
+    const faces = arranged?.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
+    const left = (ROOM - natural[0]!.width) / 2;
+    expect(faces).toEqual([
+      { ...natural[0], x: left, y: 0 },
+      { ...natural[0], x: left, y: TEXT_BUTTON.height + STACK_BUTTON_GAP },
+    ]);
+  } finally {
+    measure.mockRestore();
+    bounds.mockRestore();
+    width.mockRestore();
+    card.root.remove();
+  }
 });

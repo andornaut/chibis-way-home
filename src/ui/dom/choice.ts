@@ -3,7 +3,7 @@ import { textButton } from "./card.ts";
 import { createCardFrame } from "./cardFrame.ts";
 
 // A conversation's required choice in the HTML UI (cardFrame.ts): the prompt, one centred line,
-// over its answers stacked at the card's full content width, each in art's ui-button. It has no
+// over its answers, stacked to the width of the widest padded label, each in art's ui-button. It has no
 // title, close X or default answer: only an answer leaves it.
 
 export interface ChoiceWords {
@@ -50,7 +50,7 @@ export function createChoiceCard(
   );
   const actions = createActions(document, [...buttons.values()], {
     className: "ui-card-actions",
-    context: { axis: "stack", stackWidth: "fill" },
+    context: { axis: "stack" },
   });
   frame.content.append(prompt, actions.element);
   return { actions, backdrop: frame.backdrop, buttons, dialog: frame.dialog, root: frame.root };

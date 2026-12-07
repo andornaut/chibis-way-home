@@ -8,7 +8,7 @@ import { createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
 
 // The cheats card in the HTML UI (cardFrame.ts, cheats.css): its title, the unlock actions as a
-// full-width stack, the Invincibility switch row on the kit's form rows (role switch,
+// content-sized stack, the Invincibility switch row on the kit's form rows (role switch,
 // aria-checked, named by its label and described by its note), a feedback line, Back in the
 // footer and the close X. The card's press context clamps the stack's, the row's and Back's press
 // areas toward each other. The keyboard's focus moves through the unlock actions, the switch row,
@@ -58,7 +58,7 @@ export function createCheatsCard(
   };
   const stack = createActions(document, [actions.unlockAllPowerUps, actions.unlockAllZones], {
     className: "ui-card-actions cheats-actions",
-    context: { axis: "stack", stackWidth: "fill" },
+    context: { axis: "stack" },
   });
   let enabled = false;
   const rows = createFormRows(document, SWITCH_ROWS, { className: "switch-rows cheats-rows" });

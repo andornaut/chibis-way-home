@@ -325,9 +325,9 @@ export function showSkillButton(
   button.toggleAttribute("data-ready", state.ready);
 }
 
-// The four-action menu is one stack of full-width faces. With Back to title shown, the five
+// The four-action menu is one stack of content-sized faces. With Back to title shown, the five
 // actions are a grid of two equal columns, the primary last in a centred row of its own.
-const STACK: ActionsContext = { axis: "stack", stackWidth: "fill" };
+const STACK: ActionsContext = { axis: "stack" };
 const GRID: ActionsGridContext = { cellWidth: "fill", columns: 2 };
 
 // Vertical menu actions keep the primary last in both reading and visual order.

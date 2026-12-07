@@ -51,27 +51,34 @@ const parts = (body: number) => ({
 // The tallest card that shows without scrolling.
 const LIMIT = SCREEN.height - 2 * CARD_SCREEN_MARGIN;
 
-// The served Regular face, which sets the rows' labels, notes and state words.
-let regular: Font;
-let unitsPerEm: number;
+// The served Regular face sets switch text. Labeled action faces use Bold.
+interface FontMetrics {
+  readonly font: Font;
+  readonly unitsPerEm: number;
+}
+
+let regular: FontMetrics;
+let bold: FontMetrics;
 beforeAll(async () => {
   const decompress = createRequire(import.meta.url)("wawoff2/decompress.js") as (
     font: Uint8Array,
   ) => Promise<Uint8Array>;
-  const font = await decompress(
-    new Uint8Array(readFileSync("public/art/fonts/chibi-sans/ChibiSans-Regular.woff2")),
-  );
-  const face = new Face(new Blob(new Uint8Array(font)));
-  unitsPerEm = face.upem;
-  regular = new Font(face);
+  const readFace = async (style: "Regular" | "Bold"): Promise<FontMetrics> => {
+    const font = await decompress(
+      new Uint8Array(readFileSync(`public/art/fonts/chibi-sans/ChibiSans-${style}.woff2`)),
+    );
+    const face = new Face(new Blob(new Uint8Array(font)));
+    return { font: new Font(face), unitsPerEm: face.upem };
+  };
+  [regular, bold] = await Promise.all([readFace("Regular"), readFace("Bold")]);
 });
 
 // A line's advance in base px at the body size.
-function advance(text: string): number {
+function advance(text: string, { font, unitsPerEm } = regular): number {
   const buffer = new Buffer();
   buffer.addText(text);
   buffer.guessSegmentProperties();
-  shape(regular, buffer);
+  shape(font, buffer);
   const units = buffer.getGlyphPositions().reduce((sum, glyph) => sum + glyph.xAdvance, 0);
   return (units * BODY.size) / unitsPerEm;
 }
@@ -93,7 +100,7 @@ function lines(text: string, width: number): number {
 }
 
 function rowTextWidth(layout: FormRowLayout, width: number, states: readonly string[]): number {
-  const value = Math.max(layout.switch!.width, ...states.map(advance));
+  const value = Math.max(layout.switch!.width, ...states.map((state) => advance(state)));
   const icon = layout.icon === undefined ? 0 : layout.icon.slot + layout.columnGap;
   return width - icon - layout.columnGap - value;
 }
@@ -165,24 +172,39 @@ it("fits the Settings card with Install in the view without scrolling", () => {
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
 });
 
-it("stacks the Cheats unlocks at the stacked gap over a row, with Back centred in the footer", () => {
+it("fits equally wide Cheats unlock faces, a switch row and centred Back", () => {
   const context = frame("medium");
   const width = modalFrameRooms(context).body;
-  const face = { height: TEXT_BUTTON.height, width: 200 };
-  const stack = arrangeActions({ axis: "stack", stackWidth: "fill", width }, [
-    { key: "unlockAllPowerUps", role: "secondary", size: face },
-    { key: "unlockAllZones", role: "secondary", size: face },
+  const face = (label: string) => ({
+    height: TEXT_BUTTON.height,
+    width: Math.ceil(advance(label, bold) + 2 * TEXT_BUTTON.inset),
+  });
+  const powerUps = face(DEV_TEXT.unlockAllPowerUps);
+  const zones = face(DEV_TEXT.unlockAllZones);
+  const stack = arrangeActions({ axis: "stack", width }, [
+    { key: "unlockAllPowerUps", role: "secondary", size: powerUps },
+    { key: "unlockAllZones", role: "secondary", size: zones },
   ]);
+  const widest = Math.max(powerUps.width, zones.width);
+  expect(widest).toBeGreaterThanOrEqual(HIT_RULE.minTarget);
+  expect(widest).toBeLessThan(width);
+  const x = Math.floor((width - widest) / 2);
   const faces = stack.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
-  expect(faces.map(({ width: across, y }) => [across, y])).toEqual([
-    [width, 0],
-    [width, TEXT_BUTTON.height + ACTION_GAPS.standard.stack],
+  expect(faces).toEqual([
+    { height: TEXT_BUTTON.height, width: widest, x, y: 0 },
+    {
+      height: TEXT_BUTTON.height,
+      width: widest,
+      x,
+      y: TEXT_BUTTON.height + ACTION_GAPS.standard.stack,
+    },
   ]);
+  const backFace = face(TEXT.achievements.back);
   const footer = arrangeActions({ variant: "footer", width }, [
-    { key: "back", role: "primary", size: face },
+    { key: "back", role: "primary", size: backFace },
   ]);
   const back = footer.actions[0]!;
-  expect(back.hidden ? undefined : back.face.x).toBe((width - face.width) / 2);
+  expect(back.hidden ? undefined : back.face.x).toBe(Math.floor((width - backFace.width) / 2));
   const row = rowHeight(
     SWITCH_ROWS,
     width,

@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
 import { DEV_TEXT } from "../../data/dev.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { TEXT } from "../../data/text.ts";
 import type { SkillId } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
-import { createPauseView, showPauseEntry, showSkillButton } from "./pause.ts";
+import { createPauseView, showPauseEntry, showPauseMenu, showSkillButton } from "./pause.ts";
 
 const colour = (key: keyof typeof palette.colours) => parseInt(palette.colours[key].slice(1), 16);
 const COLOURS = {
@@ -38,7 +39,48 @@ const description = (button: HTMLElement) => {
   return id === null ? undefined : document.getElementById(id)?.textContent;
 };
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+it("centres the Menu stack at its widest face and retains the separate Pause grid", () => {
+  const view = mount();
+  const { buttons, menu, root } = view.card;
+  root.hidden = false;
+  const body = menu.element.parentElement!;
+  const room = CARD_WIDTH.medium - 2 * CARD_CONTENT.padding;
+  body.style.padding = "0px";
+  vi.spyOn(body, "clientWidth", "get").mockReturnValue(room);
+  vi.spyOn(body, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, room, 1));
+  const widest = 142;
+  const ordinary = 96;
+  vi.spyOn(menu.group, "measure").mockImplementation((elements) =>
+    elements.map((element) => ({
+      height: TEXT_BUTTON.height,
+      width: element === buttons.achievements ? widest : ordinary,
+    })),
+  );
+
+  showPauseMenu(TEXT, "menu", false, view);
+  const stack = menu.arrange();
+  expect(stack?.axis).toBe("stack");
+  const shown = stack?.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
+  expect(shown).toHaveLength(4);
+  expect(shown?.map(({ width, x }) => [width, x])).toEqual(
+    Array.from({ length: 4 }, () => [widest, (room - widest) / 2]),
+  );
+
+  showPauseMenu(TEXT, "pause", true, view);
+  const grid = menu.arrange();
+  expect(grid?.axis).toBe("grid");
+  if (grid?.axis !== "grid") {
+    throw new Error("Pause has a grid when Back to title shows");
+  }
+  expect(grid.columns).toBe(2);
+  const resume = grid.actions.find(({ key }) => key === buttons.resume);
+  expect(resume?.hidden ? undefined : resume?.face.width).toBe(ordinary);
+});
 
 it("names the entry and each skill from the game's text, one button each, hidden until shown", () => {
   const view = mount();
