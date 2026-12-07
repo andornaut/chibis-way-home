@@ -52,6 +52,14 @@ const TITLE_INK_OFFSET = CARD_CONTENT.frameBorder / 2;
 // A one-line title's box: the heading's cap height, rounded up to a whole base px.
 const TITLE_LINE = FONT_METRICS.mainHeading.size * UI_FONT_FACE.capHeight;
 
+// Layout measures the heading on the game's axes, including when the play frame turns 90°.
+function measuredTitleHeight(title: HTMLElement, unit: number): number {
+  const cssHeight = title.ownerDocument.defaultView?.getComputedStyle(title).height;
+  const height = Number.parseFloat(cssHeight ?? "");
+  const units = Number.isFinite(height) ? height / unit : 0;
+  return Math.ceil(Math.max(TITLE_LINE, units - 1e-6));
+}
+
 // A closeable card's body starts where its first press area clears the close X's press target by
 // the gap: by default a text button's, which reaches the hit margin above its face.
 const CLOSEABLE_BODY_OUTSET = hitMargin({
@@ -239,10 +247,7 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
       ...(options.title === undefined
         ? {}
         : {
-            titleHeight: Math.max(
-              Math.ceil(TITLE_LINE),
-              Math.ceil(frame.title.getBoundingClientRect().height / readUnit(frame.card) - 1e-6),
-            ),
+            titleHeight: measuredTitleHeight(frame.title, readUnit(frame.card)),
           }),
       ...(options.content === undefined ? {} : { content: options.content }),
       family,

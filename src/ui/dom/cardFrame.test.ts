@@ -2,7 +2,7 @@
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import { modalFrameRooms, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
@@ -73,6 +73,33 @@ it("balances a title without a close X between the frame and the content", () =>
   const below = body.y - (title.y + TITLE);
   expect(above).toBe(below);
   expect(title.y - card.y).toBe(CARD_CONTENT.padding);
+});
+
+it("uses the same fractional heading height in the normal and turned game views", () => {
+  const frame = createCardFrame(document, {
+    close: TEXT.update.close,
+    id: "menu-axis",
+    title: TEXT.menu.title,
+    width: "medium",
+  });
+  const unit = 390 / SCREEN.height;
+  document.body.append(frame.root);
+  try {
+    frame.dialog.style.setProperty("--ui-unit", String(unit));
+    frame.title.style.height = "18.5px";
+    vi.spyOn(frame.frame.element, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 390, 844),
+    );
+    const rect = vi.spyOn(frame.title, "getBoundingClientRect");
+    rect.mockReturnValue(new DOMRect(0, 0, 433.328125, 18.5));
+    const normal = frame.layout();
+    rect.mockReturnValue(new DOMRect(0, 0, 18.5, 433.328125));
+    const turned = frame.layout();
+    expect(normal?.title?.height).toBe(18);
+    expect(turned).toEqual(normal);
+  } finally {
+    frame.root.remove();
+  }
 });
 
 it("starts an untitled card's content at the padding and keeps the padding below it", () => {
