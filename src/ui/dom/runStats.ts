@@ -1,4 +1,3 @@
-import { dividerBandSize } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 import type { LayoutColumnSizing, LayoutNode } from "@andornaut/game-kit/runtime/ui/layoutTree";
 import { createPageDivider } from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 import {
@@ -20,7 +19,7 @@ import type { StatsMetricRow } from "../layout/index.ts";
 // departure statistics share them.
 
 export interface RunStatsLayout {
-  // The gap between neighbouring columns without a divider. in base px.
+  // The gap between each column and the divider, or between the columns without one, in base px.
   readonly columnGap: number;
   // The divider's width in base px, kept whole in CSS px; none where undefined.
   readonly divider?: number;
@@ -30,18 +29,12 @@ export interface RunStatsLayout {
 
 // The layout properties runStats.css reads, written on the statistics' element.
 export function runStatsProperties(layout: RunStatsLayout): LayoutValues {
-  const { divider } = layout;
-  const clearance = divider === undefined ? 0 : dividerBandSize(divider) - divider;
   return {
     "--run-stats-column-gap": layout.columnGap,
     "--run-stats-label-gap": CARD_CONTENT.gap,
     "--run-stats-line": CARD_CONTENT.lineHeight,
     "--run-stats-row-gap": CARD_CONTENT.rowGap,
-    ...(divider === undefined
-      ? {}
-      : {
-          "--run-stats-divider-band": `calc(var(--ui-unit) * ${clearance}px + ${slice(divider)})`,
-        }),
+    ...(layout.divider !== undefined && { "--run-stats-divider": slice(layout.divider) }),
   };
 }
 
@@ -75,7 +68,7 @@ function column(document: Document, rows: readonly StatsMetricRow[]): HTMLElemen
 
 // The kit's ink divider, which a screen reader skips.
 function divider(document: Document): HTMLElement {
-  const line = createPageDivider(document, { clearance: true, orientation: "vertical" });
+  const line = createPageDivider(document);
   line.classList.add("ui-run-stats-divider");
   line.setAttribute("aria-hidden", "true");
   return line;

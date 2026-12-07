@@ -63,8 +63,16 @@
 /* The metrics beside the totals, unboxed with a central divider, their first ink a row gap below
    the preview; values white. */
 .stage-summary > .ui-run-stats {
+  position: relative;
   width: calc(var(--ui-unit) * var(--summary-stats-width) * 1px);
   margin-top: calc(var(--ui-unit) * var(--summary-stats-gap) * 1px);
+}
+
+/* The shared divider occupies the existing gap without changing either metric column. */
+.stage-summary .ui-run-stats-divider {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
 }
 
 .stage-summary .ui-run-stats-value {

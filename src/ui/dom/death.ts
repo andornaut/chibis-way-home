@@ -81,10 +81,11 @@ export function createDeathCard(document: Document, words: DeathCardWords): Deat
     "aria-describedby",
     [...identity.children, ...statement].map(({ id }) => id).join(" "),
   );
-  const stats = createRunStats(document, { columnGap: 0, divider: DEATH_CARD.dividerWidth }, [
-    words.stats,
-    words.totals,
-  ]);
+  const stats = createRunStats(
+    document,
+    { columnGap: 2 * CARD_CONTENT.gap, divider: DEATH_CARD.dividerWidth },
+    [words.stats, words.totals],
+  );
   const buttons = Object.fromEntries(
     words.actions.map(({ key, label }) => {
       const button = textButton(document, label, key === "retry");
