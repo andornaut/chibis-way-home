@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-
+import { contentHash } from "@andornaut/game-kit/build/contentHash";
 import { progressBarLayout } from "@andornaut/game-kit/runtime/progress";
 import {
   PROGRESS_BAR_BAND_CLASS,
@@ -65,7 +64,7 @@ ${layout.fills
   )
   .join("\n")}
 `;
-const CSS_FILE = `assets/loading-${createHash("sha256").update(LOADING_CSS).digest("hex").slice(0, 8)}.css`;
+const CSS_FILE = `assets/loading-${contentHash(new TextEncoder().encode(LOADING_CSS))}.css`;
 
 // Initial HTML is the kit's pending bar at the same geometry as the DOM adapter, with no script
 // or style inline.
