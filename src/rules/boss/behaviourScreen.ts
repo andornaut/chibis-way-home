@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import { EDGE } from "../../core/index.ts";
 import type { BirdTuning, ObjectLayout } from "../../data/types/index.ts";
 import type { BirdState } from "../bird/index.ts";
@@ -37,5 +39,5 @@ export function screenReach(band: ScreenBand | undefined, from: number): ScreenB
 // The nearest x to `to` that a move from `from` may end at.
 export function screenClamp(band: ScreenBand | undefined, from: number, to: number): number {
   const reach = screenReach(band, from);
-  return reach ? Math.min(reach.high, Math.max(reach.low, to)) : to;
+  return reach ? clamp(reach.low, reach.high, to) : to;
 }

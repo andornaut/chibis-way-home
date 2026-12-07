@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { RandomStreams } from "../../ai/index.ts";
 import { EDGE } from "../../core/index.ts";
 import type {
@@ -384,12 +386,7 @@ export function wanderStep(
       screen?.high ?? Infinity,
     );
     const reach = (heading: -1 | 1) =>
-      wanderEnd(
-        object,
-        world,
-        current,
-        Math.min(high, Math.max(low, current.x + heading * distance)),
-      );
+      wanderEnd(object, world, current, clamp(low, high, current.x + heading * distance));
     // A walk covers at least the shortest walk. It keeps the last walk's heading when that walk
     // allows, and a walk that turns back is at least as long as the last walk, so consecutive
     // walks never cancel out.
@@ -406,7 +403,7 @@ export function wanderStep(
                   object,
                   world,
                   current,
-                  Math.min(high, Math.max(low, current.x + heading * Math.max(distance, last))),
+                  clamp(low, high, current.x + heading * Math.max(distance, last)),
                 )
               : reach(heading),
             heading,

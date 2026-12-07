@@ -1,5 +1,6 @@
 // Path out of an encounter chunk: no boss can be left where it cannot leave, map edges are moves
 // pursuit's kernel makes, and every spot Chibi can stand on has a skill-free way out.
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import {
   type AirMap,
   type AirNodeId,
@@ -406,7 +407,7 @@ export function standingAt(map: MovementMap<MapSupport>, point: Point): NodeRef 
   const half = map.profile.body.width / 2;
   let best: { distance: number; ref: NodeRef } | undefined;
   for (const { id, left, right, y } of map.nodes) {
-    const x = Math.min(right, Math.max(left, point.x - half));
+    const x = clamp(left, right, point.x - half);
     const distance = Math.hypot(x + half - point.x, y - point.y);
     if (distance <= STANDING_REACH && (!best || distance < best.distance)) {
       best = { distance, ref: { node: id, x } };

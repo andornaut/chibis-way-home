@@ -1,5 +1,5 @@
 import { easeProgress, progressAt } from "@andornaut/game-kit/runtime/motion";
-import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
 
 import type { Direction, Motion, Point } from "../../data/types/index.ts";
@@ -87,7 +87,7 @@ export function motionTrack(motion: Motion, phase: number, random: Random): Trac
       throw new Error("Finite scenery playback requires a positive travel duration");
     }
     return {
-      at: (seconds) => pointOn(motion, leg, Math.min(leg.travel, Math.max(0, seconds))),
+      at: (seconds) => pointOn(motion, leg, clamp(0, leg.travel, seconds)),
       durationSeconds: leg.travel,
     };
   }
