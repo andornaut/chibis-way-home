@@ -1,5 +1,9 @@
-import { type RenderFit, renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
-import { type Cameras, type Input, Scale, type Scene } from "phaser";
+import {
+  bindCameraViewport,
+  readCameraFit,
+} from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
+import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import type { Cameras, Input, Scene } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
 import type { Point, Rect } from "../data/types/index.ts";
@@ -9,11 +13,7 @@ import { canvasSize, playView, viewShift } from "../ui/index.ts";
 // its zoom is 1 / r (followFrameTurn's deviceResolution), so the canvas's CSS size is the game
 // size times that zoom.
 export function sceneFit(scene: Pick<Scene, "scale">): RenderFit {
-  const { gameSize, zoom } = scene.scale;
-  return renderFit(SCREEN, 1 / zoom, {
-    height: gameSize.height * zoom,
-    width: gameSize.width * zoom,
-  });
+  return readCameraFit(SCREEN, scene.scale);
 }
 
 // The whole canvas, in base pixels.
@@ -36,14 +36,9 @@ function keepViewport(
   camera: Cameras.Scene2D.Camera,
   rectOf: (fit: RenderFit) => Rect,
 ): void {
-  const fit = () => {
-    const at = sceneFit(scene);
-    const { height, width, x, y } = rectOf(at);
-    camera.setViewport(x, y, width, height).setOrigin(0, 0).setZoom(at.zoom);
-  };
-  fit();
-  scene.scale.on(Scale.Events.RESIZE, fit);
-  scene.events.once("shutdown", () => scene.scale.off(Scale.Events.RESIZE, fit));
+  bindCameraViewport({ camera, fit: (scale) => readCameraFit(SCREEN, scale), scene }, (fit) => ({
+    viewport: rectOf(fit),
+  }));
 }
 
 // Keeps camera (scene's main camera by default) on the game's view in the canvas (playView).

@@ -13,9 +13,6 @@ import { SCREEN } from "../data/screen.ts";
 import type { Size } from "../data/types/index.ts";
 import { deviceScale } from "../testing/renderScale.ts";
 import { PAUSE_BUTTON, playView, shifted, touchLayout, touchRoleAt } from "../ui/index.ts";
-
-vi.mock("phaser", () => ({ Scale: { Events: { RESIZE: "resize" } } }));
-
 import {
   canvasRect,
   fitCanvasCamera,
@@ -34,6 +31,7 @@ function camera() {
     setOrigin(x: number, y: number) {
       return Object.assign(self, { originX: x, originY: y });
     },
+    setScroll: vi.fn(),
     setViewport(x: number, y: number, width: number, height: number) {
       return Object.assign(self, { height, width, x, y });
     },
@@ -94,6 +92,34 @@ describe("the scene's fit", () => {
     });
     expect(canvas).toMatchObject({ ...fit.backing, originX: 0, originY: 0, x: 0, y: 0 });
     expect(canvas.zoom).toBe(fit.zoom);
+    expect(scene.cameras.main.setScroll).not.toHaveBeenCalled();
+    expect(canvas.setScroll).not.toHaveBeenCalled();
+  });
+
+  it("stops resizing both cameras at shutdown and binds only the new camera on restart", () => {
+    const scene = sceneAt(PHONE, 1);
+    const canvas = camera();
+    fitPlayCamera(scene);
+    fitCanvasCamera(scene, canvas as never);
+    const initialZoom = scene.cameras.main.zoom;
+    scene.events.emit("shutdown");
+
+    Object.assign(scene.scale, deviceScale(DESKTOP, 1));
+    scene.scale.emit("resize");
+    expect(scene.cameras.main.zoom).toBe(initialZoom);
+    expect(canvas.zoom).toBe(initialZoom);
+
+    const restarted = camera();
+    fitPlayCamera(scene, restarted as never);
+    expect(scene.scale.listenerCount("resize")).toBe(1);
+    expect(restarted).toMatchObject(playView(sceneFit(scene)));
+    Object.assign(scene.scale, deviceScale(PHONE, 2));
+    scene.scale.emit("resize");
+    const fit = sceneFit(scene);
+    expect(restarted).toMatchObject({ ...playView(fit), zoom: fit.zoom });
+    expect(scene.cameras.main.zoom).toBe(initialZoom);
+    expect(canvas.zoom).toBe(initialZoom);
+    expect(restarted.setScroll).not.toHaveBeenCalled();
   });
 });
 
