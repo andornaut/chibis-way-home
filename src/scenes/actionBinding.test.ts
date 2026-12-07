@@ -90,6 +90,46 @@ it("keeps release suppression when the held action opens a modal and cancels ree
   expect(activate).toHaveBeenCalledTimes(2);
 });
 
+it("rejects an inherited release in a new modal and after returning to the world", () => {
+  const game = {};
+  const world = modalInput(scene(game));
+  const modal = modalInput(scene(game));
+  const activateWorld = vi.fn();
+  const activateModal = vi.fn();
+  const underlying = button();
+  const above = button();
+  for (const [input, element, activate] of [
+    [world, underlying, activateWorld],
+    [modal, above, activateModal],
+  ] as const) {
+    stops.push(
+      trackActionBinding(
+        input,
+        bindGameActions(
+          {
+            guard: { gate: input },
+            resolve: (target) =>
+              target === element ? { activate, available: () => true, element } : null,
+          },
+          element,
+        ),
+      ),
+    );
+  }
+
+  pointer(underlying, "pointerdown");
+  modal.open();
+  pointer(above, "pointerup");
+  expect(activateModal).not.toHaveBeenCalled();
+  modal.close();
+  pointer(underlying, "pointerup");
+  expect(activateWorld).not.toHaveBeenCalled();
+
+  pointer(underlying, "pointerdown", 2);
+  pointer(underlying, "pointerup", 2);
+  expect(activateWorld).toHaveBeenCalledOnce();
+});
+
 it("cancels the persistent menu binding on another source scene's readiness transition", () => {
   vi.useFakeTimers();
   const game = {};

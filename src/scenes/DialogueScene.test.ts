@@ -27,7 +27,7 @@ import { createUiLayer, dialogueParagraphs, type UiLayer } from "../ui/index.ts"
 import { DialogueChoiceScene } from "./DialogueChoiceScene.ts";
 import { DialogueScene } from "./DialogueScene.ts";
 import { modalInput } from "./modalInput.ts";
-import { pressKey, settle } from "./pauseFixture.ts";
+import { pressKey, settle, tap } from "./pauseFixture.ts";
 
 // A conversation of at least three paragraphs, so each test can step through it.
 const [SCENE] = Object.entries(DIALOGUES).find(([, plan]) => plan.lines.length >= 3)!;
@@ -376,6 +376,9 @@ it("asks a required choice as an alert dialog with no answer focused, selecting 
     focused: document.activeElement === dialog,
     name: dialog.getAttribute("aria-label"),
   }).toEqual({ focused: true, name: TEXT.lines[prompt!] });
+  const outside = dialog.closest(".ui-card-scene")!.querySelector(".ui-modal-backdrop")!;
+  tap(outside);
+  expect(dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(false);
   for (const key of ["Escape", "Enter"]) {
     pressKey([], key);
   }

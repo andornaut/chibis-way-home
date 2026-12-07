@@ -4,7 +4,7 @@ import {
   type ModalInputScope,
 } from "@andornaut/game-kit/runtime/input/modalInput";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
-import type { Input, Scene } from "phaser";
+import type { Scene } from "phaser";
 
 const gates = new WeakMap<object, ModalInputGate>();
 const owners = new WeakMap<object, object>();
@@ -141,62 +141,6 @@ export function modalInput(scene: Scene): SceneInput {
     readiness.delete(scene);
   });
   return input;
-}
-
-type PointerEvent = "pointerdown" | "pointermove" | "pointerup" | "pointerupoutside";
-
-// A release can complete only a fresh press from the same unchanged modal stack.
-export function onScenePointer(
-  scene: Scene,
-  event: PointerEvent,
-  listener: (pointer: Input.Pointer) => void,
-): void {
-  const input = modalInput(scene);
-  onGatedPointer(scene, () => input, event, listener);
-}
-
-// onScenePointer, gated by the modal input gate names at each event: the scene's own, or another
-// scene's whose scope the press answers to.
-export function onGatedPointer(
-  scene: Scene,
-  gate: () => SceneInput,
-  event: PointerEvent,
-  listener: (pointer: Input.Pointer) => void,
-): void {
-  const presses = pointerPresses(scene);
-  scene.input.on(event, (pointer: Input.Pointer) => {
-    const input = gate();
-    if (!input.accepts()) {
-      return;
-    }
-    if (event === "pointerdown") {
-      presses.set(pointer.id, input.capture());
-    } else if (!presses.get(pointer.id)?.()) {
-      return;
-    }
-    listener(pointer);
-    if (event === "pointerup" || event === "pointerupoutside") {
-      const press = presses.get(pointer.id);
-      queueMicrotask(() => {
-        if (presses.get(pointer.id) === press) {
-          presses.delete(pointer.id);
-        }
-      });
-    }
-  });
-}
-
-const pointers = new WeakMap<object, Map<number, () => boolean>>();
-function pointerPresses(scene: Scene): Map<number, () => boolean> {
-  let found = pointers.get(scene);
-  if (!found) {
-    found = new Map();
-    pointers.set(scene, found);
-    const presses = found;
-    modalInput(scene).subscribe(() => presses.clear());
-    scene.events.once("shutdown", () => pointers.delete(scene));
-  }
-  return found;
 }
 
 // The persistent menu entry shares the modal and source-readiness invalidation boundary.

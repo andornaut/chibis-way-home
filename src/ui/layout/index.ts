@@ -30,7 +30,6 @@ export {
   UI_FONT_FACE,
 } from "./fontRoles.ts";
 export { hitMargin, type PressArea, pressedArea } from "./hitAreas.ts";
-export { type LabelledButton, labelledButton } from "./labelledButton.ts";
 export {
   MAP_PATH_LOOKS,
   MAP_SCREEN,

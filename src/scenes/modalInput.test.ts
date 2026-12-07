@@ -1,13 +1,12 @@
 import { EventEmitter } from "node:events";
 
-import type { Input, Scene } from "phaser";
+import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
-import { modalInput, onScenePointer } from "./modalInput.ts";
+import { modalInput } from "./modalInput.ts";
 
 const scene = (game: object) =>
   ({ events: new EventEmitter(), game, input: new EventEmitter() }) as unknown as Scene;
-const pointer = { id: 1 } as Input.Pointer;
 
 describe("modal input routes", () => {
   it("accepts only the top scope, clears held controls and rejects gestures spanning a stack change", () => {
@@ -76,27 +75,6 @@ describe("modal input routes", () => {
     expect(() => card.events.emit("shutdown")).not.toThrow();
     expect(modalInput(world).accepts()).toBe(true);
     expect(clearWorld).toHaveBeenCalledTimes(beforeClose + 1);
-  });
-
-  it("does not release a held pointer into the world or a newly opened card", () => {
-    const game = {};
-    const world = scene(game);
-    const card = scene(game);
-    const releaseWorld = vi.fn();
-    const releaseCard = vi.fn();
-    onScenePointer(world, "pointerdown", vi.fn());
-    onScenePointer(world, "pointerup", releaseWorld);
-    onScenePointer(card, "pointerup", releaseCard);
-    world.input.emit("pointerdown", pointer);
-    modalInput(card).open();
-    card.input.emit("pointerup", pointer);
-    modalInput(card).close();
-    world.input.emit("pointerup", pointer);
-    expect(releaseWorld).not.toHaveBeenCalled();
-    expect(releaseCard).not.toHaveBeenCalled();
-    world.input.emit("pointerdown", pointer);
-    world.input.emit("pointerup", pointer);
-    expect(releaseWorld).toHaveBeenCalledOnce();
   });
 
   it("does not deliver the dismissing window/key event to an underlying control", () => {

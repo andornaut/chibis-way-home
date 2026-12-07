@@ -160,7 +160,6 @@ export { gameplayKeyHandlers } from "./input/keyboardActions.ts";
 export { MAP_ACTIONS, type MapAction, mapKeyAction } from "./input/mapInput.ts";
 export { listenMouseActions } from "./input/mouseActions.ts";
 export { stagePickerKey } from "./input/stageSelectInput.ts";
-export type { LabelledButton } from "./layout/index.ts";
 export { achievementsCardProperties, achievementsPerPage } from "./layout/index.ts";
 export { ACTION_HELP } from "./layout/index.ts";
 export { buttonFace, type ButtonFaceState } from "./layout/index.ts";
@@ -179,7 +178,6 @@ export {
 } from "./layout/index.ts";
 export { FONT_ROLES, FONT_SCALE } from "./layout/index.ts";
 export { type PressArea, pressedArea } from "./layout/index.ts";
-export { labelledButton } from "./layout/index.ts";
 export { MAP_PATH_LOOKS, MAP_SCREEN, mapLabel, type PathLook } from "./layout/index.ts";
 export { PAUSE_BUTTON } from "./layout/index.ts";
 export { canvasSize, playView, shifted, viewShift } from "./layout/index.ts";

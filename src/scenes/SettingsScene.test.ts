@@ -492,7 +492,7 @@ it("closes on the close X and on back, once", async () => {
   expect(owner.settingsClosed).toHaveBeenCalledOnce();
 });
 
-it("closes on a tap outside the card, never on one that lands on it or travels", async () => {
+it("dismisses outside the card only within the fitted tap distance", async () => {
   const { dialog, owner } = await openCard();
   const outside = document.querySelector<HTMLElement>(".ui-modal-backdrop")!;
   const tap = (target: HTMLElement, travel: number) => {
@@ -517,10 +517,12 @@ it("closes on a tap outside the card, never on one that lands on it or travels",
       }),
     );
   };
+  const unit = 390 / 180;
+  outside.style.setProperty("--ui-unit", String(unit));
   tap(dialog, 0);
-  tap(outside, 40);
+  tap(outside, (TOUCH.tapMaxDistance + 1) * unit);
   expect(owner.settingsClosed).not.toHaveBeenCalled();
-  tap(outside, 0);
+  tap(outside, (TOUCH.tapMaxDistance - 1) * unit);
   expect(owner.settingsClosed).toHaveBeenCalledOnce();
 });
 

@@ -6,7 +6,12 @@ import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { DIALOGUE_SCREEN, hitMargin, PAGING_ROW } from "../layout/index.ts";
-import { createDialogueView, createStatusPanel, DIALOGUE_FOOTER_LAYOUT } from "./dialogue.ts";
+import {
+  createDialogueView,
+  createStatusPanel,
+  DIALOGUE_FOOTER_LAYOUT,
+  onPanel,
+} from "./dialogue.ts";
 
 const HIT = hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 });
 const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
@@ -49,6 +54,28 @@ it("holds a bark's panel hidden in a status region without controls", () => {
   expect(root.querySelector("[role=status]")?.contains(panel.element)).toBe(true);
   expect(panel.element.hidden).toBe(true);
   expect(root.querySelectorAll("button")).toHaveLength(0);
+});
+
+it("uses the painted panel and tab's half-open bounds while each is visible", () => {
+  const { panel } = createStatusPanel(document, "bark");
+  const box = new DOMRect(14.5, 60.25, 64.25, 20.5);
+  const tab = new DOMRect(14.5, 50.25, 30, 10);
+  const panelBounds = vi.spyOn(panel.element, "getBoundingClientRect").mockReturnValue(box);
+  const tabBounds = vi.spyOn(panel.tab, "getBoundingClientRect").mockReturnValue(tab);
+  try {
+    expect(onPanel(panel, box.left, box.top)).toBe(false);
+    panel.element.hidden = false;
+    expect(onPanel(panel, box.left, box.top)).toBe(true);
+    expect(onPanel(panel, box.right, box.top)).toBe(false);
+    expect(onPanel(panel, box.left, box.bottom)).toBe(false);
+    panel.tab.hidden = true;
+    expect(onPanel(panel, tab.left, tab.top)).toBe(false);
+    panel.tab.hidden = false;
+    expect(onPanel(panel, tab.left, tab.top)).toBe(true);
+  } finally {
+    panelBounds.mockRestore();
+    tabBounds.mockRestore();
+  }
 });
 
 it("keeps the bottom row's full-height faces clear of the dialogue panel", () => {

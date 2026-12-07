@@ -1,3 +1,4 @@
+import { containsPoint } from "@andornaut/game-kit/runtime/rect";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -235,11 +236,9 @@ export function createStatusPanel(document: Document, id: string): StatusPanelVi
 // Whether a point in client px is on panel's drawn box or its shown name tab, the panel's one
 // press area.
 export function onPanel(panel: DialoguePanelView, x: number, y: number): boolean {
-  const inside = ({ bottom, left, right, top }: DOMRect) =>
-    x >= left && x < right && y >= top && y < bottom;
   return (
     !panel.element.hidden &&
-    (inside(panel.element.getBoundingClientRect()) ||
-      (!panel.tab.hidden && inside(panel.tab.getBoundingClientRect())))
+    (containsPoint(panel.element.getBoundingClientRect(), x, y) ||
+      (!panel.tab.hidden && containsPoint(panel.tab.getBoundingClientRect(), x, y)))
   );
 }
