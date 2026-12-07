@@ -204,7 +204,7 @@ it("keeps switch descriptions separate from their accessible setting names", asy
       icons: ["use", "jump"],
       note: WORDS.descriptions.actionButtons,
     },
-    { decorative: true, icons: [], note: null },
+    { decorative: true, icons: [], note: WORDS.descriptions.fps },
     {
       decorative: true,
       icons: [],
@@ -395,6 +395,8 @@ it("changes only the FPS device preference and overlay from Settings", async () 
   try {
     const { control, key, owner } = await openCard("pause");
     const button = control(WORDS.fps);
+    const help = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+    expect(help?.textContent).toBe(WORDS.descriptions.fps);
     const overlay = document.querySelector<HTMLElement>(".fps-counter")!;
     expect([
       button.getAttribute("aria-checked"),
@@ -411,6 +413,8 @@ it("changes only the FPS device preference and overlay from Settings", async () 
       overlay.hidden,
       localStorage.getItem(deviceKey),
     ]).toEqual(["true", false, "on"]);
+    expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")).toBe(help);
+    expect(help?.textContent).toBe(WORDS.descriptions.fps);
 
     const touch = (type: string) =>
       button.dispatchEvent(

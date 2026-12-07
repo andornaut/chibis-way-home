@@ -324,6 +324,7 @@ export const TEXT: GameText = {
     close: "Close",
     descriptions: {
       actionButtons: "Touch buttons still work.",
+      fps: "Shows FPS in the bottom right.",
       moveControls: "Touch movement still works.",
       reducedMotion: "Screen shake, flashing and feedback motion are reduced.",
     },

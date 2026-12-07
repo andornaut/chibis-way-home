@@ -43,7 +43,7 @@ export interface SettingsCardWords {
   readonly actionButtons: string;
   readonly back: string;
   readonly close: string;
-  readonly descriptions: Readonly<Record<Exclude<SettingsSwitch, "fps">, string>>;
+  readonly descriptions: Readonly<Record<SettingsSwitch, string>>;
   readonly fps: string;
   readonly install: string;
   readonly moveControls: string;
@@ -165,7 +165,7 @@ export function createSettingsCard(
       getState: () => ({ checked: on.get(key) === true, value: stateWord(key) }),
       icon: rowIcon(key),
       label: words[key],
-      ...(key === "fps" ? {} : { note: words.descriptions[key] }),
+      note: words.descriptions[key],
       switch: true,
     });
     view.switch!.append(createSwitchGlyph(document));

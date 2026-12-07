@@ -138,6 +138,8 @@ it("fits the Settings card with Install in the view without scrolling", () => {
   const column = (modalFrameRooms(context).body - ACTION_GAPS.standard.row) / 2;
   const touch = [WORDS.state.shown, WORDS.state.hidden];
   const display = [WORDS.state.on, WORDS.state.off];
+  const fpsHeight = rowHeight(SETTINGS_ROWS, column, display, WORDS.fps, WORDS.descriptions.fps);
+  expect(fpsHeight).toBe(rowHeight(SETTINGS_ROWS, column, display, WORDS.fps));
   expect(lines(WORDS.actionButtons, rowTextWidth(SETTINGS_ROWS, column, touch))).toBe(1);
   expect(
     lines(WORDS.descriptions.reducedMotion, rowTextWidth(SETTINGS_ROWS, column, display)),
@@ -147,7 +149,7 @@ it("fits the Settings card with Install in the view without scrolling", () => {
     rowHeight(SETTINGS_ROWS, column, touch, WORDS.actionButtons, WORDS.descriptions.actionButtons),
   ]);
   const right = stacked([
-    rowHeight(SETTINGS_ROWS, column, display, WORDS.fps),
+    fpsHeight,
     rowHeight(
       SETTINGS_ROWS,
       column,

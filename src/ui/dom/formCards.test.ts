@@ -91,7 +91,7 @@ it("names each Settings switch by its label and describes it by its note", () =>
   ).toEqual([
     ["switch", WORDS.moveControls, WORDS.descriptions.moveControls],
     ["switch", WORDS.actionButtons, WORDS.descriptions.actionButtons],
-    ["switch", WORDS.fps, undefined],
+    ["switch", WORDS.fps, WORDS.descriptions.fps],
     ["switch", WORDS.reducedMotion, WORDS.descriptions.reducedMotion],
   ]);
 });

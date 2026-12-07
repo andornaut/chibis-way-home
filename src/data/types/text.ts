@@ -193,7 +193,7 @@ export interface GameText {
     // The close X's accessible name, on the settings card and the install steps card.
     readonly close: string;
     readonly descriptions: Readonly<
-      Record<"actionButtons" | "moveControls" | "reducedMotion", string>
+      Record<"actionButtons" | "fps" | "moveControls" | "reducedMotion", string>
     >;
     readonly fps: string;
     readonly install: string;
