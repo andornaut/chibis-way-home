@@ -233,6 +233,8 @@ describe("refusals", () => {
       nativeDisabled: false,
       ownDisabled: "true",
     });
+    locked.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(refuseControl).not.toHaveBeenCalled();
     for (const type of ["pointerdown", "pointerup"]) {
       locked.dispatchEvent(
         new PointerEvent(type, {

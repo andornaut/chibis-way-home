@@ -110,7 +110,22 @@ it("keeps native input disabled through decoding until successful reveal", async
   expect(
     critical.some((url) => marker.style.getPropertyValue("--map-miniature-image").includes(url)),
   ).toBe(true);
-  tap(root.querySelector('[data-state="current"]')!);
+  const current = root.querySelector<HTMLButtonElement>('[data-state="current"]')!;
+  const locked = root.querySelector<HTMLButtonElement>('[data-state="locked"]')!;
+  const pointer = (target: Element, type: string) =>
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, pointerId: 2 }),
+    );
+  pointer(current.querySelector(".map-marker")!, "pointerdown");
+  expect(current.hasAttribute("data-ui-pressed")).toBe(true);
+  expect(document.activeElement).toBe(current);
+  pointer(current, "pointerup");
+  expect(current.hasAttribute("data-ui-pressed")).toBe(false);
+  pointer(locked, "pointerdown");
+  expect(locked.hasAttribute("data-ui-pressed")).toBe(false);
+  pointer(locked, "pointerup");
+  expect(document.activeElement).toBe(current);
+  expect(route.restart).not.toHaveBeenCalled();
   expect(route.launch).not.toHaveBeenCalled();
   tap(next);
   expect(route.launch).toHaveBeenCalledExactlyOnceWith("stageSelect", {

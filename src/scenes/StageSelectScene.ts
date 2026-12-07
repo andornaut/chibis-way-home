@@ -116,6 +116,7 @@ export class StageSelectScene extends Scene {
         state: () => pagerState(this.page, this.pages),
         step: (direction) => this.activate({ kind: "page", step: direction }),
       },
+      (id) => this.activate({ id, kind: "stage" }),
       this.stages.map((id, index) => this.face(id, index)),
     );
     this.view = view;
@@ -145,8 +146,6 @@ export class StageSelectScene extends Scene {
           ...[...view.stages].map(([id, button]) => ({
             activate: () => this.activate({ id, kind: "stage" }),
             element: button,
-            ownAriaDisabled: "refusal-feedback" as const,
-            pressedAttribute: "data-ui-pressed" as const,
           })),
           {
             activate: () => this.activate({ kind: "close" }),
@@ -160,10 +159,7 @@ export class StageSelectScene extends Scene {
         view.root,
       ),
     ];
-    input.subscribe(() => {
-      this.stopRefusals();
-      this.releasePresses();
-    });
+    input.subscribe(() => this.stopRefusals());
     let shown = true;
     this.events.once("shutdown", () => {
       shown = false;
@@ -341,14 +337,6 @@ export class StageSelectScene extends Scene {
     this.view?.pager?.stopRefusal();
   }
 
-  // Shows no control pressed, for a press the modal stack or a page turn has voided.
-  private releasePresses(): void {
-    for (const button of this.view?.stages.values() ?? []) {
-      button.removeAttribute("data-ui-pressed");
-    }
-    this.view?.close.removeAttribute("data-pressed");
-  }
-
   private visibleStages(): readonly string[] {
     return this.stages.slice(this.page * STAGES_PER_PAGE, (this.page + 1) * STAGES_PER_PAGE);
   }
@@ -365,7 +353,6 @@ export class StageSelectScene extends Scene {
       return;
     }
     this.stopRefusals();
-    this.releasePresses();
     this.page = page;
     if (this.focus !== undefined && !this.visibleStages().includes(this.focus)) {
       this.focus = this.visibleStages().find((id) => this.available.includes(id));

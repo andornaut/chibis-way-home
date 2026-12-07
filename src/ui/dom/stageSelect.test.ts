@@ -34,6 +34,7 @@ function picker(destination: typeof paged, unlocked: number, page: number) {
       state: () => pagerState(page, pages),
       step: () => undefined,
     },
+    () => undefined,
     destination.stages.map((id, index) => ({
       id,
       look: !open.includes(id) ? "locked" : id === open.at(-1) ? "primary" : "normal",
@@ -102,6 +103,12 @@ it("marks a locked stage unavailable, outside the Tab order and described as loc
     { described: undefined, disabled: null, tabIndex: 0 },
     { described: TEXT.map.stageLocked, disabled: "true", tabIndex: -1 },
   ]);
+  for (const button of view.stages.values()) {
+    expect(button.hasAttribute("aria-label")).toBe(false);
+    expect(button.querySelector(".stage-select-face")?.parentElement).toBe(button);
+    expect(button.querySelector(".stage-select-number")?.closest("[aria-hidden]")).toBeNull();
+    expect(button.querySelector(".stage-select-name")?.closest("[aria-hidden]")).toBeNull();
+  }
   view.root.remove();
 });
 

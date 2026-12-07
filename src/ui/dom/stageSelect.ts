@@ -1,11 +1,9 @@
-import { controlPresentation } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 import type { PagerState } from "@andornaut/game-kit/runtime/ui/pager";
-import { setButtonRole } from "@andornaut/game-kit/runtime/web/ui/dom/buttonLayout";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import type { PagerView } from "@andornaut/game-kit/runtime/web/ui/dom/pager";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
-import { createGamePager, type GameAction } from "../binding/index.ts";
+import { createGameButton, createGamePager, type GameAction } from "../binding/index.ts";
 import {
   STAGE_FACE,
   STAGE_ROW_WIDTH,
@@ -79,13 +77,9 @@ export function createStageSelect(
   words: StageSelectWords,
   perPage: number,
   paging: StagePaging,
+  refuse: (id: string) => void,
   stages: readonly StageFace[],
 ): StageSelectView {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
   const frame = createCardFrame(document, {
     className: "stage-select",
     close: words.close,
@@ -94,7 +88,7 @@ export function createStageSelect(
     width: STAGE_SELECT_WIDTH,
   });
   writeLayoutProperties(STAGE_SELECT_LAYOUT, frame.root);
-  const locked = element("span", "");
+  const locked = document.createElement("span");
   locked.id = `${ID}-locked`;
   locked.hidden = true;
   locked.textContent = words.locked;
@@ -105,7 +99,7 @@ export function createStageSelect(
     const actions = createActions(
       document,
       stages.slice(index * perPage, (index + 1) * perPage).map((stage) => {
-        const button = stageButton(element, `${ID}-locked`, words.locked, stage);
+        const button = stageButton(document, locked, refuse, stage);
         buttons.set(stage.id, button);
         previews.set(stage.id, button.querySelector("img")!);
         return button;
@@ -167,27 +161,16 @@ export function createStageSelect(
 }
 
 function stageButton(
-  element: <K extends keyof HTMLElementTagNameMap>(
-    tag: K,
-    className: string,
-  ) => HTMLElementTagNameMap[K],
-  lockedId: string,
-  lockedReason: string,
+  document: Document,
+  locked: HTMLElement,
+  refuse: (id: string) => void,
   stage: StageFace,
 ): HTMLButtonElement {
-  const button = element("button", "stage-select-stage ui-button-reset");
-  button.type = "button";
-  button.dataset.stage = stage.id;
-  setButtonRole(stage.look === "primary" ? "primary" : "secondary", button);
-  const presentation = controlPresentation(
-    stage.look === "locked" ? { kind: "unavailable", reason: lockedReason } : { kind: "available" },
-  );
-  if (!presentation.executable) {
-    button.setAttribute("aria-disabled", "true");
-    button.setAttribute("aria-describedby", lockedId);
-    button.tabIndex = -1;
-  }
-  const face = element("span", "stage-select-face");
+  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
+    const created = document.createElement(tag);
+    created.className = className;
+    return created;
+  };
   const number = element("span", "stage-select-number ui-button-frame-content");
   setTextRole("stageNumber", number);
   number.dataset.uiRefusalLabel = "";
@@ -202,7 +185,30 @@ function stageButton(
   text.dataset.uiRefusalLabel = "";
   text.textContent = stage.name;
   name.append(text);
-  face.append(element("span", "stage-select-frame ui-button-frame"), number, preview, name);
-  button.append(face);
+  const frame = element("span", "stage-select-frame ui-button-frame");
+  const available = stage.look !== "locked";
+  const { element: button } = createGameButton(
+    document,
+    {
+      className: "stage-select-stage ui-button-reset",
+      contentClassName: "stage-select-face",
+      role: stage.look === "primary" ? "primary" : "secondary",
+    },
+    { children: [frame, number, preview, name], kind: "compound" },
+    {
+      admitNativeClick: (event) => event.detail === 0,
+      getState: () => ({
+        availability: available
+          ? { kind: "available" }
+          : { kind: "unavailable", reason: locked.textContent ?? "" },
+      }),
+      onUnavailable: () => refuse(stage.id),
+    },
+  );
+  button.dataset.stage = stage.id;
+  if (!available) {
+    button.setAttribute("aria-describedby", locked.id);
+    button.tabIndex = -1;
+  }
   return button;
 }

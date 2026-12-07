@@ -134,7 +134,10 @@ export function createGameButton(
   document: Document,
   appearance: ButtonAppearance,
   content: ButtonContent,
-  state?: Pick<ButtonOptions, "getState" | "onPointerRefusal">,
+  options?: Pick<
+    ButtonOptions,
+    "admitNativeClick" | "getState" | "onPointerRefusal" | "onUnavailable"
+  >,
 ): ButtonView {
   const mounted: { element?: HTMLButtonElement } = {};
   const view = createButton(document, {
@@ -142,7 +145,7 @@ export function createGameButton(
     content,
     getAction: currentButtonAction,
     getState: gameButtonState,
-    ...state,
+    ...options,
     pressFeedback: "owned",
     rule: gameHoldRule(mounted),
   });

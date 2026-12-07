@@ -1,10 +1,9 @@
-import { controlPresentation } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import { MAP_LAYOUT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
-import { declareDefaultAction } from "../binding/index.ts";
+import { createGameButton, declareDefaultAction } from "../binding/index.ts";
 import type { MapAction } from "../input/mapInput.ts";
 import { MAP_SCREEN } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
@@ -110,23 +109,25 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
   const markers = new Map<string, HTMLImageElement>();
   for (const face of faces) {
     const { centre, id, name, state } = face;
-    const presentation = controlPresentation(
-      state === "locked" || state === "unbuilt"
-        ? { kind: "unavailable", reason: words.states[state] }
-        : { kind: "available" },
+    const marker = document.createElement("img");
+    marker.className = "map-marker";
+    marker.alt = "";
+    marker.draggable = false;
+    const blocked = state === "locked" || state === "unbuilt";
+    const { element: button } = createGameButton(
+      document,
+      { className: "map-destination" },
+      { icon: marker, kind: "icon", name },
+      {
+        admitNativeClick: (event) => event.detail === 0,
+        getState: () => ({ availability: { kind: blocked ? "pointer-refusal" : "available" } }),
+      },
     );
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "map-destination";
     button.dataset.destination = id;
     button.dataset.state = state;
     button.tabIndex = -1;
-    button.setAttribute("aria-label", name);
     const descriptionId = `map-state-${id}`;
     button.setAttribute("aria-describedby", descriptionId);
-    if (!presentation.executable) {
-      button.setAttribute("aria-disabled", "true");
-    }
     if (state === "current") {
       button.setAttribute("aria-current", "location");
     }
@@ -138,10 +139,6 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
       },
       button,
     );
-    const marker = document.createElement("img");
-    marker.className = "map-marker";
-    marker.alt = "";
-    marker.draggable = false;
     box(
       {
         height: MAP_LAYOUT.zoneMarker,
@@ -154,8 +151,8 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
     const description = document.createElement("span");
     description.hidden = true;
     description.id = descriptionId;
-    description.textContent = presentation.reason ?? words.states[state];
-    button.append(marker, description);
+    description.textContent = words.states[state];
+    button.append(description);
     const label = document.createElement("p");
     label.className = "map-label ui-text-label";
     label.setAttribute("aria-hidden", "true");

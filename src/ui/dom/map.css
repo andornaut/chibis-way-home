@@ -81,13 +81,23 @@
   outline: none;
 }
 
-.map-destination:not([aria-disabled="true"]):is(:focus-visible, [data-pressed]) + .map-label {
+/* The sibling label paints focus. Keep the atlas marker and press area transparent. */
+.map-view .map-destination:focus-visible {
+  background-color: transparent;
+  color: inherit;
+}
+
+.map-view .map-destination:focus-visible > [aria-hidden="true"] {
+  opacity: 1;
+}
+
+.map-destination:not([aria-disabled="true"]):is(:focus-visible, [data-ui-pressed]) + .map-label {
   forced-color-adjust: none;
   background: var(--ui-button-focus-fill);
   color: var(--ui-button-focus-text);
 }
 
-.map-destination:not([aria-disabled="true"])[data-pressed] + .map-label {
+.map-destination:not([aria-disabled="true"])[data-ui-pressed] + .map-label {
   background: var(--ui-colour-button-pressed-face);
   color: var(--ui-colour-button-pressed-text);
 }

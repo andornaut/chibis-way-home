@@ -143,6 +143,11 @@ it("names each Settings switch by its label and describes it by its note", () =>
 
 it("shows each Settings switch's state as aria-checked and its decorative state word", () => {
   const view = settingsCard(false);
+  for (const setting of SWITCHES) {
+    const list = view.switches[setting].closest(".ui-form-rows")!;
+    expect(list.hasAttribute("data-ui-form-flow-value-center")).toBe(true);
+    expect(list.getAttribute("data-ui-form-state")).toBe("center");
+  }
   const switchArt = (setting: SettingsSwitch) =>
     view.switches[setting].querySelector(".ui-switch > svg");
   const glyphs = SWITCHES.map(switchArt);

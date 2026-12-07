@@ -416,16 +416,6 @@ export class MapScene extends Scene implements StageSelectOpener {
           this.focus = control.kind === "node" ? undefined : control.kind;
           focusTarget(button);
         },
-        show: (button) =>
-          controls.forEach((_control, target) => {
-            if (target === view.buttons.continue || target === view.buttons.home) {
-              return;
-            }
-            target.toggleAttribute(
-              "data-pressed",
-              button === target && target.getAttribute("aria-disabled") !== "true",
-            );
-          }),
       },
     );
     view.root.addEventListener("keydown", (event) => this.key(event));

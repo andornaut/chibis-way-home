@@ -27,7 +27,7 @@ export const SETTINGS_ROWS = {
   align: "start",
   icon: { size: SETTINGS_CARD.icon, slot: FONT_METRICS.body.lineHeight },
   iconTextGap: FORM_ROW_ICON_TEXT_GAP,
-  value: { ...SWITCH_ROWS.value, gap: CARD_CONTENT.rowGap + 2 },
+  value: { ...SWITCH_ROWS.value, flowAlign: "center", gap: CARD_CONTENT.rowGap + 2 },
 } as const satisfies FormRowLayout;
 
 // The lengths settings.css reads, in base px: the sprite icon's side, the gap between a touch
