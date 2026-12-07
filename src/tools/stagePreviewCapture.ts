@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { gitHead } from "@andornaut/game-kit/build/gitHead";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -425,10 +426,9 @@ export function checkoutSource(
     if (values.cleanTree) {
       throw new Error("--clean-tree attests a named --source");
     }
-    const git = (args: string[]) =>
-      execFileSync("git", args, { cwd: context.root, encoding: "utf8" }).trim();
-    const source = git(["rev-parse", "HEAD"]);
-    if (git(["status", "--porcelain", "--untracked-files=no"])) {
+    const source = gitHead(context.root).trim();
+    const args = ["status", "--porcelain", "--untracked-files=no"];
+    if (execFileSync("git", args, { cwd: context.root, encoding: "utf8" }).trim()) {
       throw new Error("Prepare requires a clean source checkout");
     }
     return { source, sourceCheck: "git" };

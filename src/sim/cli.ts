@@ -1,5 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import { gitHead } from "@andornaut/game-kit/build/gitHead";
 
 import { BIRD } from "../data/bird.ts";
 import { ZONE_MAP } from "../data/map.ts";
@@ -228,11 +230,7 @@ export function simulationCli(args: readonly string[]): number {
   }
   if (build === undefined) {
     try {
-      build = execFileSync("git", ["rev-parse", "HEAD"], {
-        cwd: new URL("../..", import.meta.url),
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }).trim();
+      build = gitHead(fileURLToPath(new URL("../..", import.meta.url))).trim();
     } catch {
       /* A caller can supply the exact build when Git metadata is unavailable. */
     }
