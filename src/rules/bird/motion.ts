@@ -1,3 +1,4 @@
+import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
 import { easeProgress, progressAt } from "@andornaut/game-kit/runtime/motion";
 import { clamp, clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
@@ -120,17 +121,8 @@ export function motionTrack(motion: Motion, phase: number, random: Random): Trac
     at(seconds) {
       const time = Math.max(0, offset + seconds);
       extendTo(time);
-      let low = 0;
-      let high = legs.length - 1;
-      while (low < high) {
-        const middle = Math.ceil((low + high) / 2);
-        if ((legs[middle]?.start ?? 0) <= time) {
-          low = middle;
-        } else {
-          high = middle - 1;
-        }
-      }
-      const found = legs[low];
+      const next = partitionPoint(({ start }) => start <= time, legs);
+      const found = legs[Math.max(0, next - 1)];
       return found ? pointOn(motion, found.leg, time - found.start) : { x: 0, y: 0 };
     },
   };

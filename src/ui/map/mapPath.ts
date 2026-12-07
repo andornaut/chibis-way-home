@@ -1,3 +1,4 @@
+import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { Point, Rect } from "../../data/types/index.ts";
@@ -65,17 +66,8 @@ function arcOf(curve: Curve): Arc {
 
 // The point s px along an arc.
 function along({ lengths, points }: Arc, s: number): { point: Point } {
-  let low = 1;
-  let high = SAMPLES;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if ((lengths[mid] ?? 0) < s) {
-      low = mid + 1;
-    } else {
-      high = mid;
-    }
-  }
-  const i = low;
+  const boundary = partitionPoint((length) => length < s, lengths);
+  const i = clamp(1, SAMPLES, boundary);
   const a = points[i - 1] ?? { x: 0, y: 0 };
   const b = points[i] ?? a;
   const start = lengths[i - 1] ?? 0;
