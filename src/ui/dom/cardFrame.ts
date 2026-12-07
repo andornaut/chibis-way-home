@@ -4,6 +4,7 @@ import {
   createPressContext,
   type PressContext,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
+import { layoutBorderBoxSize } from "@andornaut/game-kit/runtime/web/ui/dom/layoutSize";
 import {
   createModalFrame,
   type DomModalFrameContext,
@@ -54,9 +55,7 @@ const TITLE_LINE = FONT_METRICS.mainHeading.size * UI_FONT_FACE.capHeight;
 
 // Layout measures the heading on the game's axes, including when the play frame turns 90°.
 function measuredTitleHeight(title: HTMLElement, unit: number): number {
-  const cssHeight = title.ownerDocument.defaultView?.getComputedStyle(title).height;
-  const height = Number.parseFloat(cssHeight ?? "");
-  const units = Number.isFinite(height) ? height / unit : 0;
+  const units = layoutBorderBoxSize(title).height / unit;
   return Math.ceil(Math.max(TITLE_LINE, units - 1e-6));
 }
 

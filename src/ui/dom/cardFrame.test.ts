@@ -91,6 +91,9 @@ it("uses the same fractional heading height in the normal and turned game views"
       new DOMRect(0, 0, 390, 844),
     );
     const rect = vi.spyOn(frame.title, "getBoundingClientRect");
+    vi.spyOn(frame.title, "getClientRects").mockImplementation(
+      () => [frame.title.getBoundingClientRect()] as unknown as DOMRectList,
+    );
     rect.mockReturnValue(new DOMRect(0, 0, 433.328125, 18.5));
     const normal = frame.layout();
     rect.mockReturnValue(new DOMRect(0, 0, 18.5, 433.328125));
