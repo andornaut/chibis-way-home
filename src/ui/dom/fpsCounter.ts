@@ -1,3 +1,4 @@
+import { bindFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
@@ -32,27 +33,13 @@ export function mountFpsCounter(document: Document, fps: () => number, label: st
     counter,
   );
   counter.setAttribute("aria-label", label);
+  const readout = bindFpsReadout({ intervalMs: REFRESH_MS, sample: fps }, counter);
   document.body.append(counter);
-  const page = document.defaultView!;
-  let timer: number | undefined;
-  const show = (on: boolean) => {
-    counter.hidden = !on;
-    if (on && timer === undefined) {
-      const refresh = () => {
-        counter.textContent = String(Math.round(fps()));
-      };
-      refresh();
-      timer = page.setInterval(refresh, REFRESH_MS);
-    } else if (!on && timer !== undefined) {
-      page.clearInterval(timer);
-      timer = undefined;
-    }
-  };
-  show(fpsCounterShown());
-  const unwatch = watchFpsCounter(show);
+  readout.setVisible(fpsCounterShown());
+  const unwatch = watchFpsCounter(readout.setVisible);
   return () => {
     unwatch();
-    show(false);
+    readout.dispose();
     counter.remove();
   };
 }

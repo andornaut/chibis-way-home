@@ -1,3 +1,4 @@
+import { watchPageHideSignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
 
 import type { Rect, ZoneLayout } from "../data/types/index.ts";
@@ -84,12 +85,7 @@ function watchPageLeaving(flush: () => void): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return false;
   }
-  window.addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") {
-      flush();
-    }
-  });
+  watchPageHideSignals(window, document, flush);
   return true;
 }
 

@@ -1,10 +1,11 @@
+import { mapBounded } from "@andornaut/game-kit/build/mapBounded";
 import { bundleDependencies } from "@andornaut/game-kit/build/precacheList";
 import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
 import type { ArtManifest } from "../assets/index.ts";
 import { CACHE_POLICY, SOUNDS } from "../pwa/index.ts";
-import { FILE_READ_CONCURRENCY, mapBounded } from "./mapBounded.ts";
+import { FILE_READ_CONCURRENCY } from "./fileReads.ts";
 import { ART_MANIFEST_URL, artUrls, bootArtUrls } from "./precacheArt.ts";
 
 // The kit's precache plugin with the game's cache policy, building the router /sw.js from

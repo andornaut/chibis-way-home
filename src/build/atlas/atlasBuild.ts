@@ -1,6 +1,7 @@
 import { type AtlasBlit, buildAtlasPages } from "@andornaut/art-kit/build/atlasBuild";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { mapBounded } from "@andornaut/game-kit/build/mapBounded";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import type { AsepriteSheet } from "@andornaut/game-kit/runtime/art/aseprite";
 
@@ -11,7 +12,7 @@ import {
   BASE_FRAME,
 } from "../../assets/index.ts";
 import { TILE } from "../../data/screen.ts";
-import { FILE_READ_CONCURRENCY, mapBounded } from "../mapBounded.ts";
+import { FILE_READ_CONCURRENCY } from "../fileReads.ts";
 import { EXTRUDE, layoutAtlas } from "./atlasLayout.ts";
 
 // A PNG of art's, with its frames' rects in it and, for a sprite, its tags.
