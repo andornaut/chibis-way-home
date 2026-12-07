@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import { EDGE } from "../../core/index.ts";
 import type {
   BehaviourNode,
@@ -240,11 +242,7 @@ export function hazardBoundsAt(
       return bounds && padded(0, bounds);
     }
     if (graph === undefined) {
-      graph = GRAPH_METADATA.get(plan);
-      if (graph === undefined) {
-        graph = graphMetadata(plan);
-        GRAPH_METADATA.set(plan, graph);
-      }
+      graph = getOrInsertComputed(plan, () => graphMetadata(plan), GRAPH_METADATA);
     }
     const metadata = graph;
     const actions = metadata.actions;

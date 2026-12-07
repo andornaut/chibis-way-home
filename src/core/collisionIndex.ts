@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import type { Rect } from "../data/types/index.ts";
 
 // Immutable terrain arrays retain one bounded horizontal broadphase index. Oversized rectangles
@@ -13,28 +15,28 @@ interface Index {
 const INDICES = new WeakMap<readonly Rect[], Index>();
 
 function indexOf(rects: readonly Rect[]): Index {
-  const cached = INDICES.get(rects);
-  if (cached) {
-    return cached;
-  }
-  const buckets = new Map<number, number[]>();
-  const wide: number[] = [];
-  rects.forEach((rect, index) => {
-    const first = Math.floor(rect.x / CELL);
-    const last = Math.floor((rect.x + rect.width) / CELL);
-    if (!Number.isFinite(first) || !Number.isFinite(last) || last - first > MAX_CELLS) {
-      wide.push(index);
-      return;
-    }
-    for (let cell = first; cell <= last; cell++) {
-      const entries = buckets.get(cell) ?? [];
-      entries.push(index);
-      buckets.set(cell, entries);
-    }
-  });
-  const result = { buckets, queries: new Map<number, readonly Rect[]>(), wide };
-  INDICES.set(rects, result);
-  return result;
+  return getOrInsertComputed(
+    rects,
+    () => {
+      const buckets = new Map<number, number[]>();
+      const wide: number[] = [];
+      rects.forEach((rect, index) => {
+        const first = Math.floor(rect.x / CELL);
+        const last = Math.floor((rect.x + rect.width) / CELL);
+        if (!Number.isFinite(first) || !Number.isFinite(last) || last - first > MAX_CELLS) {
+          wide.push(index);
+          return;
+        }
+        for (let cell = first; cell <= last; cell++) {
+          const entries = buckets.get(cell) ?? [];
+          entries.push(index);
+          buckets.set(cell, entries);
+        }
+      });
+      return { buckets, queries: new Map<number, readonly Rect[]>(), wide };
+    },
+    INDICES,
+  );
 }
 
 // Closed bounds include edge contacts and preserve references/order for the existing exact
