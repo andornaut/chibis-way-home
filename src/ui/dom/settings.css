@@ -114,9 +114,10 @@
   align-self: center;
 }
 
-/* A touch row's inline control icons (actionHelp.css) side by side in the row's icon slot. */
+/* Stack the touch row's control icons within the width of one glyph. */
 .settings-icons {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: calc(var(--ui-unit) * var(--settings-icon-gap) * 1px);
   width: auto;

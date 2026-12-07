@@ -21,12 +21,11 @@ export const SWITCH_ROWS = {
 // The gap between a touch row's two control icons.
 const ICON_GAP = ACTION_HELP.gap;
 
-// A Settings row leads with its icons, centred in one slot as wide as Action buttons' Use and
-// Jump icons. The icon and label start on the first line, with the note beneath the label.
+// A Settings row leads with a one-icon-wide slot. Its first icon aligns with the label line.
 export const SETTINGS_ROWS = {
   ...SWITCH_ROWS,
   align: "start",
-  icon: { size: SETTINGS_CARD.icon, slot: 2 * FONT_METRICS.body.lineHeight + ICON_GAP },
+  icon: { size: SETTINGS_CARD.icon, slot: FONT_METRICS.body.lineHeight },
   value: { ...SWITCH_ROWS.value, gap: CARD_CONTENT.rowGap + 2 },
 } as const satisfies FormRowLayout;
 

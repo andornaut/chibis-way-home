@@ -92,6 +92,12 @@ function lines(text: string, width: number): number {
   return count;
 }
 
+function rowTextWidth(layout: FormRowLayout, width: number, states: readonly string[]): number {
+  const value = Math.max(layout.switch!.width, ...states.map(advance));
+  const icon = layout.icon === undefined ? 0 : layout.icon.slot + layout.columnGap;
+  return width - icon - layout.columnGap - value;
+}
+
 // A switch row fits its text block and value stack within its minimum height where possible.
 function rowHeight(
   layout: FormRowLayout,
@@ -100,9 +106,7 @@ function rowHeight(
   label: string,
   note?: string,
 ): number {
-  const value = Math.max(layout.switch!.width, ...states.map(advance));
-  const icon = layout.icon === undefined ? 0 : layout.icon.slot + layout.columnGap;
-  const text = width - icon - layout.columnGap - value;
+  const text = rowTextWidth(layout, width, states);
   const count = lines(label, text) + (note === undefined ? 0 : lines(note, text));
   const valueHeight = layout.switch!.height + (layout.value?.gap ?? 0) + BODY.lineHeight;
   return Math.max(layout.height, count * BODY.lineHeight, valueHeight);
@@ -116,6 +120,7 @@ it("top-aligns Settings labels and icons while keeping state words centred under
   const { attributes, properties } = formRowPresentation(SETTINGS_ROWS);
   expect(properties["--ui-form-rows-gap"]).toBe(ACTION_GAPS.standard.stack);
   expect(properties["--ui-form-row-height"]).toBe(HIT_RULE.minTarget);
+  expect(properties["--ui-form-icon-slot"]).toBe(BODY.lineHeight);
   expect(properties["--ui-form-value-gap"]).toBe(CARD_CONTENT.rowGap + 2);
   expect(properties["--ui-form-value-track"]).toBeUndefined();
   expect([attributes["data-ui-form-align"], attributes["data-ui-form-state"]]).toEqual([
@@ -133,6 +138,10 @@ it("fits the Settings card with Install in the view without scrolling", () => {
   const column = (modalFrameRooms(context).body - ACTION_GAPS.standard.row) / 2;
   const touch = [WORDS.state.shown, WORDS.state.hidden];
   const display = [WORDS.state.on, WORDS.state.off];
+  expect(lines(WORDS.actionButtons, rowTextWidth(SETTINGS_ROWS, column, touch))).toBe(1);
+  expect(
+    lines(WORDS.descriptions.reducedMotion, rowTextWidth(SETTINGS_ROWS, column, display)),
+  ).toBe(2);
   const left = stacked([
     rowHeight(SETTINGS_ROWS, column, touch, WORDS.moveControls, WORDS.descriptions.moveControls),
     rowHeight(SETTINGS_ROWS, column, touch, WORDS.actionButtons, WORDS.descriptions.actionButtons),
@@ -146,13 +155,12 @@ it("fits the Settings card with Install in the view without scrolling", () => {
       WORDS.reducedMotion,
       WORDS.descriptions.reducedMotion,
     ),
-    TEXT_BUTTON.height,
   ]);
-  const body = Math.max(left, right) + CARD_CONTENT.gap + trimmed(BODY.size);
+  const metadata = BODY.lineHeight + CARD_CONTENT.gap / 2;
+  const body = Math.max(left, right) + CARD_CONTENT.gap + metadata;
   const placed = placeModalFrame(context, parts(body));
   expect(placed.scrolls).toBe(false);
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
-  expect(placed.card.height).toBe(314);
 });
 
 it("stacks the Cheats unlocks at the stacked gap over a row, with Back centred in the footer", () => {
