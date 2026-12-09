@@ -1,9 +1,5 @@
-import {
-  animationKey,
-  type AsepriteSheet,
-  sheetTags,
-  tagRepeat,
-} from "@andornaut/game-kit/runtime/art/aseprite";
+import type { AsepriteSheet } from "@andornaut/game-kit/runtime/art/aseprite";
+import { createSheetAnimations } from "@andornaut/game-kit/runtime/art/phaser/sheetAnimations";
 import { createLoadingAttempts } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import {
   type LoaderWatch,
@@ -151,13 +147,7 @@ export class BootScene extends Scene {
     filterLoadedArt(this, MANIFEST, ATLAS);
     for (const { key, once } of MANIFEST.sprites) {
       const sheet = this.cache.json.get(key) as AsepriteSheet;
-      for (const [tag, frames] of sheetTags(sheet)) {
-        this.anims.create({
-          frames: frames.map(({ duration, frame }) => ({ duration, frame, key })),
-          key: animationKey(key, tag),
-          repeat: tagRepeat(once, tag),
-        });
-      }
+      createSheetAnimations(this.anims, { once, textureKey: key }, sheet);
     }
   }
 

@@ -19,16 +19,9 @@ const manifest = vi.hoisted(() => ({
 vi.mock("../../../public/art/manifest.json", () => ({ default: manifest }));
 vi.mock("phaser", async () => {
   const { sceneStub } = await import("@andornaut/game-kit/test/phaser/sceneStub");
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
   return {
-    Loader: {
-      Events: {
-        ADD: "addfile",
-        COMPLETE: "complete",
-        FILE_LOAD: "load",
-        FILE_LOAD_ERROR: "loaderror",
-        START: "start",
-      },
-    },
+    ...PHASER_EVENTS,
     Scene: class {
       constructor() {
         const stub = sceneStub(vi.fn);
@@ -43,7 +36,6 @@ vi.mock("phaser", async () => {
         Object.assign(this, stub);
       }
     },
-    Scenes: { Events: { DESTROY: "destroy", SHUTDOWN: "shutdown" } },
     Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } },
   };
 });
