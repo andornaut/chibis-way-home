@@ -1,5 +1,4 @@
-import { progressBarLayout } from "@andornaut/game-kit/runtime/progress";
-import { progressBarPixelProperties } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
+import { progressBarMarkup } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
 import { describe, expect, it, vi } from "vitest";
 
 import { LOADING_CSS, loadingPlugin } from "../build/loadingHtml.ts";
@@ -35,41 +34,23 @@ describe("loading lifecycle", () => {
     frames.shift()!(48);
     expect(work).toHaveBeenCalledOnce();
   });
-  it("renders the kit's pending bar before any script, clipped to the track, with the script's timing", () => {
+  it("renders the kit's pending bar before any script, labelled by the game, in its stylesheet", () => {
     const html = loadingPage('<head></head><div id="game">%GAME_LOADING%</div>');
-    const { fills } = progressBarLayout(stageProgressStyle(), PROGRESS_RECT, 1);
-    expect(html).toMatch(/<div class="progress-bar" data-state="pending" role="progressbar"/u);
-    expect(html.match(/<div class="progress-bar-band"><div><\/div><\/div>/gu)).toHaveLength(
-      fills.length,
-    );
-    expect(LOADING_CSS).toContain("#game-loading .progress-bar-band { overflow: hidden; }");
-    fills.forEach(({ height, width, x, y }, index) => {
-      const box = `left: ${x}px; top: ${y}px; width: ${width}px; height: ${height}px;`;
-      expect(LOADING_CSS).toContain(`> :nth-child(${index + 2}) {\n  ${box}`);
-      expect(width).toBe(PROGRESS_RECT.width);
+    const { css, html: bar } = progressBarMarkup({
+      frame: PROGRESS_RECT,
+      id: "game-loading-bar",
+      labelledBy: "game",
+      style: stageProgressStyle(),
+      timing: LOADING_TIMING,
     });
-    const pixels = progressBarPixelProperties(stageProgressStyle(), LOADING_TIMING, PROGRESS_RECT);
-    const segmentWidth = pixels["--progress-bar-segment-width"];
-    const steps = pixels["--progress-bar-steps"];
-    expect([segmentWidth, steps]).toEqual([
-      expect.stringMatching(/^\d+px$/u),
-      expect.stringMatching(/^\d+$/u),
-    ]);
-    const timingRule = [
-      `--progress-bar-cycle: ${LOADING_TIMING.cycleMs}ms;`,
-      `--progress-bar-fade: ${LOADING_TIMING.fadeMs}ms;`,
-      `--progress-bar-full: ${LOADING_TIMING.fullMs}ms;`,
-      `--progress-bar-segment: ${LOADING_TIMING.segment};`,
-      `--progress-bar-segment-width: ${segmentWidth}; --progress-bar-steps: ${steps};`,
-    ].join(" ");
-    expect(LOADING_CSS).toContain(`#game-loading > .progress-bar {\n  ${timingRule}\n}`);
-    expect(LOADING_CSS).toContain("height: 2px");
+    expect(html).toContain(`<div id="game"><div id="game-loading">${bar}</div></div>`);
+    expect(bar).toContain('aria-labelledby="game"');
+    expect(LOADING_CSS).toContain(css);
     expect(LOADING_CSS).toContain("pointer-events: none; z-index: 1;");
     expect(html).not.toContain("style=");
     expect(html).toMatch(
       /<link rel="stylesheet" href="\/assets\/loading-[\w-]{8}\.css" \/><\/head>/u,
     );
-    expect(html).not.toContain("aria-valuenow");
     expect(html).not.toContain("%GAME_LOADING%");
   });
 });
