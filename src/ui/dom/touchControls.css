@@ -43,6 +43,11 @@
   pointer-events: auto;
 }
 
+/* A mouse press on a disc is the playfield's, so it shows the playfield's cursor. */
+.touch-controls-scene .touch-disc {
+  cursor: inherit;
+}
+
 .touch-controls-scene .touch-disc[data-touch-unshown] {
   --ui-hud-disc-opacity: 0;
 }

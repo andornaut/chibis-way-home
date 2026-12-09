@@ -134,6 +134,7 @@ export {
 export { createStart, type StartControl, type StartView, type StartWords } from "./dom/start.ts";
 export {
   createTouchControls,
+  onTouchDisc,
   type TouchControlsState,
   type TouchControlsView,
   type TouchControlVisual,

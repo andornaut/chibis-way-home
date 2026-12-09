@@ -75,6 +75,15 @@ export interface TouchControlsView {
 
 const BUTTONS: readonly TouchControl[] = ["jump", "use"];
 
+// Whether target is Jump's or Use's disc in view, which take a pointer's presses for all their
+// parts (touchControls.css).
+export function onTouchDisc(
+  view: TouchControlsView | undefined,
+  target: EventTarget | null,
+): boolean {
+  return view !== undefined && BUTTONS.some((kind) => view.discs[kind].element === target);
+}
+
 // A touch button's art: its rest look, and its held look, which shows while the disc is pressed.
 function buttonArt(
   document: Document,
@@ -122,6 +131,8 @@ export function createTouchControls(
       disc.element.tabIndex = -1;
       disc.element.dataset.touchControl = kind;
       disc.element.hidden = true;
+      // A mouse press on a disc is the playfield's (onTouchDisc): it neither focuses nor selects.
+      disc.element.addEventListener("mousedown", (event) => event.preventDefault());
       root.append(disc.element);
       return [kind, disc];
     }),

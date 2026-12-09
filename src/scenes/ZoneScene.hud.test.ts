@@ -15,6 +15,7 @@ import {
   type TouchControlsView,
   touchLayout,
 } from "../ui/index.ts";
+import { MOUSE_KEYS } from "../ui/input/mouseActions.ts";
 
 vi.mock("phaser", () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
@@ -66,7 +67,9 @@ interface HudHarness extends Omit<ZoneScene, "showTouchControls"> {
   drawProgress(): void;
   placeControls(): void;
   showTouchControls(settings: { actionButtons: boolean; moveControls: boolean }): void;
+  heldMouse: Set<string>;
   touchButtonsHeld(): { jump: boolean; use: boolean };
+  watchMouse(): void;
   watchTouches(): void;
 }
 
@@ -82,9 +85,20 @@ function fixture(): HudHarness {
   return scene;
 }
 
+// Whether the primary pointer is coarse, and whether any is. The kit keeps the first query list
+// it reads for the page, so each list reads these.
+const pointers = { any: true, primary: true };
 beforeEach(() => {
   document.body.replaceChildren();
-  vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+  Object.assign(pointers, { any: true, primary: true });
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        get matches() {
+          return query === "(pointer: coarse)" ? pointers.primary : pointers.any;
+        },
+      }) as MediaQueryList,
+  );
   setTouchSettingShown("actionButtons", true);
   setTouchSettingShown("moveControls", true);
 });
@@ -169,6 +183,38 @@ it("updates paused settings immediately while hidden Jump and Use still press", 
   expect(scene.heldTouches.size).toBe(0);
   pressDisc("pointerup", jump.element);
   expect(scene.touchButtonsHeld().jump).toBe(false);
+});
+
+it("lets a touch hold unshown Jump and Use beside a fine primary pointer, a mouse the playfield", () => {
+  pointers.primary = false;
+  const scene = fixture();
+  scene.createHud();
+  scene.watchTouches();
+  scene.watchMouse();
+  scene.showTouchControls({ actionButtons: true, moveControls: true });
+  expect(scene.touchButtonsVisual).toMatchObject({ pressable: true, shown: false });
+  expect(Object.values(scene.touchVisuals).every(({ shown }) => !shown)).toBe(true);
+  const { jump, use } = scene.hud!.touch.discs;
+  expect(jump.element.hidden).toBe(false);
+  expect(jump.element.hasAttribute("data-touch-unshown")).toBe(true);
+  pressDisc("pointerdown", jump.element);
+  expect(scene.touchButtonsHeld().jump).toBe(true);
+  expect(scene.heldTouches.size).toBe(0);
+  pressDisc("pointerup", jump.element);
+  const mouse = { bubbles: true, button: 2, pointerId: 2 };
+  use.element.dispatchEvent(new PointerEvent("pointerdown", { ...mouse, pointerType: "mouse" }));
+  use.element.dispatchEvent(new MouseEvent("mousedown", mouse));
+  expect(scene.touchButtonsHeld()).toEqual({ jump: false, use: false });
+  expect([...scene.heldMouse]).toEqual([MOUSE_KEYS.use]);
+});
+
+it("keeps Jump and Use unpressable without a touch screen", () => {
+  Object.assign(pointers, { any: false, primary: false });
+  const scene = fixture();
+  scene.createHud();
+  scene.showTouchControls({ actionButtons: true, moveControls: true });
+  expect(scene.touchButtonsVisual).toMatchObject({ pressable: false, shown: false });
+  expect(scene.hud!.touch.discs.jump.element.hidden).toBe(true);
 });
 
 it("tracks Room hiding, loading and death without a world update, then removes its global listener", () => {

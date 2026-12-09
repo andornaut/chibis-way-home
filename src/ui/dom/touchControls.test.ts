@@ -59,6 +59,16 @@ it("hides its drawings from screen readers and keeps Jump and Use out of the foc
   expect(view.discs.jump.element.getAttribute("aria-label")).toBe(TEXT.buttons.jump);
 });
 
+// A mouse press on a disc is the playfield's, so the disc never takes focus from the game keys.
+it("keeps a mouse press from focusing Jump or Use", () => {
+  const view = createTouchControls(document, COLOURS, TEXT.buttons);
+  for (const { element } of Object.values(view.discs)) {
+    const press = new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true });
+    element.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+  }
+});
+
 it.each<[TouchHintKind, TouchChromePose, boolean]>([
   ["move", "held-left", false],
   ["move", "held-right", false],

@@ -12,9 +12,11 @@ import {
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
-import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
+import {
+  coarsePointer,
+  touchScreen,
+} from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
-import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 import { bindHudDiscHeld, type HudDiscHeld } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import { Core, type GameObjects, Scene, Scenes, type Tilemaps } from "phaser";
 
@@ -120,6 +122,7 @@ import {
   keyIntent,
   listenMouseActions,
   moveHintView,
+  onTouchDisc,
   reducedMotion,
   shifted,
   STAGE_PROGRESS_RECT,
@@ -659,14 +662,15 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     const rest = shifted(shift, layout.moveHint.centre);
     this.touchVisuals = { knob: visual(rest), move: visual(rest) };
     this.touchButtonsVisual = { layout: layout.buttons, pressable: false, shown: false };
-    // A press holds its disc while modal input and the scene take play input; the move hint
-    // treats it as a button touch (watchZoneTouches).
+    // A touch or pen press holds its disc while play takes input, and the move hint treats it as
+    // a button touch (watchZoneTouches); a mouse press there is the playfield's (watchMouse).
     const accepts = () =>
       modalInput(this).accepts() && this.scene.isActive() && !this.playCovered();
+    const pointerTypes = ["pen", "touch"] as const;
     const holds = Object.fromEntries(
       TOUCH_BUTTONS.map((control) => [
         control,
-        bindHudDiscHeld({ accepts, onHeld: () => {} }, touch.discs[control]),
+        bindHudDiscHeld({ accepts, onHeld: () => {}, pointerTypes }, touch.discs[control]),
       ]),
     ) as Record<TouchControl, HudDiscHeld>;
     this.touchButtons = holds;
@@ -734,11 +738,11 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.syncHudVisibility();
   }
 
-  // Jump and Use take presses on a touch screen, and show there, with the Action buttons setting
-  // on, while play is uncovered. Hidden by the setting, they still press.
+  // Jump and Use take touches on any touch screen, and show where the primary pointer is coarse,
+  // with the Action buttons setting on, while play is uncovered. Hidden, they still press.
   private showTouchButtons(setting: boolean): void {
-    const pressable = coarsePointer(window);
-    const shown = pressable && setting && !this.playCovered();
+    const pressable = touchScreen(window);
+    const shown = pressable && coarsePointer(window) && setting && !this.playCovered();
     if (this.touchButtonsVisual !== undefined) {
       this.touchButtonsVisual = { ...this.touchButtonsVisual, pressable, shown };
     }
@@ -1550,18 +1554,11 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   private watchMouse(): void {
     const canvas = this.game.canvas;
     const stopListening = listenMouseActions(
-      (event) => {
-        if (
-          event.target !== canvas ||
-          onPageControl(event.target) ||
-          !modalInput(this).accepts(event) ||
-          !this.scene.isActive() ||
-          this.playCovered()
-        ) {
-          return false;
-        }
-        return true;
-      },
+      (event) =>
+        (event.target === canvas || onTouchDisc(this.hud?.touch, event.target)) &&
+        modalInput(this).accepts(event) &&
+        this.scene.isActive() &&
+        !this.playCovered(),
       window,
       this.heldMouse,
       this.mousePresses,
