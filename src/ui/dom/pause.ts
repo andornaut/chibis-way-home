@@ -1,5 +1,6 @@
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
+import type { HudDiscView } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -82,8 +83,11 @@ export interface PauseCardView {
 }
 export interface SkillButtonView {
   readonly button: HTMLButtonElement;
+  readonly disc: HudDiscView;
   // The skill's glyph, the button's icon, whose source the caller sets.
   readonly glyph: HTMLImageElement;
+  // The disc's state, which showSkillButton sets: whether it shows and whether it is selected.
+  readonly state: { selected: boolean; shown: boolean };
 }
 
 export interface PauseView {
@@ -188,18 +192,22 @@ export function createPauseView(document: Document, id: string, words: PauseWord
     SKILL_IDS.map((skill) => {
       const glyph = element("img", "ui-skill-disc-glyph");
       glyph.alt = "";
-      const { element: button } = createGameHudDisc(document, {
+      const state = { selected: false, shown: false };
+      const disc = createGameHudDisc(document, {
         className: "skill-button ui-button-reset",
+        getState: () => ({
+          availability: { kind: state.shown ? "available" : "omitted" },
+          toggled: state.selected,
+        }),
         icon: glyph,
         name: words.skills[skill],
         size: "skill",
         sizes: HUD_DISC_SIZES,
       });
+      const button = disc.element;
       button.tabIndex = -1;
-      button.hidden = true;
       button.dataset.skill = skill;
-      button.setAttribute("aria-pressed", "false");
-      return [skill, { button, glyph }];
+      return [skill, { button, disc, glyph, state }];
     }),
   ) as Record<SkillId, SkillButtonView>;
   hud.append(...SKILL_IDS.map((skill) => skills[skill].button));
@@ -249,9 +257,10 @@ export function showSkillButton(
   view: SkillButtonView,
 ): void {
   const { button } = view;
-  button.hidden = !state.shown;
+  view.state.selected = state.selected;
+  view.state.shown = state.shown;
+  view.disc.refresh();
   button.tabIndex = state.tabbable ? 0 : -1;
-  button.setAttribute("aria-pressed", String(state.selected));
   if (state.selected) {
     button.setAttribute(
       "aria-describedby",
