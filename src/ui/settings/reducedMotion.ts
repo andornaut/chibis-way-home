@@ -6,22 +6,12 @@
 // the browser blocks site data, a choice lasts only until the page reloads.
 import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 import { decodeSwitch, encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
+import { prefersReducedMotion } from "@andornaut/game-kit/runtime/web/ui/dom/reducedMotion";
 
 const STORAGE_KEY = "chibis-way-home.reduced-motion";
 
 // The player's choice per window, null when none is stored.
 const choices = new WeakMap<Window, boolean | null>();
-// One query list per window, whose matches follows the device.
-const queries = new WeakMap<Window, MediaQueryList>();
-
-function devicePrefersReducedMotion(host: Window): boolean {
-  let query = queries.get(host);
-  if (!query) {
-    query = host.matchMedia("(prefers-reduced-motion: reduce)");
-    queries.set(host, query);
-  }
-  return query.matches;
-}
 
 export function reducedMotion(host: Window): boolean {
   let choice = choices.get(host);
@@ -29,7 +19,7 @@ export function reducedMotion(host: Window): boolean {
     choice = decodeSwitch(pageLocalStore(host).read(STORAGE_KEY)) ?? null;
     choices.set(host, choice);
   }
-  return choice ?? devicePrefersReducedMotion(host);
+  return choice ?? prefersReducedMotion(host);
 }
 
 export function setReducedMotion(host: Window, on: boolean): void {

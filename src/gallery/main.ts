@@ -4,6 +4,7 @@ import "./viewer.css";
 import { sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { parseBitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { prefersReducedMotion } from "@andornaut/game-kit/runtime/web/ui/dom/reducedMotion";
 
 import manifestJson from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
@@ -51,7 +52,7 @@ const search = document.querySelector<HTMLInputElement>("#gallery-search")!;
 const zoomControl = document.querySelector<HTMLSelectElement>("#gallery-zoom")!;
 const groundControl = document.querySelector<HTMLSelectElement>("#gallery-ground")!;
 const animate = document.querySelector<HTMLInputElement>("#gallery-animate")!;
-animate.checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+animate.checked = !prefersReducedMotion(window);
 zoomControl.value = String(zoom);
 for (const [name, colour] of Object.entries(palette.colours)) {
   const option = element("option", name);
