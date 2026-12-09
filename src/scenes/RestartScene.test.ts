@@ -44,6 +44,7 @@ import { TEXT } from "../data/text.ts";
 import { actionRole } from "../ui/dom/actions.ts";
 import { createUiLayer, startScreenLayout, type UiLayer } from "../ui/index.ts";
 import { CelebrationScene } from "./CelebrationScene.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { RestartScene } from "./RestartScene.ts";
 import { clearProgress, resetWholeRunStats } from "./save.ts";
 import { StartScene } from "./StartScene.ts";
@@ -84,8 +85,9 @@ async function openCard(opener = "start") {
       (element) => (element.getAttribute("aria-label") ?? element.textContent) === name,
     )!;
   const key = (value: string, options: KeyboardEventInit = {}) =>
-    (document.activeElement ?? document.body).dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }),
+      document.activeElement ?? document.body,
     );
   return { button, dialog, events, key, restartClosed, scene, start, stop };
 }

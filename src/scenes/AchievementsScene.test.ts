@@ -45,6 +45,7 @@ import {
   type UiLayer,
 } from "../ui/index.ts";
 import { AchievementsScene } from "./AchievementsScene.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 const WORDS = TEXT.achievements;
 const PER_PAGE = achievementsPerPage();
@@ -95,8 +96,9 @@ async function openCard() {
       (element) => (element.getAttribute("aria-label") ?? element.textContent) === name,
     )!;
   const key = (value: string, options: KeyboardEventInit = {}) =>
-    (document.activeElement ?? document.body).dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }),
+      document.activeElement ?? document.body,
     );
   const shown = () =>
     [...dialog.querySelectorAll<HTMLElement>("li")]

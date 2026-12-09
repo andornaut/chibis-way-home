@@ -101,6 +101,7 @@ vi.mock("./playCamera.ts", () => ({
 }));
 
 import { modalInput } from "./modalInput.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { OpeningScene } from "./OpeningScene.ts";
 import { saveOpeningSeen } from "./save.ts";
 
@@ -148,11 +149,12 @@ function key(_scene: OpeningScene, key: string, repeat = false) {
     return;
   }
   const target = document.activeElement ?? document.body;
-  target.dispatchEvent(
+  dispatchNativeKey(
     new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key, repeat }),
+    target,
   );
   if (!repeat) {
-    target.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, cancelable: true, key }));
+    dispatchNativeKey(new KeyboardEvent("keyup", { bubbles: true, cancelable: true, key }), target);
   }
 }
 
@@ -225,9 +227,9 @@ it("skips hidden Previous in the initial focus order and still skips the whole o
   const next = root.querySelector<HTMLButtonElement>('[data-control="continue"]')!;
   const skip = root.querySelector<HTMLButtonElement>('[data-control="skip"]')!;
   expect(document.activeElement).toBe(next);
-  next.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Tab" }));
+  dispatchNativeKey(new KeyboardEvent("keydown", { bubbles: true, key: "Tab" }), next);
   expect(document.activeElement).toBe(skip);
-  skip.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+  dispatchNativeKey(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }), skip);
   expect(saveOpeningSeen).toHaveBeenCalledOnce();
 });
 
@@ -263,9 +265,12 @@ it("returns to the first caption without saving and moves focus from hidden Prev
   expect(caption.textContent).toBe(TEXT.lines[OPENING[1]!.text]);
   expect(previous.hidden).toBe(false);
   next.focus();
-  next.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey: true }));
+  dispatchNativeKey(
+    new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey: true }),
+    next,
+  );
   expect(document.activeElement).toBe(previous);
-  previous.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+  dispatchNativeKey(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }), previous);
   expect(caption.textContent).toBe(TEXT.lines[OPENING[0]!.text]);
   expect(previous.hidden).toBe(true);
   expect(document.activeElement).toBe(next);
@@ -371,7 +376,7 @@ it("completes the HTML opening once through fresh Continue without acknowledging
       key: "Enter",
       repeat: true,
     });
-    button.dispatchEvent(held);
+    dispatchNativeKey(held, button);
     expect(held.defaultPrevented).toBe(true);
     expect(root.querySelector(".opening-caption")!.textContent).toBe(TEXT.lines[beat.text]);
     expect(saveOpeningSeen).not.toHaveBeenCalled();

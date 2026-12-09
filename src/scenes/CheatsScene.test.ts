@@ -39,6 +39,7 @@ import { TOUCH } from "../data/touch.ts";
 import { invulnerabilityEnabled, setInvulnerability } from "../dev/mode.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { CheatsScene } from "./CheatsScene.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 let layer: UiLayer;
 
@@ -92,8 +93,9 @@ function openCard(installed = false) {
       (button) => !button.closest("[hidden]") && name(button) === label,
     )!;
   const key = (value: string, options: KeyboardEventInit = {}) =>
-    document.activeElement?.dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }),
+      document.activeElement ?? document.body,
     );
   return { control, dialog, key, name, openCheats, owner, scene };
 }

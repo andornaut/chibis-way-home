@@ -34,6 +34,7 @@ import { STATS_SCOPE_TEXT, TEXT } from "../data/text.ts";
 import { deathLabels } from "../presentation/index.ts";
 import { createUiLayer, statsStatement, type UiLayer } from "../ui/index.ts";
 import { DeathScene } from "./DeathScene.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 const STAGE = ZONE_MAP.destinations[0]!.stages[0]!;
 const LABELS = deathLabels(ZONE_MAP, TEXT.map, "1", STAGE);
@@ -85,7 +86,7 @@ async function openCard() {
       key: value,
       ...options,
     });
-    (document.activeElement ?? document.body).dispatchEvent(event);
+    dispatchNativeKey(event, document.activeElement ?? document.body);
     return event;
   };
   return { button, dialog, events, key, opener, stop, waiting };

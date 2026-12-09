@@ -8,6 +8,7 @@ import doubleJump from "../../public/art/sprites/icon-skill-double-jump.json" wi
 import speedy from "../../public/art/sprites/icon-skill-speedy.json" with { type: "json" };
 import type { SkillId } from "../data/types/index.ts";
 import { SKILL_ART } from "../ui/index.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { PauseScene } from "./PauseScene.ts";
 
 // Test fixtures: a PauseScene created against stand-ins for Phaser's scene parts, its HTML view in
@@ -136,7 +137,7 @@ export function pressKey(
       stopImmediately();
     },
   });
-  (document.activeElement ?? document.body).dispatchEvent(event);
+  dispatchNativeKey(event, document.activeElement ?? document.body);
   if (!stopped.value) {
     keyboards.forEach((keyboard) => keyboard.emit("keydown", event));
   }

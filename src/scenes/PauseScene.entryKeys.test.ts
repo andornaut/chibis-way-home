@@ -51,6 +51,7 @@ import palette from "../../public/art/palette.json" with { type: "json" };
 import { TEXT } from "../data/text.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { modalInput } from "./modalInput.ts";
+import { dispatchNativeKey, releaseKey } from "./nativeKeyFixture.ts";
 import { createPauseScene, settle, tap } from "./pauseFixture.ts";
 import { StartScene } from "./StartScene.ts";
 
@@ -140,7 +141,7 @@ async function startMenu() {
       key: value,
       repeat,
     });
-    document.activeElement!.dispatchEvent(event);
+    dispatchNativeKey(event, document.activeElement!);
     return event;
   };
   return { game, key, layer, pause, start };
@@ -162,24 +163,22 @@ it.each(["Enter", " "])(
     expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(true);
     expect(exit).not.toHaveBeenCalled();
     modalInput(f.start).ready(true);
-    const activationEvent = f.key(activation);
+    // The entry is a native button, which confirms by browser activation: Enter on its keydown
+    // and Space on its keyup, so neither key's default is prevented.
+    expect(f.key(activation).defaultPrevented).toBe(false);
+    if (activation === " ") {
+      expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(true);
+      expect(releaseKey(activation).defaultPrevented).toBe(false);
+    }
     expect(exit).not.toHaveBeenCalled();
-    expect(activationEvent.defaultPrevented).toBe(true);
     await settle();
     expect(f.start.scene.start).not.toHaveBeenCalled();
     expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(false);
     expect(f.pause.dialog.querySelector(".ui-card-title")?.textContent).toBe(TEXT.menu.title);
     expect(document.activeElement).toBe(f.pause.dialog);
+    // A held key repeating on the card neither presses nor closes it.
     expect(f.key(activation, true).defaultPrevented).toBe(true);
-    const release = new KeyboardEvent("keyup", {
-      bubbles: true,
-      cancelable: true,
-      key: activation,
-    });
-    document.activeElement!.dispatchEvent(release);
-    if (activation === " ") {
-      expect(release.defaultPrevented).toBe(true);
-    }
+    releaseKey(activation);
     expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(false);
     tap(f.pause.button(TEXT.pause.close));
     f.game.events.emit("postrender");
@@ -204,6 +203,7 @@ it("returns keyboard focus to the Menu entry after native disabled-button blur a
   expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(true);
   expect(document.activeElement).toBe(f.pause.pauseButton);
   f.key(" ");
+  releaseKey(" ");
   await settle();
   expect(exit).not.toHaveBeenCalled();
   expect(f.start.scene.start).not.toHaveBeenCalled();
@@ -214,8 +214,9 @@ it("opens the ready Start Menu with a fresh Escape from the Start button", async
   const f = await startMenu();
   const card = f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!;
   const release = () =>
-    document.activeElement!.dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keyup", { bubbles: true, cancelable: true, key: "Escape" }),
+      document.activeElement!,
     );
   expect(document.activeElement?.textContent).toBe(TEXT.start.start);
   modalInput(f.start).ready(false);

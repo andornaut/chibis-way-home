@@ -18,6 +18,7 @@ import {
   trackActionBinding,
   trackMenuActionBinding,
 } from "./modalInput.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 const stops: (() => void)[] = [];
 const scene = (game: object = {}) => ({ events: new EventEmitter(), game }) as unknown as Scene;
@@ -86,28 +87,34 @@ it("paints guarded foreground keys immediately and clears the cue on release or 
   root.append(element, canvas);
   document.body.append(root);
   const input = modalInput(scene({ canvas }));
-  const activate = vi.fn(() => expect(element.hasAttribute("data-ui-pressed")).toBe(true));
+  // Whether the key's press cue showed when each activation ran.
+  const cued: boolean[] = [];
+  const activate = vi.fn(() => cued.push(element.hasAttribute("data-ui-pressed")));
   const action = { activate, available: () => true, element };
   stops.push(bindAction({ gate: input }, action, root));
   stops.push(foregroundInput(document).register({ ...foregroundPolicy(root), root }));
   element.focus();
   const key = (type: string, code: string, key: string, repeat = false) => {
     const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, code, key, repeat });
-    element.dispatchEvent(event);
+    dispatchNativeKey(event, element);
     return event;
   };
+  // The native button confirms by browser activation, Enter on its keydown and Space on its keyup,
+  // so the game leaves their defaults and the cue shows while either is held. The kit acts on E, a
+  // press key, at once on its keydown, without a cue.
   const keys = [
-    ["Enter", "Enter"],
-    ["Space", " "],
-    ["KeyE", "e"],
+    ["Enter", "Enter", "keydown", true],
+    ["Space", " ", "keyup", true],
+    ["KeyE", "e", "keydown", false],
   ] as const;
-  for (const [index, [code, name]] of keys.entries()) {
-    expect(key("keydown", code, name).defaultPrevented).toBe(true);
-    expect(activate).toHaveBeenCalledTimes(index + 1);
-    expect(element.hasAttribute("data-ui-pressed")).toBe(true);
+  for (const [index, [code, name, acts, cue]] of keys.entries()) {
+    const pressed = acts === "keydown" ? index + 1 : index;
+    expect(key("keydown", code, name).defaultPrevented).toBe(code === "KeyE");
+    expect(activate).toHaveBeenCalledTimes(pressed);
+    expect(element.hasAttribute("data-ui-pressed")).toBe(cue);
     key("keydown", code, name, true);
-    expect(activate).toHaveBeenCalledTimes(index + 1);
-    if (code === "KeyE") {
+    expect(activate).toHaveBeenCalledTimes(pressed);
+    if (code === "Enter") {
       input.ready(false);
       expect(element.hasAttribute("data-ui-pressed")).toBe(false);
       input.ready(true);
@@ -116,6 +123,8 @@ it("paints guarded foreground keys immediately and clears the cue on release or 
     expect(element.hasAttribute("data-ui-pressed")).toBe(false);
     expect(activate).toHaveBeenCalledTimes(index + 1);
   }
+  // Enter's click runs under its cue; Space's follows its release, after the cue clears.
+  expect(cued).toEqual([true, false, false]);
 });
 
 it("keeps release suppression when the held action opens a modal and cancels reentrantly", () => {

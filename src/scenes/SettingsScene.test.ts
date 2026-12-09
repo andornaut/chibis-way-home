@@ -58,6 +58,7 @@ import {
   touchSettingShown,
   type UiLayer,
 } from "../ui/index.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { SettingsScene } from "./SettingsScene.ts";
 
 const WORDS = TEXT.settings;
@@ -127,8 +128,9 @@ async function openCard(opener = "start", install = false) {
       (button) => !button.closest("[hidden]") && name(button) === label,
     )!;
   const key = (value: string, options: KeyboardEventInit = {}) =>
-    (document.activeElement ?? document.body).dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }),
+      document.activeElement ?? document.body,
     );
   const focused = () => name(document.activeElement);
   return {

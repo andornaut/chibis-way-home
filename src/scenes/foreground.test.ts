@@ -20,12 +20,13 @@ import {
   registerSceneForeground,
 } from "./foreground.ts";
 import { modalInput } from "./modalInput.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 const stops: (() => void)[] = [];
 const gate = { accepts: () => true, capture: () => () => true };
 function key(target: HTMLElement, name: string, code: string, phase = "keydown") {
   const event = new KeyboardEvent(phase, { bubbles: true, cancelable: true, code, key: name });
-  target.dispatchEvent(event);
+  dispatchNativeKey(event, target);
   return event;
 }
 function press(target: HTMLElement, name: string, code: string) {

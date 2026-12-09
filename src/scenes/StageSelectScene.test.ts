@@ -46,6 +46,7 @@ vi.mock("./domUi.ts", () => ({
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
 import { createUiLayer, refuseControl, setReducedMotion, type UiLayer } from "../ui/index.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { StageSelectScene } from "./StageSelectScene.ts";
 
 let layer: UiLayer;
@@ -102,8 +103,9 @@ async function openPicker() {
   const button = (name: string) =>
     [...dialog.querySelectorAll("button")].find((element) => element.textContent === name)!;
   const key = (value: string, options: KeyboardEventInit = {}) =>
-    (document.activeElement ?? document.body).dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ...options }),
+      document.activeElement ?? document.body,
     );
   // The focused control's name and the stages its page shows.
   const at = () => ({

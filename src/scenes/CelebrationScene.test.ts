@@ -54,6 +54,7 @@ vi.mock("./domUi.ts", () => ({
 }));
 
 import { CelebrationScene } from "./CelebrationScene.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 function setup() {
   state.ready = true;
@@ -87,8 +88,9 @@ function setup() {
   return { events, input, launch, scene, start };
 }
 const key = (name: string, repeat = false) =>
-  (document.activeElement ?? document.body).dispatchEvent(
+  dispatchNativeKey(
     new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: name, repeat }),
+    document.activeElement ?? document.body,
   );
 afterEach(() => {
   document.body.replaceChildren();

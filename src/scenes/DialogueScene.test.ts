@@ -34,6 +34,7 @@ import {
 import { DialogueChoiceScene } from "./DialogueChoiceScene.ts";
 import { DialogueScene } from "./DialogueScene.ts";
 import { modalInput } from "./modalInput.ts";
+import { releaseKey } from "./nativeKeyFixture.ts";
 import { pressKey, settle, tap } from "./pauseFixture.ts";
 
 // A conversation of at least three paragraphs, so each test can step through it.
@@ -232,6 +233,9 @@ it("restores Previous once, hides it at the first paragraph and preserves fresh 
   pressKey([], " ", { repeat: true });
   expect(line()).toBe(PARAGRAPHS[1]!.text);
   pressKey([], " ");
+  // A native button confirms Space on its release.
+  expect(line()).toBe(PARAGRAPHS[1]!.text);
+  releaseKey(" ");
   expect(line()).toBe(PARAGRAPHS[0]!.text);
   expect(previous.hidden).toBe(true);
   expect(document.activeElement).toBe(button("continue"));

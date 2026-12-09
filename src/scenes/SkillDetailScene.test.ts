@@ -46,6 +46,7 @@ import type { ControlAction, SkillId } from "../data/types/index.ts";
 import { SKILL_IDS } from "../progress/index.ts";
 import { createUiLayer, SKILL_ART, type UiLayer } from "../ui/index.ts";
 import { artFrameUrl } from "./domUi.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { SkillDetailScene } from "./SkillDetailScene.ts";
 
 const SHEETS: Readonly<Record<string, unknown>> = {
@@ -119,7 +120,7 @@ function key(value: string, options: KeyboardEventInit = {}) {
     key: value,
     ...options,
   });
-  (document.activeElement ?? document.body).dispatchEvent(event);
+  dispatchNativeKey(event, document.activeElement ?? document.body);
   return event;
 }
 

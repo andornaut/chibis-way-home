@@ -56,6 +56,7 @@ import { TEXT } from "../data/text.ts";
 import { foregroundTargets } from "../ui/binding/index.ts";
 import { MapScene } from "./MapScene.ts";
 import { modalInput } from "./modalInput.ts";
+import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => vi.clearAllMocks());
@@ -162,8 +163,9 @@ it.each(["unfocused default shortcut", "competing focus after restart"])(
     ready.finish!(true);
     await Promise.resolve();
     if (reason === "unfocused default shortcut") {
-      document.activeElement!.dispatchEvent(
+      dispatchNativeKey(
         new KeyboardEvent("keydown", { bubbles: true, code: "Enter", key: "Enter" }),
+        document.activeElement!,
       );
     } else {
       tap(original.root.querySelector('[data-control="continue"]')!);
@@ -206,7 +208,7 @@ it("rejects a tap crossing modal ownership and leaves travel input locked", asyn
   Object.assign(scene, { travelling: true });
   tap(next);
   next.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
-  root.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code: "Enter" }));
+  dispatchNativeKey(new KeyboardEvent("keydown", { bubbles: true, code: "Enter" }), root);
   expect(route.launch).not.toHaveBeenCalled();
 });
 
@@ -346,10 +348,11 @@ it("reaches Back to title with arrows and activates only the focused footer acti
   await Promise.resolve();
   const key = (code: string) => {
     const target = document.activeElement!;
-    target.dispatchEvent(
+    dispatchNativeKey(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code, key: code }),
+      target,
     );
-    target.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, code, key: code }));
+    dispatchNativeKey(new KeyboardEvent("keyup", { bubbles: true, code, key: code }), target);
   };
   expect(document.activeElement).toBe(root.querySelector('[data-control="continue"]'));
   // Continue takes the default focus; the focus order runs left to right as the footer shows.

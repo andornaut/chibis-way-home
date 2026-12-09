@@ -62,6 +62,7 @@ import { TEXT } from "../data/text.ts";
 import { actionRole } from "../ui/dom/actions.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
+import { dispatchNativeKey, releaseKey } from "./nativeKeyFixture.ts";
 import { installUpdateModalBridge, UpdateScene } from "./UpdateScene.ts";
 
 let layer: UiLayer;
@@ -121,7 +122,7 @@ async function openCard(hold = false, covered = false) {
       key: value,
       ...options,
     });
-    (document.activeElement ?? document.body).dispatchEvent(event);
+    dispatchNativeKey(event, document.activeElement ?? document.body);
     return event;
   };
   return { control, dialog, events, key, release };
@@ -201,6 +202,10 @@ it("presses only the focused control: Update now accepts, Cancel and the X defer
   expect(offer.accept).toHaveBeenCalledExactlyOnceWith(saves.settleSaves);
   control(TEXT.update.cancel).focus();
   key(" ");
+  // A native button confirms Space on its release.
+  expect(offer.dismiss).not.toHaveBeenCalled();
+  releaseKey(" ");
+  expect(offer.dismiss).toHaveBeenCalledOnce();
   control(TEXT.update.close).focus();
   key("Enter");
   expect(offer.dismiss).toHaveBeenCalledTimes(2);

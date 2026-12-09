@@ -320,23 +320,12 @@ export const bindFactoryAction: HoldActionBinding = (action) => {
 };
 
 // Foreground keyboard and secondary clicks reuse the exact guarded action of the root that owns
-// target. Enter and Space confirm on their keydown through that action, so a native button's
-// action is not left to the browser's click.
+// target. A native button confirms by browser activation, Enter on its keydown and Space on its
+// keyup, through the click that action admits.
 export function foregroundAction(target: EventTarget): ForegroundAction | null {
   const element =
     target instanceof HTMLElement ? target : target instanceof Node ? target.parentElement : null;
-  const action = element === null ? null : actionRootOf(element)?.resolveForeground(target);
-  if (action === null || action === undefined) {
-    return null;
-  }
-  const { activate, available, beginPressFeedback, identity } = action;
-  return {
-    activate,
-    available,
-    ...(beginPressFeedback === undefined ? {} : { beginPressFeedback }),
-    element: action.element,
-    identity,
-  };
+  return (element === null ? null : actionRootOf(element)?.resolveForeground(target)) ?? null;
 }
 
 // The keyboard focus order of each scene view, in its scene's control order.
