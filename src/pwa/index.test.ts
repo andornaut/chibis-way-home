@@ -1,3 +1,4 @@
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type {
   LaunchProgress,
   UpdateOffer,
@@ -39,12 +40,15 @@ const kit = vi.hoisted(() => {
   };
 });
 const feedback = vi.hoisted(() => ({ reportFailure: vi.fn() }));
-const loading = vi.hoisted(() => ({
-  bind: vi.fn(),
-  failed: vi.fn(),
-  report: vi.fn(),
-  retried: vi.fn(),
-}));
+const loading = vi.hoisted(() => {
+  const failure = vi.fn();
+  return {
+    bind: vi.fn(),
+    failure,
+    onFailure: vi.fn(() => failure),
+    report: vi.fn(),
+  };
+});
 vi.mock("../loading/required.ts", () => ({ installationFailure: feedback }));
 vi.mock("../loading/launch.ts", () => ({ launchLoading: loading }));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => ({
@@ -119,7 +123,7 @@ it("binds one shared page guard through confirmation and disposes it only when t
   expect(context.history).toBe(window.history);
   expect(context.timer).toBe(window);
   const back = vi.fn();
-  window.addEventListener(pwa.PHONE_EVENTS.backPressed, back);
+  window.addEventListener(PAGE_BACK_EVENT, back);
   context.onBack();
   expect(back).toHaveBeenCalledOnce();
   kit.backGuard.canLeave.mockReturnValue(true);
@@ -227,17 +231,9 @@ it("shows first-install progress on the bar, and a failure as Loading failed who
   };
   launchOptions().onProgress(progress);
   expect(loading.report).toHaveBeenCalledExactlyOnceWith(progress);
-  const retry = vi.fn();
-  launchOptions().onFailure({ reason: "verification", retry });
-  expect(loading.failed).toHaveBeenCalledOnce();
-  const shown = feedback.reportFailure.mock.calls[0]![0] as { reason: string; retry: () => void };
-  expect(shown.reason).toBe("verification");
-  expect(retry).not.toHaveBeenCalled();
-  shown.retry();
-  expect(loading.retried.mock.invocationCallOrder[0]).toBeLessThan(
-    retry.mock.invocationCallOrder[0]!,
-  );
-  expect(retry).toHaveBeenCalledOnce();
+  // The bar's failure wrapper (loading/launch.test.ts) reports to Loading failed.
+  expect(loading.onFailure).toHaveBeenCalledExactlyOnceWith(feedback.reportFailure);
+  expect(launchOptions().onFailure).toBe(loading.failure);
 });
 
 it("plays from the network where the device cannot install, arming its notice once", async () => {
@@ -252,7 +248,7 @@ it("plays from the network where the device cannot install, arming its notice on
     { reason: "quota" },
     undefined,
   ]);
-  expect(loading.failed).not.toHaveBeenCalled();
+  expect(loading.failure).not.toHaveBeenCalled();
   expect(feedback.reportFailure).not.toHaveBeenCalled();
   // Loading failed has no unsupported or quota path: those reasons reach only onNetworkPlay.
   // @ts-expect-error onFailure receives only "network" or "verification"
@@ -272,7 +268,7 @@ it("keeps background update states off the bar and Loading failed", async () => 
     launchOptions().onUpdateState(state);
   }
   expect(loading.report).not.toHaveBeenCalled();
-  expect(loading.failed).not.toHaveBeenCalled();
+  expect(loading.failure).not.toHaveBeenCalled();
   expect(feedback.reportFailure).not.toHaveBeenCalled();
 });
 

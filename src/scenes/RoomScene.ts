@@ -9,6 +9,7 @@ import {
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import { type Cameras, type GameObjects, Scene, Scenes } from "phaser";
@@ -21,7 +22,6 @@ import { ZONE_MAP } from "../data/map.ts";
 import { ROOMS } from "../data/rooms.ts";
 import { TEXT } from "../data/text.ts";
 import type { RoomPlan } from "../data/types/index.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import {
   createRoomView,
   DIALOGUE_PORTRAIT_SIZE,
@@ -365,9 +365,9 @@ export class RoomScene extends Scene implements DialogueOpener {
         this.act({ kind: "back" });
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack);
+    window.addEventListener(PAGE_BACK_EVENT, onBack);
     this.events.once("shutdown", () => {
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack);
       captureTab(this, false);
     });
   }

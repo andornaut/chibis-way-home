@@ -15,7 +15,3 @@ export const SOUNDS: Readonly<Record<string, readonly string[]>> = {};
 // The sound format the launch installs, the extension of the alternatives the game plays. With no
 // sounds there is no format to choose, so it is undefined, which installs every listed file.
 export const SOUND_FORMAT: string | undefined = undefined;
-
-// The router worker the build writes (precachePlugin.ts), which the game page's launch and the
-// home page register with scope "/".
-export const SERVICE_WORKER_URL = "/sw.js";

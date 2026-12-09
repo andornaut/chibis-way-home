@@ -1,7 +1,7 @@
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import { createCard } from "../ui/index.ts";
 import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
@@ -75,7 +75,7 @@ export class ExitScene extends Scene {
         cancel();
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack, true);
+    window.addEventListener(PAGE_BACK_EVENT, onBack, true);
     const stopButtons = bindSceneButtons(
       input,
       { gate: input },
@@ -93,7 +93,7 @@ export class ExitScene extends Scene {
       this.closeModal?.();
       this.closeModal = undefined;
       stopButtons();
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack, true);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack, true);
     });
     mountSceneView(this, card.root);
     void backdrop.ready.then(() => {

@@ -1,13 +1,8 @@
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { type Game, Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
-import {
-  PHONE_EVENTS,
-  startWakeLock,
-  stopWakeLock,
-  updateOffer,
-  watchPromptShown,
-} from "../pwa/index.ts";
+import { startWakeLock, stopWakeLock, updateOffer, watchPromptShown } from "../pwa/index.ts";
 import { type CardView, createCard } from "../ui/index.ts";
 import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
@@ -125,7 +120,7 @@ export class UpdateScene extends Scene {
       event.stopImmediatePropagation();
       updateOffer.dismiss();
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, back, true);
+    window.addEventListener(PAGE_BACK_EVENT, back, true);
     const stops = [
       bindSceneButtons(
         input,
@@ -141,7 +136,7 @@ export class UpdateScene extends Scene {
         ],
         card.root,
       ),
-      () => window.removeEventListener(PHONE_EVENTS.backPressed, back, true),
+      () => window.removeEventListener(PAGE_BACK_EVENT, back, true),
     ];
     let shown = true;
     this.events.once("shutdown", () => {

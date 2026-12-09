@@ -1,15 +1,17 @@
 // The game as an installed phone app: install and updates, the back gesture, the screen wake lock
-// and persistent storage. setupPhoneApp runs once from play.ts; the scenes listen for
-// PHONE_EVENTS on window and call the functions below, and the settings card follows installOffer.
+// and persistent storage. setupPhoneApp runs once from play.ts; the scenes listen for the kit's
+// PAGE_BACK_EVENT on window and call the functions below, and the settings card follows
+// installOffer.
 // The build reads the cache policy to write the service worker's precache.
 //
 // The kit's launch installs the complete build under the loading bar before the game exists, and
 // a fresh document already runs a complete staged build, which the router promotes silently at
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
-import type {
-  LaunchResult,
-  NetworkPlayNotice,
+import {
+  DEFAULT_SERVICE_WORKER_URL,
+  type LaunchResult,
+  type NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
 import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
@@ -34,12 +36,10 @@ import {
 import { requestPersistentStorage } from "@andornaut/game-kit/runtime/web/pwa/storagePersistence";
 
 import { installationFailure, launchLoading } from "../loading/index.ts";
-import { CACHE_POLICY, SERVICE_WORKER_URL, SOUND_FORMAT } from "./cachePolicy.ts";
-import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
+import { CACHE_POLICY, SOUND_FORMAT } from "./cachePolicy.ts";
 import { createUpdateOffer } from "./updateOffer.ts";
 
 export { CACHE_POLICY, SOUNDS } from "./cachePolicy.ts";
-export { PHONE_EVENTS } from "./events.ts";
 export { installOffer } from "./installOffer.ts";
 export { watchPromptShown } from "./updateOffer.ts";
 
@@ -63,22 +63,13 @@ let platformBackExit: { readonly controller: PlatformBackExit } | undefined;
 // A first install reports progress and failure to the page shell before the game loads.
 function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
   launch = createLaunch(context, {
-    onFailure: (failure) => {
-      launchLoading.failed();
-      installationFailure.reportFailure({
-        ...failure,
-        retry: () => {
-          launchLoading.retried();
-          failure.retry();
-        },
-      });
-    },
+    onFailure: launchLoading.onFailure(installationFailure.reportFailure),
     onNetworkPlay: networkPlay.report,
     onProgress: launchLoading.report,
     onRequireNewer: requiredUpdate.report,
     onUpdateReady: updateOffer.offer,
     onUpdateState: () => undefined,
-    serviceWorkerUrl: SERVICE_WORKER_URL,
+    serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,
     soundFormat: SOUND_FORMAT,
   });
   launchLoading.bind(launch.bootProgress);
@@ -112,7 +103,6 @@ export function setupPhoneApp(
     {
       bindExit: bindPlatformBackExit,
       firefoxAndroidApp: "skip",
-      onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
       stateKey: BACK_GUARD_KEY,
     },
     window,

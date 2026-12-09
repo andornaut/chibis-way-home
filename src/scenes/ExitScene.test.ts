@@ -10,7 +10,6 @@ const gate = vi.hoisted(() => ({
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as unknown, ready: Promise.resolve() }));
 vi.mock("phaser", () => ({ Scene: class {} }));
-vi.mock("../pwa/index.ts", () => ({ PHONE_EVENTS: { backPressed: "back-pressed" } }));
 vi.mock("./modalInput.ts", async (original) => ({
   ...(await original<typeof import("./modalInput.ts")>()),
   modalInput: () => gate,

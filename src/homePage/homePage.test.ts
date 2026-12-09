@@ -11,7 +11,6 @@ import { gameNameHtml, homePageHtml, webManifestPlugin } from "../build/homePage
 import { CHUNKS } from "../data/chunks.ts";
 import { TEXT } from "../data/text.ts";
 import { RECIPES } from "../data/zones.ts";
-import { SERVICE_WORKER_URL } from "../pwa/cachePolicy.ts";
 import { themesOf } from "../rules/stage/assemble.ts";
 import { escaped } from "./actionHelp.ts";
 
@@ -22,6 +21,7 @@ const NAV_SCRIPT = new URL("../../public/nav.js", import.meta.url);
 const PLAY_PAGE = new URL("../../pages/play/index.html", import.meta.url);
 const WEB_MANIFEST = new URL("../../public/manifest.webmanifest", import.meta.url);
 const HOME_SCRIPT = new URL("./main.ts", import.meta.url);
+const GAME_PWA_SCRIPT = new URL("../pwa/index.ts", import.meta.url);
 
 const pageText = async () =>
   homePageHtml(TEXT, await readFile(HOME_PAGE, "utf8")).replaceAll(/\s+/gu, " ");
@@ -177,6 +177,14 @@ describe("the home page's install offer", () => {
       ),
     );
     expect(dialog).not.toContain("data-browser");
+    expect(await pageText()).toContain(
+      '<dialog class="game-kit-install-steps steps" id="install-steps" ' +
+        'aria-labelledby="install-steps-other"> <div class="game-kit-install-steps-body steps-body">',
+    );
+    expect(dialog).toContain(
+      `<button class="game-kit-install-steps-close steps-close" type="button">` +
+        `${escaped(TEXT.settings.close)}</button>`,
+    );
   });
 
   it("shows Install in Chrome without a held prompt and opens the Chrome steps", async () => {
@@ -220,7 +228,7 @@ describe("the home page's install offer", () => {
 });
 
 it("registers the same router worker as the game page", async () => {
-  expect(await readFile(HOME_SCRIPT, "utf8")).toContain(
-    `const ROUTER_URL = "${SERVICE_WORKER_URL}";`,
-  );
+  const kitUrl = "serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,";
+  expect(await readFile(HOME_SCRIPT, "utf8")).toContain(kitUrl);
+  expect(await readFile(GAME_PWA_SCRIPT, "utf8")).toContain(kitUrl);
 });

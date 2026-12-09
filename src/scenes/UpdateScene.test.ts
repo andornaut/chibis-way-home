@@ -2,6 +2,7 @@
 import { EventEmitter } from "node:events";
 
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -36,7 +37,6 @@ const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
 const backdrop = vi.hoisted(() => ({ ready: Promise.resolve() }));
 vi.mock("phaser", () => ({ Scene: class {} }));
 vi.mock("../pwa/index.ts", async () => ({
-  PHONE_EVENTS: { backPressed: "test:back" },
   startWakeLock: wake.start,
   stopWakeLock: wake.stop,
   updateOffer: offer,
@@ -219,11 +219,11 @@ it("defers on Escape and on back while the gate accepts, and ignores P", async (
   key("Escape");
   expect(offer.dismiss).toHaveBeenCalledOnce();
   gate.accepts.mockReturnValue(false);
-  window.dispatchEvent(new Event("test:back"));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   key("Escape");
   expect(offer.dismiss).toHaveBeenCalledOnce();
   gate.accepts.mockReturnValue(true);
-  window.dispatchEvent(new Event("test:back"));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(offer.dismiss).toHaveBeenCalledTimes(2);
 });
 
@@ -282,7 +282,7 @@ it("removes the card and gives back the keys and back when the scene shuts down"
   expect(document.querySelector("[role=alertdialog]")).toBeNull();
   const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Tab" });
   document.body.dispatchEvent(event);
-  window.dispatchEvent(new Event("test:back"));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(event.defaultPrevented).toBe(false);
   expect(offer.dismiss).not.toHaveBeenCalled();
 });

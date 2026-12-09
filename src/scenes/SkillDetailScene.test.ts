@@ -2,6 +2,7 @@
 import { EventEmitter } from "node:events";
 
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const gate = vi.hoisted(() => ({
@@ -43,7 +44,6 @@ import speedy from "../../public/art/sprites/icon-skill-speedy.json" with { type
 import { TEXT } from "../data/text.ts";
 import type { ControlAction, SkillId } from "../data/types/index.ts";
 import { SKILL_IDS } from "../progress/index.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import { createUiLayer, SKILL_ART, type UiLayer } from "../ui/index.ts";
 import { artFrameUrl } from "./domUi.ts";
 import { SkillDetailScene } from "./SkillDetailScene.ts";
@@ -191,7 +191,7 @@ it.each([
   ["Escape", () => key("Escape")],
   ["Enter on the card", () => key("Enter")],
   ["Space on the card", () => key(" ")],
-  ["back", () => window.dispatchEvent(new Event(PHONE_EVENTS.backPressed))],
+  ["back", () => window.dispatchEvent(new Event(PAGE_BACK_EVENT))],
   [
     "a tap outside",
     ({ root }: Awaited<ReturnType<typeof openCard>>) =>
@@ -233,7 +233,7 @@ it("stays open for P, a held Enter, a tap on the card and input the modal gate r
   key("Enter");
   close.click();
   tap(root.querySelector<HTMLElement>(".ui-modal-backdrop")!);
-  window.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(onClose).not.toHaveBeenCalled();
   expect(dialog.isConnected).toBe(true);
 });
@@ -249,7 +249,7 @@ it("takes no close before its dim is ready, and ignores a previous visit's late 
   const first = pending();
   dom.backdrop = first.promise;
   const { onClose, root, scene } = launch();
-  window.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(onClose).not.toHaveBeenCalled();
   // Relaunched before the first visit's dim is ready: its readiness must not show the new card.
   scene.events.emit("shutdown");
@@ -259,7 +259,7 @@ it("takes no close before its dim is ready, and ignores a previous visit's late 
   scene.create();
   first.resolve();
   await settle();
-  window.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(onClose).not.toHaveBeenCalled();
   expect(current).not.toHaveBeenCalled();
   expect(root.isConnected).toBe(false);

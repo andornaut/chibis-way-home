@@ -1,9 +1,9 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import {
   type CelebrationView,
   createCelebrationView,
@@ -114,10 +114,10 @@ export class CelebrationScene extends Scene implements RestartOpener {
         }
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack);
+    window.addEventListener(PAGE_BACK_EVENT, onBack);
     captureTab(this, true);
     this.events.once("shutdown", () => {
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack);
       captureTab(this, false);
     });
   }

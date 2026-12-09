@@ -1,24 +1,11 @@
 import { webManifestPlugin as kitWebManifestPlugin } from "@andornaut/game-kit/build/webManifestPlugin";
 import { BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
+import { installStepsDialogHtml } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import type { Plugin } from "vite";
 
 import { TEXT } from "../data/text.ts";
 import type { ControlAction, GameText } from "../data/types/index.ts";
 import { actionHelpCss, actionHelpHtml, escaped } from "../homePage/index.ts";
-
-// The steps dialog's sections, one per kind of browser in kind order, each marked data-steps with
-// its kind and titled by its h2, hidden until the install button shows the browser's own.
-export function installStepsHtml(steps: GameText["settings"]["installSteps"]): string {
-  return Object.entries(steps)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(
-      ([kind, { steps: paragraph, title }]) =>
-        `<div data-steps="${kind}" hidden>` +
-        `<h2 id="install-steps-${kind}">${escaped(title)}</h2>` +
-        `<p>${escaped(paragraph)}</p></div>`,
-    )
-    .join("\n");
-}
 
 // Install and Play sit the kit's button gap apart, in CSS px.
 export function homeActionsCss(): string {
@@ -46,7 +33,14 @@ export function homePageHtml(text: GameText, html: string): string {
         return actionHelpHtml(text.buttons, `{${action}}`);
       }
       if (key === "INSTALL_STEPS") {
-        return installStepsHtml(text.settings.installSteps);
+        // The kit's steps dialog, one hidden section per kind of browser, with the settings
+        // card's steps and the page's own class names beside the kit's.
+        return installStepsDialogHtml({
+          classes: { body: "steps-body", close: "steps-close", dialog: "steps" },
+          closeLabel: text.settings.close,
+          id: "install-steps",
+          text: text.settings.installSteps,
+        });
       }
       const value = copy[key];
       if (value === undefined) {

@@ -4,6 +4,7 @@ import {
   sheetTags,
 } from "@andornaut/game-kit/runtime/art/aseprite";
 import { containsPoint } from "@andornaut/game-kit/runtime/rect";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import { type GameObjects, Scene } from "phaser";
@@ -25,7 +26,7 @@ import {
   stageCompletion,
   steppedDestination,
 } from "../progress/index.ts";
-import { PHONE_EVENTS, requestUpdateCheck } from "../pwa/index.ts";
+import { requestUpdateCheck } from "../pwa/index.ts";
 import {
   bentCurve,
   createMap,
@@ -48,11 +49,11 @@ import { captureTab } from "./keyboardCapture.ts";
 import { modalInput } from "./modalInput.ts";
 import { fitPlayCamera } from "./playCamera.ts";
 import { mapFullyOpen, savedMap, saveStand } from "./save.ts";
+import { paletteColour } from "./scenePalette.ts";
 import type { StageSelectData, StageSelectOpener, StageSelectScene } from "./StageSelectScene.ts";
 import type { StartData } from "./StartScene.ts";
 import type { ZoneData } from "./ZoneScene.ts";
 
-const PALETTE = "palette";
 const PLANS = new Set(Object.keys(RECIPES));
 // Paths are drawn in this order, so the open ones lie on top.
 const LOOK_ORDER: readonly PathLook[] = ["unbuilt", "built", "open"];
@@ -82,7 +83,6 @@ export class MapScene extends Scene implements StageSelectOpener {
   private view: MapView | undefined;
   private domReady = false;
   private generation = 0;
-  private colours: Readonly<Record<string, string>> = {};
   private completed: ReadonlySet<string> = new Set();
   private focus: MapAction | undefined;
   private restoreContinueFocus = false;
@@ -142,7 +142,6 @@ export class MapScene extends Scene implements StageSelectOpener {
   create(): void {
     fitPlayCamera(this);
     saveStand(this.stand);
-    this.colours = (this.cache.json.get(PALETTE) as { colours: Record<string, string> }).colours;
     this.slice("map-paper", MAP_SCREEN.paper);
     for (const { art, at } of ZONE_MAP.decorations) {
       this.add.sprite(at.x, at.y, art).setOrigin(0).play(animationKey(art, "rest"));
@@ -160,10 +159,10 @@ export class MapScene extends Scene implements StageSelectOpener {
         }
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack);
+    window.addEventListener(PAGE_BACK_EVENT, onBack);
     this.events.once("shutdown", () => {
       captureTab(this, false);
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack);
       if (this.selectionOpen) {
         this.scene.stop("stageSelect");
       }
@@ -239,7 +238,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     }));
     for (const look of LOOK_ORDER) {
       const { colour, stroke } = MAP_PATH_LOOKS[look];
-      paths.fillStyle(this.colour(colour));
+      paths.fillStyle(paletteColour(this, colour));
       for (const { from, index, to } of edges.filter((edge) => edge.look === look)) {
         const ends = {
           from: this.centre(from),
@@ -582,13 +581,5 @@ export class MapScene extends Scene implements StageSelectOpener {
     return this.add
       .nineslice(rect.x, rect.y, key, undefined, rect.width, rect.height, left, right, top, bottom)
       .setOrigin(0);
-  }
-
-  private colour(name: string): number {
-    const hex = this.colours[name];
-    if (hex === undefined) {
-      throw new Error(`The palette has no ${name}`);
-    }
-    return Number.parseInt(hex.slice(1), 16);
   }
 }

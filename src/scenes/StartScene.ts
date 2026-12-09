@@ -1,3 +1,4 @@
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Scene } from "phaser";
 
@@ -8,7 +9,6 @@ import {
   closeApp,
   exitShown,
   leavePlatformBack,
-  PHONE_EVENTS,
   requestUpdateCheck,
 } from "../pwa/index.ts";
 import {
@@ -110,10 +110,10 @@ export class StartScene extends Scene implements RestartOpener {
         } satisfies ExitData);
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack);
+    window.addEventListener(PAGE_BACK_EVENT, onBack);
     captureTab(this, true);
     this.events.once("shutdown", () => {
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack);
       captureTab(this, false);
     });
     // Phaser keeps the last scene data when restarted without a new payload.

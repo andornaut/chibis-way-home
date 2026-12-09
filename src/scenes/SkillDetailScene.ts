@@ -1,10 +1,10 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
 import type { SkillId } from "../data/types/index.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import { createSkillDetailsCard, SKILL_ART } from "../ui/index.ts";
 import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
@@ -95,7 +95,7 @@ export class SkillDetailScene extends Scene {
         this.close();
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, back, true);
+    window.addEventListener(PAGE_BACK_EVENT, back, true);
     const stops = [
       bindSceneButtons(
         input,
@@ -104,7 +104,7 @@ export class SkillDetailScene extends Scene {
         card.root,
       ),
       () => card.dialog.removeEventListener("keydown", onKeyDown),
-      () => window.removeEventListener(PHONE_EVENTS.backPressed, back, true),
+      () => window.removeEventListener(PAGE_BACK_EVENT, back, true),
     ];
     this.events.once("shutdown", () => {
       this.ready = false;

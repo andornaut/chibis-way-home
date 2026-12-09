@@ -1,6 +1,7 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Core, Scene } from "phaser";
 
@@ -9,7 +10,7 @@ import { DEV_TEXT } from "../data/dev.ts";
 import { TEXT } from "../data/text.ts";
 import type { SkillId } from "../data/types/index.ts";
 import { SKILL_IDS } from "../progress/index.ts";
-import { PHONE_EVENTS, startWakeLock, stopWakeLock, updateOffer } from "../pwa/index.ts";
+import { startWakeLock, stopWakeLock, updateOffer } from "../pwa/index.ts";
 import { foregroundGameEscape } from "../ui/binding/index.ts";
 import {
   type CardAction,
@@ -209,7 +210,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     }
   }
 
-  // Back opens or closes the card, as the keys do, and the page frame turning opens it.
+  // Back opens or closes the card, as the keys do, and the page frame turning pauses, as P does.
   private watchBackAndTurns(): void {
     const onBack = (event: Event) => {
       if (this.blocked()) {
@@ -224,11 +225,10 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
         this.act(cardBackAction(this.state === "open"));
       }
     };
-    window.addEventListener(PHONE_EVENTS.backPressed, onBack);
-    // The page frame turning mid-play or mid-conversation pauses it, as P does.
+    window.addEventListener(PAGE_BACK_EVENT, onBack);
     const stopTurns = frameTurn().onChange(() => this.act(cardTurnAction(this.state !== "closed")));
     this.events.once("shutdown", () => {
-      window.removeEventListener(PHONE_EVENTS.backPressed, onBack);
+      window.removeEventListener(PAGE_BACK_EVENT, onBack);
       stopTurns();
     });
   }
