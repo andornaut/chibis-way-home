@@ -1,3 +1,9 @@
+import {
+  capTop as kitCapTop,
+  type FontFaceMetrics,
+  type LineType,
+} from "@andornaut/game-kit/runtime/text/fontFace";
+
 import { CARD_CONTENT, DIALOGUE_LAYOUT, THEME_TEXT } from "../../data/layout.ts";
 
 // Native bitmap fonts share one display scale; action labels use the heading weight.
@@ -17,18 +23,16 @@ export const FONT_METRICS = {
 
 // art: Chibi Sans's vertical metrics in both weights, as fractions of the font size: its
 // hhea ascent and descent, which set a CSS line's content area, and its OS/2 cap height.
-export const UI_FONT_FACE = {
+export const UI_FONT_FACE: FontFaceMetrics = {
   ascent: 1854 / 2048,
   capHeight: 1409 / 2048,
   descent: 434 / 2048,
-} as const;
+};
 
-// How far the cap height's top sits below the top of a CSS line box of metrics in the UI font: the
-// half-leading, then the ascent above the cap height.
-export function capTop(metrics: { readonly lineHeight: number; readonly size: number }): number {
-  const { ascent, capHeight, descent } = UI_FONT_FACE;
-  const { lineHeight, size } = metrics;
-  return (lineHeight - (ascent + descent) * size) / 2 + (ascent - capHeight) * size;
+// How far the cap height's top sits below the top of a CSS line box of type in the UI font (the
+// kit's capTop).
+export function capTop(type: LineType): number {
+  return kitCapTop(UI_FONT_FACE, type);
 }
 
 // The interface's text roles, in base px: each is one class, ui-text-<role> in kebab case
