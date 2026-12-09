@@ -1,4 +1,4 @@
-// The security headers the build writes to dist/_headers, which Cloudflare serves with every
+// The security headers the build writes to the site's _headers, which Cloudflare serves with every
 // static asset. The kit's securityHeadersPlugin adds the hashes of each page's inline <script>
 // and <style> blocks to its rule's policy, so this module names only the sources a page loads.
 import {

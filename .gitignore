@@ -1,6 +1,9 @@
 node_modules/
-dist/
+.cloudflare/
 .wrangler/
+# CLEANUP (added 2026-12-09): remove once no checkout holds a dist/ from a build before the
+# Cloudflare Build Output.
+dist/
 
 # Agent worktrees: full copies of the repository, local only.
 .claude/

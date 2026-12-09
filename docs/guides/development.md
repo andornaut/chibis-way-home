@@ -6,7 +6,7 @@ Run commands from the repository root with the [documented prerequisites](../ref
 
 Use `make test TEST_ARGS=src/rules` to focus tests, replacing the test path for the change.
 Use `make check` for isolated lint, tests and builds, or `make build` to build and
-check art reproduction, then export the ignored `dist/` directory.
+check art reproduction, then export the ignored `.cloudflare/output/` Build Output.
 
 The [command table](../reference/development.md#commands) lists the available recipes.
 Native npm scripts use those recipes in the current environment and need a check

@@ -2,8 +2,8 @@
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+.cloudflare/
 .wrangler/
-dist/
 node_modules/
 package-lock.json
 public/art/

@@ -34,7 +34,7 @@ decided or delivered, and why, in a line or two each.
   `unrecorded (<role>-shipped, <date>)`, dated by its first implementing commit.
 - Docs-only changes run only the attribution and lint checks ([cwh-0026](cwh-0026.md)).
 - The game never serves or deploys `docs/`: the build reads `pages/` and `public/`, and
-  deployment uploads only `dist/`.
+  deployment uploads only the Build Output.
 
 ## Index
 

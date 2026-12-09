@@ -14,7 +14,7 @@ The [gameplay rules](gameplay/design.md) and [gameplay targets](gameplay/README.
 
 ## Developing
 
-Use `make check` for isolated lint, tests and builds, or `make build` to produce `dist/`. See [development](docs/guides/development.md) for prerequisites, focused checks, native commands and container details.
+Use `make check` for isolated lint, tests and builds, or `make build` to produce the Cloudflare Build Output in `.cloudflare/output/v1/`. See [development](docs/guides/development.md) for prerequisites, focused checks, native commands and container details.
 
 ## Deploying
 

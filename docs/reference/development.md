@@ -13,7 +13,7 @@ Native development commands use Node 24.23.0 from `.nvmrc`, dependencies install
 | `make check`                                | Run the lint, test and build categories in isolated containers, without exporting generated files       |
 | `make lint`                                 | Type-check, then check ShellCheck 0.11.0, Prettier, ESLint, the source layers and Markdownlint          |
 | `make test`                                 | Run Vitest with four workers, then verify certified lists with the 20-second sample                     |
-| `make build`                                | Build with Vite and check art reproduction, then replace the ignored host `dist/`                       |
+| `make build`                                | Build with Vite and check art reproduction, then replace the ignored host `.cloudflare/output/`         |
 | `make acceptance`                           | Check each admitted boss arena and connector route against its acceptance targets                       |
 | `npm run check`                             | Run the lint, test and build recipes in the current environment                                         |
 | `npm run typecheck`                         | Type-check with TypeScript                                                                              |

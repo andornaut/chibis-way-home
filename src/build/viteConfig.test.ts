@@ -19,7 +19,7 @@ async function pluginNames(plugins: PluginOption[]): Promise<string[]> {
 
 it("retains the game's ordered HTML, loading, atlas, offline and security pipeline", async () => {
   const config = await configPromise;
-  expect(await pluginNames(config.plugins ?? [])).toEqual([
+  const game = [
     "chibis-way-home-certified-pools",
     "home-page-copy",
     "game-kit-generated-stylesheet:loading",
@@ -32,13 +32,20 @@ it("retains the game's ordered HTML, loading, atlas, offline and security pipeli
     "chibis-way-home-precache-art",
     "game-kit-precache",
     "game-kit-security-headers",
+  ];
+  const names = await pluginNames(config.plugins ?? []);
+  // The kit's Cloudflare build follows the game's plugins and moves the Build Output last.
+  expect([names.slice(0, game.length), names[game.length], names.at(-1)]).toEqual([
+    game,
+    "game-kit-cloudflare-config",
+    "game-kit-cloudflare-output",
   ]);
 });
 
 it("builds only the player's pages and named public files, with the preview host and limits", async () => {
   const config = await configPromise;
   const repoRoot = resolve(import.meta.dirname, "../..");
-  expect(config.build?.rolldownOptions?.input).toEqual({
+  expect(config.environments?.client?.build?.rolldownOptions?.input).toEqual({
     main: resolve(repoRoot, "pages/index.html"),
     play: resolve(repoRoot, "pages/play/index.html"),
   });

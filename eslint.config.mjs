@@ -200,7 +200,7 @@ export default defineConfig(
   {
     // .claude/ and .worktrees/ hold agent and role worktrees: full copies of the repo that CI
     // never checks out.
-    ignores: [".claude/", ".worktrees/", ".wrangler/", "dist/", "node_modules/"],
+    ignores: [".claude/", ".cloudflare/", ".worktrees/", ".wrangler/", "node_modules/"],
   },
   js.configs.recommended,
   ts.configs.recommended,
