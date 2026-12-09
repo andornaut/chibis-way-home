@@ -1,3 +1,4 @@
+import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import {
@@ -1262,7 +1263,7 @@ function futureSupportSampler(
   const atTime = (frame: BehaviourPlatformFrame, at: number): Rect => {
     const legs = frame.segments;
     if (!legs?.length) {
-      const fraction = Math.max(0, Math.min(1, (at - zone.seconds) / seconds));
+      const fraction = clamp01((at - zone.seconds) / seconds);
       return {
         ...frame.before,
         x: frame.before.x + (frame.after.x - frame.before.x) * fraction,
@@ -1270,10 +1271,7 @@ function futureSupportSampler(
       };
     }
     const leg = legs.find(({ endSeconds }) => at <= endSeconds) ?? legs.at(-1)!;
-    const fraction = Math.max(
-      0,
-      Math.min(1, (at - leg.startSeconds) / (leg.endSeconds - leg.startSeconds)),
-    );
+    const fraction = clamp01((at - leg.startSeconds) / (leg.endSeconds - leg.startSeconds));
     return {
       ...leg.from,
       x: leg.from.x + (leg.to.x - leg.from.x) * fraction,

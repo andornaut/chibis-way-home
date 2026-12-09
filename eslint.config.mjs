@@ -159,7 +159,7 @@ const SIZE_CEILINGS = {
   "src/rules/stage/assemble.ts": { file: 1480, function: 253 },
   "src/rules/stage/chunk.ts": { function: 175 },
   "src/rules/stage/tiles.ts": { file: 504, function: 276 },
-  "src/rules/zone/zone.ts": { file: 1827, function: 227 },
+  "src/rules/zone/zone.ts": { file: 1825, function: 227 },
   "src/save/pageSave.ts": { file: 659 },
   "src/scenes/MapScene.ts": { file: 594, function: 184 },
   "src/scenes/PauseScene.ts": { file: 924 },
