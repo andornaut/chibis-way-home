@@ -15,11 +15,14 @@ const WORDS = {
 };
 const ROOM = CARD_WIDTH.small - 2 * CARD_CONTENT.padding;
 
-it("is an alert named by its prompt, with no title text or close", () => {
+it("is an alert named and described by its prompt, with no title text or close", () => {
   const { dialog } = createChoiceCard(document, "choice", WORDS);
   expect(dialog.getAttribute("role")).toBe("alertdialog");
   expect(dialog.getAttribute("aria-label")).toBe(WORDS.prompt);
-  expect(dialog.querySelector("p")?.textContent).toBe(WORDS.prompt);
+  expect(dialog.querySelector(`#${dialog.getAttribute("aria-describedby")}`)?.textContent).toBe(
+    WORDS.prompt,
+  );
+  expect(dialog.querySelectorAll("p")).toHaveLength(1);
   expect(dialog.querySelector("h2")).toMatchObject({ hidden: true, textContent: "" });
 });
 

@@ -2,9 +2,9 @@ import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
-// A conversation's required choice in the HTML UI (cardFrame.ts): the prompt, one centred line,
-// over its answers, stacked to the width of the widest padded label, each in art's ui-button. It has no
-// title, close X or default answer: only an answer leaves it.
+// A conversation's required choice in the HTML UI (cardFrame.ts): the prompt, one centred line
+// that describes the card, over its answers, stacked to the width of the widest padded label,
+// each in art's ui-button. It has no title, close X or default answer: only an answer leaves it.
 
 export interface ChoiceWords {
   // Each answer's id and label, in the order the keyboard's focus moves through them.
@@ -17,14 +17,14 @@ export interface ChoiceCardView {
   readonly actions: ActionsView;
   // Each answer's button, by its id.
   readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
-  // The card itself: role alertdialog, named by its prompt.
+  // The card itself: role alertdialog, named and described by its prompt.
   readonly dialog: HTMLElement;
   readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
 }
 
-// The card for words, its dialog identified by id and named by its prompt.
+// The card for words, its dialog identified by id and named and described by its prompt.
 export function createChoiceCard(
   document: Document,
   id: string,
@@ -34,13 +34,11 @@ export function createChoiceCard(
   const frame = createCardFrame(document, {
     alert: true,
     className: "dialogue-choice",
+    description: words.prompt,
     id,
     label: words.prompt,
     width: "small",
   });
-  const prompt = document.createElement("p");
-  prompt.className = "ui-card-text ui-text-body";
-  prompt.textContent = words.prompt;
   const buttons = new Map(
     words.options.map(({ id: answer, label }) => {
       const button = textButton(document, label);
@@ -52,6 +50,6 @@ export function createChoiceCard(
     className: "ui-card-actions",
     context: { axis: "stack" },
   });
-  frame.content.append(prompt, actions.element);
+  frame.content.append(actions.element);
   return { actions, buttons, dialog: frame.dialog, frame, root: frame.root };
 }
