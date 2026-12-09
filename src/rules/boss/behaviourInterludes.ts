@@ -379,11 +379,11 @@ export function wanderStep(
     const band = screenBand(perception.tuning, perception.target, object);
     const screen = band && insideScreen(band, current.x) ? band : undefined;
     const low = Math.max(
-      object.origin.x + Math.max(-wander.range, Math.min(0, extent)),
+      object.origin.x + clamp(-wander.range, 0, extent),
       screen?.low ?? -Infinity,
     );
     const high = Math.min(
-      object.origin.x + Math.min(wander.range, Math.max(0, extent)),
+      object.origin.x + clamp(0, wander.range, extent),
       screen?.high ?? Infinity,
     );
     const reach = (heading: -1 | 1) =>

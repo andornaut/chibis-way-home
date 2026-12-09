@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { Point, TouchTuning } from "../../data/types/index.ts";
 import { type HeldTouch, moveFromOffset } from "../input/intent.ts";
 
@@ -12,7 +14,7 @@ interface MoveHintView {
 // The knob's offset from the ring's centre for a drag dx across: the drag's way, left or right
 // only as he moves, at most reach pixels, in whole pixels.
 export function knobOffset(reach: number, dx: number): number {
-  return Math.round(Math.max(-reach, Math.min(reach, dx)));
+  return Math.round(clamp(-reach, reach, dx));
 }
 
 // The move hint for the held touches. At rest it sits on rest. While a touch moves him (the

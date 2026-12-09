@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import { EDGE } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
 import { birdBox } from "../bird/index.ts";
@@ -35,7 +37,7 @@ export function flightDestination(
       throw new Error("Ahead alignment requires a committed overhead approach direction");
     }
     const ahead = motion.ahead === undefined ? 0 : motion.ahead * state.flightApproachDirection!;
-    const lead = Math.max(-motion.maxLead, Math.min(motion.maxLead, bird.vx * motion.leadSeconds));
+    const lead = clamp(-motion.maxLead, motion.maxLead, bird.vx * motion.leadSeconds);
     return {
       x: target.x + target.width / 2 - contact.width / 2 - (contact.x - at.x) + ahead + lead,
       y: state.flightTarget.y,

@@ -1,4 +1,4 @@
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clamp01 } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { EDGE, STEP_SECONDS } from "../../core/index.ts";
@@ -189,10 +189,7 @@ function releaseTargetHeight(
   curveHeight: number,
   heldSeconds: number,
 ): number {
-  const progress = Math.max(
-    0,
-    Math.min(1, (heldSeconds - tuning.jumpTapWindow) / tuning.jumpReleaseBlendTime),
-  );
+  const progress = clamp01((heldSeconds - tuning.jumpTapWindow) / tuning.jumpReleaseBlendTime);
   const retained = progress * progress * (3 - 2 * progress);
   return hopHeight + retained * (curveHeight - hopHeight);
 }

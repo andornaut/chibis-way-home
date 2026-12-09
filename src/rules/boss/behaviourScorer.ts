@@ -3,7 +3,7 @@ import {
   type ScoreCandidate,
   type ScoreDecision,
 } from "@andornaut/game-kit/runtime/ai/utility";
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clamp01 } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
 
 import type {
@@ -165,7 +165,7 @@ export function moveIntent(
     move.kind === "chase"
       ? 0
       : move.kind === "cut-off"
-        ? Math.max(-move.maxLead, Math.min(move.maxLead, bird.vx * move.leadSeconds))
+        ? clamp(-move.maxLead, move.maxLead, bird.vx * move.leadSeconds)
         : move.kind === "ahead"
           ? travelDirection * move.distance
           : side * move.distance;

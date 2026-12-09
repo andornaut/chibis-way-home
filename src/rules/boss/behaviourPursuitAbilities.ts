@@ -1,4 +1,4 @@
-import { lerp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { Ability } from "../../ai/index.ts";
 import { EDGE, STEP_SECONDS } from "../../core/index.ts";
@@ -265,7 +265,7 @@ export const GROUND_CHASE: PursuitAbility<"ground-chase"> = {
     const aim = pursuitAim(context, motion.speed, actor);
     let next = aim.state;
     if (!motion.traversal) {
-      const desired = at.x + Math.max(-aim.travel, Math.min(aim.travel, aim.dx));
+      const desired = at.x + clamp(-aim.travel, aim.travel, aim.dx);
       const x = groundPursuitEnd(
         object,
         world,

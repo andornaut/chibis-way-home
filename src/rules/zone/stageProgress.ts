@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { BirdTuning, ZoneLayout } from "../../data/types/index.ts";
 import { attemptProgress } from "./death.ts";
 import type { ZoneState } from "./zone.ts";
@@ -53,8 +55,7 @@ export function stageProgress(
     throw new Error(`Area ${zone.area} is absent from stage order`);
   }
   return (
-    (section.offset +
-      Math.max(0, Math.min(section.width, zone.bird.x + tuning.width / 2 - section.origin))) /
+    (section.offset + clamp(0, section.width, zone.bird.x + tuning.width / 2 - section.origin)) /
     cached.total
   );
 }
