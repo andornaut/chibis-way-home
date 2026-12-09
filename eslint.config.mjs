@@ -1,11 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
+import { boundaryConfigs, IMPORT_X } from "@andornaut/game-kit/build/eslintBoundaries.mjs";
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
-import { createNodeResolver } from "eslint-plugin-import-x/node-resolver";
-import extensions from "eslint-plugin-import-x/rules/extensions";
-import noCycle from "eslint-plugin-import-x/rules/no-cycle";
-import noRestrictedPaths from "eslint-plugin-import-x/rules/no-restricted-paths";
 import globals from "globals";
 import ts from "typescript-eslint";
 
@@ -199,48 +196,6 @@ function sizeRules(file = SIZE_LIMIT, fn = FUNCTION_LIMIT) {
   return { "max-lines": ["error", file], "max-lines-per-function": ["error", fn] };
 }
 
-const IMPORT_X = {
-  rules: { extensions, "no-cycle": noCycle, "no-restricted-paths": noRestrictedPaths },
-};
-const IMPORT_X_SETTINGS = {
-  "import-x/extensions": [".ts"],
-  "import-x/resolver-next": [createNodeResolver({ extensions: [".ts", ".js"] })],
-};
-
-// Every way to pick some of the items, the empty pick included.
-function subsets(items) {
-  return items.reduce((picks, item) => [...picks, ...picks.map((pick) => [...pick, item])], [[]]);
-}
-
-// A files entry that matches only what matches one glob from each list: within a list the globs
-// are alternatives, and a nested files array requires all of its globs.
-function allOf(globLists) {
-  return globLists
-    .reduce(
-      (combos, globs) => combos.flatMap((combo) => globs.map((glob) => [...combo, glob])),
-      [[]],
-    )
-    .map((combo) => (combo.length === 1 ? combo[0] : combo));
-}
-
-// A later no-restricted-imports replaces an earlier one rather than adding to it, so the configs
-// partition the files: one config per set of boundaries that binds a file, listing the patterns
-// of every boundary in the set.
-function boundaryConfigs() {
-  return subsets(BOUNDARIES)
-    .filter((binding) => binding.length > 0)
-    .map((binding) => {
-      const exempt = BOUNDARIES.filter((boundary) => !binding.includes(boundary));
-      return {
-        files: allOf([SOURCE_FILES, ...exempt.map(({ except }) => except)]),
-        ignores: binding.flatMap(({ except }) => except),
-        rules: {
-          "no-restricted-imports": ["error", { patterns: binding.map(({ forbid }) => forbid) }],
-        },
-      };
-    });
-}
-
 export default defineConfig(
   {
     // .claude/ and .worktrees/ hold agent and role worktrees: full copies of the repo that CI
@@ -261,26 +216,27 @@ export default defineConfig(
     plugins,
     rules: sourceRules,
   },
-  ...boundaryConfigs(),
+  // A later no-restricted-imports replaces an earlier one rather than adding to it, so the kit's
+  // configs partition the files: one per set of boundaries that binds a file.
+  ...boundaryConfigs(SOURCE_FILES, BOUNDARIES),
   // No runtime import cycles: a module in a cycle can run before what it imports has loaded.
   // Type-only imports are erased at build time, so they may form one, and the layers keep it
   // within one group. An import whose names are all inline `type` still loads its module under
   // verbatimModuleSyntax, yet no-cycle skips it, so it is written `import type` instead.
   {
     files: SOURCE_FILES,
-    plugins: { "import-x": IMPORT_X },
+    ...IMPORT_X,
     rules: {
       "@typescript-eslint/no-import-type-side-effects": "error",
       "import-x/no-cycle": "error",
     },
-    settings: IMPORT_X_SETTINGS,
   },
   // The layers, by resolved path, so a relative path of any depth is caught. Tests may import any
   // module.
   {
     files: SOURCE_FILES,
     ignores: TEST_FILES,
-    plugins: { "import-x": IMPORT_X },
+    ...IMPORT_X,
     rules: {
       "import-x/no-restricted-paths": [
         "error",
@@ -296,7 +252,6 @@ export default defineConfig(
         },
       ],
     },
-    settings: IMPORT_X_SETTINGS,
   },
   // A declaration file keeps `import("...")` types: a top-level import would turn its ambient
   // module into an augmentation.
@@ -308,9 +263,8 @@ export default defineConfig(
   // with type stripping and no resolver. Package imports keep their exported subpaths.
   {
     files: [...SOURCE_FILES, ...CONFIG_FILES],
-    plugins: { "import-x": IMPORT_X },
+    ...IMPORT_X,
     rules: { "import-x/extensions": ["error", "ignorePackages", { checkTypeImports: true }] },
-    settings: IMPORT_X_SETTINGS,
   },
   // The pure bands replay from explicit seeds and step inputs, never ambient entropy or wall-clock
   // time. Each allowed site is named in AMBIENT_SITES.
