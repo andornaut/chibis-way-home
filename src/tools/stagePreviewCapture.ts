@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
-import { gitHead } from "@andornaut/game-kit/build/gitHead";
+import { gitSourceState } from "@andornaut/game-kit/build/gitHead";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -426,12 +425,11 @@ export function checkoutSource(
     if (values.cleanTree) {
       throw new Error("--clean-tree attests a named --source");
     }
-    const source = gitHead(context.root).trim();
-    const args = ["status", "--porcelain", "--untracked-files=no"];
-    if (execFileSync("git", args, { cwd: context.root, encoding: "utf8" }).trim()) {
+    const { dirty, head } = gitSourceState(context.root);
+    if (dirty) {
       throw new Error("Prepare requires a clean source checkout");
     }
-    return { source, sourceCheck: "git" };
+    return { source: head, sourceCheck: "git" };
   }
   if (!/^[a-f0-9]{40}$/.test(values.source) || !values.cleanTree) {
     throw new Error("--source needs a full commit SHA and --clean-tree");

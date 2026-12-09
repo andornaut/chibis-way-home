@@ -180,7 +180,7 @@ const SIZE_CEILINGS = {
   "src/testing/pairCertify.ts": { file: 827 },
   "src/testing/requiredRouteIntent.ts": { function: 171 },
   "src/tools/chunkPairs.ts": { file: 830, function: 209 },
-  "src/tools/stagePreviewCapture.ts": { file: 570 },
+  "src/tools/stagePreviewCapture.ts": { file: 568 },
 };
 
 // max-lines counts every line, so a module's size is its count of line ends.
