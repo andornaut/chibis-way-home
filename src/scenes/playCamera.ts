@@ -1,8 +1,5 @@
-import {
-  bindCameraViewport,
-  readCameraFit,
-} from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
-import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { bindCameraViewport } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
+import { readCameraFit, type RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Cameras, Input, Scene } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
