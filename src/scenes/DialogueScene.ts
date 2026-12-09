@@ -1,3 +1,4 @@
+import { containsPoint } from "@andornaut/game-kit/runtime/rect";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Scene } from "phaser";
 
@@ -275,12 +276,8 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     const input = modalInput(this);
     const live = () => !this.finished && !this.choosing;
     const frame = view.dialog.parentElement!;
-    const inside = ({ clientX, clientY }: MouseEvent) => {
-      const rect = frame.getBoundingClientRect();
-      return (
-        clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom
-      );
-    };
+    const inside = ({ clientX, clientY }: MouseEvent) =>
+      containsPoint(frame.getBoundingClientRect(), clientX, clientY);
     // Capture before the delegated binding. A bar gesture cannot begin an advance or replay a
     // compatibility click into the page; detail-zero keyboard/assistive activation stays native.
     const barEvents = ["pointerdown", "pointerup", "mousedown", "mouseup", "click"] as const;
