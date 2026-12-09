@@ -62,7 +62,7 @@ export class DialogueChoiceScene extends Scene {
       this.closeModal = undefined;
       stops.forEach((stop) => stop());
     });
-    mountSceneView(this, card.root);
+    mountSceneView(this, card.root, card);
     void backdrop.ready.then(() => {
       if (shown && !this.finished) {
         card.root.hidden = false;

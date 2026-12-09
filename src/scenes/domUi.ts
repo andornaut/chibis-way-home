@@ -196,8 +196,12 @@ export async function prepareDomUi(
 }
 
 // Mounts view in scene's UI layer at the scene's place in the game's scene list, until the
-// scene shuts down. Returns its removal.
-export function mountSceneView(scene: Scene, view: HTMLElement): () => void {
+// scene shuts down, then disposes owner (the view's fits and frames). Returns its removal.
+export function mountSceneView(
+  scene: Scene,
+  view: HTMLElement,
+  owner?: { dispose(): void },
+): () => void {
   view.dataset.menuScene = scene.scene.key;
   const unmount =
     sceneDomUi(scene)?.mount(scene.game.scene.getIndex(scene.sys.settings.key), view) ??
@@ -206,6 +210,7 @@ export function mountSceneView(scene: Scene, view: HTMLElement): () => void {
   const dispose = () => {
     stopInput();
     unmount();
+    owner?.dispose();
   };
   scene.events.once("shutdown", dispose);
   return dispose;

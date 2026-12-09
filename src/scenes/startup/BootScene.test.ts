@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const startup = vi.hoisted(() => ({
   load: vi.fn(),
+  message: undefined as undefined | { readonly dispose: () => void; readonly root: object },
   mount: vi.fn(),
   prepare: vi.fn(),
   probe: vi.fn(),
@@ -50,7 +51,10 @@ vi.mock("../domUi.ts", () => ({
 }));
 vi.mock("../../ui/index.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../ui/index.ts")>()),
-  createMessageCard: (_document: unknown, id: string, text: string) => ({ id, text }),
+  createMessageCard: (_document: unknown, id: string, text: string) => {
+    startup.message = { dispose: vi.fn(), root: { id, text } };
+    return startup.message;
+  },
 }));
 vi.mock("./atlasArt.ts", () => ({
   get ATLAS() {
@@ -330,10 +334,11 @@ it("shows the connect message when no newer version can be downloaded, until one
   await new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
-  expect(startup.mount).toHaveBeenCalledExactlyOnceWith(expect.any(BootScene), {
-    id: "connect-card",
-    text: TEXT.update.connect,
-  });
+  expect(startup.mount).toHaveBeenCalledExactlyOnceWith(
+    expect.any(BootScene),
+    { id: "connect-card", text: TEXT.update.connect },
+    startup.message,
+  );
   requiredUpdate.report("updating");
   expect(unmount).toHaveBeenCalledOnce();
 });
@@ -536,6 +541,7 @@ it("preserves confirmed-newer automatic recovery and Connect even when current U
   expect(startup.mount).toHaveBeenCalledWith(
     scene,
     expect.objectContaining({ text: TEXT.update.connect }),
+    startup.message,
   );
   expect(startup.load).not.toHaveBeenCalled();
   expect(scene.scene.start).not.toHaveBeenCalled();

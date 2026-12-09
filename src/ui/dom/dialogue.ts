@@ -19,7 +19,7 @@ import type { DialogueControl, DialogueParagraph } from "../dialogue/conversatio
 import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 // The dialogue panel in the HTML UI (dialogue.css, on ui.css): art's ui-dialogue-box at the
 // panel's alpha across the top of the view, the portrait in art's ui-portrait-frame at the
@@ -171,6 +171,8 @@ export interface DialogueView {
   readonly buttons: Readonly<Record<DialogueControl, HTMLButtonElement>>;
   // The conversation: role dialog, named by its label, holding the panel and the buttons.
   readonly dialog: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
   // The paging row's host across the view's bottom.
   readonly footer: HTMLElement;
   // The paragraph's text in the kit's words.
@@ -243,19 +245,35 @@ export function createDialogueView(
   const line = element(document, "span", "dialogue-words dialogue-line");
   line.id = `${id}-line`;
   panel.words.append(line);
-  const { element: topActions } = createActions(document, [buttons.skip], {
+  const topActions = createActions(document, [buttons.skip], {
     className: "dialogue-top-actions",
     width: "content",
   });
-  dialog.append(host, footer, topActions);
+  dialog.append(host, footer, topActions.element);
   view.append(preview, dialog);
   root.append(backdrop, view);
   const layout = () =>
     rendered(dialog)
       ? panel.layout({ gap: 0, lead: box.width, paging: PAGING_WIDTH, width: box.width })
       : undefined;
-  registerLayout(layout, footer);
-  return { backdrop, buttons, dialog, footer, layout, line, panel, portrait, preview, root };
+  const stopLayout = watchLayout(layout, footer);
+  return {
+    backdrop,
+    buttons,
+    dialog,
+    dispose() {
+      stopLayout();
+      topActions.dispose();
+      panel.dispose();
+    },
+    footer,
+    layout,
+    line,
+    panel,
+    portrait,
+    preview,
+    root,
+  };
 }
 
 // Shows paragraph in a conversation: the portrait at the speaker's side, their name tab and the

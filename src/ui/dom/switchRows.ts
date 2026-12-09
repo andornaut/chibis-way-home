@@ -19,7 +19,7 @@ import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
 import { UI_FONT_FACE } from "../layout/index.ts";
 import type { CardFrame } from "./cardFrame.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 interface SwitchList {
   readonly layout: FormRowLayout;
@@ -110,13 +110,14 @@ function placeList(ink: FormRowInkContext, group: SwitchList) {
   };
 }
 
-// The scene layer reruns registered layouts after mounting, refitting, font load and state text
-// changes. The Kit places these same buttons in place, so focus and bindings never move. Where
-// the card's body scrolls, every list takes the one row gap that fits it (fitFormRowGap).
-export function registerSwitchRows(frame: CardFrame, groups: readonly SwitchList[]): void {
+// Places the lists now and on each of the kit's refits of the card's content (watchLayout), such
+// as after mounting, a font load or a state text change, until the returned removal. The Kit
+// places these same buttons in place, so focus and bindings never move. Where the card's body
+// scrolls, every list takes the one row gap that fits it (fitFormRowGap).
+export function watchSwitchRows(frame: CardFrame, groups: readonly SwitchList[]): () => void {
   const document = frame.dialog.ownerDocument;
   let canvas: CanvasRenderingContext2D | null | undefined;
-  registerLayout(() => {
+  return watchLayout(() => {
     if (!rendered(frame.content)) {
       return;
     }

@@ -69,7 +69,7 @@ export class CelebrationScene extends Scene implements RestartOpener {
       return [url];
     });
     const reveal = revealSceneView(this, view.root, urls);
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     void reveal.revealed.then((ready) => {
       if (!ready || this.finished || this.generation !== generation) {
         return;

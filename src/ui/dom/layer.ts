@@ -1,5 +1,6 @@
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { refitWithin } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -21,7 +22,6 @@ import {
   setButtonLayoutDefaults,
   watchTextButtonFrames,
 } from "./buttonLayout.ts";
-import { layoutWithin, watchLayouts } from "./layout.ts";
 import { setThemeText } from "./theme.ts";
 
 // The HTML UI over the canvas (src/ui/dom/ui.css). The layer covers #game, so full-area
@@ -327,7 +327,6 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
   setThemeText(element);
   setButtonLayoutDefaults(element);
   const stopButtonFrames = watchTextButtonFrames(element);
-  const stopLayouts = watchLayouts(element);
   const edges = [...new Set([...frameEdges, ...WHOLE_LENGTHS])].sort((a, b) => a - b);
   const update = createViewUnits(edges, element);
   const dim = createDim(element);
@@ -343,7 +342,6 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
     dimImage: (lit, dimmed) => dim.image(lit, dimmed),
     dispose() {
       stopButtonFrames();
-      stopLayouts();
       modals.dispose();
       dim.dispose();
       element.remove();
@@ -361,7 +359,7 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
         },
       });
       refreshTextButtonFrames(element);
-      layoutWithin(element);
+      refitWithin(element);
     },
     menuEntry(entry) {
       if (entryView.childElementCount !== 0) {

@@ -11,7 +11,7 @@ import type { DialogueSpeaker } from "../../data/types/index.ts";
 import { FONT_METRICS, PAGE_FRAME, type StatsMetricRow, UI_FONT_FACE } from "../layout/index.ts";
 import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 import { createRunStats } from "./runStats.ts";
 
 // The full-page stage summary in the HTML UI (stageSummary.css, after runStats.css), a page on the
@@ -118,6 +118,8 @@ export interface StageSummaryView {
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
   readonly statement?: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The summary for words, its rows spaced by their ink from measure, its dialog identified by id,
@@ -192,7 +194,7 @@ export function createStageSummary(
   page.footer.element.append(button);
   view.append(page.element);
   root.append(view);
-  registerLayout(() => {
+  const stopLayout = watchLayout(() => {
     if (rendered(page.element)) {
       page.layout(PAGE_FRAME, {
         footer: { actions: measuredActions(page.footer, [button]) },
@@ -203,6 +205,10 @@ export function createStageSummary(
   return {
     continue: button,
     dialog: page.card,
+    dispose() {
+      stopLayout();
+      page.dispose();
+    },
     preview,
     root,
     ...(statement && { statement }),

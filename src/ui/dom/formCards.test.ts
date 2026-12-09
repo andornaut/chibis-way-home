@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { ACTION_GAPS } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { refitWithin } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import {
   FORM_ROW_STATE_CLASS,
   FORM_ROWS_PROJECTED_ATTRIBUTE,
@@ -12,7 +13,6 @@ import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { TOUCH_SETTINGS } from "../settings/touchControls.ts";
 import { type CheatsCardWords, createCheatsCard } from "./cheats.ts";
-import { layoutWithin } from "./layout.ts";
 import { createSettingsCard, type SettingsSwitch, showSteps } from "./settings.ts";
 
 const WORDS = TEXT.settings;
@@ -113,7 +113,7 @@ it("centres the Settings footer on the notched phone even with odd measured face
   const width = (button: HTMLElement) => value(button, "--ui-action-width");
   const midpoint = () =>
     value(view.dialog, "--ui-modal-card-width") / 2 - value(view.dialog, "--ui-modal-footer-x");
-  layoutWithin(view.root);
+  refitWithin(view.root);
   expect([width(install), width(back)]).toEqual([100, 73]);
   expect((left(install) + left(back) + width(back)) / 2).toBe(midpoint());
   expect(left(back) - left(install) - width(install)).toBe(ACTION_GAPS.standard.row);
@@ -122,7 +122,7 @@ it("centres the Settings footer on the notched phone even with odd measured face
 
   back.focus();
   install.hidden = true;
-  layoutWithin(view.root);
+  refitWithin(view.root);
   expect(left(back) + width(back) / 2).toBe(midpoint());
   expect(document.activeElement).toBe(back);
 });
@@ -226,13 +226,13 @@ it("re-places a measured Settings switch in place as its state word changes", ()
   try {
     const fps = view.switches.fps;
     view.showSwitches(() => false);
-    layoutWithin(content);
+    refitWithin(content);
     expect(lists.every((list) => list.hasAttribute(FORM_ROWS_PROJECTED_ATTRIBUTE))).toBe(true);
     const before = fps.style.getPropertyValue("--ui-form-value-offset");
     expect(before).not.toBe("");
     fps.focus();
     view.showSwitches((setting) => setting === "fps");
-    layoutWithin(content);
+    refitWithin(content);
     expect(fps.style.getPropertyValue("--ui-form-value-offset")).not.toBe(before);
     expect(document.activeElement).toBe(fps);
     expect(fps.getAttribute("aria-checked")).toBe("true");

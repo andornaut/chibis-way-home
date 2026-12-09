@@ -8,7 +8,7 @@ import { createGamePager, type GameAction } from "../binding/index.ts";
 import { achievementsCardProperties } from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE, textButton } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
 // of every entry, a page of them at a time, and a one-row footer with the pager (Previous, the
@@ -56,6 +56,8 @@ export interface AchievementsCardView {
   readonly pagerActions: readonly GameAction[];
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The card for words and entries, its dialog identified by id, which its title's id extends. An
@@ -131,7 +133,7 @@ export function createAchievementsCard(
   frame.frame.footer.element.append(pager.element);
   frame.setFooter([back], footer);
   // The pager's parts in its own box, then the card around it.
-  registerLayout(() => {
+  const stopPager = watchLayout(() => {
     if (!rendered(frame.frame.element)) {
       return;
     }
@@ -149,6 +151,10 @@ export function createAchievementsCard(
       previous: pager.previous.element,
     },
     dialog: frame.dialog,
+    dispose() {
+      stopPager();
+      frame.dispose();
+    },
     entries: shown,
     frame,
     pager,

@@ -176,7 +176,7 @@ it("names an untitled card by its label and shows a status message without contr
   expect(frame.dialog.hasAttribute("aria-labelledby")).toBe(false);
   expect(frame.dialog.getAttribute("aria-label")).toBe(TEXT.update.connect);
   expect(frame.title.hidden).toBe(true);
-  const message = createMessageCard(document, "connect-card", TEXT.update.connect);
+  const message = createMessageCard(document, "connect-card", TEXT.update.connect).root;
   const status = message.querySelector("[role=status]")!;
   expect(status.textContent).toBe(TEXT.update.connect);
   expect(message.querySelectorAll("button")).toHaveLength(0);

@@ -37,6 +37,8 @@ export interface DeathCardView {
   readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The layout properties death.css reads, written on the card's view: the line box of one line and
@@ -92,5 +94,11 @@ export function createDeathCard(document: Document, words: DeathCardWords): Deat
   ) as Record<DeathAction, HTMLButtonElement>;
   frame.content.append(identity, ...statement, stats);
   frame.setFooter(words.actions.map(({ key }) => buttons[key]));
-  return { buttons, dialog: frame.dialog, frame, root: frame.root };
+  return {
+    buttons,
+    dialog: frame.dialog,
+    dispose: () => frame.dispose(),
+    frame,
+    root: frame.root,
+  };
 }

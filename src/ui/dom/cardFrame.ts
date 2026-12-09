@@ -19,7 +19,7 @@ import type { Rect } from "../../data/types/index.ts";
 import { createGameCloseButton } from "../binding/index.ts";
 import { type CardWidth, FONT_METRICS, hitMargin, UI_FONT_FACE } from "../layout/index.ts";
 import { type ActionsContext, measuredActions } from "./actions.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 // A modal card in the HTML UI on the kit's modal frame (modalFrame.css), fitted by the kit's
 // modal card (mountModalCard): the frame's backdrop covers the whole viewport, letterbox bars
@@ -156,6 +156,8 @@ export interface CardFrame {
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
   readonly title: HTMLElement;
+  // Releases the card's fits and its frame.
+  dispose(): void;
   // Measures and places the card; its last placement while it is not rendered, undefined before
   // its first.
   layout(): ModalFrameLayout | undefined;
@@ -240,21 +242,29 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
     },
     frame,
   );
-  const layout = () => {
-    const placed = card.fit();
+  const applyPresses = () => {
     if (rendered(frame.element)) {
       presses.apply();
     }
+  };
+  const layout = () => {
+    const placed = card.fit();
+    applyPresses();
     return placed?.frame;
   };
-  // The layer's layout pass fits the card again when its content changes, on a refit and when the
-  // fonts load.
-  registerLayout(layout, frame.card);
+  layout();
+  // The kit's card fits again on its refits (mountModalCard), and the press areas follow.
+  const stopPresses = watchLayout(applyPresses, frame.card);
   return {
     backdrop: frame.backdrop,
     ...(close === undefined ? {} : { close }),
     content: frame.content,
     dialog: frame.card,
+    dispose() {
+      stopPresses();
+      card.dispose();
+      frame.dispose();
+    },
     frame,
     layout,
     presses,

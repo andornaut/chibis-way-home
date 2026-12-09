@@ -200,7 +200,7 @@ export class StartScene extends Scene implements RestartOpener {
       return [url];
     });
     const reveal = revealSceneView(this, view.root, logo);
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     let active = true;
     this.events.once("shutdown", () => {
       active = false;

@@ -123,7 +123,7 @@ export class CutsceneScene extends Scene {
       })
       .catch((error: unknown) => console.warn("The stage preview failed to load", error));
     modalInput(this).open();
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     this.closeModal = sceneDomUi(this)?.modals.open(
       {
         foreground: defaultForeground(modalInput(this), () => this.continue(), view.dialog),

@@ -305,10 +305,8 @@ export class BootScene extends Scene {
       updating = undefined;
       void domUi.then(() => {
         if (live && state === "unavailable" && message === undefined) {
-          message = mountSceneView(
-            this,
-            createMessageCard(document, "connect-card", TEXT.update.connect),
-          );
+          const card = createMessageCard(document, "connect-card", TEXT.update.connect);
+          message = mountSceneView(this, card.root, card);
         }
       });
     });

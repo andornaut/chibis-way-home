@@ -13,7 +13,7 @@ import {
 import { createActions } from "./actions.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 import { REFUSAL_CUE } from "./refusal.ts";
 
 // The stage picker card in the HTML UI (stageSelect.css) on the card frame: the destination's
@@ -67,6 +67,8 @@ export interface StageSelectView {
   readonly pages: readonly HTMLElement[];
   readonly root: HTMLElement;
   readonly stages: ReadonlyMap<string, HTMLButtonElement>;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 const ID = "stage-select";
@@ -94,6 +96,8 @@ export function createStageSelect(
   locked.textContent = words.locked;
   const buttons = new Map<string, HTMLButtonElement>();
   const previews = new Map<string, HTMLImageElement>();
+  // The view's releases, the frame's first and run last.
+  const stops = [() => frame.dispose()];
   // A page's faces in catalogue order: a row group of fixed-size faces, the button gap apart.
   const pages = Array.from({ length: Math.ceil(stages.length / perPage) }, (_, index) => {
     const actions = createActions(
@@ -112,6 +116,7 @@ export function createStageSelect(
       },
     );
     frame.presses.add(actions.group);
+    stops.push(() => actions.dispose());
     actions.element.hidden = true;
     return actions.element;
   });
@@ -138,11 +143,13 @@ export function createStageSelect(
     setTextButtonRole(false, view.next.element);
     frame.content.append(view.element);
     frame.presses.add(view.group);
-    registerLayout(() => {
-      if (rendered(frame.content)) {
-        view.arrange({ width: STAGE_ROW_WIDTH });
-      }
-    }, view.element);
+    stops.push(
+      watchLayout(() => {
+        if (rendered(frame.content)) {
+          view.arrange({ width: STAGE_ROW_WIDTH });
+        }
+      }, view.element),
+    );
     pager = view;
     pagerActions = created.actions;
   }
@@ -150,6 +157,11 @@ export function createStageSelect(
   return {
     close: frame.close!,
     dialog: frame.dialog,
+    dispose: () =>
+      stops
+        .splice(0)
+        .reverse()
+        .forEach((stop) => stop()),
     frame,
     pager,
     pagerActions,

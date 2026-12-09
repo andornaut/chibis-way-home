@@ -54,6 +54,8 @@ export interface SkillDetailsView {
   readonly glyph: HTMLImageElement;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // A skill's ready, unselected disc (a yellow face and an ink glyph) beside its description, a
@@ -98,6 +100,7 @@ export function createSkillDetailsCard(
   return {
     close: frame.close!,
     dialog: frame.dialog,
+    dispose: () => frame.dispose(),
     frame,
     glyph: summary.glyph,
     root: frame.root,

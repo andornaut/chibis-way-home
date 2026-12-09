@@ -129,7 +129,7 @@ export class AchievementsScene extends Scene {
       this.closeModal = undefined;
       stops.forEach((stop) => stop());
     });
-    mountSceneView(this, card.root);
+    mountSceneView(this, card.root, card);
     void Promise.all([backdrop.ready, icons]).then(() => {
       if (shown && !this.closed) {
         card.root.hidden = false;

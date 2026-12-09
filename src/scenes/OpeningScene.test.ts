@@ -351,6 +351,8 @@ it("keeps failed-reveal input disabled and rejects a tap started before readines
   expect(root.querySelector(".opening-caption")!.textContent).toBe(TEXT.lines[OPENING[0]!.text]);
   scene.events.emit("shutdown");
   const next = opening();
+  // The kit's refit after mounting places Skip in the header.
+  await Promise.resolve();
   const button = document.querySelector<HTMLButtonElement>('[data-control="skip"]')!;
   button.dispatchEvent(
     new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),

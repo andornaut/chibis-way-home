@@ -12,7 +12,7 @@ import { MAP_PAGE_FRAME, MAP_SCREEN, TEXT_ROLE_STYLES, UI_FONT_FACE } from "../l
 import { measuredActions } from "./actions.ts";
 import type { TextInk, TextInkMeasure } from "./canvasInk.ts";
 import { textButton } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 export type DestinationLook = "current" | "locked" | "normal" | "unbuilt" | "visited";
 
@@ -40,6 +40,8 @@ export interface MapView {
   readonly page: ModalFrameView;
   readonly root: HTMLElement;
   readonly view: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 export const MAP_PROPERTIES = {
@@ -203,7 +205,7 @@ export function createMap(
   page.content.append(content);
   view.append(page.element);
   root.append(letterbox, view);
-  registerLayout(() => {
+  const stopLayout = watchLayout(() => {
     if (rendered(page.element)) {
       page.layout(MAP_PAGE_FRAME, {
         footer: { actions: measuredActions(page.footer, footer) },
@@ -211,5 +213,17 @@ export function createMap(
       });
     }
   }, page.card);
-  return { buttons, destinations, letterbox, markers, page, root, view };
+  return {
+    buttons,
+    destinations,
+    dispose() {
+      stopLayout();
+      page.dispose();
+    },
+    letterbox,
+    markers,
+    page,
+    root,
+    view,
+  };
 }

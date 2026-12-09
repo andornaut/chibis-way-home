@@ -361,7 +361,7 @@ export class MapScene extends Scene implements StageSelectOpener {
       view.root,
       Promise.all([urls, travelUrls]).then(([markers, travel]) => [...markers.flat(), ...travel]),
     );
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     const live = () => this.domReady && !this.selectionOpen && !this.travelling;
     const controls = new Map<HTMLElement, Control>([
       [view.buttons.home, { kind: "home" }],

@@ -112,7 +112,7 @@ export class SkillDetailScene extends Scene {
       this.closeModal = undefined;
       stops.forEach((stop) => stop());
     });
-    mountSceneView(this, card.root);
+    mountSceneView(this, card.root, card);
     const backdrop = showModalBackdrop(this);
     void Promise.all([backdrop.ready, glyph]).then(() => {
       if (this.visit === visit && !this.closed && this.sys.isActive()) {

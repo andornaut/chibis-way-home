@@ -22,6 +22,8 @@ export interface ChoiceCardView {
   readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The card for words, its dialog identified by id and named and described by its prompt.
@@ -51,5 +53,15 @@ export function createChoiceCard(
     context: { axis: "stack" },
   });
   frame.content.append(actions.element);
-  return { actions, buttons, dialog: frame.dialog, frame, root: frame.root };
+  return {
+    actions,
+    buttons,
+    dialog: frame.dialog,
+    dispose() {
+      actions.dispose();
+      frame.dispose();
+    },
+    frame,
+    root: frame.root,
+  };
 }

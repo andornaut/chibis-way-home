@@ -9,7 +9,7 @@ import { SCREEN } from "../../data/screen.ts";
 import { declareDefaultAction } from "../binding/index.ts";
 import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 
 export type OpeningAction = "continue" | "previous" | "skip";
 
@@ -22,6 +22,8 @@ export interface OpeningView {
   // The kit's modal frame laid out as a page over the opening's art.
   readonly frame: ModalFrameView;
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
   // Measures and places the page; undefined while it is not rendered.
   layout(): ModalFrameLayout | undefined;
 }
@@ -90,8 +92,18 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
       },
     ).frame;
   };
-  registerLayout(layout, frame.card);
-  return { buttons, caption, frame, layout, root };
+  const stopLayout = watchLayout(layout, frame.card);
+  return {
+    buttons,
+    caption,
+    dispose() {
+      stopLayout();
+      frame.dispose();
+    },
+    frame,
+    layout,
+    root,
+  };
 }
 
 export function showOpeningCaption(text: string, view: OpeningView): void {

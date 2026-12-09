@@ -35,6 +35,8 @@ export interface CardView<Key extends string> {
   readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The secondary text button's classes, for a kit component that builds its own buttons. Its face
@@ -92,19 +94,24 @@ export function createCard<Key extends string>(
     buttons,
     ...(frame.close === undefined ? {} : { close: frame.close }),
     dialog: frame.dialog,
+    dispose: () => frame.dispose(),
     frame,
     root: frame.root,
   };
 }
 
 // A card holding one line of text over a backdrop that takes every tap: a status message with no
-// title, buttons or close X. Returns the scene's view, which the UI layer mounts.
-export function createMessageCard(document: Document, id: string, text: string): HTMLElement {
+// title, buttons or close X.
+export function createMessageCard(
+  document: Document,
+  id: string,
+  text: string,
+): Pick<CardFrame, "dispose" | "root"> {
   const frame = createCardFrame(document, { id, label: text, width: "small" });
   frame.dialog.setAttribute("role", "status");
   const message = document.createElement("p");
   message.className = "ui-card-text ui-text-body";
   message.textContent = text;
   frame.content.append(message);
-  return frame.root;
+  return frame;
 }

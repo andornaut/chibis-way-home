@@ -292,7 +292,7 @@ export class RoomScene extends Scene implements DialogueOpener {
       stopInput();
       this.events.off(Scenes.Events.PRE_RENDER, portrait);
     });
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     void reveal.revealed.then(
       (shown) => {
         if (!shown || this.visit !== visit || this.leaving) {

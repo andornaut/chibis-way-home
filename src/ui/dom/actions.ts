@@ -15,8 +15,6 @@ import {
   type FitAction,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 
-import { registerLayout } from "./layout.ts";
-
 // A group of actions in the HTML UI on the kit's action group (actionGroup.css): the group owns
 // the gaps between its faces and each action's press area, which reaches the hit margin past its
 // face and half the gap toward a neighbour. Each action's box is its face. Each arrangement puts
@@ -35,6 +33,8 @@ export interface ActionsView {
   readonly group: ActionGroupView;
   // Measures and places the actions; undefined while the group is not rendered.
   arrange(): ActionArrangement<HTMLElement> | ActionGridArrangement<HTMLElement> | undefined;
+  // Releases the group and its fit.
+  dispose(): void;
 }
 
 // A text button's role: art's primary face, or the ordinary one.
@@ -59,7 +59,8 @@ export function measuredActions(
 
 // A group holding elements, listed as they show, fitted by the kit (bindActionGroupFit) in
 // context within width base px, or within its parent's content width, or as a grid while grid
-// gives one. size fixes every face's size instead of measuring it.
+// gives one, on each of the kit's refits until dispose. size fixes every face's size instead of
+// measuring it.
 export function createActions(
   document: Document,
   elements: readonly HTMLElement[],
@@ -106,16 +107,12 @@ export function createActions(
         };
       });
   };
-  // The game's layout passes (registerLayout) own every refit, so each pass binds the kit's fit,
-  // fits once and releases its window listeners.
-  const arrange = () => {
-    const fit = bindActionGroupFit(fitting, group, actions);
-    try {
-      return fit.fit();
-    } finally {
-      fit.dispose();
-    }
+  const fit = bindActionGroupFit(fitting, group, actions);
+  fit.fit();
+  return {
+    arrange: () => fit.fit(),
+    dispose: () => group.dispose(),
+    element: group.element,
+    group,
   };
-  registerLayout(arrange, group.element);
-  return { arrange, element: group.element, group };
 }

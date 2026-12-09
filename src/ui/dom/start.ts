@@ -30,6 +30,8 @@ export interface StartView {
   readonly buttons: ReadonlyMap<StartControl, HTMLButtonElement>;
   readonly logo: HTMLImageElement;
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // Each box keeps the canvas layout's logical coordinates inside the shared play view.
@@ -113,5 +115,5 @@ export function createStart(
     view.append(button);
   }
   root.append(view);
-  return { actions, buttons, logo, root };
+  return { actions, buttons, dispose: () => actions.dispose(), logo, root };
 }

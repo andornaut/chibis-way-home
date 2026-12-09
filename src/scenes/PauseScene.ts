@@ -185,9 +185,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       }
     });
     // Pause owns the last UI layer, including when Room or Death has a later scene index.
-    const unmount =
-      sceneDomUi(this)?.mount(Number.MAX_SAFE_INTEGER, view.root) ?? (() => view.root.remove());
+    const unmount = layer?.mount(Number.MAX_SAFE_INTEGER, view.root) ?? (() => view.root.remove());
     this.events.once("shutdown", unmount);
+    this.events.once("shutdown", () => view.dispose());
     startWakeLock();
   }
 

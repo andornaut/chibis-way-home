@@ -28,7 +28,7 @@ import {
 } from "./actions.ts";
 import { type CardFrame, createCardFrame, setTextButtonLabel, textButton } from "./card.ts";
 import { UI_COVERED } from "./layer.ts";
-import { registerLayout } from "./layout.ts";
+import { watchLayout } from "./refit.ts";
 import type { SkillDiscLook } from "./skillDisc.ts";
 
 // The pause scene's view in the HTML UI (pause.css, on ui.css and skillDisc.css): the pause card,
@@ -109,9 +109,12 @@ export interface PauseView {
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
   readonly skills: Readonly<Record<SkillId, SkillButtonView>>;
-  // Places the shown discs in their groups. The UI layer runs it when a disc shows or hides; call
-  // it to place them at once.
+  // Places the shown discs in their groups. The kit's refits run it when a disc shows or hides;
+  // call it to place them at once.
   arrange(): void;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
+
   // Shows mode on the entry's disc (the kit's navigation disc): its name and glyph, each mode's
   // glyph made once and kept, so a mode change never replaces the element a press is on.
   showEntry(mode: PauseEntryMode): void;
@@ -229,11 +232,15 @@ export function createPauseView(document: Document, id: string, words: PauseWord
       items.map(({ key, role, size }) => ({ element: skills[key].button, role, size })),
     );
   };
-  registerLayout(arrange, entry.element);
-  registerLayout(arrange, hud);
+  const stops = [watchLayout(arrange, entry.element), watchLayout(arrange, hud)];
   return {
     arrange,
     card,
+    dispose() {
+      stops.forEach((stop) => stop());
+      menu.dispose();
+      frame.dispose();
+    },
     entry: entry.element,
     hud,
     pauseButton,

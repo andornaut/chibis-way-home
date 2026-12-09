@@ -8,7 +8,6 @@ import { createOpeningPlayback } from "../progress/index.ts";
 import {
   createOpeningView,
   focusKeyAction,
-  layoutWithin,
   type OpeningAction,
   type OpeningView,
   showOpeningCaption,
@@ -116,8 +115,7 @@ export class OpeningScene extends Scene {
         view.root.removeEventListener("keyup", keyup);
         this.view = undefined;
       });
-      mountSceneView(this, view.root);
-      layoutWithin(view.root);
+      mountSceneView(this, view.root, view);
       void reveal.revealed.then((ready) => {
         if (!ready || this.generation !== generation || this.playback.frame().finished) {
           return;
@@ -252,8 +250,6 @@ export class OpeningScene extends Scene {
           buttons[control].hidden = !available;
         }
         showOpeningCaption(text, this.view);
-        // A shown or hidden Skip enters or leaves the page's header.
-        layoutWithin(this.view.root);
       }
       this.beat = frame.beat;
     }

@@ -5,7 +5,7 @@ import { SWITCH_ROWS } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
-import { registerSwitchRows } from "./switchRows.ts";
+import { watchSwitchRows } from "./switchRows.ts";
 
 // The Cheats card keeps the unlock buttons in a centred row above the Invincibility switch.
 // Focus moves through the unlock actions, the switch, Back and the close X.
@@ -28,6 +28,8 @@ export interface CheatsCardView {
   readonly back: HTMLButtonElement;
   readonly closeX: HTMLButtonElement;
   readonly dialog: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
   readonly frame: CardFrame;
   readonly invincibility: HTMLButtonElement;
   readonly root: HTMLElement;
@@ -76,7 +78,7 @@ export function createCheatsCard(
   frame.setFooter([back]);
   frame.presses.add(unlocks.group);
   frame.presses.add(invincibility.element);
-  registerSwitchRows(frame, [
+  const stopRows = watchSwitchRows(frame, [
     {
       layout: SWITCH_ROWS,
       list: rows,
@@ -89,6 +91,11 @@ export function createCheatsCard(
     back,
     closeX: frame.close!,
     dialog: frame.dialog,
+    dispose() {
+      stopRows();
+      unlocks.dispose();
+      frame.dispose();
+    },
     frame,
     invincibility: invincibility.element,
     root: frame.root,

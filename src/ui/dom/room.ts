@@ -19,7 +19,7 @@ import {
   type PanelParagraph,
   showPanelParagraph,
 } from "./dialogue.ts";
-import { registerLayout, rendered } from "./layout.ts";
+import { rendered, watchLayout } from "./refit.ts";
 import { createSkillDisc } from "./skillDisc.ts";
 
 // A room's text and controls in the HTML UI (room.css, on ui.css). An ordinary room is a menu page
@@ -58,6 +58,8 @@ export interface RoomView {
   readonly glyph: HTMLImageElement | undefined;
   readonly panel: DialoguePanelView | undefined;
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
 }
 
 // The rect a gift card is centred in: the area between the panel and the footer, with the card
@@ -110,12 +112,23 @@ export function createRoomView(
     page.header.append(page.endSlot);
     view.append(page.element);
     root.append(view);
-    registerLayout(() => {
+    const stopLayout = watchLayout(() => {
       if (rendered(page.element)) {
         page.layout(MENU_PAGE_FRAME, { end: { content: leave, height: TEXT_BUTTON.height } });
       }
     }, page.card);
-    return { card: undefined, glyph: undefined, leave, panel: undefined, root, talk: undefined };
+    return {
+      card: undefined,
+      dispose() {
+        stopLayout();
+        page.dispose();
+      },
+      glyph: undefined,
+      leave,
+      panel: undefined,
+      root,
+      talk: undefined,
+    };
   }
   root.setAttribute("role", "region");
   root.setAttribute("aria-labelledby", "room-title");
@@ -154,12 +167,22 @@ export function createRoomView(
   if (talk !== undefined) {
     talk.dataset.control = "talk";
   }
-  footer.append(
-    createActions(document, [...(talk === undefined ? [] : [talk]), leave], {
-      context: { axis: "row" },
-    }).element,
-  );
+  const actions = createActions(document, [...(talk === undefined ? [] : [talk]), leave], {
+    context: { axis: "row" },
+  });
+  footer.append(actions.element);
   view.append(panel.element, footer);
   root.append(frame.root, view);
-  return { card: frame, glyph: disc.glyph, leave, panel, root, talk };
+  return {
+    card: frame,
+    dispose() {
+      actions.dispose();
+      frame.dispose();
+    },
+    glyph: disc.glyph,
+    leave,
+    panel,
+    root,
+    talk,
+  };
 }

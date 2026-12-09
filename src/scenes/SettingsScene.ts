@@ -232,7 +232,7 @@ export class SettingsScene extends Scene {
       stops.forEach((stop) => stop());
       graphics.dispose();
     });
-    mountSceneView(this, card.root);
+    mountSceneView(this, card.root, card);
     void Promise.all([backdrop, icons]).then(() => {
       if (shown && !this.closed) {
         card.root.hidden = false;

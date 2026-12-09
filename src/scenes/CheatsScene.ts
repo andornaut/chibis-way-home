@@ -79,7 +79,7 @@ export class CheatsScene extends Scene {
       this.closeModal = undefined;
       stop();
     });
-    mountSceneView(this, cheats.root);
+    mountSceneView(this, cheats.root, cheats);
     this.closeModal = openCardModal(
       this,
       { close: () => this.back(), keepTouchMouse: () => this.acceptsActions() },

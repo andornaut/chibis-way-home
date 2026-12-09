@@ -170,7 +170,7 @@ export class StageSelectScene extends Scene {
       this.closeModal = undefined;
       stops.forEach((stop) => stop());
     });
-    mountSceneView(this, view.root);
+    mountSceneView(this, view.root, view);
     this.render();
     void Promise.all([backdrop.ready, previews]).then(() => {
       if (shown && !this.finished) {

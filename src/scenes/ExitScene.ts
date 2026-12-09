@@ -96,7 +96,7 @@ export class ExitScene extends Scene {
       stopButtons();
       window.removeEventListener(PAGE_BACK_EVENT, onBack, true);
     });
-    mountSceneView(this, card.root);
+    mountSceneView(this, card.root, card);
     void backdrop.ready.then(() => {
       if (shown && !this.decided) {
         card.root.hidden = false;

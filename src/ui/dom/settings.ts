@@ -17,7 +17,7 @@ import {
 import { createActionIcon } from "./actionHelp.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
-import { registerSwitchRows } from "./switchRows.ts";
+import { watchSwitchRows } from "./switchRows.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
@@ -76,6 +76,8 @@ export interface SettingsCardView {
   readonly install?: HTMLButtonElement;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Releases its fits and frames; the scene calls it at shutdown.
+  dispose(): void;
   readonly steps: {
     readonly close: HTMLButtonElement;
     // The steps card itself: role dialog, named by its title and described by its steps.
@@ -97,13 +99,13 @@ function isTouchSetting(key: string): key is TouchSetting {
 
 // Each column's value track fits its own state words: Shown or Hidden on the touch rows, On or Off
 // on the others.
-function registerSettingsRows(
+function watchSettingsRows(
   frame: CardFrame,
   state: SettingsCardWords["state"],
   [left, right]: readonly [FormRowsView, FormRowsView],
   views: readonly (readonly [SettingsSwitch, FormRowView])[],
-): void {
-  registerSwitchRows(frame, [
+): () => void {
+  return watchSwitchRows(frame, [
     {
       layout: SETTINGS_ROWS,
       list: left,
@@ -218,7 +220,7 @@ export function createSettingsCard(
   frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
   frame.setFooter(install === undefined ? [back] : [install, back]);
-  registerSettingsRows(frame, words.state, [left, right], views);
+  const stopRows = watchSettingsRows(frame, words.state, [left, right], views);
   // The steps card's view sits over the settings card's, under the one backdrop.
   const steps = createCardFrame(document, {
     bodyOutset: 0,
@@ -242,6 +244,7 @@ export function createSettingsCard(
     back,
     close: frame.close!,
     dialog: frame.dialog,
+    dispose: () => [stopRows, steps.dispose, frame.dispose].forEach((stop) => stop()),
     frame,
     graphics,
     icons,
