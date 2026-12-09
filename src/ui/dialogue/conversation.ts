@@ -1,3 +1,5 @@
+import { exceedsSlop } from "@andornaut/game-kit/runtime/input/hold";
+
 import type {
   DialogueChoice,
   DialoguePlan,
@@ -73,7 +75,7 @@ export function moveDialoguePress(
 ): DialoguePress {
   return {
     ...press,
-    cancelled: press.cancelled || Math.hypot(at.x - press.at.x, at.y - press.at.y) > tapDistance,
+    cancelled: press.cancelled || exceedsSlop(tapDistance, press.at, at),
   };
 }
 
