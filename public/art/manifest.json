@@ -608,22 +608,6 @@
       "once": []
     },
     {
-      "key": "ui-touch-jump",
-      "png": "sprites/ui-touch-jump.png",
-      "json": "sprites/ui-touch-jump.json",
-      "once": [
-        "press"
-      ]
-    },
-    {
-      "key": "ui-touch-use",
-      "png": "sprites/ui-touch-use.png",
-      "json": "sprites/ui-touch-use.json",
-      "once": [
-        "press"
-      ]
-    },
-    {
       "key": "windmill-sail-ledge",
       "png": "sprites/windmill-sail-ledge.png",
       "json": "sprites/windmill-sail-ledge.json",
