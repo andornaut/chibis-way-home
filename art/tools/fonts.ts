@@ -29,11 +29,19 @@
 
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
+import {
+  drawBitmapText,
+  measureBitmapText,
+  readBitmapFont,
+} from "@andornaut/art-kit/build/bitmapFont";
 import { rasteriseGlyphs } from "@andornaut/art-kit/build/fonts";
-import { buildBitmapFontFromGlyphs } from "@andornaut/art-kit/build/glyphAtlas";
+import {
+  buildBitmapFontFromGlyphs,
+  type GlyphAtlas,
+  type SuppliedBitmapGlyph,
+} from "@andornaut/art-kit/build/glyphAtlas";
 import { encodeRgbaPng } from "@andornaut/art-kit/build/png";
-import { composite, filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
-import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
 import { subsetWoff2 } from "@andornaut/art-kit/build/woff2";
 
 import { playerCodePoints } from "../../src/ui/chrome/uiFontCodePoints.ts";
@@ -71,24 +79,11 @@ const ATLAS_W = 256;
 const PNG_OPTIONS = { deflateLevel: 9, deflateStrategy: 3, filterType: -1 };
 const USAGE = "Usage: fonts.ts build | preview OUT.png";
 
-/** A glyph's white coverage image (undefined without ink), x and y offsets and advance. */
-export type Glyph = readonly [
-  image: RgbaImage | undefined,
-  xoffset: number,
-  yoffset: number,
-  xadvance: number,
-];
-type Kerning = readonly [first: string, second: string, amount: number];
-
-interface Rasterised {
-  glyphs: Map<string, Glyph>;
-  ascent: number;
-  descent: number;
-  kernings: Kerning[];
-}
-
-/** Antialiased glyphs, line metrics and every nonzero pair kerning, in CHARS order. */
-function rasterise(size: number, path: string): Rasterised {
+/**
+ * Antialiased glyphs, line metrics and every nonzero pair kerning, packed in CHARS order. Glyph
+ * pixels are white everywhere with coverage in alpha; inkless glyphs keep only their advance.
+ */
+function glyphAtlas(key: string, face: string, size: number, path: string): GlyphAtlas {
   const rasterised = rasteriseGlyphs({
     antialias: true,
     characters: CHARS,
@@ -97,52 +92,36 @@ function rasterise(size: number, path: string): Rasterised {
     path,
     size,
   });
-  const glyphs = new Map<string, Glyph>();
+  const glyphs = new Map<string, SuppliedBitmapGlyph>();
   for (const [char, { image, xadvance, xoffset, yoffset }] of rasterised.glyphs) {
     if (!image) {
-      glyphs.set(char, [undefined, 0, 0, xadvance]);
+      glyphs.set(char, { image: undefined, xadvance, xoffset: 0, yoffset: 0 });
       continue;
     }
-    // White everywhere, coverage in alpha.
     for (let i = 0; i < image.data.length; i += 4) {
       image.data.fill(255, i, i + 3);
     }
-    glyphs.set(char, [image, xoffset, yoffset, xadvance]);
+    glyphs.set(char, { image, xadvance, xoffset, yoffset });
   }
-  const kernings = rasterised.kernings.map(({ amount, first, second }): Kerning => [
-    String.fromCodePoint(first),
-    String.fromCodePoint(second),
-    amount,
-  ]);
-  return { ascent: rasterised.base, descent: Math.ceil(rasterised.descent), glyphs, kernings };
-}
-
-function buildFont(key: string, face: string, size: number, path: string): void {
-  const font = rasterise(size, path);
-  const code = (char: string) => char.codePointAt(0) as number;
-  const { image, xml } = buildBitmapFontFromGlyphs(
+  const ascent = rasterised.base;
+  return buildBitmapFontFromGlyphs(
     {
       layout: "packed",
       antialias: true,
       key,
       face,
       size,
-      base: font.ascent,
-      lineHeight: font.ascent + font.descent + 1,
+      base: ascent,
+      lineHeight: ascent + Math.ceil(rasterised.descent) + 1,
       atlasWidth: ATLAS_W,
-      kernings: font.kernings.map(([first, second, amount]) => ({
-        first: code(first),
-        second: code(second),
-        amount,
-      })),
+      kernings: rasterised.kernings,
     },
-    new Map(
-      [...font.glyphs].map(([char, [glyph, xoffset, yoffset, xadvance]]) => [
-        char,
-        { image: glyph, xoffset, yoffset, xadvance },
-      ]),
-    ),
+    glyphs,
   );
+}
+
+function buildFont(key: string, face: string, size: number, path: string): void {
+  const { image, xml } = glyphAtlas(key, face, size, path);
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}/${key}.png`, encodeRgbaPng(PNG_OPTIONS, image));
   writeFileSync(`${OUT}/${key}.fnt`, xml);
@@ -185,50 +164,23 @@ export async function build(): Promise<void> {
   console.log("built private font-body and served Chibi Sans faces");
 }
 
-function drawLine(
-  glyphs: ReadonlyMap<string, Glyph>,
-  pairs: ReadonlyMap<string, number>,
-  [startX, y]: readonly [number, number],
-  sheet: RgbaImage,
-  text: string,
-): void {
-  const cream = pixel.rgb("cream");
-  let x = startX;
-  let previous: string | undefined;
-  for (const char of text) {
-    if (previous !== undefined) {
-      x += pairs.get(`${previous}\u0000${char}`) ?? 0;
-    }
-    const [image, ox, oy, advance] = glyphs.get(char) as Glyph;
-    if (image) {
-      const tinted = filledImage([...cream, 255], image.width, image.height);
-      for (let i = 3; i < image.data.length; i += 4) {
-        tinted.data[i] = image.data[i] as number;
-      }
-      composite({ x: x + ox, y: y + oy }, tinted, sheet);
-    }
-    x += advance;
-    previous = char;
-  }
-}
-
 export function preview(scale: number, out: string): void {
   const samples = [
     "Chibi  Archie  Fert  Trixi  Bini  Pebble  Kiwi",
     "Try again  Back to title  Continue",
     "j _ w AV To Wy 0123456789 !?.,:;'\"+-/%&() ·",
   ];
-  const faces = Object.values(FONTS);
+  const faces = Object.entries(FONTS);
   const sheet = filledImage([...pixel.rgb("navy"), 255], 720, faces.length * 112);
+  const tint = pixel.rgb("cream");
   let y = 4;
-  for (const [face, path, size] of faces) {
-    const { ascent, descent, glyphs, kernings } = rasterise(size, path);
-    const pairs = new Map(kernings.map(([a, b, amount]) => [`${a}\u0000${b}`, amount]));
-    for (const text of [face, ...samples]) {
-      drawLine(glyphs, pairs, [8, y], sheet, text);
-      y += ascent + descent + 1;
-    }
-    y += 12;
+  for (const [key, [face, path, size]] of faces) {
+    const { image: atlas, xml } = glyphAtlas(key, face, size, path);
+    const font = readBitmapFont(xml);
+    const text = [face, ...samples].join("\n");
+    const options = { font, lineSpacing: 0, missing: "reject" } as const;
+    drawBitmapText({ ...options, at: { x: 8, y }, atlas, tint }, text, sheet);
+    y += measureBitmapText(options, text).height + 12;
   }
   const scaled = resizeNearest(sheet.width * scale, sheet.height * scale, sheet);
   writeFileSync(out, encodeRgbaPng(PNG_OPTIONS, scaled));

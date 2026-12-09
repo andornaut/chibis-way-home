@@ -19,15 +19,18 @@
  * Run from the repository root.
  */
 
+import { writeFileSync } from "node:fs";
 import { basename } from "node:path";
 
-import { Canvas } from "skia-canvas";
+import { encodeRgbaPng } from "@andornaut/art-kit/build/png";
+import { fill, filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
 
 import { commands, run } from "./cli.ts";
 import * as pixel from "./pixel.ts";
 
 export const OUT = "public/art/palette.json";
 const USAGE = "Usage: palette.ts build | preview OUT.png";
+const PNG_OPTIONS = { deflateLevel: 9, deflateStrategy: 3, filterType: -1 };
 
 export function data(): Record<string, Record<string, string>> {
   const h = (c: string) => `#${pixel.hexc(c)}`;
@@ -45,33 +48,26 @@ export function build(): void {
   console.log("built palette");
 }
 
-function css(c: string): string {
-  return `rgb(${pixel.rgb(c).join(",")})`;
-}
-
 /** One row per colour: the colour, then one and two ramp steps down. */
-export async function preview({ cell = 24, gap = 4 }, out: string): Promise<void> {
+export function preview({ cell = 24, gap = 4 }, out: string): void {
+  const opaque = (c: string) => [...pixel.rgb(c), 255] as const;
   const order = (name: string) => pixel.PALETTE.indexOf(pixel.hex(name));
   const names = Object.keys(pixel.K).sort((a, b) => order(a) - order(b));
   const width = 3 * (cell + gap) + gap;
   const height = names.length * (cell + gap) + gap;
-  const native = new Canvas(width, height);
-  native.gpu = false;
-  const ctx = native.getContext("2d");
-  ctx.fillStyle = css("slate");
-  ctx.fillRect(0, 0, width, height);
+  const native = filledImage(opaque("slate"), width, height);
   names.forEach((name, i) => {
     [pixel.hexc(name), pixel.darker(name), pixel.darker(name, 2)].forEach((c, j) => {
-      ctx.fillStyle = css(c);
-      ctx.fillRect(gap + j * (cell + gap), gap + i * (cell + gap), cell, cell);
+      const rect = {
+        x: gap + j * (cell + gap),
+        y: gap + i * (cell + gap),
+        width: cell,
+        height: cell,
+      };
+      fill({ rect }, opaque(c), native);
     });
   });
-  const scaled = new Canvas(width * 3, height * 3);
-  scaled.gpu = false;
-  const scaledCtx = scaled.getContext("2d");
-  scaledCtx.imageSmoothingEnabled = false;
-  scaledCtx.drawImage(native, 0, 0, scaled.width, scaled.height);
-  await scaled.toFile(out);
+  writeFileSync(out, encodeRgbaPng(PNG_OPTIONS, resizeNearest(width * 3, height * 3, native)));
 }
 
 if (import.meta.main) {
