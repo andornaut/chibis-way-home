@@ -20,10 +20,17 @@ vi.mock("./domUi.ts", () => ({
 }));
 
 import { DIALOGUE_PANEL_ALPHA, DIALOGUES, SPEAKERS } from "../data/dialogues.ts";
+import { TEXT_BUTTON } from "../data/layout.ts";
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
 import type { DialogueChoice } from "../data/types/index.ts";
-import { createUiLayer, dialogueParagraphs, type UiLayer } from "../ui/index.ts";
+import {
+  createUiLayer,
+  type DialogueControl,
+  dialogueParagraphs,
+  type DialogueView,
+  type UiLayer,
+} from "../ui/index.ts";
 import { DialogueChoiceScene } from "./DialogueChoiceScene.ts";
 import { DialogueScene } from "./DialogueScene.ts";
 import { modalInput } from "./modalInput.ts";
@@ -59,14 +66,32 @@ function mountConversation(key = SCENE!, openerScene?: string) {
     textures: { exists: () => true },
   });
   scene.init({ ...(openerScene === undefined ? {} : { opener: openerScene }), scene: key });
+  // The card's frame takes the play view's box, so the kit lays it out and places Skip in its
+  // header's end slot while Skip shows.
+  const bounds = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.matches(".ui-modal-frame") ? new DOMRect(0, 0, 720, 360) : bounds.call(this);
+  });
+  // Each button measures as a text button's face where the kit measures it.
+  vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.matches("button")) {
+      this.style.width ||= "72px";
+      this.style.height ||= `${TEXT_BUTTON.height}px`;
+    }
+    return [new DOMRect()] as unknown as DOMRectList;
+  });
   scene.create();
   modalInput(scene).open();
   const root = document.querySelector<HTMLElement>(".dialogue-scene")!;
   const frame = root.querySelector<HTMLElement>(".ui-view")!;
   vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 720, 360));
-  const line = () => root.querySelector(".dialogue-line")!.textContent;
-  const button = (control: string) =>
-    root.querySelector<HTMLButtonElement>(`[data-control=${control}]`)!;
+  const line = () => root.querySelector(".ui-dialogue-words")!.textContent;
+  const { buttons } = (scene as unknown as { view: DialogueView }).view;
+  const button = (control: DialogueControl) => buttons[control];
   const press = (target: Element, travel = 0, pointerId = 1) => {
     const at = { bubbles: true, button: 0, clientX: 5, clientY: 5, isPrimary: true, pointerId };
     target.dispatchEvent(new PointerEvent("pointerdown", at));
@@ -86,14 +111,13 @@ it.each([
   { opaque: true, opener: "room" },
   { opaque: false, opener: "zone" },
   { opaque: false, opener: undefined },
-])("keeps room-owned foreground panel opaque only: $opener", async ({ opaque, opener }) => {
+])("keeps a room-owned conversation's card opaque only: $opener", async ({ opaque, opener }) => {
   const { root } = mountConversation(SCENE!, opener);
   await dom.backdropReady;
   expect(root.style.getPropertyValue("--dialogue-alpha")).toBe(
     String(opaque ? 1 : DIALOGUE_PANEL_ALPHA),
   );
-  expect(root.hasAttribute("data-room-conversation")).toBe(opaque);
-  expect(root.querySelector(".dialogue-box")).not.toBeNull();
+  expect(root.querySelector(".dialogue-card .dialogue-card-skin")).not.toBeNull();
 });
 
 it("limits Mallow Skip to the first page, restores history and completes with the final Next", async () => {
@@ -105,6 +129,7 @@ it("limits Mallow Skip to the first page, restores history and completes with th
   button("skip").focus();
   (scene as unknown as { act(action: "advance"): void }).act("advance");
   expect(button("skip").hidden).toBe(true);
+  expect(button("skip").isConnected).toBe(false);
   expect(document.activeElement).toBe(button("continue"));
   button("skip").click();
   expect(opener.dialogueClosed).not.toHaveBeenCalled();
@@ -147,8 +172,8 @@ it("shows the first paragraph in a labelled conversation, the focus on neither b
     label: dialog.getAttribute("aria-label"),
     line: line(),
     modal: dialog.getAttribute("aria-modal"),
-    name: root.querySelector("h2")?.textContent,
-    order: [...root.querySelectorAll(".dialogue-footer button")].map(
+    name: root.querySelector("[role=heading]")?.textContent,
+    order: [...root.querySelectorAll(".ui-modal-footer button")].map(
       ({ textContent }) => textContent,
     ),
   }).toEqual({
@@ -164,7 +189,7 @@ it("shows the first paragraph in a labelled conversation, the focus on neither b
 
 it("advances on a fresh tap anywhere but Skip, and never on a drag or a second finger", async () => {
   const { button, line, press, root } = await conversation();
-  const backdrop = root.querySelector(".ui-backdrop")!;
+  const backdrop = root.querySelector(".ui-modal-backdrop")!;
   press(backdrop, TOUCH.tapMaxDistance + 1);
   const second = {
     bubbles: true,
@@ -256,14 +281,16 @@ it("skips the rest on a Skip tap, closing once through its opener", async () => 
   expect(opener.dialogueClosed).toHaveBeenCalledExactlyOnceWith(undefined);
 });
 
-it("steps the focus through Continue then Skip, wrapping, and presses the focused one", async () => {
+it("steps the focus through Skip then Continue, wrapping, and presses the focused one", async () => {
   const { line, opener } = await conversation();
   const steps = (["Tab", "Tab", "ArrowRight", "ArrowUp"] as const).map((key) => {
     expect(pressKey([], key).stopped()).toBe(true);
     return document.activeElement?.textContent;
   });
   const { continue: next, skip } = TEXT.dialogue;
-  expect(steps).toEqual([next, skip, next, skip]);
+  expect(steps).toEqual([skip, next, skip, next]);
+  pressKey([], "Tab");
+  expect(document.activeElement?.textContent).toBe(skip);
   pressKey([], "x");
   expect(line()).toBe(PARAGRAPHS[0]!.text);
   expect(opener.dialogueClosed).not.toHaveBeenCalled();
@@ -273,7 +300,7 @@ it("steps the focus through Continue then Skip, wrapping, and presses the focuse
   expect(opener.dialogueClosed).toHaveBeenCalledOnce();
 });
 
-it("steps Previous when visible and then Next, then Skip, while Enter on the conversation advances", async () => {
+it("steps Skip, then Previous when visible, then Next, while Enter on the conversation advances", async () => {
   const { button, line, press, root } = await conversation();
   press(button("continue"));
   expect(line()).toBe(PARAGRAPHS[1]!.text);
@@ -283,7 +310,7 @@ it("steps Previous when visible and then Next, then Skip, while Enter on the con
     pressKey([], key);
     return (document.activeElement as HTMLElement).dataset.control;
   });
-  expect(steps).toEqual(["previous", "continue", "skip"]);
+  expect(steps).toEqual(["skip", "previous", "continue"]);
   dialog.focus();
   pressKey([], "Enter");
   expect(line()).toBe(PARAGRAPHS[2]!.text);
@@ -314,11 +341,11 @@ it("contains P without advancing and takes no action the modal gate refuses", as
   });
   modalInput(cover).open();
   pressKey([], "x");
-  press(root.querySelector(".ui-backdrop")!);
+  press(root.querySelector(".ui-modal-backdrop")!);
   expect(line()).toBe(PARAGRAPHS[0]!.text);
 });
 
-it("keeps the panel and footer painted under a required choice, closing with its answer", async () => {
+it("keeps the lead column and footer painted under a required choice, closing with its answer", async () => {
   const { button, opener, root, route, scene } = await conversation();
   // No authored conversation ends in a choice, so this one is given one at its last line.
   const [prompt, first, second] = Object.keys(TEXT.lines);
@@ -338,7 +365,7 @@ it("keeps the panel and footer painted under a required choice, closing with its
   expect(route.launch).toHaveBeenCalledExactlyOnceWith("dialogueChoice", { choice });
   expect(route.pause).toHaveBeenCalledOnce();
   const hidden = (selector: string) => root.querySelector<HTMLElement>(selector)!.hidden;
-  expect([hidden(".dialogue-panel"), hidden(".dialogue-footer"), root.hidden]).toEqual([
+  expect([hidden(".ui-dialogue-lead"), hidden(".ui-modal-footer"), root.hidden]).toEqual([
     false,
     false,
     false,
@@ -415,7 +442,7 @@ it.each([
     const { button, events, line, opener, root } = await conversation();
     const frame = root.querySelector<HTMLElement>(".ui-view")!;
     vi.mocked(frame.getBoundingClientRect).mockReturnValue(rect);
-    const backdrop = root.querySelector<HTMLElement>(".ui-backdrop")!;
+    const backdrop = root.querySelector<HTMLElement>(".ui-modal-backdrop")!;
     const underlying = vi.fn();
     document.addEventListener("click", underlying);
     const pointer = (target: HTMLElement, type: string, point: readonly [number, number]) => {

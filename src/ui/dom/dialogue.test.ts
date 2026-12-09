@@ -1,48 +1,54 @@
 // @vitest-environment happy-dom
-import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { expect, it, vi } from "vitest";
 
-import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { DIALOGUE_SCREEN, hitMargin, PAGING_ROW } from "../layout/index.ts";
-import {
-  createDialogueView,
-  createStatusPanel,
-  DIALOGUE_FOOTER_LAYOUT,
-  onPanel,
-} from "./dialogue.ts";
+import { DIALOGUE_SCREEN } from "../layout/index.ts";
+import { createDialogueView, createStatusPanel, type DialogueView, onPanel } from "./dialogue.ts";
 
-const HIT = hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 });
-const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
+const FACES = { continue: 106, previous: 70, skip: 72 } as const;
+
+// Gives view's buttons their faces and its frame the play view's box, so the kit lays it out.
+function render(view: DialogueView): void {
+  document.body.append(view.root);
+  vi.spyOn(view.frame.element, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, SCREEN.width, SCREEN.height),
+  );
+  for (const [control, width] of Object.entries(FACES)) {
+    const button = view.buttons[control as keyof typeof FACES];
+    button.style.width = `${width}px`;
+    button.style.height = `${TEXT_BUTTON.height}px`;
+    vi.spyOn(button, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  }
+}
+
+const value = (element: HTMLElement, property: string) =>
+  Number(element.style.getPropertyValue(property));
 
 it.each([false, true])(
-  "separates top-right Skip from paragraph navigation (departure %s)",
+  "names the conversation card and holds Previous and Next in its footer (departure %s)",
   (departure) => {
     const view = createDialogueView(document, departure, "dialogue", TEXT.dialogue);
-    const buttons = [...view.dialog.querySelectorAll("button")];
-    expect(view.buttons.skip.closest(".dialogue-top-actions")).not.toBeNull();
-    expect(view.buttons.continue.classList.contains("ui-text-button-primary")).toBe(true);
-    expect(view.buttons.continue.querySelector("svg, img")).toBeNull();
+    const { buttons } = view;
+    expect(buttons.continue.classList.contains("ui-text-button-primary")).toBe(true);
+    expect(buttons.continue.querySelector("svg, img")).toBeNull();
     expect({
-      controls: buttons.map(({ dataset }) => dataset.control),
-      disabled: buttons.map(({ disabled }) => disabled),
-      footer:
-        view.footer.contains(view.buttons.continue) &&
-        view.footer.contains(view.buttons.previous) &&
-        !view.footer.contains(view.buttons.skip),
-      hidden: buttons.map(({ hidden }) => hidden),
+      controls: Object.values(buttons).map(({ dataset }) => dataset.control),
+      disabled: Object.values(buttons).map(({ disabled }) => disabled),
+      footer: [...view.dialog.querySelectorAll(".ui-modal-footer button")],
+      hidden: Object.values(buttons).map(({ hidden }) => hidden),
       label: view.dialog.getAttribute("aria-label"),
-      names: buttons.map(({ textContent }) => textContent),
+      names: Object.values(buttons).map(({ textContent }) => textContent),
       preview: view.preview.hidden,
       role: view.dialog.getAttribute("role"),
     }).toEqual({
-      controls: ["previous", "continue", "skip"],
+      controls: ["continue", "previous", "skip"],
       disabled: [false, false, false],
-      footer: true,
-      hidden: [true, false, false],
+      footer: [buttons.previous, buttons.continue],
+      hidden: [false, true, false],
       label: TEXT.dialogue.label,
-      names: [TEXT.dialogue.previous, TEXT.dialogue.continue, TEXT.dialogue.skip],
+      names: [TEXT.dialogue.continue, TEXT.dialogue.previous, TEXT.dialogue.skip],
       preview: !departure,
       role: "dialog",
     });
@@ -78,47 +84,36 @@ it("uses the painted panel and tab's half-open bounds while each is visible", ()
   }
 });
 
-it("keeps the bottom row's full-height faces clear of the dialogue panel", () => {
-  const { box } = DIALOGUE_SCREEN;
-  const footer = DIALOGUE_FOOTER_LAYOUT as Readonly<Record<string, number>>;
-  const top = SCREEN.height - footer["--dialogue-footer-bottom"]! - TEXT_BUTTON.height;
-  expect(footer["--dialogue-footer-bottom"]).toBe(DIALOGUE_LAYOUT.departureInset);
-  expect(top).toBeGreaterThanOrEqual(box.y + box.height + DIALOGUE_LAYOUT.footer.gap);
-});
-
-it.each([
-  { departure: false, shown: true },
-  { departure: true, shown: true },
-  { departure: false, shown: false },
-])(
-  "pins Previous to the paging row's left edge and Next to its right (%o)",
-  ({ departure, shown }) => {
-    const view = createDialogueView(document, departure, "dialogue", TEXT.dialogue);
-    document.body.append(view.root);
+it.each([false, true])(
+  "places Skip in the header's end slot and Previous and Next beside the lead column (Previous %s)",
+  (shown) => {
+    const view = createDialogueView(document, false, "dialogue", TEXT.dialogue);
+    render(view);
     try {
-      vi.spyOn(view.footer.parentElement!, "getBoundingClientRect").mockReturnValue(
-        new DOMRect(0, 0, SCREEN.width, SCREEN.height),
-      );
-      vi.spyOn(view.actions.group, "measure").mockReturnValue([face(70), face(106)]);
-      view.buttons.previous.hidden = !shown;
-      const row = view.actions.arrange() as ActionArrangement<HTMLElement>;
-      const placed = new Map(
-        row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action]])),
-      );
-      expect(row.group.width).toBe(PAGING_ROW.width);
-      expect(placed.get(view.buttons.previous)).toEqual(
-        shown
-          ? expect.objectContaining({
-              face: { ...face(70), x: 0, y: 0 },
-              outset: expect.objectContaining({ left: HIT, right: HIT }),
-            })
-          : undefined,
-      );
-      expect(placed.get(view.buttons.continue)).toMatchObject({
-        face: { ...face(106), x: PAGING_ROW.width - 106, y: 0 },
-        outset: { left: HIT, right: HIT },
-      });
-      expect([...view.footer.children]).toEqual([view.buttons.previous, view.buttons.continue]);
+      const { buttons } = view;
+      buttons.previous.hidden = !shown;
+      const placed = view.layout()!;
+      const lead = DIALOGUE_SCREEN.text.width;
+      const footer = CARD_WIDTH.large - 2 * CARD_CONTENT.padding - lead - CARD_CONTENT.gap;
+      expect(placed.card.width).toBe(CARD_WIDTH.large);
+      expect(placed.lead!.width).toBe(lead);
+      expect(placed.footer!.x - placed.card.x).toBe(CARD_CONTENT.padding + lead + CARD_CONTENT.gap);
+      expect(placed.footer!.width).toBe(footer);
+      expect(buttons.skip.parentElement?.classList.contains("ui-modal-end")).toBe(true);
+      // The focus order: Skip, then Previous when shown, then Next.
+      expect([...view.dialog.querySelectorAll("button")]).toEqual([
+        buttons.skip,
+        buttons.previous,
+        buttons.continue,
+      ]);
+      if (shown) {
+        expect(value(buttons.previous, "--ui-action-x")).toBe(0);
+      }
+      expect(value(buttons.continue, "--ui-action-x")).toBe(footer - FACES.continue);
+      // A hidden Skip leaves the header.
+      buttons.skip.hidden = true;
+      view.layout();
+      expect(view.dialog.contains(buttons.skip)).toBe(false);
     } finally {
       vi.restoreAllMocks();
       view.root.remove();

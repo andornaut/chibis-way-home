@@ -72,7 +72,6 @@ export {
   createDialoguePanel,
   createDialogueView,
   createStatusPanel,
-  DIALOGUE_FOOTER_LAYOUT,
   DIALOGUE_PANEL_LAYOUT,
   type DialoguePanelView,
   type DialogueView,
@@ -83,6 +82,7 @@ export {
 } from "./dom/dialogue.ts";
 export { mountFpsCounter } from "./dom/fpsCounter.ts";
 export { createUiLayer, loadUiFonts, UI_DIMMED, UI_LAYOUT, type UiLayer } from "./dom/layer.ts";
+export { layoutWithin } from "./dom/layout.ts";
 export {
   createMap,
   type DestinationLook,

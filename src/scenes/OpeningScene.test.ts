@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { TEXT_BUTTON } from "../data/layout.ts";
 import { OPENING } from "../data/opening.ts";
 import { SCREEN } from "../data/screen.ts";
 import { TEXT } from "../data/text.ts";
@@ -110,8 +111,28 @@ beforeEach(() => {
   dom.ready = undefined;
   document.body.replaceChildren();
 });
+// Gives the page the play view's box and its buttons faces, so the scene lays it out and the kit
+// places Skip in the header's end slot.
+const bounds = HTMLElement.prototype.getBoundingClientRect;
 function opening() {
   const scene = new OpeningScene();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.matches(".ui-modal-frame")
+      ? new DOMRect(0, 0, SCREEN.width, SCREEN.height)
+      : bounds.call(this);
+  });
+  // Each button measures as a text button's face where the kit measures it.
+  vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.matches("button")) {
+      this.style.width ||= "72px";
+      this.style.height ||= `${TEXT_BUTTON.height}px`;
+    }
+    return [new DOMRect()] as unknown as DOMRectList;
+  });
   scene.create();
   return scene;
 }
@@ -252,7 +273,7 @@ it("returns to the first caption without saving and moves focus from hidden Prev
   expect(scene.scene.start).not.toHaveBeenCalled();
 });
 
-it("steps Previous when visible and then Next, then Skip, with Next the default focus", async () => {
+it("steps Skip, then Previous when visible, then Next, with Next the default focus", async () => {
   const { root, scene } = await htmlOpening();
   const caption = root.querySelector(".opening-caption")!;
   const control = (name: string) =>

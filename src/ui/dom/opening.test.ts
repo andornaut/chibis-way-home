@@ -1,21 +1,34 @@
 // @vitest-environment happy-dom
-import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { expect, it, vi } from "vitest";
 
-import { TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
 import { OPENING } from "../../data/opening.ts";
+import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { PAGING_ROW } from "../layout/index.ts";
 import { actionRole } from "./actions.ts";
-import { createOpeningView, showOpeningCaption } from "./opening.ts";
+import { createOpeningView, type OpeningView, showOpeningCaption } from "./opening.ts";
 
 const WORDS = { ...TEXT.dialogue, name: TEXT.opening.name };
-const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
+const FACES = { continue: 120, previous: 72, skip: 72 } as const;
+
+// Gives view's buttons their faces and its frame the play view's box, so the kit lays it out.
+function render(view: OpeningView): void {
+  document.body.append(view.root);
+  vi.spyOn(view.frame.element, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, SCREEN.width, SCREEN.height),
+  );
+  for (const [action, width] of Object.entries(FACES)) {
+    const button = view.buttons[action as keyof typeof FACES];
+    button.style.width = `${width}px`;
+    button.style.height = `${TEXT_BUTTON.height}px`;
+    vi.spyOn(button, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  }
+}
 
 it("names the opening story region and its actions from the text data", () => {
   const view = createOpeningView(document, WORDS);
-  expect(view.root.getAttribute("role")).toBe("region");
-  expect(view.root.getAttribute("aria-label")).toBe(TEXT.opening.name);
+  expect(view.frame.card.getAttribute("role")).toBe("region");
+  expect(view.frame.card.getAttribute("aria-label")).toBe(TEXT.opening.name);
   for (const action of ["continue", "previous", "skip"] as const) {
     const button = view.buttons[action];
     expect(button.textContent).toBe(TEXT.dialogue[action]);
@@ -27,27 +40,9 @@ it("names the opening story region and its actions from the text data", () => {
   expect(actionRole(view.buttons.previous)).toBe("secondary");
   expect(actionRole(view.buttons.skip)).toBe("secondary");
   expect(view.buttons.continue.querySelector("svg, img")).toBeNull();
-});
-
-it("keeps Previous and Next in the footer, with Skip in a separate action group", () => {
-  const view = createOpeningView(document, WORDS);
-  expect([...view.root.querySelectorAll("button")]).toEqual([
-    view.buttons.previous,
-    view.buttons.continue,
-    view.buttons.skip,
-  ]);
-  expect([...view.actions.element.children]).toEqual([
-    view.buttons.previous,
-    view.buttons.continue,
-  ]);
   expect(
     Object.values(view.buttons).filter((button) => button.hasAttribute("data-default-action")),
   ).toEqual([view.buttons.continue]);
-  expect(view.actions.element.parentElement?.classList.contains("opening-footer")).toBe(true);
-  const skipGroup = view.buttons.skip.parentElement!;
-  expect(skipGroup.matches(".opening-skip[data-ui-layout]")).toBe(true);
-  expect([...skipGroup.children]).toEqual([view.buttons.skip]);
-  expect(skipGroup.closest(".opening-footer")).toBeNull();
 });
 
 it("announces each caption as plain text without measuring during playback", () => {
@@ -75,33 +70,37 @@ it("announces each caption as plain text without measuring during playback", () 
 });
 
 it.each([false, true])(
-  "pins Previous to the paging row's left edge and Next to its right (Previous shown %s)",
+  "places Skip in the header's end slot and Previous and Next at the footer's edges (Previous shown %s)",
   (shown) => {
     const view = createOpeningView(document, WORDS);
-    document.body.append(view.root);
+    render(view);
     try {
-      vi.spyOn(view.actions.element.parentElement!, "getBoundingClientRect").mockReturnValue(
-        new DOMRect(0, 0, PAGING_ROW.width, TEXT_BUTTON.height),
-      );
-      vi.spyOn(view.actions.group, "measure").mockReturnValue([face(72), face(120)]);
-      view.buttons.previous.hidden = !shown;
-      const row = view.actions.arrange() as ActionArrangement<HTMLElement>;
-      const faces = new Map(
-        row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action.face]])),
-      );
-      expect(row.group.width).toBe(PAGING_ROW.width);
-      expect(faces.get(view.buttons.previous)).toEqual(
-        shown ? { ...face(72), x: 0, y: 0 } : undefined,
-      );
-      expect(faces.get(view.buttons.continue)).toEqual({
-        ...face(120),
-        x: PAGING_ROW.width - 120,
-        y: 0,
-      });
-      expect([...view.actions.element.children]).toEqual([
-        view.buttons.previous,
-        view.buttons.continue,
+      const { buttons } = view;
+      buttons.previous.hidden = !shown;
+      const placed = view.layout()!;
+      const footer = SCREEN.width - 2 * CARD_CONTENT.padding;
+      expect(placed.variant).toBe("page");
+      expect(placed.footer!.width).toBe(footer);
+      expect(placed.footer!.y + placed.footer!.height).toBe(SCREEN.height - CARD_CONTENT.padding);
+      expect(buttons.skip.parentElement?.classList.contains("ui-modal-end")).toBe(true);
+      expect(placed.end!.x + placed.end!.width).toBe(SCREEN.width - CARD_CONTENT.padding);
+      expect(view.caption.closest(".ui-modal-body")).not.toBeNull();
+      // The focus order: Skip, then Previous when shown, then Next.
+      expect([...view.root.querySelectorAll("button")]).toEqual([
+        buttons.skip,
+        buttons.previous,
+        buttons.continue,
       ]);
+      if (shown) {
+        expect(Number(buttons.previous.style.getPropertyValue("--ui-action-x"))).toBe(0);
+      }
+      expect(Number(buttons.continue.style.getPropertyValue("--ui-action-x"))).toBe(
+        footer - FACES.continue,
+      );
+      // A hidden Skip leaves the header.
+      buttons.skip.hidden = true;
+      view.layout();
+      expect(view.root.contains(buttons.skip)).toBe(false);
     } finally {
       vi.restoreAllMocks();
       view.root.remove();

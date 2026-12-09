@@ -8,6 +8,7 @@ import { createOpeningPlayback } from "../progress/index.ts";
 import {
   createOpeningView,
   focusKeyAction,
+  layoutWithin,
   type OpeningAction,
   type OpeningView,
   showOpeningCaption,
@@ -22,9 +23,9 @@ import { fitPlayCamera } from "./playCamera.ts";
 import { saveOpeningSeen } from "./save.ts";
 import { paletteColour } from "./scenePalette.ts";
 
-// The keyboard's focus order: Previous when visible and then Next, then Skip. Next stays the
-// default action.
-const ACTIONS: readonly OpeningAction[] = ["previous", "continue", "skip"];
+// The keyboard's focus order, the page's: Skip when visible, then Previous when visible, then
+// Next. Next stays the default action.
+const ACTIONS: readonly OpeningAction[] = ["skip", "previous", "continue"];
 
 export class OpeningScene extends Scene {
   private view: OpeningView | undefined;
@@ -116,6 +117,7 @@ export class OpeningScene extends Scene {
         this.view = undefined;
       });
       mountSceneView(this, view.root);
+      layoutWithin(view.root);
       void reveal.revealed.then((ready) => {
         if (!ready || this.generation !== generation || this.playback.frame().finished) {
           return;
@@ -250,6 +252,8 @@ export class OpeningScene extends Scene {
           buttons[control].hidden = !available;
         }
         showOpeningCaption(text, this.view);
+        // A shown or hidden Skip enters or leaves the page's header.
+        layoutWithin(this.view.root);
       }
       this.beat = frame.beat;
     }

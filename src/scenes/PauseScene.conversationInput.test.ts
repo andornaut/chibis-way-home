@@ -152,7 +152,7 @@ async function shown(game: object, mode: Mode) {
     dialogue.paragraph = 1;
     dialogue.create();
     modalInput(dialogue as never).open();
-    control(".dialogue-footer [data-control=continue]").focus();
+    control(".dialogue-card .ui-modal-footer [data-control=continue]").focus();
     return {
       acted: vi.spyOn(dialogue, "showParagraph").mockImplementation(() => {}),
       dialogue,
