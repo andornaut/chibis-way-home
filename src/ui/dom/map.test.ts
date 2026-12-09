@@ -117,6 +117,33 @@ it("places each destination's press area and name from the map's geometry", () =
   }
 });
 
+it("reaches each destination's focus group from its press area over its whole name", () => {
+  const view = createMap(document, WORDS, FACES);
+  for (const { id } of FACES) {
+    const button = view.destinations.get(id)!;
+    const label = button.nextElementSibling as HTMLElement;
+    const edges = (element: HTMLElement) => ({
+      bottom: number("--map-y", element) + number("--map-height", element),
+      left: number("--map-x", element),
+      right: number("--map-x", element) + number("--map-width", element),
+      top: number("--map-y", element),
+    });
+    const hit = edges(button);
+    const name = edges(label);
+    expect({
+      bottom: hit.bottom + number("--map-focus-bottom", button),
+      left: hit.left - number("--map-focus-left", button),
+      right: hit.right + number("--map-focus-right", button),
+      top: hit.top - number("--map-focus-top", button),
+    }).toEqual({
+      bottom: Math.max(hit.bottom, name.bottom),
+      left: Math.min(hit.left, name.left),
+      right: Math.max(hit.right, name.right),
+      top: Math.min(hit.top, name.top),
+    });
+  }
+});
+
 it("centres the title 16 below the top between the menu clearances, the footer 16 above the bottom", () => {
   const { body, footer, title } = placeModalFrame(MAP_PAGE_FRAME, {
     body: 0,

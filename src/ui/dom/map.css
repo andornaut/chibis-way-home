@@ -63,8 +63,16 @@
   pointer-events: none;
 }
 
-/* Keyboard focus draws the kit's focus ring around the marker (controls.css); a press colours the
-   sibling label. */
+/* Keyboard focus draws the kit's focus ring (controls.css) round the destination and its label as
+   one group: the ring's host reaches from the press box out over the label (map.ts focusGroup),
+   and the label keeps its place. A press colours the label. */
+.map-view button.map-destination.ui-button-face:focus-visible::after {
+  inset: calc(var(--ui-unit) * var(--map-focus-top) * -1px)
+    calc(var(--ui-unit) * var(--map-focus-right) * -1px)
+    calc(var(--ui-unit) * var(--map-focus-bottom) * -1px)
+    calc(var(--ui-unit) * var(--map-focus-left) * -1px);
+}
+
 .map-destination:not([aria-disabled="true"])[data-ui-pressed] + .map-label {
   forced-color-adjust: none;
   background: var(--ui-colour-button-pressed-face);

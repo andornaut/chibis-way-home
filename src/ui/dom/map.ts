@@ -47,6 +47,10 @@ export const MAP_PROPERTIES = {
   "--map-bird-width": 0,
   "--map-bird-x": 0,
   "--map-bird-y": 0,
+  "--map-focus-bottom": 0,
+  "--map-focus-left": 0,
+  "--map-focus-right": 0,
+  "--map-focus-top": 0,
   "--map-height": 0,
   "--map-miniature-height": 0,
   "--map-miniature-image": "none",
@@ -65,6 +69,20 @@ function box(rect: Rect, element: HTMLElement): void {
       "--map-width": rect.width,
       "--map-x": rect.x,
       "--map-y": rect.y,
+    },
+    element,
+  );
+}
+
+// How far the box that holds both a destination's press box and its label reaches past the press
+// box on each side, in base px, so the focus ring encloses the marker and its name as one group.
+function focusGroup(hit: Rect, label: Rect, element: HTMLElement): void {
+  writeLayoutProperties(
+    {
+      "--map-focus-bottom": Math.max(0, label.y + label.height - (hit.y + hit.height)),
+      "--map-focus-left": Math.max(0, hit.x - label.x),
+      "--map-focus-right": Math.max(0, label.x + label.width - (hit.x + hit.width)),
+      "--map-focus-top": Math.max(0, hit.y - label.y),
     },
     element,
   );
@@ -127,14 +145,19 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
     if (state === "current") {
       button.setAttribute("aria-current", "location");
     }
-    box(
-      {
-        ...MAP_SCREEN.nodeHit,
-        x: centre.x - MAP_SCREEN.nodeHit.width / 2,
-        y: centre.y - MAP_SCREEN.nodeHit.height / 2,
-      },
-      button,
-    );
+    const hit = {
+      ...MAP_SCREEN.nodeHit,
+      x: centre.x - MAP_SCREEN.nodeHit.width / 2,
+      y: centre.y - MAP_SCREEN.nodeHit.height / 2,
+    };
+    const labelBox = {
+      height: MAP_LAYOUT.label.height,
+      width: MAP_LAYOUT.label.width,
+      x: centre.x - MAP_LAYOUT.label.width / 2,
+      y: centre.y + MAP_LAYOUT.label.top,
+    };
+    box(hit, button);
+    focusGroup(hit, labelBox, button);
     box(
       {
         height: MAP_LAYOUT.zoneMarker,
@@ -153,15 +176,7 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
     label.className = "map-label ui-text-label";
     label.setAttribute("aria-hidden", "true");
     label.textContent = name;
-    box(
-      {
-        height: MAP_LAYOUT.label.height,
-        width: MAP_LAYOUT.label.width,
-        x: centre.x - MAP_LAYOUT.label.width / 2,
-        y: centre.y + MAP_LAYOUT.label.top,
-      },
-      label,
-    );
+    box(labelBox, label);
     content.append(button, label);
     destinations.set(id, button);
     markers.set(id, marker);
