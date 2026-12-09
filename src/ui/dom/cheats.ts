@@ -4,7 +4,7 @@ import { createGameFormRow } from "../binding/index.ts";
 import { SWITCH_ROWS } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { createCardFrame } from "./cardFrame.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSwitchGlyph } from "./controlGlyphs.ts";
 import { registerSwitchRows } from "./switchRows.ts";
 
@@ -27,9 +27,9 @@ export interface CheatsCardWords {
 export interface CheatsCardView {
   readonly actions: Readonly<Record<CheatAction, HTMLButtonElement>>;
   readonly back: HTMLButtonElement;
-  readonly backdrop: HTMLElement;
   readonly closeX: HTMLButtonElement;
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   readonly invincibility: HTMLButtonElement;
   readonly root: HTMLElement;
   // Shows the Invincibility switch on or off.
@@ -88,9 +88,9 @@ export function createCheatsCard(
   return {
     actions,
     back,
-    backdrop: frame.backdrop,
     closeX: frame.close!,
     dialog: frame.dialog,
+    frame,
     invincibility: invincibility.element,
     root: frame.root,
     showInvincibility(next) {

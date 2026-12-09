@@ -14,8 +14,9 @@ import {
   statsTotalRows,
   type StatsTotalsSnapshot,
 } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { defaultForeground } from "./foreground.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
@@ -104,13 +105,10 @@ export class DeathScene extends Scene {
     void backdrop.ready.then(() => {
       if (shown && !this.finished) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          {
-            backdrop: card.backdrop,
-            foreground: defaultForeground(input, () => this.act("retry"), card.dialog),
-            isolation: "dialog",
-          },
-          card.dialog,
+        this.closeModal = openCardModal(
+          this,
+          { foreground: defaultForeground(input, () => this.act("retry"), card.dialog) },
+          card.frame,
         );
       }
     });

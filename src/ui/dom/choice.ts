@@ -1,6 +1,6 @@
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { createCardFrame } from "./cardFrame.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
 // A conversation's required choice in the HTML UI (cardFrame.ts): the prompt, one centred line,
 // over its answers, stacked to the width of the widest padded label, each in art's ui-button. It has no
@@ -15,11 +15,11 @@ export interface ChoiceWords {
 export interface ChoiceCardView {
   // The answers' group.
   readonly actions: ActionsView;
-  readonly backdrop: HTMLElement;
   // Each answer's button, by its id.
   readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
   // The card itself: role alertdialog, named by its prompt.
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
 }
@@ -53,5 +53,5 @@ export function createChoiceCard(
     context: { axis: "stack" },
   });
   frame.content.append(prompt, actions.element);
-  return { actions, backdrop: frame.backdrop, buttons, dialog: frame.dialog, root: frame.root };
+  return { actions, buttons, dialog: frame.dialog, frame, root: frame.root };
 }

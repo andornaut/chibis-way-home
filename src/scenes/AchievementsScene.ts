@@ -11,8 +11,9 @@ import {
   showAchievementsPage,
 } from "../ui/index.ts";
 import { achievementIconFrame } from "./AchievementNoticeScene.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, mountSceneView } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import { achievementCard } from "./save.ts";
@@ -116,7 +117,6 @@ export class AchievementsScene extends Scene {
             ...dismiss,
           })),
           ...card.pagerActions,
-          { activate: () => this.back(), element: card.backdrop, ...dismiss },
         ],
         card.root,
       ),
@@ -133,9 +133,10 @@ export class AchievementsScene extends Scene {
     void Promise.all([backdrop.ready, icons]).then(() => {
       if (shown && !this.closed) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, close: () => this.back(), isolation: "dialog" },
-          card.dialog,
+        this.closeModal = openCardModal(
+          this,
+          { close: () => this.back(), keepTouchMouse: () => this.acceptsActions() },
+          card.frame,
         );
       }
     });

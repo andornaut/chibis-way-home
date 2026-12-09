@@ -37,6 +37,7 @@ import {
   touchSettings,
 } from "../ui/index.ts";
 import type { AchievementsOpener, AchievementsScene } from "./AchievementsScene.ts";
+import { openCardModal } from "./cardModal.ts";
 import type { CheatsOpener, CheatsScene } from "./CheatsScene.ts";
 import { bindSceneActions, bindSceneButtons } from "./domTaps.ts";
 import { artFrameUrl, artStripUrl, sceneDomUi } from "./domUi.ts";
@@ -679,14 +680,13 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     view.card.root.hidden = !open;
     if (open) {
       showPauseMenu(TEXT, this.mode, this.homeShown, view);
-      this.closeModal ??= sceneDomUi(this)?.modals.open(
+      this.closeModal ??= openCardModal(
+        this,
         {
-          backdrop: view.card.backdrop,
           close: () => this.close(),
           foreground: defaultForeground(modalInput(this), () => this.close(), view.card.dialog),
-          isolation: "dialog",
         },
-        view.card.dialog,
+        view.card.frame,
       );
     } else {
       const close = this.closeModal;
@@ -817,11 +817,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
             available: () => this.state === "open" && !button.hidden,
             element: button,
           })),
-          {
-            activate: () => this.close(),
-            available: () => this.state === "open",
-            element: view.card.backdrop,
-          },
         ],
         view.card.root,
       ),

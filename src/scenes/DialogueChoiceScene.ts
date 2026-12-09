@@ -8,9 +8,10 @@ import {
   dialogueChoice,
   type ResolvedDialogueChoice,
 } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import type { DialogueChoiceOpener } from "./DialogueScene.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 
@@ -65,10 +66,7 @@ export class DialogueChoiceScene extends Scene {
     void backdrop.ready.then(() => {
       if (shown && !this.finished) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, isolation: "dialog" },
-          card.dialog,
-        );
+        this.closeModal = openCardModal(this, {}, card.frame);
       }
     });
   }

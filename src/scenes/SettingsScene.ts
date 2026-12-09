@@ -24,6 +24,7 @@ import {
   type TouchSetting,
   touchSettingShown,
 } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons, type SceneButtonAction } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
@@ -211,11 +212,6 @@ export class SettingsScene extends Scene {
             element: card.steps.close,
             preventTouchMouseDefault: () => this.steps && acceptsDismissal(),
           },
-          {
-            activate: () => this.back(),
-            element: card.backdrop,
-            preventTouchMouseDefault: acceptsDismissal,
-          },
         ],
         card.root,
       ),
@@ -241,9 +237,10 @@ export class SettingsScene extends Scene {
       if (shown && !this.closed) {
         card.root.hidden = false;
         this.render();
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, close: () => this.back(), isolation: "dialog" },
-          card.dialog,
+        this.closeModal = openCardModal(
+          this,
+          { close: () => this.back(), keepTouchMouse: acceptsDismissal },
+          card.frame,
         );
       }
     });
@@ -323,7 +320,7 @@ export class SettingsScene extends Scene {
     }
     this.closeStepsModal = sceneDomUi(this)?.modals.open(
       {
-        backdrop: card.backdrop,
+        backdrop: card.frame.backdrop,
         close: () => this.back(),
         focus: card.steps.close,
         isolation: "dialog",

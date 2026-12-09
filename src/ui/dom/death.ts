@@ -8,7 +8,7 @@ import type { DeathAction } from "../input/deathInput.ts";
 import type { StatsMetricRow } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { createCardFrame } from "./cardFrame.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createRunStats } from "./runStats.ts";
 
 // The required death card in the HTML UI (death.css, on cardFrame.ts): the zone's name as its
@@ -33,10 +33,10 @@ export interface DeathCardWords {
 export interface DeathCardView {
   // The two actions' group.
   readonly actions: ActionsView;
-  readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<DeathAction, HTMLButtonElement>>;
   // The card itself: role alertdialog, named by its label and described by its lines.
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
 }
@@ -98,5 +98,5 @@ export function createDeathCard(document: Document, words: DeathCardWords): Deat
     { className: "ui-card-actions ui-death-actions" },
   );
   frame.content.append(identity, ...statement, stats, actions.element);
-  return { actions, backdrop: frame.backdrop, buttons, dialog: frame.dialog, root: frame.root };
+  return { actions, buttons, dialog: frame.dialog, frame, root: frame.root };
 }

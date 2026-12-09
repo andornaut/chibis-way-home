@@ -47,7 +47,13 @@ export {
 export { createSkillActionHelp } from "./dom/actionHelp.ts";
 export { BUTTON_FACE_INSETS, BUTTON_TOKENS } from "./dom/buttonLayout.ts";
 export { canvasInk } from "./dom/canvasInk.ts";
-export { type CardView, createCard, createMessageCard, textButton } from "./dom/card.ts";
+export {
+  type CardFrame,
+  type CardView,
+  createCard,
+  createMessageCard,
+  textButton,
+} from "./dom/card.ts";
 export {
   type CelebrationControl,
   type CelebrationView,

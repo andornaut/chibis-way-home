@@ -12,7 +12,7 @@ import {
 } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
-import { createCardFrame, TEXT_BUTTON_APPEARANCE } from "./card.ts";
+import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE } from "./card.ts";
 import { registerLayout, rendered } from "./layout.ts";
 import { REFUSAL_CUE } from "./refusal.ts";
 
@@ -54,11 +54,11 @@ export interface StagePaging {
 }
 
 export interface StageSelectView {
-  readonly backdrop: HTMLElement;
   readonly close: HTMLButtonElement;
   // Each stage's screenshot, whose source the caller sets.
   readonly previews: ReadonlyMap<string, HTMLImageElement>;
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   // Previous, the page count (a polite live region) and Next, on a paged card.
   readonly pager: PagerView | undefined;
   // Previous and Next as the actions the scene binds; none on a card of one page.
@@ -148,9 +148,9 @@ export function createStageSelect(
   }
   frame.content.append(locked);
   return {
-    backdrop: frame.backdrop,
     close: frame.close!,
     dialog: frame.dialog,
+    frame,
     pager,
     pagerActions,
     pages,

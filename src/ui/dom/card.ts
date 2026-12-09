@@ -30,7 +30,6 @@ export interface CardWords<Key extends string> {
 
 export interface CardView<Key extends string> {
   readonly actions: ActionsView;
-  readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<Key, HTMLButtonElement>>;
   readonly close?: HTMLButtonElement;
   // The card itself: role dialog, named by its title and described by its text.
@@ -96,7 +95,6 @@ export function createCard<Key extends string>(
   frame.content.append(actions.element);
   return {
     actions,
-    backdrop: frame.backdrop,
     buttons,
     ...(frame.close === undefined ? {} : { close: frame.close }),
     dialog: frame.dialog,

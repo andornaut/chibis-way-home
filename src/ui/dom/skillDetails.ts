@@ -5,7 +5,7 @@ import {
 
 import { SKILL_DETAILS } from "../../data/layout.ts";
 import { type ActionHelpWords, createActionHelp } from "./actionHelp.ts";
-import { createCardFrame } from "./cardFrame.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSkillDisc } from "./skillDisc.ts";
 
 // The skill details card in the HTML UI (skillDetails.css, on cardFrame.ts): its title, the
@@ -46,10 +46,10 @@ export interface SkillSummaryView {
 }
 
 export interface SkillDetailsView {
-  readonly backdrop: HTMLElement;
   readonly close: HTMLButtonElement;
   // The card itself: role dialog, named by its title and described by its description.
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   // The disc's glyph, whose source the caller sets.
   readonly glyph: HTMLImageElement;
   // The scene's view, which the UI layer mounts.
@@ -96,9 +96,9 @@ export function createSkillDetailsCard(
   frame.dialog.setAttribute("aria-describedby", summary.description.id);
   frame.content.append(summary.element);
   return {
-    backdrop: frame.backdrop,
     close: frame.close!,
     dialog: frame.dialog,
+    frame,
     glyph: summary.glyph,
     root: frame.root,
   };

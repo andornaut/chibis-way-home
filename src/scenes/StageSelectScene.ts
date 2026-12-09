@@ -21,6 +21,7 @@ import {
   STAGES_PER_PAGE,
   type StageSelectView,
 } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
 import { stageNavigationKey } from "./foreground.ts";
@@ -156,7 +157,6 @@ export class StageSelectScene extends Scene {
             preventTouchMouseDefault: () => !this.finished && input.accepts(),
           },
           ...view.pagerActions,
-          { activate: () => this.back(), element: view.backdrop },
         ],
         view.root,
       ),
@@ -175,17 +175,16 @@ export class StageSelectScene extends Scene {
     void Promise.all([backdrop.ready, previews]).then(() => {
       if (shown && !this.finished) {
         view.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
+        this.closeModal = openCardModal(
+          this,
           {
-            backdrop: view.backdrop,
             close: () => this.back(),
             foreground: {
               preserveKey: (event) =>
                 !this.finished && input.accepts() && stageNavigationKey(event),
             },
-            isolation: "dialog",
           },
-          view.dialog,
+          view.frame,
         );
         this.render();
       }

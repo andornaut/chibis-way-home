@@ -7,7 +7,7 @@ import { TEXT_BUTTON } from "../../data/layout.ts";
 import { createGamePager, type GameAction } from "../binding/index.ts";
 import { achievementsCardProperties } from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
-import { createCardFrame, TEXT_BUTTON_APPEARANCE, textButton } from "./card.ts";
+import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE, textButton } from "./card.ts";
 import { registerLayout, rendered } from "./layout.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
@@ -45,10 +45,10 @@ export interface AchievementsPager {
 export type AchievementsTarget = "back" | "close" | "next" | "previous";
 
 export interface AchievementsCardView {
-  readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<AchievementsTarget, HTMLButtonElement>>;
   // The card itself: role dialog, named by its title.
   readonly dialog: HTMLElement;
+  readonly frame: CardFrame;
   // Each entry's list item and icon, in entry order.
   readonly entries: readonly { readonly icon: HTMLImageElement; readonly item: HTMLElement }[];
   readonly pager: PagerView;
@@ -142,7 +142,6 @@ export function createAchievementsCard(
     frame.layout();
   }, pager.element);
   return {
-    backdrop: frame.backdrop,
     buttons: {
       back,
       close: frame.close!,
@@ -151,6 +150,7 @@ export function createAchievementsCard(
     },
     dialog: frame.dialog,
     entries: shown,
+    frame,
     pager,
     pagerActions: actions,
     root: frame.root,

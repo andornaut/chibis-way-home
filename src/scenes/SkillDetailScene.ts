@@ -6,8 +6,9 @@ import { TEXT } from "../data/text.ts";
 import type { SkillId } from "../data/types/index.ts";
 import { PHONE_EVENTS } from "../pwa/index.ts";
 import { createSkillDetailsCard, SKILL_ART } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, mountSceneView } from "./domUi.ts";
 import { defaultForeground } from "./foreground.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
@@ -99,10 +100,7 @@ export class SkillDetailScene extends Scene {
       bindSceneButtons(
         input,
         guard,
-        [
-          { activate: () => this.requestClose(), element: card.close },
-          { activate: () => this.requestClose(), element: card.backdrop },
-        ],
+        [{ activate: () => this.requestClose(), element: card.close }],
         card.root,
       ),
       () => card.dialog.removeEventListener("keydown", onKeyDown),
@@ -120,14 +118,13 @@ export class SkillDetailScene extends Scene {
       if (this.visit === visit && !this.closed && this.sys.isActive()) {
         this.ready = true;
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
+        this.closeModal = openCardModal(
+          this,
           {
-            backdrop: card.backdrop,
             close: () => this.requestClose(),
             foreground: defaultForeground(input, () => this.requestClose(), card.dialog),
-            isolation: "dialog",
           },
-          card.dialog,
+          card.frame,
         );
       }
     });

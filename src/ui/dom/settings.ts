@@ -64,10 +64,10 @@ export interface SettingsCardWords {
 
 export interface SettingsCardView {
   readonly back: HTMLButtonElement;
-  readonly backdrop: HTMLElement;
   // The settings card itself: role dialog, named by its title.
   readonly dialog: HTMLElement;
   readonly close: HTMLButtonElement;
+  readonly frame: CardFrame;
   // Each sprite row's leading icon, for the caller to set its source.
   readonly icons: Readonly<Partial<Record<SettingsSpriteRow, HTMLImageElement>>>;
   // The live graphics status mounts after the build label.
@@ -238,9 +238,9 @@ export function createSettingsCard(
   frame.root.append(steps.root);
   return {
     back,
-    backdrop: frame.backdrop,
     close: frame.close!,
     dialog: frame.dialog,
+    frame,
     graphics,
     icons,
     ...(install && { install }),

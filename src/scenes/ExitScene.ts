@@ -3,8 +3,9 @@ import { Scene } from "phaser";
 import { TEXT } from "../data/text.ts";
 import { PHONE_EVENTS } from "../pwa/index.ts";
 import { createCard } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 
@@ -82,7 +83,6 @@ export class ExitScene extends Scene {
         { activate: cancel, element: card.buttons.cancel },
         { activate: () => this.decide(true), element: card.buttons.exit },
         ...(card.close === undefined ? [] : [{ activate: cancel, element: card.close }]),
-        { activate: cancel, element: card.backdrop },
       ],
       card.root,
     );
@@ -99,10 +99,7 @@ export class ExitScene extends Scene {
     void backdrop.ready.then(() => {
       if (shown && !this.decided) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, close: cancel, isolation: "dialog" },
-          card.dialog,
-        );
+        this.closeModal = openCardModal(this, { close: cancel }, card.frame);
       }
     });
   }

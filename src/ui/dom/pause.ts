@@ -93,7 +93,6 @@ export interface PauseWords {
 export type PauseCardButton = "achievements" | "cheats" | "home" | "resume" | "settings";
 
 export interface PauseCardView {
-  readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<PauseCardButton, HTMLButtonElement>>;
   readonly close: HTMLButtonElement;
   readonly dialog: HTMLElement;
@@ -165,7 +164,6 @@ export function createPauseView(
   });
   frame.content.append(menu.element);
   const card: PauseCardView = {
-    backdrop: frame.backdrop,
     buttons,
     close: frame.close!,
     dialog: frame.dialog,

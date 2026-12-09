@@ -9,8 +9,9 @@ import {
   type CheatsCardWords,
   createCheatsCard,
 } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { modalInput } from "./modalInput.ts";
 import { unlockAllPowerUps, unlockAllZones } from "./save.ts";
 
@@ -64,7 +65,7 @@ export class CheatsScene extends Scene {
           element,
         })),
         { activate: () => this.toggleInvincibility(), element: cheats.invincibility },
-        ...[cheats.back, cheats.closeX, cheats.backdrop].map((element) => ({
+        ...[cheats.back, cheats.closeX].map((element) => ({
           activate: () => this.back(),
           element,
           ...dismiss,
@@ -79,9 +80,10 @@ export class CheatsScene extends Scene {
       stop();
     });
     mountSceneView(this, cheats.root);
-    this.closeModal = sceneDomUi(this)?.modals.open(
-      { backdrop: cheats.backdrop, close: () => this.back(), isolation: "dialog" },
-      cheats.dialog,
+    this.closeModal = openCardModal(
+      this,
+      { close: () => this.back(), keepTouchMouse: () => this.acceptsActions() },
+      cheats.frame,
     );
   }
 

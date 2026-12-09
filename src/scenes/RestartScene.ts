@@ -3,8 +3,9 @@ import { Scene } from "phaser";
 import { TEXT } from "../data/text.ts";
 import { requestUpdateCheck } from "../pwa/index.ts";
 import { type CardView, createCard } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import { clearProgress, resetWholeRunStats } from "./save.ts";
@@ -73,7 +74,6 @@ export class RestartScene extends Scene {
           ...(card.close === undefined
             ? []
             : [{ activate: () => this.back(), element: card.close }]),
-          { activate: () => this.back(), element: card.backdrop },
         ],
         card.root,
       ),
@@ -89,10 +89,7 @@ export class RestartScene extends Scene {
     void backdrop.ready.then(() => {
       if (shown && !this.decided) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, close: () => this.back(), isolation: "dialog" },
-          card.dialog,
-        );
+        this.closeModal = openCardModal(this, { close: () => this.back() }, card.frame);
       }
     });
   }

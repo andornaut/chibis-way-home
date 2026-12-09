@@ -9,8 +9,9 @@ import {
   watchPromptShown,
 } from "../pwa/index.ts";
 import { type CardView, createCard } from "../ui/index.ts";
+import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import type { PauseScene } from "./PauseScene.ts";
@@ -137,7 +138,6 @@ export class UpdateScene extends Scene {
           ...(card.close === undefined
             ? []
             : [{ activate: () => this.act("close"), element: card.close }]),
-          { activate: () => updateOffer.dismiss(), element: card.backdrop },
         ],
         card.root,
       ),
@@ -161,10 +161,7 @@ export class UpdateScene extends Scene {
       this.readyToInteract = shown && this.sys.isActive();
       if (this.readyToInteract) {
         card.root.hidden = false;
-        this.closeModal = sceneDomUi(this)?.modals.open(
-          { backdrop: card.backdrop, close: () => this.defer(), isolation: "dialog" },
-          card.dialog,
-        );
+        this.closeModal = openCardModal(this, { close: () => this.defer() }, card.frame);
       }
     });
   }
