@@ -157,6 +157,7 @@ export {
 export { gameplayKeyHandlers } from "./input/keyboardActions.ts";
 export { MAP_ACTIONS, type MapAction, mapKeyAction } from "./input/mapInput.ts";
 export { listenMouseActions } from "./input/mouseActions.ts";
+export { NAVIGATION_SHORTCUT_KEYS, PAGE_SHORTCUT_KEYS } from "./input/shortcutKeys.ts";
 export { stagePickerKey } from "./input/stageSelectInput.ts";
 export { achievementsCardProperties, achievementsPerPage } from "./layout/index.ts";
 export { ACTION_HELP } from "./layout/index.ts";

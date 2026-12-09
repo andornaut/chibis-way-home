@@ -1,3 +1,4 @@
+import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import {
   type LayoutValues,
@@ -13,6 +14,7 @@ import { CARD_CONTENT, DEATH_CARD, TEXT_BUTTON } from "../../data/layout.ts";
 import type { Point } from "../../data/types/index.ts";
 import { disposeGameButtons, foregroundInput, foregroundPolicy } from "../binding/index.ts";
 import { registerUiFonts, UI_FONT_FAMILY, UI_FONT_RESOURCES } from "../chrome/uiFonts.ts";
+import { PAGE_SHORTCUT_KEYS } from "../input/shortcutKeys.ts";
 import { FONT_METRICS, hitMargin, playView } from "../layout/index.ts";
 import {
   refreshTextButtonFrames,
@@ -262,16 +264,7 @@ function createDimmingModals(
   };
   // P remains the game's existing modal close key; the shared owner handles Escape.
   const legacyPauseKey = (event: KeyboardEvent) => {
-    if (
-      !["p", "P"].includes(event.key) ||
-      event.isComposing ||
-      event.keyCode === 229 ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      (event.target instanceof Element &&
-        event.target.closest("input,textarea,select,[contenteditable],[role=textbox],dialog[open]"))
-    ) {
+    if (!["p", "P"].includes(event.key) || !admitsShortcutKey(PAGE_SHORTCUT_KEYS, event)) {
       return;
     }
     const top = stack.at(-1);

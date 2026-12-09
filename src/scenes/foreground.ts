@@ -1,3 +1,4 @@
+import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import { foregroundKeyAction } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import type { Scene } from "phaser";
@@ -9,6 +10,7 @@ import {
   foregroundTargets,
   isDefaultAction,
 } from "../ui/binding/index.ts";
+import { NAVIGATION_SHORTCUT_KEYS } from "../ui/index.ts";
 import { globalMenuInput, menuSourceReady, modalInput } from "./modalInput.ts";
 
 const PAGE_DEFAULTS = new Set(["start", "map", "opening", "celebration"]);
@@ -126,20 +128,8 @@ export function registerGameplayForeground(scene: Scene, root: HTMLElement): () 
 
 export function mapDirectionalKey(event: KeyboardEvent): boolean {
   return (
-    !event.defaultPrevented &&
     MAP_DIRECTIONS.has(event.code) &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey &&
-    !event.isComposing &&
-    event.keyCode !== 229 &&
-    !(
-      event.target instanceof Element &&
-      event.target.closest(
-        "input,textarea,select,[contenteditable],[role=textbox],dialog[open],[role=slider]",
-      )
-    )
+    admitsShortcutKey({ ...NAVIGATION_SHORTCUT_KEYS, shift: "reject" }, event)
   );
 }
 
@@ -160,19 +150,7 @@ export function defaultForeground(
 export function stageNavigationKey(event: KeyboardEvent): boolean {
   const action = foregroundKeyAction(event.key, event.shiftKey);
   return (
-    !event.defaultPrevented &&
-    !event.isComposing &&
-    event.keyCode !== 229 &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    (!event.shiftKey || event.key === "Tab") &&
-    !(
-      event.target instanceof Element &&
-      event.target.closest(
-        "input,textarea,select,[contenteditable],[role=textbox],dialog[open],[role=slider]",
-      )
-    ) &&
+    admitsShortcutKey({ ...NAVIGATION_SHORTCUT_KEYS, shift: "tab" }, event) &&
     (action === "next" || action === "previous")
   );
 }

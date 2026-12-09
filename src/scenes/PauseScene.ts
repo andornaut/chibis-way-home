@@ -1,4 +1,5 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
@@ -20,6 +21,7 @@ import {
   cardTurnAction,
   createPauseView,
   frameTurn,
+  PAGE_SHORTCUT_KEYS,
   PAUSE_ENTRY_ART,
   PAUSE_ENTRY_PRESSED_TAGS,
   type PauseColours,
@@ -891,17 +893,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       ),
     );
     const onPauseKey = (event: KeyboardEvent) => {
-      if (
-        event.isComposing ||
-        event.keyCode === 229 ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        (event.target instanceof Element &&
-          event.target.closest(
-            "input,textarea,select,[contenteditable],[role=textbox],dialog[open]",
-          ))
-      ) {
+      if (!admitsShortcutKey(PAGE_SHORTCUT_KEYS, event)) {
         return;
       }
       const action =

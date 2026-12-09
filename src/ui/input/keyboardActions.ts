@@ -1,3 +1,4 @@
+import { admitsShortcutEvent } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import { onBarePage } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 
 import { isGameplayKey } from "./intent.ts";
@@ -21,11 +22,7 @@ export function gameplayKeyHandlers(
     down(event: KeyboardEvent) {
       if (
         isGameplayKey(event.code) &&
-        !event.defaultPrevented &&
-        !event.isComposing &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
+        admitsShortcutEvent({ keyCode229: "admit" }, event) &&
         targetInPlay(event) &&
         accepts(event)
       ) {

@@ -1,3 +1,4 @@
+import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import { invokeControl } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 import { pagerState } from "@andornaut/game-kit/runtime/ui/pager";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
@@ -11,6 +12,7 @@ import { destinationOf, destinationSelection, openMap } from "../progress/index.
 import {
   createStageSelect,
   focusKeyAction,
+  PAGE_SHORTCUT_KEYS,
   reducedMotion,
   refuseControl,
   type StageFace,
@@ -242,15 +244,7 @@ export class StageSelectScene extends Scene {
   }
 
   private key(event: KeyboardEvent): void {
-    if (
-      event.isComposing ||
-      event.keyCode === 229 ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      (event.target instanceof Element &&
-        event.target.closest("input,textarea,select,[contenteditable],[role=textbox],dialog[open]"))
-    ) {
+    if (!admitsShortcutKey(PAGE_SHORTCUT_KEYS, event)) {
       return;
     }
     if (event.key === "p" || event.key === "P") {
