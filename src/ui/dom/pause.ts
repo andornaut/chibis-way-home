@@ -357,11 +357,7 @@ export function showPauseMenu(
   buttons.home.hidden = !homeShown;
   buttons.achievements.hidden = false;
   const { achievements, cheats, home, resume, settings } = buttons;
-  const order =
-    mode === "pause"
-      ? [achievements, settings, cheats, home]
-      : [achievements, cheats, settings, home];
-  menu.element.append(...order, resume);
+  menu.element.append(achievements, cheats, settings, home, resume);
   // The frame gives the group its room, then takes its height.
   frame.layout();
   menu.arrange();

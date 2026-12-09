@@ -468,13 +468,7 @@ it("opens Achievements above gameplay Pause and returns to its held context befo
   const rows = [...f.pause.dialog.querySelectorAll<HTMLButtonElement>(".ui-text-button")].filter(
     (button) => !button.hidden,
   );
-  const actions = [
-    TEXT.start.achievements,
-    TEXT.pause.settings,
-    DEV_TEXT.openCheats,
-    TEXT.pause.home,
-    TEXT.pause.resume,
-  ];
+  const actions = [...ALPHABETICAL, TEXT.pause.home, TEXT.pause.resume];
   expect(rows.map((button) => button.textContent)).toEqual(actions);
   expect(
     actions.map(() => {
