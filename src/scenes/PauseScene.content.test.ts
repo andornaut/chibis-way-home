@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const dom = vi.hoisted(() => ({ layer: undefined as unknown }));
@@ -24,7 +25,7 @@ vi.mock("./domUi.ts", () => ({
 }));
 
 import { TEXT } from "../data/text.ts";
-import { coarsePointer, createUiLayer, type UiLayer } from "../ui/index.ts";
+import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { modalInput } from "./modalInput.ts";
 import { createPauseScene, pressKey, settle, tap } from "./pauseFixture.ts";
 

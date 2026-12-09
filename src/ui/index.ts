@@ -218,7 +218,6 @@ export { type RoomEvent, roomEvent } from "./pause/roomInput.ts";
 export { fpsCounterShown, setFpsCounterShown } from "./settings/fpsCounter.ts";
 export { reducedMotion, setReducedMotion } from "./settings/reducedMotion.ts";
 export {
-  coarsePointer,
   setTouchSettingShown,
   TOUCH_SETTINGS,
   type TouchSetting,

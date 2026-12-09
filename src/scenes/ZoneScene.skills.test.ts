@@ -39,8 +39,10 @@ vi.mock("./modalInput.ts", () => ({
     },
   }),
 }));
-vi.mock("../ui/settings/touchControls.ts", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/input/dom/coarsePointer", () => ({
   coarsePointer: (host: Window) => host.matchMedia("(pointer: coarse)").matches,
+}));
+vi.mock("../ui/settings/touchControls.ts", () => ({
   touchSettingShown: () => true,
 }));
 vi.mock("../dev/mode.ts", () => ({

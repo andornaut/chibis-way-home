@@ -13,6 +13,7 @@ import {
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
+import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 import { Core, type GameObjects, Scale, Scene, Scenes, type Tilemaps } from "phaser";
 
@@ -109,7 +110,6 @@ import {
 import type { Tileset } from "../stage/index.ts";
 import {
   buttonHeld,
-  coarsePointer,
   combineIntents,
   controlTag,
   createStageProgress,

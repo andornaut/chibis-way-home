@@ -17,8 +17,7 @@ vi.mock("../pwa/index.ts", () => ({
   stopWakeLock: vi.fn(),
   updateOffer: { defer: vi.fn() },
 }));
-vi.mock("../ui/settings/touchControls.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../ui/settings/touchControls.ts")>()),
+vi.mock("@andornaut/game-kit/runtime/web/input/dom/coarsePointer", () => ({
   coarsePointer: () => true,
 }));
 vi.mock("./save.ts", () => ({
