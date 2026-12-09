@@ -6,6 +6,10 @@ import {
   type Reveal,
   revealWhenDecoded,
 } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
+import {
+  createFrameCuts,
+  type FrameCuts,
+} from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 import { Core, type Game, Scale, type Scene } from "phaser";
 
 import manifestJson from "../../public/art/manifest.json" with { type: "json" };
@@ -41,8 +45,8 @@ function sceneImages(scene: Scene, document: Document): ImageCache {
   }
   return cache;
 }
-// Each game's cut art frames' blob: URLs, by art key and frame name.
-const frameUrls = new WeakMap<Game, Map<string, Promise<string>>>();
+// Each game's cut art frames' blob: URLs, by art key, frame name and fill.
+const frameCuts = new WeakMap<Game, FrameCuts>();
 
 // An explicit caller skin slice takes precedence over the general artwork metadata.
 function frameSlice(override: SkinFrame["slice"], art: string): NonNullable<SkinFrame["slice"]> {
@@ -201,27 +205,22 @@ export function revealSceneView(
 }
 
 // A blob: URL of art's frameName (its sheet's first where none) for an <img>, cut once per game
-// from the image the scene's loader has, filled with the palette colour fill where it is opaque
-// (as a fill tint draws it) where one is given. Its dimmed cut (the kit's cutFrameSkin), through
-// the canvas dim's palette ramp, is registered with the UI layer, which shows it while a modal
-// covers the image. A failed cut is tried again on the next call.
+// (the kit's createFrameCuts) from the image the scene's loader has, filled with the palette
+// colour fill where it is opaque (as a fill tint draws it) where one is given. Its dimmed cut (the
+// kit's cutFrameSkin), through the canvas dim's palette ramp, is registered with the UI layer,
+// which shows it while a modal covers the image. A failed cut is tried again on the next call.
 export function artFrameUrl(
   scene: Scene,
   art: string,
   frameName?: number | string,
   fill?: string,
 ): Promise<string> {
-  const urls = frameUrls.get(scene.game) ?? new Map<string, Promise<string>>();
-  frameUrls.set(scene.game, urls);
-  const key = `${art}:${String(frameName ?? "")}:${fill ?? ""}`;
-  const cached = urls.get(key);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const frame = scene.textures.getFrame(art, frameName);
-  const rect = { height: frame.cutHeight, width: frame.cutWidth, x: frame.cutX, y: frame.cutY };
-  const source = frame.source.image as CanvasImageSource;
-  const url = (async () => {
+  const cuts = frameCuts.get(scene.game) ?? createFrameCuts();
+  frameCuts.set(scene.game, cuts);
+  return cuts.get(`${art}:${String(frameName ?? "")}:${fill ?? ""}`, async () => {
+    const frame = scene.textures.getFrame(art, frameName);
+    const rect = { height: frame.cutHeight, width: frame.cutWidth, x: frame.cutX, y: frame.cutY };
+    const source = frame.source.image as CanvasImageSource;
     const lit =
       fill === undefined
         ? { rect, source }
@@ -236,8 +235,5 @@ export function artFrameUrl(
     sceneDomUi(scene)?.dimImage(cut, dimmed);
     sceneImages(scene, document).retain([cut, dimmed]);
     return cut;
-  })();
-  urls.set(key, url);
-  url.catch(() => urls.delete(key));
-  return url;
+  });
 }
