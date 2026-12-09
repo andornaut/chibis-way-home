@@ -13,6 +13,7 @@ import { DIALOGUE_LAYOUT } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
 import type { DialogueControl } from "../dialogue/conversation.ts";
 import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
+import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { cardFramePlacement } from "./cardFrame.ts";
 import { registerLayout, rendered } from "./layout.ts";
@@ -222,7 +223,24 @@ export function createDialogueView(
       family: "large",
       titled: false,
     });
-    return kit.layout({ ...context, lead: DIALOGUE_LEAD }).frame;
+    // CLEANUP (added 2026-12-09): the kit's dialogue panel layout (kit.layout) gives a hidden
+    // Previous its measured zero size, which the footer arrangement refuses, so the card is never
+    // placed. These are kit.layout's parts with a hidden action's size as measuredActions gives
+    // it. Return to kit.layout once the kit leaves hidden footer actions unsized.
+    const [previous, next] = measuredActions(frame.footer, [buttons.previous, buttons.continue]);
+    return frame.layout(
+      { ...context, lead: DIALOGUE_LEAD },
+      {
+        ...(buttons.skip.hidden ? {} : { end: { content: buttons.skip } }),
+        footer: {
+          actions: [
+            { ...previous!, edge: "start" },
+            { ...next!, edge: "end" },
+          ],
+        },
+        lead: { content: kit.lead },
+      },
+    ).frame;
   };
   registerLayout(layout, frame.card);
   return {

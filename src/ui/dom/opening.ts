@@ -7,7 +7,7 @@ import {
 import { CARD_CONTENT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { declareDefaultAction } from "../binding/index.ts";
-import { actionRole } from "./actions.ts";
+import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { registerLayout, rendered } from "./layout.ts";
 
@@ -71,8 +71,8 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
     if (!rendered(frame.element)) {
       return undefined;
     }
-    const paging = [buttons.previous, buttons.continue];
-    const sizes = frame.footer.measure(paging);
+    // A hidden Previous measures no box; measuredActions gives it the size the footer accepts.
+    const [previous, next] = measuredActions(frame.footer, [buttons.previous, buttons.continue]);
     return frame.layout(
       {
         content: VIEW,
@@ -83,12 +83,10 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
       {
         ...(buttons.skip.hidden ? {} : { end: { content: buttons.skip } }),
         footer: {
-          actions: paging.map((element, index) => ({
-            edge: index === 0 ? "start" : "end",
-            element,
-            role: actionRole(element),
-            size: sizes[index]!,
-          })),
+          actions: [
+            { ...previous!, edge: "start" },
+            { ...next!, edge: "end" },
+          ],
         },
       },
     ).frame;

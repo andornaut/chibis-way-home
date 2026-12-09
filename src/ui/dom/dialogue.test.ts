@@ -9,7 +9,7 @@ import { createDialogueView, createStatusPanel, type DialogueView, onPanel } fro
 
 const FACES = { continue: 106, previous: 70, skip: 72 } as const;
 
-// Gives view's buttons their faces and its frame the play view's box, so the kit lays it out.
+// Gives view's shown buttons their faces and its frame the play view's box, so the kit lays it out.
 function render(view: DialogueView): void {
   document.body.append(view.root);
   vi.spyOn(view.frame.element, "getBoundingClientRect").mockReturnValue(
@@ -19,7 +19,10 @@ function render(view: DialogueView): void {
     const button = view.buttons[control as keyof typeof FACES];
     button.style.width = `${width}px`;
     button.style.height = `${TEXT_BUTTON.height}px`;
-    vi.spyOn(button, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    // A hidden button has no box, as in a browser, so it measures no size.
+    vi.spyOn(button, "getClientRects").mockImplementation(
+      () => (button.hidden ? [] : [new DOMRect()]) as unknown as DOMRectList,
+    );
   }
 }
 
