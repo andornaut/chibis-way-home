@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ZONE_MAP } from "../data/map.ts";
@@ -21,13 +22,9 @@ afterEach(() => {
 });
 
 function storage(entries: readonly (readonly [string, string])[] = []) {
-  const values = new Map<string, string>(entries);
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    removeItem: (key: string) => values.delete(key),
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
-  return values;
+  const fixture = failingLocalStorage({}, new Map(entries));
+  vi.stubGlobal("localStorage", fixture);
+  return fixture.entries;
 }
 
 const page = async () => ({

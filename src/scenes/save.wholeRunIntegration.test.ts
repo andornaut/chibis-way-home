@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ZONE_MAP } from "../data/map.ts";
@@ -13,11 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it("counts active death edges and retains whole-run totals across stage entry and retry", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   const stage = ZONE_MAP.start;
@@ -52,11 +49,7 @@ it("counts active death edges and retains whole-run totals across stage entry an
 });
 
 it("shows one attempt's active time in all six statistics for a single entry after Restart", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   const stage = ZONE_MAP.start;
@@ -87,11 +80,7 @@ it("shows one attempt's active time in all six statistics for a single entry aft
 });
 
 it("counts leaving a stage uncleared and coming back as another attempt", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   const stage = ZONE_MAP.start;

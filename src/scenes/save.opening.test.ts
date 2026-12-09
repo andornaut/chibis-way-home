@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ZONE_MAP } from "../data/map.ts";
@@ -14,11 +15,7 @@ afterEach(() => {
 });
 
 it("preserves opening acknowledgement through progress writes and resets it independently of stats", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   save.saveStand(ZONE_MAP.start);

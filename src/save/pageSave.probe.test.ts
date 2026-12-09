@@ -1,5 +1,7 @@
 import { encodeSave, type SaveFormat } from "@andornaut/game-kit/runtime/save/versionedSave";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
+import { storageFixture } from "@andornaut/game-kit/test/storageFixture";
 import { expect, it, vi } from "vitest";
 
 import { CHUNKS } from "../data/chunks.ts";
@@ -42,7 +44,8 @@ it("probes current, corrupt, newer and unavailable saves without any mutation po
     [ACHIEVEMENT_KEYS.backup, "retained achievement backup"],
     [STATS_KEYS.backup, "retained statistics backup"],
   ]);
-  const source = { read: vi.fn(async (key: string) => values.get(key) ?? null) };
+  const source = storageFixture({}, values);
+  const read = vi.spyOn(source, "read");
   let before = [...values];
   expect(await probeSaveAge(source)).toBe("current");
   expect([...values]).toEqual(before);
@@ -57,10 +60,10 @@ it("probes current, corrupt, newer and unavailable saves without any mutation po
   before = [...values];
   expect(await probeSaveAge(source)).toBe("newer");
   expect([...values]).toEqual(before);
-  source.read.mockRejectedValue(new Error("storage unavailable"));
+  source.failures.readThrows = new Error("storage unavailable");
   expect(await probeSaveAge(source)).toBe("unavailable");
   expect([...values]).toEqual(before);
-  expect(new Set(source.read.mock.calls.map(([key]) => key))).toEqual(
+  expect(new Set(read.mock.calls.map(([key]) => key))).toEqual(
     new Set([PROGRESS_KEYS.save, ACHIEVEMENT_KEYS.save, STATS_KEYS.save]),
   );
 });
@@ -71,8 +74,8 @@ it("only resets valid persisted records with player data, preserving incompatibl
     new Set(ZONE_MAP.destinations.flatMap(({ stages }) => stages)),
     ZONE_MAP.destinations,
   );
-  const values = new Map<string, string>();
-  const source = { read: vi.fn(async (key: string) => values.get(key) ?? null) };
+  const source = storageFixture();
+  const values = source.entries;
   expect(await resetSaveAvailable(source)).toBe(false);
   values.set(PROGRESS_KEYS.save, encoded(progress));
   values.set(ACHIEVEMENT_KEYS.save, encoded(ACHIEVEMENTS_FORMAT));
@@ -101,7 +104,7 @@ it("only resets valid persisted records with player data, preserving incompatibl
   values.set(PROGRESS_KEYS.save, JSON.stringify({ version: progress.version + 1 }));
   expect(await resetSaveAvailable(source)).toBe(false);
   values.set(PROGRESS_KEYS.save, encoded(progress));
-  source.read.mockRejectedValue(new Error("unavailable"));
+  source.failures.readThrows = new Error("unavailable");
   expect(await resetSaveAvailable(source)).toBe(false);
 });
 
@@ -116,15 +119,15 @@ it("guards programmatic Reset and uses actual failure results from each persiste
     ...statistics.fresh(),
     wholeRun: { activeSeconds: 1, deaths: 0 },
   });
-  const values = new Map([["device-preference", "on"]]);
   let statsUnavailable = false;
-  const setItem = vi.fn((key: string, value: string) => {
-    if (statsUnavailable && key === STATS_KEYS.save) {
-      throw new Error("stats write unavailable");
-    }
-    values.set(key, value);
-  });
-  vi.stubGlobal("localStorage", { getItem: (key: string) => values.get(key) ?? null, setItem });
+  // A full quota for the statistics record alone while statsUnavailable holds.
+  const storage = failingLocalStorage(
+    { quota: (key) => statsUnavailable && key === STATS_KEYS.save },
+    new Map([["device-preference", "on"]]),
+  );
+  const values = storage.entries;
+  const setItem = vi.spyOn(storage, "setItem");
+  vi.stubGlobal("localStorage", storage);
   try {
     expect((await resetSave()).status).toBe("invalid");
     values.set(PROGRESS_KEYS.save, realProgress);

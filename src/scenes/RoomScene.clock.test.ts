@@ -1,3 +1,4 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { STEP_MS } from "../core/index.ts";
@@ -11,11 +12,7 @@ afterEach(() => {
 });
 
 it("counts gift-room time once, equally in the attempt and in every total", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = await import("./save.ts");
   const { RoomScene } = await import("./RoomScene.ts");
   await save.loadProgress();

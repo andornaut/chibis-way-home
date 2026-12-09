@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CHUNKS } from "../data/chunks.ts";
@@ -14,11 +15,7 @@ afterEach(() => {
 });
 
 it("records a stage entry's middle chunks, avoids them in its zone and clears them on Restart", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const [known] = Object.keys(CHUNKS);
   const zone = ZONE_MAP.destinations[0]!;
   const save = openSave();

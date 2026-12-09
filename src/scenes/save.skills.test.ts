@@ -1,4 +1,5 @@
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ZONE_MAP } from "../data/map.ts";
@@ -15,12 +16,9 @@ afterEach(() => {
 });
 
 it("persists each room grant once through progress writes and reopen, then resets ownership on Restart", async () => {
-  const values = new Map<string, string>();
-  const write = vi.fn((key: string, value: string) => values.set(key, value));
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: write,
-  });
+  const storage = failingLocalStorage();
+  vi.stubGlobal("localStorage", storage);
+  const write = vi.spyOn(storage, "setItem");
   const save = openSave();
   await save.loadProgress();
   SKILL_IDS.forEach((skill) => expect(save.grantSkill(skill)).toBe(true));
@@ -48,11 +46,7 @@ it("persists each room grant once through progress writes and reopen, then reset
 });
 
 it("leaves the first gift unselected and tipped, turns a selection off and rejects unowned selection", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   expect(save.activeSkill()).toBeNull();
@@ -78,12 +72,7 @@ it("leaves the first gift unselected and tipped, turns a selection off and rejec
 });
 
 it("triggers each tip once a playthrough, behind unlock notices, saved as seen until Restart", async () => {
-  const values = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  };
-  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const open = () => false;
   const save = openSave();
   await save.loadProgress();
@@ -130,7 +119,7 @@ it("triggers each tip once a playthrough, behind unlock notices, saved as seen u
 });
 
 it("queues each distinct grant's power-up tip once and none for a duplicate grant", async () => {
-  vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn() });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   const open = () => false;
@@ -156,11 +145,7 @@ it("queues each distinct grant's power-up tip once and none for a duplicate gran
 
 it("saves Unlock all power-ups as each pickup's grant and keeps the current selection", async () => {
   const [owned, ...rest] = SKILL_IDS;
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const save = openSave();
   await save.loadProgress();
   save.grantSkill(owned!);
@@ -194,10 +179,7 @@ it("keeps an existing save's selection on load", async () => {
     skills: ["dash", "speedy"],
     version: PROGRESS_VERSION,
   });
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => (key === PROGRESS_KEYS.save ? raw : null),
-    setItem: vi.fn(),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage({}, new Map([[PROGRESS_KEYS.save, raw]])));
   const save = openSave();
   await save.loadProgress();
   expect(save.activeSkill()).toBe("speedy");
@@ -206,11 +188,7 @@ it("keeps an existing save's selection on load", async () => {
 });
 
 it("restores every permanent grant and the sole selection after a fresh page module loads", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const beforeExit = openSave();
   await beforeExit.loadProgress();
   for (const skill of SKILL_IDS) {

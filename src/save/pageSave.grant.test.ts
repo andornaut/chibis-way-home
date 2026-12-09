@@ -1,5 +1,6 @@
 import { encodeSave } from "@andornaut/game-kit/runtime/save/versionedSave";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CHUNKS } from "../data/chunks.ts";
@@ -28,10 +29,10 @@ it("keeps an owned but unselected save unselected when a later gift arrives", as
   if (!raw.ok) {
     throw new Error(raw.reason);
   }
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => (key === PROGRESS_KEYS.save ? raw.value : null),
-    setItem: vi.fn(),
-  });
+  vi.stubGlobal(
+    "localStorage",
+    failingLocalStorage({}, new Map([[PROGRESS_KEYS.save, raw.value]])),
+  );
   const page = openPageSave();
   await page.loadProgress();
   expect(page.grantSkill("doubleJump")).toBe(true);
@@ -40,11 +41,7 @@ it("keeps an owned but unselected save unselected when a later gift arrives", as
 });
 
 it("keeps same-zone gifts and clears them only on committed other-zone entry", async () => {
-  const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage());
   const initialPage = openPageSave();
   await initialPage.loadProgress();
   const first = ZONE_MAP.destinations[0]!;
@@ -106,10 +103,7 @@ it("resets old progress without resetting separately earned achievements", async
     [PROGRESS_KEYS.save, JSON.stringify({ ...BEGINNING, skills: ["dash"], version: 13 })],
     [ACHIEVEMENT_KEYS.save, earned.value],
   ]);
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  });
+  vi.stubGlobal("localStorage", failingLocalStorage({}, values));
   const page = openPageSave();
   await page.loadProgress();
   expect(page.savedProgress()).toEqual(BEGINNING);

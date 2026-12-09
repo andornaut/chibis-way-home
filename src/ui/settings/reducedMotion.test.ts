@@ -1,3 +1,4 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { describe, expect, it } from "vitest";
 
 import { reducedMotion, setReducedMotion } from "./reducedMotion.ts";
@@ -6,10 +7,7 @@ import { reducedMotion, setReducedMotion } from "./reducedMotion.ts";
 function device(prefers: boolean, stored = new Map<string, string>()) {
   const query = { matches: prefers };
   const host = {
-    localStorage: {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => void stored.set(key, value),
-    },
+    localStorage: failingLocalStorage({}, stored),
     matchMedia: () => query,
   } as unknown as Window;
   return { host, query, stored };
@@ -45,11 +43,9 @@ describe("the Reduced motion setting", () => {
   });
 
   it("keeps a choice for the page where storage is blocked", () => {
-    const blocked = () => {
-      throw new Error("blocked");
-    };
+    const blocked = new Error("blocked");
     const host = {
-      localStorage: { getItem: blocked, setItem: blocked },
+      localStorage: failingLocalStorage({ readThrows: blocked, writeThrows: blocked }),
       matchMedia: () => ({ matches: true }),
     } as unknown as Window;
     expect(reducedMotion(host)).toBe(true);
