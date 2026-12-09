@@ -108,22 +108,16 @@ function lines(text: string, width: number): number {
   return count;
 }
 
-function rowTextWidth(layout: FormRowLayout, width: number, states: readonly string[]): number {
-  const value = Math.max(layout.switch!.width, ...states.map((state) => advance(state)));
+// A placed row's label column: the value track is the switch's width.
+function rowTextWidth(layout: FormRowLayout, width: number): number {
   const icon =
     layout.icon === undefined ? 0 : layout.icon.slot + (layout.iconTextGap ?? layout.columnGap);
-  return width - icon - layout.columnGap - value;
+  return width - icon - layout.columnGap - layout.switch!.width;
 }
 
 // A switch row fits its text block and value stack within its minimum height where possible.
-function rowHeight(
-  layout: FormRowLayout,
-  width: number,
-  states: readonly string[],
-  label: string,
-  note?: string,
-): number {
-  const text = rowTextWidth(layout, width, states);
+function rowHeight(layout: FormRowLayout, width: number, label: string, note?: string): number {
+  const text = rowTextWidth(layout, width);
   const count = lines(label, text) + (note === undefined ? 0 : lines(note, text));
   const noteGap = note === undefined ? 0 : FORM_ROW_SPACING.pairGap;
   const valueHeight = layout.switch!.height + FORM_ROW_SPACING.pairGap + BODY.lineHeight;
@@ -156,27 +150,17 @@ it("top-aligns Settings labels and icons while keeping state words centred under
 it("fits Settings with Install even when the full painted gap is reserved between row boxes", () => {
   const context = frame("large");
   const column = (modalFrameRooms(context).body - ACTION_GAPS.standard.row) / 2;
-  const touch = [WORDS.state.shown, WORDS.state.hidden];
-  const display = [WORDS.state.on, WORDS.state.off];
-  const fpsHeight = rowHeight(SETTINGS_ROWS, column, display, WORDS.fps, WORDS.descriptions.fps);
-  expect(fpsHeight).toBe(rowHeight(SETTINGS_ROWS, column, display, WORDS.fps));
-  expect(lines(WORDS.actionButtons, rowTextWidth(SETTINGS_ROWS, column, touch))).toBe(1);
-  expect(
-    lines(WORDS.descriptions.reducedMotion, rowTextWidth(SETTINGS_ROWS, column, display)),
-  ).toBe(2);
+  const fpsHeight = rowHeight(SETTINGS_ROWS, column, WORDS.fps, WORDS.descriptions.fps);
+  expect(fpsHeight).toBe(rowHeight(SETTINGS_ROWS, column, WORDS.fps));
+  expect(lines(WORDS.actionButtons, rowTextWidth(SETTINGS_ROWS, column))).toBe(1);
+  expect(lines(WORDS.descriptions.reducedMotion, rowTextWidth(SETTINGS_ROWS, column))).toBe(2);
   const left = stacked([
-    rowHeight(SETTINGS_ROWS, column, touch, WORDS.moveControls, WORDS.descriptions.moveControls),
-    rowHeight(SETTINGS_ROWS, column, touch, WORDS.actionButtons, WORDS.descriptions.actionButtons),
+    rowHeight(SETTINGS_ROWS, column, WORDS.moveControls, WORDS.descriptions.moveControls),
+    rowHeight(SETTINGS_ROWS, column, WORDS.actionButtons, WORDS.descriptions.actionButtons),
   ]);
   const right = stacked([
     fpsHeight,
-    rowHeight(
-      SETTINGS_ROWS,
-      column,
-      display,
-      WORDS.reducedMotion,
-      WORDS.descriptions.reducedMotion,
-    ),
+    rowHeight(SETTINGS_ROWS, column, WORDS.reducedMotion, WORDS.descriptions.reducedMotion),
   ]);
   const metadata = BODY.lineHeight + CARD_CONTENT.gap / 2;
   const body = Math.max(left, right) + CARD_CONTENT.gap + metadata;
@@ -212,13 +196,7 @@ it("fits both Cheats unlock buttons in a centred row in the medium card", () => 
   ]);
   const back = footer.actions[0]!;
   expect(back.hidden ? undefined : back.face.x).toBe(Math.floor((width - backFace.width) / 2));
-  const row = rowHeight(
-    SWITCH_ROWS,
-    width,
-    [WORDS.state.on, WORDS.state.off],
-    DEV_TEXT.invulnerable,
-    DEV_TEXT.invulnerableNote,
-  );
+  const row = rowHeight(SWITCH_ROWS, width, DEV_TEXT.invulnerable, DEV_TEXT.invulnerableNote);
   const body = unlocks.group.height + CARD_CONTENT.gap + row;
   const placed = placeModalFrame(context, parts(body));
   expect(placed.scrolls).toBe(false);

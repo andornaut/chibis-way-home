@@ -1,5 +1,6 @@
 import {
   createFormRows,
+  createSwitchGlyph,
   type FormRowsView,
   type FormRowView,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
@@ -16,7 +17,6 @@ import {
 import { createActionIcon } from "./actionHelp.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
-import { createSwitchGlyph } from "./controlGlyphs.ts";
 import { registerSwitchRows } from "./switchRows.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
@@ -99,20 +99,17 @@ function registerSettingsRows(
   frame: CardFrame,
   [left, right]: readonly [FormRowsView, FormRowsView],
   views: readonly (readonly [SettingsSwitch, FormRowView])[],
-  state: SettingsCardWords["state"],
 ): void {
   registerSwitchRows(frame, [
     {
       layout: SETTINGS_ROWS,
       list: left,
       rows: views.filter(([key]) => isTouchSetting(key)).map(([, view]) => view),
-      stateWords: [state.hidden, state.shown],
     },
     {
       layout: SETTINGS_ROWS,
       list: right,
       rows: views.filter(([key]) => !isTouchSetting(key)).map(([, view]) => view),
-      stateWords: [state.off, state.on],
     },
   ]);
 }
@@ -194,8 +191,8 @@ export function createSettingsCard(
       label: words[key],
       note: words.descriptions[key],
       switch: true,
+      switchGlyph: createSwitchGlyph(document),
     });
-    view.switch!.append(createSwitchGlyph(document));
     (isTouchSetting(key) ? left : right).element.append(view.element);
     return [key, view] as const;
   });
@@ -216,7 +213,7 @@ export function createSettingsCard(
   frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
   frame.setFooter(install === undefined ? [back] : [install, back]);
-  registerSettingsRows(frame, [left, right], views, words.state);
+  registerSettingsRows(frame, [left, right], views);
   // The steps card's view sits over the settings card's, under the one backdrop.
   const steps = createCardFrame(document, {
     bodyOutset: 0,

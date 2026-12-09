@@ -191,15 +191,37 @@ it("re-places a measured Settings switch in place as its state word changes", ()
     list.style.width = "320px";
   });
   const context = {
+    font: "",
     measureText(text: string) {
       return {
-        actualBoundingBoxAscent: text === WORDS.state.on ? 188 : 164,
-        actualBoundingBoxDescent: 12,
-        width: text.length * 112,
+        actualBoundingBoxAscent: text === WORDS.state.on ? 14 : 10,
+        actualBoundingBoxDescent: 3,
       };
     },
-  } as CanvasRenderingContext2D;
+  } as unknown as CanvasRenderingContext2D;
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+  // Rendered boxes: a row as high as it is placed, one line per text part, and a value stack of
+  // the switch, its gap and its state word's line less the word's ink inset.
+  const length = (element: Element, property: string) =>
+    Number.parseFloat((element as HTMLElement).style.getPropertyValue(property)) || 0;
+  const rendered = Element.prototype.getBoundingClientRect;
+  const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    const row = this.closest(".ui-form-row");
+    if (row === null) {
+      return rendered.call(this);
+    }
+    const height =
+      this === row
+        ? length(row, "--ui-form-row-height")
+        : this.matches(".ui-form-row-value")
+          ? 42 - length(row, "--ui-form-state-inset-px")
+          : this.matches(".ui-form-row-text")
+            ? 40
+            : 20;
+    return new DOMRect(0, 0, 100, height);
+  });
   try {
     const fps = view.switches.fps;
     view.showSwitches(() => false);
@@ -215,6 +237,7 @@ it("re-places a measured Settings switch in place as its state word changes", ()
     expect(fps.getAttribute("aria-checked")).toBe("true");
     expect(description(fps)).toBe(WORDS.descriptions.fps);
   } finally {
+    boxes.mockRestore();
     getContext.mockRestore();
   }
 });

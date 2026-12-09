@@ -1,11 +1,10 @@
-import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { createFormRows, createSwitchGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import { createGameFormRow } from "../binding/index.ts";
 import { SWITCH_ROWS } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
-import { createSwitchGlyph } from "./controlGlyphs.ts";
 import { registerSwitchRows } from "./switchRows.ts";
 
 // The Cheats card keeps the unlock buttons in a centred row above the Invincibility switch.
@@ -65,8 +64,8 @@ export function createCheatsCard(
     label: words.invulnerable,
     note: words.invulnerableNote,
     switch: true,
+    switchGlyph: createSwitchGlyph(document),
   });
-  invincibility.switch!.append(createSwitchGlyph(document));
   rows.element.append(invincibility.element);
   const status = document.createElement("p");
   status.className = "ui-card-text ui-text-body cheats-status";
@@ -77,14 +76,7 @@ export function createCheatsCard(
   frame.setFooter([back]);
   frame.presses.add(unlocks.group);
   frame.presses.add(invincibility.element);
-  registerSwitchRows(frame, [
-    {
-      layout: SWITCH_ROWS,
-      list: rows,
-      rows: [invincibility],
-      stateWords: [words.state.off, words.state.on],
-    },
-  ]);
+  registerSwitchRows(frame, [{ layout: SWITCH_ROWS, list: rows, rows: [invincibility] }]);
   return {
     actions,
     back,
