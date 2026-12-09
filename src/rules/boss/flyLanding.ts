@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { collisionCandidates, EDGE } from "../../core/index.ts";
@@ -65,7 +66,7 @@ function landingRoute(
       ) {
         continue;
       }
-      const target = preferred ?? { x: Math.max(left, Math.min(right, at.x)), y };
+      const target = preferred ?? { x: clampFromMinimum(left, right, at.x), y };
       if (!supportedLanding(object, world, target)) {
         continue;
       }

@@ -1,3 +1,5 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
+
 import { collisionCandidates, EDGE } from "../../core/index.ts";
 import type { ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import type { BehaviourTrack, BehaviourWorld } from "./behaviourReach.ts";
@@ -156,7 +158,7 @@ export function spanEnd(
     const from = Math.max(low, left);
     const to = Math.min(high, right);
     if (at.x >= from - EDGE && at.x <= to + EDGE) {
-      return Math.max(from, Math.min(to, desired));
+      return clampFromMinimum(from, to, desired);
     }
   }
   return at.x;
