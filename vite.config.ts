@@ -55,7 +55,7 @@ export default gameViteConfig<typeof ConfigModules>({
       phaserBuildPlugin(PHASER_BUILD),
       hashedIconsPlugin({ icons: ICONS }),
       webManifestPlugin(),
-      publicFilesPlugin(UNNAMED_PUBLIC_FILES),
+      publicFilesPlugin({ always: UNNAMED_PUBLIC_FILES }),
       precachePlugin(
         metadata.buildId,
         "play/index.html",
@@ -71,9 +71,6 @@ export default gameViteConfig<typeof ConfigModules>({
   testTimeout: 5_000,
 }).then((config) => ({
   ...config,
-  // The public files the output names ship instead (publicFilesPlugin), so per-file art the build
-  // packs into atlas pages and other development-only copies stay out of the deployment.
-  build: { ...config.build, copyPublicDir: false },
   test: {
     ...config.test,
     // Each project names its own tests, since a project extends the root include list.
@@ -82,12 +79,9 @@ export default gameViteConfig<typeof ConfigModules>({
     // garbage grow past the check container's limit together. The suite's largest live heap is
     // about 250 MB; the cap makes each worker collect well before the four reach the limit.
     execArgv: ["--max-old-space-size=512"],
-    maxWorkers: 4,
     projects: [
       { extends: true, test: { exclude: DOM_TESTS, include: [TESTS], name: "node" } },
       { extends: true, test: { environment: "happy-dom", include: DOM_TESTS, name: "dom" } },
     ],
-    // game-kit's Phaser adapters import phaser at runtime; inlining them lets a test's phaser mock apply.
-    server: { deps: { inline: ["@andornaut/game-kit"] } },
   },
 }));

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 
-import type { PluginOption } from "vite";
+import type { Plugin, PluginOption } from "vite";
 import { expect, it } from "vitest";
 
 import configPromise from "../../vite.config.ts";
@@ -28,7 +28,7 @@ it("retains the game's ordered HTML, loading, atlas, offline and security pipeli
     "game-kit-phaser-build",
     "game-kit-hashed-icons",
     "game-kit-web-manifest",
-    "chibis-way-home-public-files",
+    "game-kit-public-files",
     "chibis-way-home-precache-art",
     "game-kit-precache",
     "game-kit-security-headers",
@@ -42,7 +42,10 @@ it("builds only the player's pages and named public files, with the preview host
     main: resolve(repoRoot, "pages/index.html"),
     play: resolve(repoRoot, "pages/play/index.html"),
   });
-  expect(config.build?.copyPublicDir).toBe(false);
+  const publicFiles = (await Promise.all(config.plugins ?? [])).find(
+    (plugin) => plugin && !Array.isArray(plugin) && plugin.name === "game-kit-public-files",
+  ) as Plugin;
+  expect((publicFiles.config as () => unknown)()).toEqual({ build: { copyPublicDir: false } });
   expect([config.preview?.allowedHosts, config.server?.allowedHosts]).toEqual([
     ["chibi-preview"],
     ["chibi-preview"],
