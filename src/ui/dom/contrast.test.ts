@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { expect, it } from "vitest";
 
@@ -81,4 +81,26 @@ it("draws a locked stage's name and number at full opacity", () => {
       /(?<![\w-])opacity:/.test(body),
   );
   expect(faded).toEqual([]);
+});
+
+// Each rule across the UI's stylesheets that sets the page divider's colour, with the palette
+// colour it reads.
+const dividerColours = readdirSync("src/ui/dom")
+  .filter((name) => name.endsWith(".css"))
+  .flatMap((name) => rules(`src/ui/dom/${name}`))
+  .flatMap(([selector, body]) =>
+    [...body.matchAll(/--ui-page-divider-colour:\s*var\(--colour-([\w-]+)\)/g)].map(
+      ([, name]) => [selector, name!] as const,
+    ),
+  )
+  .sort(([a], [b]) => (a < b ? -1 : 1));
+
+// The Summary's statistics divider is slate, which holds 3:1 as a graphic on its black view; every
+// other divider, the death card's included, inherits the layer's ink.
+it("draws the Summary statistics divider in slate and every other divider in ink", () => {
+  expect(dividerColours).toEqual([
+    ["#game > .ui-layer", "ink"],
+    [".stage-summary > .ui-run-stats", "slate"],
+  ]);
+  expect(contrast(colours.slate!, "#000000")).toBeGreaterThanOrEqual(3);
 });
