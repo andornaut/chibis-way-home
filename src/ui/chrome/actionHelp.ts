@@ -1,3 +1,5 @@
+import { lineParts } from "@andornaut/game-kit/runtime/lines";
+
 import type { ControlAction } from "../../data/types/index.ts";
 
 export type ActionHelpPart =
@@ -5,21 +7,14 @@ export type ActionHelpPart =
   | { readonly action: ControlAction; readonly kind: "action" };
 
 export function actionHelpParts(text: string): readonly ActionHelpPart[] {
-  const parts: ActionHelpPart[] = [];
-  let start = 0;
-  for (const match of text.matchAll(/\{([^{}]+)\}/gu)) {
-    if (match.index > start) {
-      parts.push({ kind: "text", text: text.slice(start, match.index) });
+  return lineParts({}, text).map((part): ActionHelpPart => {
+    if (part.kind === "text") {
+      return part;
     }
-    const action = match[1];
+    const action = part.name;
     if (action !== "move" && action !== "jump" && action !== "use") {
       throw new Error(`Unknown action help token ${action}`);
     }
-    parts.push({ action, kind: "action" });
-    start = match.index + match[0].length;
-  }
-  if (start < text.length) {
-    parts.push({ kind: "text", text: text.slice(start) });
-  }
-  return parts;
+    return { action, kind: "action" };
+  });
 }
