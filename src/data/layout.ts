@@ -310,7 +310,8 @@ export const ROOM_LAYOUT = {
 
 // The cutscene's stage summary.
 export const STAGE_SUMMARY = {
-  // Each statistics column's width.
+  // Sets the statistics group's width: twice this plus the card padding on each side. The two
+  // columns share that width with the shared divider band, so each is wider than this.
   columnWidth: 152,
   // The preview image's drawn height.
   previewHeight: 120,
