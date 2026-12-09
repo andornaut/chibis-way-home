@@ -100,7 +100,7 @@ const dividerColours = readdirSync("src/ui/dom")
 it("draws the Summary statistics divider in slate and every other divider in ink", () => {
   expect(dividerColours).toEqual([
     ["#game > .ui-layer", "ink"],
-    [".stage-summary > .ui-run-stats", "slate"],
+    [".stage-summary-body > .ui-run-stats", "slate"],
   ]);
   expect(contrast(colours.slate!, "#000000")).toBeGreaterThanOrEqual(3);
 });

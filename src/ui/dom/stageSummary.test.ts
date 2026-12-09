@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it } from "vitest";
 
 import { CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { STATS_SCOPE_TEXT, TEXT } from "../../data/text.ts";
-import { capTop, FONT_METRICS, hitMargin, UI_FONT_FACE } from "../layout/index.ts";
+import { capTop, FONT_METRICS, hitMargin, PAGE_FRAME, UI_FONT_FACE } from "../layout/index.ts";
 import {
   createStageSummary,
   type LineInk,
+  STAGE_SUMMARY_TITLE,
   stageSummaryGaps,
   type StageSummaryWords,
 } from "./stageSummary.ts";
@@ -100,7 +102,28 @@ it("centres Continue's face at y 296 in the page inset, its press area starting 
   expect(inset + 291 + size.width / 2).toBe(SCREEN.width / 2);
   const top = SCREEN.height - inset - size.height;
   expect([top, top - hit]).toEqual([296, 284]);
+  const { footer } = placeModalFrame(PAGE_FRAME, { body: 0, footer: size.height });
+  expect(footer).toEqual({
+    height: size.height,
+    width: SCREEN.width - 2 * inset,
+    x: inset,
+    y: top,
+  });
 });
+
+// The zone's box trims to its cap height and baseline, so the body's first row spaces its ink from
+// the zone's baseline as each row does from the one before.
+it.each([17, 18])(
+  "puts a zone %i tall 16 below the top and starts the body at its baseline",
+  (cap) => {
+    const { body, title } = placeModalFrame(PAGE_FRAME, {
+      body: 0,
+      title: { ...STAGE_SUMMARY_TITLE, height: cap },
+    });
+    expect(title.y).toBe(CARD_CONTENT.padding);
+    expect(body.y).toBe(title.y + cap);
+  },
+);
 
 // Each row's box trims to its cap height and baseline, so its margin adds the ink the previous row
 // drops below its baseline and the ink this row lifts above its cap height to the rule's gap.

@@ -198,7 +198,7 @@ async function shown(game: object, mode: Mode) {
   departure.init(DEPARTURE);
   shutdowns.push(() => departure.events.emit("shutdown"));
   departure.create();
-  control(".stage-summary-footer .ui-text-button").focus();
+  control(".stage-summary .ui-modal-footer .ui-text-button").focus();
   return {
     acted: vi.spyOn(departure, "continue").mockImplementation(() => {}),
     dialogue,

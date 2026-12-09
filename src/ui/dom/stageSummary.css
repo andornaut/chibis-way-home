@@ -1,6 +1,6 @@
-/* The full-page stage summary (stageSummary.ts), after ui.css and runStats.css. Lengths are base
-   pixels times --ui-unit, from the layer's layout properties and STAGE_SUMMARY_LAYOUT on the
-   summary's view. */
+/* The full-page stage summary (stageSummary.ts), a page on the kit's modal frame, after ui.css and
+   runStats.css. Lengths are base pixels times --ui-unit, from the layer's layout properties and
+   STAGE_SUMMARY_LAYOUT on the summary's view. */
 
 /* The view is black behind the page, as the stage between them is. */
 .stage-summary-view {
@@ -9,23 +9,18 @@
   touch-action: none;
 }
 
-/* The page's rows centred down from its padding: each text row trims to its cap height and
-   alphabetic baseline, and the margins above the rows (stageSummaryGaps) add each line's measured
-   ink past those, so the gaps between rows are the gaps between their ink. */
 .stage-summary {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
+  color: var(--colour-lgrey);
+}
+
+/* The body's rows centred down from the title's baseline: each text row trims to its cap height
+   and alphabetic baseline, and the margins above the rows (stageSummaryGaps) add each line's
+   measured ink past those, so the gaps between rows are the gaps between their ink. */
+.stage-summary-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: calc(var(--ui-unit) * var(--summary-padding) * 1px);
-  color: var(--colour-lgrey);
   text-align: center;
-}
-
-.stage-summary:focus {
-  outline: none;
 }
 
 .stage-summary-zone,
@@ -47,7 +42,7 @@
 
 /* The body role sets the theme's ink; the progress line and the metrics' labels are light grey. */
 .stage-summary-progress,
-.stage-summary .ui-run-stats-label {
+.stage-summary-body .ui-run-stats-label {
   color: var(--colour-lgrey);
 }
 
@@ -63,20 +58,20 @@
 /* The metrics beside the totals, unboxed with a central divider, their first ink a row gap below
    the preview; values white. The divider is slate, which holds 3:1 on the black view where the
    layer's ink would not; the death card's keeps ink on its light face. */
-.stage-summary > .ui-run-stats {
+.stage-summary-body > .ui-run-stats {
   --ui-page-divider-colour: var(--colour-slate);
   width: calc(var(--ui-unit) * var(--summary-stats-width) * 1px);
   margin-top: calc(var(--ui-unit) * var(--summary-stats-gap) * 1px);
 }
 
-.stage-summary .ui-run-stats-value {
+.stage-summary-body .ui-run-stats-value {
   color: var(--colour-white);
 }
 
 /* The statement's ink a group gap below the last metric's ink: the speaker's name in their
    colour, a gap, then what they say in cream. The space between them, which a screen reader
    reads, takes no width. */
-.stage-summary > .stage-summary-statement {
+.stage-summary-body > .stage-summary-statement {
   margin-top: calc(var(--ui-unit) * var(--summary-statement-gap) * 1px);
   color: var(--colour-cream);
 }
@@ -103,13 +98,4 @@
 
 .stage-summary-speaker[data-colour="tan"] {
   color: var(--colour-tan);
-}
-
-/* The footer, the page inset in from the view's sides and bottom, where the sole Continue's
-   action group centres it. */
-.stage-summary-footer {
-  position: absolute;
-  right: calc(var(--ui-unit) * var(--summary-padding) * 1px);
-  bottom: calc(var(--ui-unit) * var(--summary-padding) * 1px);
-  left: calc(var(--ui-unit) * var(--summary-padding) * 1px);
 }

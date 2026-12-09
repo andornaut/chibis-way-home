@@ -2,20 +2,28 @@ import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
+import { createModalFrame } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { CARD_CONTENT, DEATH_CARD, STAGE_PREVIEW, STAGE_SUMMARY } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
-import { capTop, FONT_METRICS, type StatsMetricRow, UI_FONT_FACE } from "../layout/index.ts";
-import { createActions } from "./actions.ts";
+import {
+  capTop,
+  FONT_METRICS,
+  PAGE_FRAME,
+  type StatsMetricRow,
+  UI_FONT_FACE,
+} from "../layout/index.ts";
+import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
+import { registerLayout, rendered } from "./layout.ts";
 import { createRunStats } from "./runStats.ts";
 
-// The full-page stage summary in the HTML UI (stageSummary.css, after runStats.css): over a black
-// view, the zone's name, the stage and progress lines, the cleared stage's preview, the stage's
-// metrics beside the totals, the antagonist's clear statement where there is one, and Continue
-// centred in the footer, a sole action in its kit action group. The cutscene between stages and
-// the departure from a zone show it.
+// The full-page stage summary in the HTML UI (stageSummary.css, after runStats.css), a page on the
+// kit's modal frame over a black view: the zone's name as its title, the stage and progress lines,
+// the cleared stage's preview, the stage's metrics beside the totals and the antagonist's clear
+// statement where there is one in its body, and Continue centred in its footer. The cutscene
+// between stages and the departure from a zone show it.
 
 const { body, compactMainHeading } = FONT_METRICS;
 // How far a metric's cap height starts below its line box, and its baseline sits above the box's
@@ -27,7 +35,6 @@ const STAT_BELOW_BASELINE =
 // The layout properties stageSummary.css reads, in base px, written on the summary's view with
 // its rows' gaps (stageSummaryGaps).
 export const STAGE_SUMMARY_LAYOUT: LayoutValues = {
-  "--summary-padding": CARD_CONTENT.padding,
   "--summary-preview-height": STAGE_SUMMARY.previewHeight,
   "--summary-preview-width":
     (STAGE_SUMMARY.previewHeight * STAGE_PREVIEW.width) / STAGE_PREVIEW.height,
@@ -50,6 +57,13 @@ export type InkMeasure = (
 
 const HEADING_ROLE = { size: compactMainHeading.size, weight: 700 };
 const BODY_ROLE = { size: body.size, weight: 400 };
+
+// The title's box trims to its cap height and baseline: its cap height sits the padding below the
+// page's top and the body starts at its baseline, so the rows' ink gaps continue from the zone's.
+export const STAGE_SUMMARY_TITLE = {
+  inkOffset: CARD_CONTENT.padding / 2,
+  inset: CARD_CONTENT.padding / 2,
+} as const;
 
 // The margins above each row that leave the rule's gaps between the rows' measured ink, each row
 // box trimmed to its cap height and baseline: a row gap between the zone, stage and progress lines,
@@ -102,7 +116,7 @@ export interface StageSummaryWords {
 
 export interface StageSummaryView {
   readonly continue: HTMLButtonElement;
-  // The summary: role dialog, named by the zone's name.
+  // The summary page: role dialog, named by the zone's name.
   readonly dialog: HTMLElement;
   // The preview, whose source the caller sets.
   readonly preview: HTMLImageElement;
@@ -137,13 +151,15 @@ export function createStageSummary(
   const root = element("div", "stage-summary-scene");
   const view = element("div", "ui-view stage-summary-view");
   writeLayoutProperties({ ...STAGE_SUMMARY_LAYOUT, ...stageSummaryGaps(measure, words) }, view);
-  const dialog = element("section", "stage-summary");
-  dialog.id = id;
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-labelledby", `${id}-zone`);
-  const zone = text("h2", "stage-summary-zone", words.zone);
-  setTextRole("summaryZone", zone);
-  zone.id = `${id}-zone`;
+  const page = createModalFrame(document, {
+    cardClassName: "stage-summary",
+    id,
+    title: words.zone,
+    titleClassName: "stage-summary-zone",
+  });
+  setTextRole("summaryZone", page.title);
+  const rows = page.content;
+  rows.classList.add("stage-summary-body");
   const preview = element("img", "stage-summary-preview");
   preview.alt = "";
   const stats = createRunStats(
@@ -151,8 +167,7 @@ export function createStageSummary(
     { columnGap: 0, divider: DEATH_CARD.dividerWidth, sizing: { mode: "equal" } },
     [words.stats, words.totals],
   );
-  dialog.append(
-    zone,
+  rows.append(
     text("p", "stage-summary-stage ui-text-body", words.stage),
     text("p", "stage-summary-progress ui-text-body", words.progress),
     preview,
@@ -175,14 +190,26 @@ export function createStageSummary(
           return line;
         })();
   if (statement !== undefined) {
-    dialog.append(statement);
+    rows.append(statement);
   }
-  const footer = element("div", "stage-summary-footer");
   const button = textButton(document, words.continue, true);
   button.dataset.continue = "";
-  footer.append(createActions(document, [button]).element);
-  dialog.append(footer);
-  view.append(dialog);
+  page.footer.element.append(button);
+  view.append(page.element);
   root.append(view);
-  return { continue: button, dialog, preview, root, ...(statement && { statement }) };
+  registerLayout(() => {
+    if (rendered(page.element)) {
+      page.layout(PAGE_FRAME, {
+        footer: { actions: measuredActions(page.footer, [button]) },
+        title: STAGE_SUMMARY_TITLE,
+      });
+    }
+  }, page.card);
+  return {
+    continue: button,
+    dialog: page.card,
+    preview,
+    root,
+    ...(statement && { statement }),
+  };
 }
