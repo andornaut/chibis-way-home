@@ -1,3 +1,4 @@
+import { isRecord } from "@andornaut/game-kit/runtime/json";
 import { randomStream, shuffled } from "@andornaut/game-kit/runtime/random";
 
 import type { MapDestination, RoomPlan, SkillId, ZoneMap } from "../data/types/index.ts";
@@ -20,7 +21,7 @@ export function sameGiftVisit(a: GiftVisit | null, b: GiftVisit | null): boolean
 }
 
 export function isGiftVisit(map: ZoneMap, value: unknown): value is GiftVisit {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   const visit = value as Partial<GiftVisit>;

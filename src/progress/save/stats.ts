@@ -1,3 +1,4 @@
+import { isNonnegative, isRecord } from "@andornaut/game-kit/runtime/json";
 import {
   saveStore,
   type StoreLoadResult,
@@ -83,14 +84,10 @@ export function hasRecordedStats(stats: Stats): boolean {
 }
 
 type Destinations = readonly Pick<MapDestination, "id" | "stages">[];
-const record = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-const duration = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0;
 const validRun = (value: unknown): value is StageRun =>
-  record(value) &&
-  duration(value.attemptSeconds) &&
-  duration(value.runSeconds) &&
+  isRecord(value) &&
+  isNonnegative(value.attemptSeconds) &&
+  isNonnegative(value.runSeconds) &&
   value.attemptSeconds <= value.runSeconds &&
   Number.isSafeInteger(value.attempts) &&
   (value.attempts as number) >= 1 &&
@@ -101,12 +98,12 @@ export function statsFormat(
   destinations: Destinations = [],
 ): SaveFormat<Stats> {
   const checked = (value: unknown): Checked<Stats> => {
-    if (!record(value) || !record(value.stages) || !record(value.zones)) {
+    if (!isRecord(value) || !isRecord(value.stages) || !isRecord(value.zones)) {
       return { ok: false, reason: "stats are not records" };
     }
     if (
-      !record(value.wholeRun) ||
-      !duration(value.wholeRun.activeSeconds) ||
+      !isRecord(value.wholeRun) ||
+      !isNonnegative(value.wholeRun.activeSeconds) ||
       !Number.isSafeInteger(value.wholeRun.deaths) ||
       (value.wholeRun.deaths as number) < 0 ||
       (value.wholeRun.skillUsed !== undefined && typeof value.wholeRun.skillUsed !== "boolean")
@@ -116,29 +113,30 @@ export function statsFormat(
     for (const [key, stage] of Object.entries(value.stages)) {
       if (
         !stages.has(key) ||
-        !record(stage) ||
-        (stage.bestSeconds !== undefined && !duration(stage.bestSeconds)) ||
+        !isRecord(stage) ||
+        (stage.bestSeconds !== undefined && !isNonnegative(stage.bestSeconds)) ||
         (stage.run !== undefined && !validRun(stage.run))
       ) {
         return { ok: false, reason: "stats contain an unknown stage or invalid run" };
       }
     }
     for (const [zone, seconds] of Object.entries(value.zones)) {
-      if (!destinations.some(({ id }) => id === zone) || !duration(seconds)) {
+      if (!destinations.some(({ id }) => id === zone) || !isNonnegative(seconds)) {
         return { ok: false, reason: "stats contain an unknown zone or invalid best" };
       }
     }
     if (value.totals !== undefined) {
       const totals = value.totals;
       if (
-        !record(totals) ||
-        !record(totals.stages) ||
-        !record(totals.zones) ||
+        !isRecord(totals) ||
+        !isRecord(totals.stages) ||
+        !isRecord(totals.zones) ||
         Object.entries(totals.stages).some(
-          ([stage, seconds]) => !stages.has(stage) || !duration(seconds),
+          ([stage, seconds]) => !stages.has(stage) || !isNonnegative(seconds),
         ) ||
         Object.entries(totals.zones).some(
-          ([zone, seconds]) => !destinations.some(({ id }) => id === zone) || !duration(seconds),
+          ([zone, seconds]) =>
+            !destinations.some(({ id }) => id === zone) || !isNonnegative(seconds),
         )
       ) {
         return { ok: false, reason: "stats contain invalid cumulative totals" };
@@ -146,11 +144,11 @@ export function statsFormat(
     }
     if (value.visit !== undefined) {
       const visit = value.visit;
-      const destination = record(visit) && destinations.find(({ id }) => id === visit.zone);
+      const destination = isRecord(visit) && destinations.find(({ id }) => id === visit.zone);
       if (
         !destination ||
-        !record(visit) ||
-        !record(visit.stages) ||
+        !isRecord(visit) ||
+        !isRecord(visit.stages) ||
         Object.entries(visit.stages).some(
           ([id, run]) => !destination.stages.includes(id) || !validRun(run),
         )

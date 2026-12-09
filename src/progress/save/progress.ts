@@ -1,3 +1,4 @@
+import { isRecord } from "@andornaut/game-kit/runtime/json";
 import type {
   Checked,
   SaveFormat,
@@ -119,7 +120,7 @@ function recentChunks(
   chunks: ReadonlySet<string>,
   stored: unknown,
 ): RecentChunks | undefined {
-  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
+  if (!isRecord(stored)) {
     return undefined;
   }
   const kept: Record<string, (readonly string[])[]> = {};
