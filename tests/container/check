@@ -55,6 +55,11 @@ case "${category}" in
     bundle)
         WORKERS_CI_COMMIT_SHA=${WORKERS_CI_COMMIT_SHA:-${CHECK_REVISION:-}}
         export WORKERS_CI_COMMIT_SHA
+        if [ -n "${CHECK_REVISION:-}" ] && [ -n "${CHECK_SOURCE_DIRTY:-}" ]; then
+            GAME_KIT_SOURCE_REVISION=${CHECK_REVISION}
+            if [ "${CHECK_SOURCE_DIRTY}" = false ]; then GAME_KIT_SOURCE_CLEAN=true; else GAME_KIT_SOURCE_CLEAN=false; fi
+            export GAME_KIT_SOURCE_REVISION GAME_KIT_SOURCE_CLEAN
+        fi
         exec node node_modules/vite/bin/vite.js build "$@"
         ;;
     art-check)
