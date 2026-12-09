@@ -21,8 +21,9 @@ vi.mock("phaser", () => ({
       }),
     };
     readonly anims = { exists: () => true };
-    // The view's camera at a fractional zoom: its viewport is device pixels wide.
-    readonly cameras = { main: { width: 1560, zoom: 390 / 180 } };
+    // The notched phone's game area camera at a fractional zoom: its viewport is device pixels
+    // wide.
+    readonly cameras = { main: { width: 1608, zoom: 402 / 180 } };
     readonly events = new EventEmitter();
     readonly game = {};
     readonly scene = {

@@ -519,7 +519,8 @@ it("dismisses outside the card only within the fitted tap distance", async () =>
       }),
     );
   };
-  const unit = 390 / 180;
+  // The notched phone at its two device pixels per CSS pixel.
+  const unit = 402 / 180;
   outside.style.setProperty("--ui-unit", String(unit));
   tap(dialog, 0);
   tap(outside, (TOUCH.tapMaxDistance + 1) * unit);

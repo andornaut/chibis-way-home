@@ -88,14 +88,15 @@ it.each([true, false])(
   },
 );
 
-it("centres the Settings footer at narrow scale even with odd measured face widths", () => {
+it("centres the Settings footer on the notched phone even with odd measured face widths", () => {
   const view = settingsCard(true);
   const install = view.install!;
   const back = view.back;
   const group = back.parentElement!;
-  const unit = 390 / SCREEN.width;
+  // The notched phone's 874x402 frame: 402 / 360 CSS px per base pixel.
+  const unit = 402 / SCREEN.height;
   const frame = view.dialog.parentElement!;
-  const box = new DOMRect(0, 0, 390, SCREEN.height * unit);
+  const box = new DOMRect(0, 0, 874, SCREEN.height * unit);
   vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(box);
   group.style.setProperty("--ui-unit", String(unit));
   for (const [button, width] of [

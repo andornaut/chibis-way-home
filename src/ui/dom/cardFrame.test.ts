@@ -86,13 +86,13 @@ it("uses the same fractional heading height in the normal and turned game views"
     title: TEXT.menu.title,
     width: "medium",
   });
-  const unit = 390 / SCREEN.height;
+  const unit = 402 / SCREEN.height;
   document.body.append(frame.root);
   try {
     frame.dialog.style.setProperty("--ui-unit", String(unit));
     frame.title.style.height = "18.5px";
     vi.spyOn(frame.frame.element, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 390, 844),
+      new DOMRect(0, 0, 402, 874),
     );
     const rect = vi.spyOn(frame.title, "getBoundingClientRect");
     vi.spyOn(frame.title, "getClientRects").mockImplementation(
@@ -102,7 +102,7 @@ it("uses the same fractional heading height in the normal and turned game views"
     const normal = frame.layout();
     rect.mockReturnValue(new DOMRect(0, 0, 18.5, 433.328125));
     const turned = frame.layout();
-    expect(normal?.title?.height).toBe(18);
+    expect(normal?.title?.height).toBe(17);
     expect(turned).toEqual(normal);
   } finally {
     frame.root.remove();

@@ -14,8 +14,8 @@ const shake = CAMERA.contactShake!;
 class Snapshot {}
 afterEach(() => vi.unstubAllGlobals());
 
-// The view at a fractional zoom, 64 device pixels in from the canvas's left.
-const ZOOM = 390 / 180;
+// The notched phone's game area at a fractional zoom, 70 device pixels in from the canvas's left.
+const ZOOM = 402 / 180;
 function fixture() {
   vi.stubGlobal("HTMLImageElement", Snapshot);
   const events = new EventEmitter();
@@ -28,7 +28,7 @@ function fixture() {
       this.scrollY = y;
     },
     width: Math.round(SCREEN.width * ZOOM),
-    x: 64,
+    x: 70,
     y: 0,
     zoom: ZOOM,
   };
