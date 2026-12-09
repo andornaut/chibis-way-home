@@ -106,14 +106,25 @@
   display: none;
 }
 
-/* Art's ui-button face, its label centred on the face above the lip and clear of its sides by
-   the button inset. */
+/* Art's ui-button face on the kit's button frame states (buttonFrame.css): ui-button,
+   ui-button-pressed, ui-button-primary for the primary role and its pressed frame, and the flat
+   disabled ui-button, which has no lip; the theme's primary text slot colours a primary label.
+   Focus and press fill the face inside its frame from the theme's focus and pressed slots. The
+   label is centred on the face above the lip and clear of its sides by the button inset. */
 .ui-text-button-face {
-  --ui-frame-image: var(--ui-button-image);
-  --ui-frame-slice: var(--ui-button-slice);
-  --ui-frame-width: var(--ui-button-border);
+  --ui-button-frame-image: var(--ui-button-image);
+  --ui-button-frame-slice: var(--ui-button-slice);
+  --ui-button-frame-width: var(--ui-button-border);
+  --ui-button-frame-pressed-image: var(--ui-button-pressed-image);
+  --ui-button-frame-pressed-slice: var(--ui-button-pressed-slice);
+  --ui-button-frame-primary-image: var(--ui-button-primary-image);
+  --ui-button-frame-primary-slice: var(--ui-button-primary-slice);
+  --ui-button-frame-primary-width: var(--ui-button-primary-border);
+  --ui-button-frame-primary-pressed-image: var(--ui-button-primary-pressed-image);
+  --ui-button-frame-primary-pressed-slice: var(--ui-button-primary-pressed-slice);
+  --ui-button-frame-disabled-image: var(--ui-button-disabled-image);
+  --ui-button-frame-disabled-slice: var(--ui-button-disabled-slice);
 
-  box-sizing: border-box;
   width: 100%;
   height: calc(var(--ui-unit) * var(--button-height) * 1px);
   /* Preserve native nine-slice fractional-border and lip compensation. */
@@ -125,49 +136,27 @@
   font-size: calc(var(--ui-unit) * var(--ui-text-label-size) * 1px);
   font-weight: var(--ui-text-label-weight);
   line-height: calc(var(--ui-unit) * var(--ui-text-label-line-height) * 1px);
-  background-clip: padding-box;
   white-space: nowrap;
 }
 
-.ui-text-button:is([data-pressed], [data-ui-pressed]) .ui-text-button-face {
-  --ui-frame-image: var(--ui-button-pressed-image);
-  --ui-frame-slice: var(--ui-button-pressed-slice);
-}
-
-.ui-text-button:is([data-pressed], [data-ui-pressed]) .ui-text-button-label {
+.ui-text-button[data-ui-pressed] .ui-text-button-label {
   translate: 0 var(--button-sink);
 }
 
-/* Art's ui-button-primary face; the theme's primary text slot colours its label. */
-.ui-text-button-primary .ui-text-button-face {
-  --ui-frame-image: var(--ui-button-primary-image);
-  --ui-frame-slice: var(--ui-button-primary-slice);
-  --ui-frame-width: var(--ui-button-primary-border);
-}
-
-.ui-text-button-primary:is([data-pressed], [data-ui-pressed]) .ui-text-button-face {
-  --ui-frame-image: var(--ui-button-primary-pressed-image);
-  --ui-frame-slice: var(--ui-button-primary-pressed-slice);
-}
-
-/* A disabled text button: art's flat disabled ui-button face, which has no lip, with its label in
-   the theme's disabled text slot centred on the whole button. It never shows pressed; a disabled one takes no press or
-   focus, and an aria-disabled one takes a press only to refuse it. */
+/* A disabled text button's label, in the theme's disabled text slot, is centred on the whole
+   lipless face. It never shows pressed; a disabled one takes no press or focus, and an
+   aria-disabled one takes a press only to refuse it. */
 .ui-text-button:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
 }
 
 .ui-text-button:is(:disabled, [aria-disabled="true"]) .ui-text-button-face {
-  --ui-frame-image: var(--ui-button-disabled-image);
-  --ui-frame-slice: var(--ui-button-disabled-slice);
-
   padding-top: calc(var(--ui-unit) * (var(--ui-button-bottom) - var(--ui-button-top)) * 1px);
   padding-bottom: 0;
 }
 
-/* Focus and press fill the face inside its frame from the theme's focus and pressed slots
-   (uiTheme.css, with controls.css's focus fill): the frame drops its own fill so the slot's shows.
-   --button-state-fill and --button-state-ink carry the same state to compound controls. */
+/* --button-state-fill and --button-state-ink carry the theme's focus and pressed slots
+   (uiTheme.css, with controls.css's focus fill) to compound controls. */
 #game > .ui-layer :is(.ui-standard-button, .ui-text-button):focus-visible {
   outline: none;
 }
@@ -182,36 +171,12 @@
   --button-state-ink: var(--ui-colour-button-pressed-text);
 }
 
-.ui-text-button:not(:disabled, [aria-disabled="true"]):is(
-    :focus-visible,
-    [data-pressed],
-    [data-ui-pressed]
-  )
-  .ui-text-button-face {
-  border-image-slice: var(--ui-frame-slice);
-  background-color: var(--button-state-fill);
-  color: var(--button-state-ink);
-}
-
 @media (forced-colors: active) {
   #game > .ui-layer {
     --ui-button-focus-fill: Highlight;
     --ui-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: ButtonText;
     --ui-colour-button-pressed-text: ButtonFace;
-  }
-
-  .ui-text-button .ui-text-button-face {
-    forced-color-adjust: none;
-    border-image: none;
-    border-color: ButtonText;
-    background: ButtonFace padding-box;
-    color: ButtonText;
-  }
-
-  .ui-text-button:is(:disabled, [aria-disabled="true"]) .ui-text-button-face {
-    border-color: GrayText;
-    color: GrayText;
   }
 }
 

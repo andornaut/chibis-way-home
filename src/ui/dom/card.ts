@@ -39,22 +39,24 @@ export interface CardView<Key extends string> {
   readonly root: HTMLElement;
 }
 
-// The secondary text button's classes, for a kit component that builds its own buttons.
+// The secondary text button's classes, for a kit component that builds its own buttons. Its face
+// takes art's frame for its state through the kit's button frame (buttonFrame.css).
 export const TEXT_BUTTON_APPEARANCE = {
   className: "ui-text-button",
   contentClassName: "ui-text-button-label",
-  face: { className: "ui-text-button-face ui-frame ui-control-button" },
+  face: { className: "ui-text-button-face ui-button-frame ui-control-button" },
   layout: "caller",
 } as const;
 
 // A text button: its box is its face, art's frame with the label; the group that holds it gives
-// it its press area.
+// it its press area. The button carries its role, which picks its frame.
 export function textButton(document: Document, label: string, primary = false): HTMLButtonElement {
   const { element: button } = createGameButton(
     document,
     {
       ...TEXT_BUTTON_APPEARANCE,
       className: primary ? "ui-text-button ui-text-button-primary" : "ui-text-button",
+      role: primary ? "primary" : "secondary",
     },
     { kind: "text", label },
   );

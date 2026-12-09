@@ -5,23 +5,19 @@
 }
 
 .celebration-card .ui-text-button-primary .ui-text-button-face {
-  --ui-frame-image: var(--ui-resume-image);
-  --ui-frame-slice: var(--ui-resume-slice);
-  --ui-frame-width: var(--ui-resume-border);
+  --ui-button-frame-primary-image: var(--ui-resume-image);
+  --ui-button-frame-primary-slice: var(--ui-resume-slice);
+  --ui-button-frame-primary-width: var(--ui-resume-border);
+  --ui-button-frame-primary-pressed-image: var(--ui-resume-pressed-image);
+  --ui-button-frame-primary-pressed-slice: var(--ui-resume-pressed-slice);
   --ui-button-bottom: var(--ui-resume-bottom);
   --ui-button-left: var(--ui-resume-left);
   --ui-button-top: var(--ui-resume-top);
 
   /* Retain the green raster edges and fill the face inside them from the slot. */
-  border-image-slice: var(--ui-frame-slice);
+  border-image-slice: var(--ui-button-frame-state-slice);
   background: var(--ui-colour-button-primary-face) padding-box;
   color: var(--ui-colour-button-primary-text);
-}
-
-.celebration-card
-  .ui-text-button-primary:is([data-pressed], [data-ui-pressed])
-  .ui-text-button-face {
-  --ui-frame-image: var(--ui-resume-pressed-image);
 }
 
 .celebration-card .ui-text-button-primary .ui-text-button-label {
