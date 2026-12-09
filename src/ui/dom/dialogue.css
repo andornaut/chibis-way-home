@@ -1,6 +1,8 @@
-/* The dialogue panel and a conversation's buttons (dialogue.ts), after ui.css. Lengths are base
-   pixels times --ui-unit, from the layer's layout properties and DIALOGUE_PANEL_LAYOUT and
-   DIALOGUE_FOOTER_LAYOUT on the scene's view. Text takes its role's class (theme.ts). */
+/* The dialogue panel and a conversation's buttons (dialogue.ts), after ui.css and the kit's
+   modalFrame.css. Lengths are base pixels times --ui-unit, from the layer's layout properties and
+   DIALOGUE_PANEL_LAYOUT and DIALOGUE_FOOTER_LAYOUT on the scene's view. Text takes its role's
+   class (theme.ts). Each part is placed by its side in data-ui-dialogue-side, on the game's own
+   panel or on the kit's lead column in a conversation. */
 
 /* A conversation's region over its backdrop. Only its buttons take presses; a press anywhere else
    lands on the backdrop. */
@@ -10,6 +12,8 @@
   pointer-events: none;
 }
 
+/* The conversation takes the focus on open and after a press off its buttons: a region, not a
+   control, so it shows no focus treatment; its buttons show the kit's ring under keyboard focus. */
 .dialogue-region:focus {
   outline: none;
 }
@@ -31,8 +35,8 @@
   display: none;
 }
 
-/* The panel across the top of the view. It takes no presses: a conversation's backdrop takes
-   them, and a bark or notice reads its own from the page. */
+/* The panel across the top of the view, the containing block of its parts. It takes no presses:
+   a conversation's backdrop takes them, and a bark or notice reads its own from the page. */
 .dialogue-panel {
   position: absolute;
   top: calc(var(--ui-unit) * var(--dialogue-y) * 1px);
@@ -75,7 +79,13 @@
   pointer-events: none;
 }
 
-/* Art's portrait frame, the panel's padding in from its top and the speaker's end, and the
+/* The kit's lead column in a conversation stays unpositioned and unclipped, so its parts take the
+   panel's box and the name tab overhangs its top. */
+.dialogue-panel .ui-dialogue-lead {
+  overflow: visible;
+}
+
+/* Art's portrait frame, the panel's padding in from its top and the speaker's side, and the
    portrait filling the slot inside its border. */
 .dialogue-portrait-frame {
   position: absolute;
@@ -88,7 +98,7 @@
   image-rendering: pixelated;
 }
 
-.dialogue-panel[data-side="right"] .dialogue-portrait-frame {
+[data-ui-dialogue-side="end"] .dialogue-portrait-frame {
   right: calc(var(--ui-unit) * var(--dialogue-padding) * 1px);
   left: auto;
 }
@@ -119,7 +129,7 @@
   color: var(--ui-colour-text-primary);
 }
 
-.dialogue-panel[data-side="right"] .dialogue-name-tab {
+[data-ui-dialogue-side="end"] .dialogue-name-tab {
   right: auto;
   left: calc(var(--ui-unit) * var(--dialogue-tab-end) * 1px);
 }
@@ -165,7 +175,7 @@
   height: 100%;
 }
 
-.dialogue-panel[data-side="right"] .dialogue-text {
+[data-ui-dialogue-side="end"] .dialogue-text {
   left: calc(var(--ui-unit) * var(--dialogue-text-right) * 1px);
 }
 
@@ -182,8 +192,8 @@
   text-align: start;
 }
 
-/* The paging row across the bottom, the shared page content inset from each side: the group
-   places Previous at its left edge and Next at its right. */
+/* The paging row's host across the bottom, the shared page content inset from each side: the
+   kit's paging row places Previous at its left edge and Next at its right. */
 .dialogue-region .dialogue-footer {
   position: absolute;
   bottom: calc(var(--ui-unit) * var(--dialogue-footer-bottom) * 1px);

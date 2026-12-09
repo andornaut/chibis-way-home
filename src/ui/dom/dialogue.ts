@@ -1,4 +1,10 @@
 import { containsPoint } from "@andornaut/game-kit/runtime/rect";
+import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import {
+  createHostedDialoguePanel,
+  type DialogueSide,
+  type HostedDialoguePanelView,
+} from "@andornaut/game-kit/runtime/web/ui/dom/dialoguePanel";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -6,27 +12,29 @@ import {
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { DIALOGUE_PANEL_ALPHA } from "../../data/dialogues.ts";
-import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
+import { SCREEN } from "../../data/screen.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
-import type { DialogueControl } from "../dialogue/conversation.ts";
-import {
-  DIALOGUE_PORTRAIT_SIZE,
-  DIALOGUE_SCREEN,
-  dialogueSpeakerLayout,
-  PAGING_ROW,
-} from "../layout/index.ts";
-import { type ActionsView, createActions } from "./actions.ts";
+import type { DialogueControl, DialogueParagraph } from "../dialogue/conversation.ts";
+import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
+import { createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
+import { registerLayout, rendered } from "./layout.ts";
 
 // The dialogue panel in the HTML UI (dialogue.css, on ui.css): art's ui-dialogue-box at the
 // panel's alpha across the top of the view, the portrait in art's ui-portrait-frame at the
-// speaker's end, the speaker's name tab in art's ui-name-tab of their colour above the panel's
-// other end, and the paragraph's text column. Conversations, barks and unlock notices share it;
-// a conversation adds Previous and Next below it in a kit action group and Skip at the top right,
-// and a gift room shows it above its card (room.ts).
+// speaker's side, the speaker's name tab in art's ui-name-tab of their colour above the panel's
+// other end, and the paragraph's text column, each placed by the side in data-ui-dialogue-side.
+// A conversation holds the kit's hosted dialogue panel in it, with Previous and Next on the kit's
+// paging row across the view's bottom and Skip at the top right; barks, unlock notices and gift
+// rooms (room.ts) show the game's own panel with the same parts and no paging.
 
 const { box } = DIALOGUE_SCREEN;
 const { nameTab } = DIALOGUE_LAYOUT;
+
+// The paging row across the view, the card padding in from each side: Previous at its start edge
+// and Next at its end, alone or together.
+const PAGING_WIDTH = SCREEN.width - 2 * CARD_CONTENT.padding;
 
 // The layout properties dialogue.css reads, in base px, written on each panel's scene view.
 export const DIALOGUE_PANEL_LAYOUT: LayoutValues = {
@@ -54,6 +62,11 @@ export const DIALOGUE_FOOTER_LAYOUT: LayoutValues = {
   "--dialogue-action-height": TEXT_BUTTON.height,
   "--dialogue-footer-bottom": DIALOGUE_LAYOUT.departureInset,
 };
+
+// The kit's dialogue side for a speaker's portrait side.
+function dialogueSide(side: DialogueSpeaker["side"]): DialogueSide {
+  return side === "left" ? "start" : "end";
+}
 
 // A paragraph as the panel shows it: its speaker's side, and their name tab, or none for a null
 // name; a heading is a bold first line above the text, in place of a name tab. The text is a
@@ -88,16 +101,28 @@ const element = <K extends keyof HTMLElementTagNameMap>(
   return created;
 };
 
-// An empty panel, its parts identified by id.
-export function createDialoguePanel(document: Document, id: string): DialoguePanelView {
-  const panel = element(document, "div", "dialogue-panel");
-  const frame = element(document, "div", "dialogue-portrait-frame");
+// The portrait image in its frame, for the caller to set.
+function createPortrait(document: Document, frame: HTMLElement): HTMLImageElement {
   const portrait = element(document, "img", "dialogue-portrait");
   portrait.alt = "";
   frame.append(portrait);
-  const tab = element(document, "h2", "dialogue-name-tab ui-frame");
+  return portrait;
+}
+
+// tab as the speaker's name tab: art's frame and the name's text role, the panel's heading.
+function nameTabPart(id: string, tab: HTMLElement): void {
+  tab.classList.add("dialogue-name-tab", "ui-frame");
   setTextRole("dialogueName", tab);
   tab.id = `${id}-name`;
+}
+
+// An empty panel without paging, its parts identified by id.
+export function createDialoguePanel(document: Document, id: string): DialoguePanelView {
+  const panel = element(document, "div", "dialogue-panel");
+  const frame = element(document, "div", "dialogue-portrait-frame");
+  const portrait = createPortrait(document, frame);
+  const tab = element(document, "h2", "");
+  nameTabPart(id, tab);
   tab.hidden = true;
   const words = element(document, "div", "dialogue-words");
   const heading = element(document, "p", "dialogue-heading");
@@ -113,10 +138,10 @@ export function createDialoguePanel(document: Document, id: string): DialoguePan
   return { element: panel, heading, line, portrait, tab };
 }
 
-// Shows paragraph in panel: the portrait at the speaker's end, the name tab or heading, and the
+// Shows paragraph in panel: the portrait at the speaker's side, the name tab or heading, and the
 // text.
 export function showPanelParagraph(panel: DialoguePanelView, paragraph: PanelParagraph): void {
-  panel.element.dataset.side = paragraph.side;
+  panel.element.dataset.uiDialogueSide = dialogueSide(paragraph.side);
   const tabbed = paragraph.name !== null && paragraph.heading === undefined;
   panel.tab.hidden = !tabbed;
   if (paragraph.name !== null && tabbed) {
@@ -141,27 +166,35 @@ export interface DialogueWords {
 }
 
 export interface DialogueView {
-  // Previous and Next in the paging row.
-  readonly actions: ActionsView;
   // The full-area backdrop under the panel, which takes presses off the navigation buttons.
   readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<DialogueControl, HTMLButtonElement>>;
   // The conversation: role dialog, named by its label, holding the panel and the buttons.
   readonly dialog: HTMLElement;
-  // The paging row's element.
+  // The paging row's host across the view's bottom.
   readonly footer: HTMLElement;
-  readonly panel: DialoguePanelView;
+  // The paragraph's text in the kit's words.
+  readonly line: HTMLElement;
+  // The kit's hosted dialogue panel in the game's panel.
+  readonly panel: HostedDialoguePanelView;
+  // The portrait in the kit's portrait part, whose source the caller sets.
+  readonly portrait: HTMLImageElement;
   // The cleared stage's preview, filling the view behind a departure's panel; the caller sets its
   // source.
   readonly preview: HTMLImageElement;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
+  // Places Previous and Next on the paging row; undefined while the conversation is not rendered.
+  layout(): ActionArrangement<HTMLElement> | undefined;
 }
 
-// Previous and Next share the footer's paging row, Previous at its left edge and Next at its
-// right, alone or together; Skip has its own top-right group. The keyboard's focus moves
-// Previous when visible and then Next, then Skip. A departure fills the view with the cleared
-// stage preview behind the same bottom row.
+// A conversation on the kit's hosted dialogue panel (dialoguePanel) in the game's panel: the
+// kit's lead column takes the panel's width, its portrait, speaker and words drawn as the game's
+// portrait frame, name tab and text column. Previous and Next are the kit's paging row in the
+// footer host across the view's bottom, Previous at its left edge and Next at its right, alone or
+// together; Skip has its own top-right group after it, so the keyboard's focus moves Previous
+// when visible and then Next, then Skip. A departure fills the view with the cleared stage
+// preview behind the same bottom row.
 export function createDialogueView(
   document: Document,
   departure: boolean,
@@ -179,8 +212,6 @@ export function createDialogueView(
   dialog.id = id;
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-label", words.label);
-  const panel = createDialoguePanel(document, id);
-  panel.line.setAttribute("aria-live", "polite");
   const buttons = {
     continue: textButton(document, words.continue, true),
     previous: textButton(document, words.previous),
@@ -190,25 +221,48 @@ export function createDialogueView(
   buttons.previous.dataset.control = "previous";
   buttons.previous.hidden = true;
   buttons.skip.dataset.control = "skip";
-  const actions = createActions(document, [buttons.previous, buttons.continue], {
-    className: "dialogue-footer",
-    context: PAGING_ROW.context,
-    edges: new Map([
-      [buttons.previous, PAGING_ROW.edges.previous],
-      [buttons.continue, PAGING_ROW.edges.next],
-    ]),
-    width: PAGING_ROW.width,
-  });
-  const footer = actions.element;
-  footer.toggleAttribute("data-departure", departure);
+  const host = element(document, "div", "dialogue-panel");
+  host.append(element(document, "div", "dialogue-box"));
+  const footer = element(document, "div", "dialogue-footer");
+  const panel = createHostedDialoguePanel(
+    { next: buttons.continue, pagingHost: footer, previous: buttons.previous },
+    host,
+  );
+  panel.portrait.classList.add("dialogue-portrait-frame");
+  const portrait = createPortrait(document, panel.portrait);
+  nameTabPart(id, panel.speaker);
+  panel.speaker.setAttribute("role", "heading");
+  panel.speaker.setAttribute("aria-level", "2");
+  panel.words.classList.add("dialogue-text");
+  setTextRole("dialogueLine", panel.words);
+  const line = element(document, "span", "dialogue-words dialogue-line");
+  line.id = `${id}-line`;
+  panel.words.append(line);
   const { element: topActions } = createActions(document, [buttons.skip], {
     className: "dialogue-top-actions",
     width: "content",
   });
-  dialog.append(panel.element, footer, topActions);
+  dialog.append(host, footer, topActions);
   view.append(preview, dialog);
   root.append(backdrop, view);
-  return { actions, backdrop, buttons, dialog, footer, panel, preview, root };
+  const layout = () =>
+    rendered(dialog)
+      ? panel.layout({ gap: 0, lead: box.width, paging: PAGING_WIDTH, width: box.width })
+      : undefined;
+  registerLayout(layout, footer);
+  return { backdrop, buttons, dialog, footer, layout, line, panel, portrait, preview, root };
+}
+
+// Shows paragraph in a conversation: the portrait at the speaker's side, their name tab and the
+// text.
+export function showConversationParagraph(
+  view: DialogueView,
+  paragraph: Pick<DialogueParagraph, "colour" | "name" | "side" | "text">,
+): void {
+  view.panel.setSide(dialogueSide(paragraph.side));
+  view.panel.speaker.dataset.colour = paragraph.colour;
+  view.panel.speaker.textContent = paragraph.name;
+  view.line.textContent = paragraph.text;
 }
 
 export interface StatusPanelView {

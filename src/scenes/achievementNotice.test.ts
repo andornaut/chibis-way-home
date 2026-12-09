@@ -268,7 +268,7 @@ describe("the tip", () => {
       line: line.textContent,
       notice: panel().dataset.notice,
       portrait: panel().querySelector(".dialogue-portrait")?.getAttribute("src"),
-      side: panel().dataset.side,
+      side: panel().dataset.uiDialogueSide,
       tab: [tab.hidden, tab.textContent, tab.dataset.colour],
     }).toEqual({
       glyph: "blob:icon-skill-dash/icon-skill-dash 0.aseprite",
@@ -277,7 +277,7 @@ describe("the tip", () => {
       line: TEXT.tips.powerUp.replace(/\{(\w+)\}/gu, (_, token: string) => word(token)),
       notice: "tip",
       portrait: `blob:${speaker.portrait}/`,
-      side: speaker.side,
+      side: speaker.side === "left" ? "start" : "end",
       tab: [false, TEXT.dialogue.speakers[TIP_SPEAKER], speaker.colour],
     });
     // Play keeps running: the tip opens no modal input scope, and hides while play does not show.

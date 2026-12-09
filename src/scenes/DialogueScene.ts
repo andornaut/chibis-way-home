@@ -17,7 +17,7 @@ import {
   dialogueSkipAvailable,
   type DialogueView,
   pauseKey,
-  showPanelParagraph,
+  showConversationParagraph,
   stepFocus,
 } from "../ui/index.ts";
 import type { DialogueChoiceData } from "./DialogueChoiceScene.ts";
@@ -194,8 +194,8 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
       }
       view.buttons[control].hidden = !available[control];
     }
-    showPanelParagraph(view.panel, paragraph);
-    const { portrait } = view.panel;
+    showConversationParagraph(view, paragraph);
+    const { portrait } = view;
     const key = paragraph.portrait;
     const cut = key === null ? undefined : this.portraits.get(key);
     portrait.hidden = cut === undefined;

@@ -148,7 +148,7 @@ it("shows the first paragraph in a labelled conversation, the focus on neither b
     label: dialog.getAttribute("aria-label"),
     line: line(),
     modal: dialog.getAttribute("aria-modal"),
-    name: root.querySelector("h2")?.textContent,
+    name: root.querySelector("[role=heading]")?.textContent,
     order: [...root.querySelectorAll(".dialogue-footer button")].map(
       ({ textContent }) => textContent,
     ),

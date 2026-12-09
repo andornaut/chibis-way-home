@@ -75,6 +75,7 @@ export {
   type DialogueView,
   onPanel,
   type PanelParagraph,
+  showConversationParagraph,
   showPanelParagraph,
   type StatusPanelView,
 } from "./dom/dialogue.ts";

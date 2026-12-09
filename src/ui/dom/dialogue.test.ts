@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
-import type { ActionArrangement } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { expect, it, vi } from "vitest";
 
-import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { DIALOGUE_SCREEN, hitMargin, PAGING_ROW } from "../layout/index.ts";
+import { DIALOGUE_SCREEN, hitMargin } from "../layout/index.ts";
 import {
   createDialogueView,
   createStatusPanel,
@@ -15,6 +14,8 @@ import {
 
 const HIT = hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 });
 const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
+// The paging row across the view, the card padding in from each side.
+const PAGING_WIDTH = SCREEN.width - 2 * CARD_CONTENT.padding;
 
 it.each([false, true])(
   "separates top-right Skip from paragraph navigation (departure %s)",
@@ -96,19 +97,19 @@ it.each([
     const view = createDialogueView(document, departure, "dialogue", TEXT.dialogue);
     document.body.append(view.root);
     try {
-      vi.spyOn(view.footer.parentElement!, "getBoundingClientRect").mockReturnValue(
+      vi.spyOn(view.dialog, "getBoundingClientRect").mockReturnValue(
         new DOMRect(0, 0, SCREEN.width, SCREEN.height),
       );
       // The kit measures only the shown actions.
-      vi.spyOn(view.actions.group, "measure").mockImplementation((elements) =>
+      vi.spyOn(view.panel.paging, "measure").mockImplementation((elements) =>
         elements.map((element) => face(element === view.buttons.previous ? 70 : 106)),
       );
       view.buttons.previous.hidden = !shown;
-      const row = view.actions.arrange() as ActionArrangement<HTMLElement>;
+      const row = view.layout()!;
       const placed = new Map(
         row.actions.flatMap((action) => (action.hidden ? [] : [[action.key, action]])),
       );
-      expect(row.group.width).toBe(PAGING_ROW.width);
+      expect(row.group.width).toBe(PAGING_WIDTH);
       expect(placed.get(view.buttons.previous)).toEqual(
         shown
           ? expect.objectContaining({
@@ -118,10 +119,14 @@ it.each([
           : undefined,
       );
       expect(placed.get(view.buttons.continue)).toMatchObject({
-        face: { ...face(106), x: PAGING_ROW.width - 106, y: 0 },
+        face: { ...face(106), x: PAGING_WIDTH - 106, y: 0 },
         outset: { left: HIT, right: HIT },
       });
-      expect([...view.footer.children]).toEqual([view.buttons.previous, view.buttons.continue]);
+      expect([...view.footer.children]).toEqual([view.panel.paging.element]);
+      expect([...view.panel.paging.element.children]).toEqual([
+        view.buttons.previous,
+        view.buttons.continue,
+      ]);
     } finally {
       vi.restoreAllMocks();
       view.root.remove();
