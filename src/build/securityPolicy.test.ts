@@ -1,4 +1,8 @@
-import { pageRules, pathMatches } from "@andornaut/game-kit/build/securityHeaders";
+import {
+  GAME_BASE_DIRECTIVES,
+  pageRules,
+  pathMatches,
+} from "@andornaut/game-kit/build/securityHeaders";
 import {
   BUILD_POINTER_URL,
   buildArchivePartUrl,
@@ -7,13 +11,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { describe, expect, it } from "vitest";
 
-import {
-  BASE_DIRECTIVES,
-  COMMON_RULE,
-  FILE_RULES,
-  PAGE_RULES,
-  pageProblem,
-} from "./securityPolicy.ts";
+import { FILE_RULES, PAGE_RULES, pageProblem } from "./securityPolicy.ts";
 
 const NAV_SCRIPT = '<script src="/nav.js" defer></script>';
 const NAV_STYLESHEET = '<link rel="stylesheet" href="/nav.css" />';
@@ -31,7 +29,7 @@ describe("pageProblem", () => {
 it("excludes analytics from the game while retaining website permissions and functional loading", () => {
   const inline = "'sha256-loading-script'";
   const rules = pageRules(
-    BASE_DIRECTIVES,
+    GAME_BASE_DIRECTIVES,
     PAGE_RULES,
     new Map([["/play/", { scriptHashes: [inline], styleHashes: [] }]]),
   );
@@ -65,8 +63,7 @@ it("excludes analytics from the game while retaining website permissions and fun
 
 it("never lets a cache keep the build pointer, and keeps each build manifest for good", () => {
   const cacheControl = (path: string) =>
-    [COMMON_RULE, ...FILE_RULES]
-      .filter((rule) => pathMatches(rule.path, path))
+    FILE_RULES.filter((rule) => pathMatches(rule.path, path))
       .flatMap(({ headers }) => headers)
       .filter(([name]) => name === "Cache-Control")
       .map(([, value]) => value);
@@ -80,8 +77,7 @@ it("never lets a cache keep the build pointer, and keeps each build manifest for
 it("serves each archive as opaque bytes that are never recoded, with one Cache-Control", () => {
   const sha256 = "0123456789abcdef".repeat(4);
   const headersOf = (path: string) =>
-    [COMMON_RULE, ...FILE_RULES]
-      .filter((rule) => pathMatches(rule.path, path))
+    FILE_RULES.filter((rule) => pathMatches(rule.path, path))
       .flatMap(({ headers }) => headers)
       .filter(([name]) => name === "Content-Type" || name === "Cache-Control");
   const archive = { byteSize: 2, schema: 1, sha256 } as const;
