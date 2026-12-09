@@ -64,7 +64,7 @@ it("names an ordinary room page by its heading, with a sole enabled secondary Le
     sole: true,
   });
   expect(page.hasAttribute("aria-modal")).toBe(false);
-  expect([view.glyph, view.panel]).toEqual([undefined, undefined]);
+  expect([view.card, view.glyph, view.panel]).toEqual([undefined, undefined, undefined]);
 });
 
 it("names a gift room by its skill, described by the skill's text, with a sole primary action", () => {
@@ -87,14 +87,20 @@ it("names a gift room by its skill, described by the skill's text, with a sole p
     images: ["", ""],
     name: skill.title,
     primary: true,
-    roles: ["region", "region"],
+    roles: ["region", "dialog"],
   });
   // The description shows its control placeholders as illustrations.
   const description = named(view.root, "aria-describedby", card);
   expect(description).toBeTruthy();
   expect(description).not.toMatch(/\{\w+\}/u);
-  // The card is part of the room: nothing takes the presses outside it.
+  // The card is part of the room: opened without modal isolation, nothing takes the presses
+  // outside it.
+  document.body.append(view.root);
+  const session = view.card!.frame.open({ modal: false });
   expect(view.root.querySelector<HTMLElement>(".ui-modal-backdrop")?.hidden).toBe(true);
+  expect([card.hasAttribute("aria-modal"), card.inert]).toEqual([false, false]);
+  session.close();
+  view.root.remove();
 });
 
 it("keeps authoring gift glyphs and dialogue portraits independent of a live room", () => {

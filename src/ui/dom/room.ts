@@ -11,7 +11,7 @@ import type { Rect } from "../../data/types/index.ts";
 import { MENU_PAGE_FRAME, SKILL_ROOM } from "../layout/index.ts";
 import { type ActionHelpWords, createActionHelp } from "./actionHelp.ts";
 import { createActions } from "./actions.ts";
-import { createCardFrame, textButton } from "./card.ts";
+import { type CardFrame, createCardFrame, textButton } from "./card.ts";
 import {
   createDialoguePanel,
   DIALOGUE_PANEL_LAYOUT,
@@ -25,8 +25,9 @@ import { createSkillDisc } from "./skillDisc.ts";
 // A room's text and controls in the HTML UI (room.css, on ui.css). An ordinary room is a menu page
 // on the kit's modal frame: its name is the page's title and a sole secondary Leave is in the
 // header's end slot (ROOM_SCREEN.leave). A gift room shows the helper's dialogue panel and the
-// skill's card between the panel and the footer. The footer's kit action group places optional
-// secondary Talk before primary Continue.
+// skill's card between the panel and the footer, a card that is part of the room: the scene opens
+// it without modal isolation, so nothing takes the presses outside it. The footer's kit action
+// group places optional secondary Talk before primary Continue.
 
 export interface RoomViewColours {
   readonly cream: number;
@@ -50,6 +51,8 @@ export interface RoomViewWords extends ActionHelpWords {
 }
 
 export interface RoomView {
+  // A gift room's skill card, which the scene opens.
+  readonly card: CardFrame | undefined;
   readonly leave: HTMLButtonElement;
   readonly talk: HTMLButtonElement | undefined;
   readonly glyph: HTMLImageElement | undefined;
@@ -112,7 +115,7 @@ export function createRoomView(
         page.layout(MENU_PAGE_FRAME, { end: { content: leave, height: TEXT_BUTTON.height } });
       }
     }, page.card);
-    return { glyph: undefined, leave, panel: undefined, root, talk: undefined };
+    return { card: undefined, glyph: undefined, leave, panel: undefined, root, talk: undefined };
   }
   root.setAttribute("role", "region");
   root.setAttribute("aria-labelledby", "room-title");
@@ -129,9 +132,6 @@ export function createRoomView(
     width: "large",
   } as const;
   const frame = createCardFrame(document, options);
-  // The card is part of the room, not a modal: it takes no presses outside itself.
-  frame.backdrop.hidden = true;
-  frame.dialog.setAttribute("role", "region");
   frame.dialog.setAttribute("aria-describedby", "room-description");
   const body = make("div", "room-skill-body");
   const disc = createSkillDisc(document, colours, { ready: true }, gift.disc);
@@ -161,5 +161,5 @@ export function createRoomView(
   );
   view.append(panel.element, footer);
   root.append(frame.root, view);
-  return { glyph: disc.glyph, leave, panel, root, talk };
+  return { card: frame, glyph: disc.glyph, leave, panel, root, talk };
 }

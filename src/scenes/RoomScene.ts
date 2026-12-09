@@ -273,6 +273,12 @@ export class RoomScene extends Scene implements DialogueOpener {
       }
     }
     const reveal = revealSceneView(this, view.root, Promise.all(urls));
+    // The gift card is part of the room: it opens without modal isolation once the view shows.
+    // The scene cancels its own reveal on shutdown.
+    const gift = view.card?.frame.open({
+      modal: false,
+      reveal: { cancel: () => {}, revealed: reveal.revealed },
+    });
     const stopInput = this.watchDomInput(view);
     const portrait = () => this.renderDomPortrait();
     this.events.on(Scenes.Events.PRE_RENDER, portrait);
@@ -281,6 +287,7 @@ export class RoomScene extends Scene implements DialogueOpener {
       this.domReady = false;
       this.talking = false;
       this.view = undefined;
+      gift?.close();
       reveal.cancel();
       stopInput();
       this.events.off(Scenes.Events.PRE_RENDER, portrait);
