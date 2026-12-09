@@ -2,7 +2,12 @@ import { generatedStylesheetLinkPlugin } from "@andornaut/game-kit/build/generat
 import { progressBarMarkup } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
 import type { Plugin } from "vite";
 
-import { LOADING_TIMING, PROGRESS_RECT, stageProgressStyle } from "../loading/index.ts";
+import {
+  LOADING_HOST_CLASS,
+  LOADING_TIMING,
+  PROGRESS_RECT,
+  stageProgressStyle,
+} from "../loading/index.ts";
 
 // The kit's DOM progress bar, pending, as markup and the stylesheet that lays it out at the same
 // geometry and timing as the script-mounted bar, so its segment steps one whole pixel at a time.
@@ -15,15 +20,17 @@ const bar = progressBarMarkup({
   timing: LOADING_TIMING,
 });
 
-// A separate stylesheet preserves the page's self-only style policy before modules load. The bar
-// stacks over the canvas, under a modal window too, and takes no presses.
+// A separate stylesheet preserves the page's self-only style policy before modules load. The bar,
+// and the script-mounted bar that replaces it (mountLoading), stacks over the canvas, under a
+// modal window too, and takes no presses.
 export const LOADING_CSS = `
 #game { position: relative; }
 #game-loading {
   position: absolute; top: 0; left: 50%; width: ${PROGRESS_RECT.width}px;
   height: ${PROGRESS_RECT.height}px; pointer-events: none; z-index: 1;
-  transform: translateX(-50%) scale(var(--loading-scale,1)); transform-origin: top center;
+  transform: translateX(-50%); transform-origin: top center;
 }
+.${LOADING_HOST_CLASS} { z-index: 1; }
 ${bar.css}`;
 
 const MARKER = "%GAME_LOADING%";

@@ -8,6 +8,7 @@ export {
   beginRequiredUpdate,
   beginStageLoading,
   beginStartupChecks,
+  LOADING_HOST_CLASS,
   mountLoading,
   startupLoading,
 } from "./progress.ts";

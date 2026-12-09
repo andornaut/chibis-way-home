@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { LOADING_CSS } from "../build/loadingHtml.ts";
+import { ZONE_MAP } from "../data/map.ts";
 import { LOADING_TIMING, modalProgressStyle, stageProgressStyle } from "./style.ts";
 
 beforeEach(() => {
@@ -18,10 +19,32 @@ afterEach(() => {
 async function mounted() {
   const loading = await import("./progress.ts");
   const parent = document.createElement("div");
+  const preScript = document.createElement("div");
+  preScript.id = "game-loading";
+  parent.append(preScript);
   document.body.append(parent);
   const unmount = loading.mountLoading(parent);
+  expect([preScript.isConnected, parent.querySelectorAll(".progress-bar").length]).toEqual([
+    false,
+    1,
+  ]);
   const bar = () => parent.querySelector<HTMLElement>(".progress-bar")!;
   return { bar, loading, parent, unmount };
+}
+
+// The colours the bar's frame, track and fill segment are painted in, as the page reads them.
+function painted(bar: HTMLElement) {
+  const [track, band] = bar.children;
+  return [bar, track, band?.firstElementChild].map(
+    (box) => (box as HTMLElement).style.backgroundColor,
+  );
+}
+
+// colour as the page reads a background colour.
+function css(colour: number) {
+  const probe = document.createElement("div");
+  probe.style.backgroundColor = `#${colour.toString(16).padStart(6, "0")}`;
+  return probe.style.backgroundColor;
 }
 
 // A finished measured bar holds full and then fades; the background shows once both have passed.
@@ -86,12 +109,21 @@ it("shows a waited load's share over a forced update", async () => {
   unmount();
 });
 
-it("restyles the bar for a stage and shows its entry at once", async () => {
+it("recolours the bar in place for a stage and shows its entry at once", async () => {
   const { bar, loading, unmount } = await mounted();
   const held = bar();
-  loading.beginStageLoading("apartment");
-  expect(bar()).not.toBe(held);
+  const before = painted(held);
+  // A zone whose theme differs from the starting zone's.
+  const { id: stage } = ZONE_MAP.nodes.find(
+    ({ id, kind }) =>
+      kind === "zone" && stageProgressStyle(id).fills[0] !== stageProgressStyle().fills[0],
+  )!;
+  loading.beginStageLoading(stage);
+  expect(bar()).toBe(held);
   expect(bar().dataset.state).toBe("pending");
+  const { fills } = stageProgressStyle(stage);
+  expect(painted(held)[2]).toBe(css(fills[0]!));
+  expect(painted(held)).not.toEqual(before);
   unmount();
 });
 
@@ -114,25 +146,12 @@ it("shows a forced update as the pending segment once boot's checks have ended",
   unmount();
 });
 
-// The colours the bar's frame, track and fill segment are painted in, as the page reads them.
-function painted(bar: HTMLElement) {
-  const [track, band] = bar.children;
-  return [bar, track, band?.firstElementChild].map(
-    (box) => (box as HTMLElement).style.backgroundColor,
-  );
-}
-
 it("keeps a forced update's bar painted over the canvas, in the modal dim, while a modal is open", async () => {
   const { bar, loading, parent, unmount } = await playing();
   parent.prepend(document.createElement("canvas"));
   const update = loading.beginRequiredUpdate();
   const held = bar();
   const lit = painted(held);
-  const css = (colour: number) => {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = `#${colour.toString(16).padStart(6, "0")}`;
-    return probe.style.backgroundColor;
-  };
   const { fills, frame, track } = modalProgressStyle(stageProgressStyle());
   parent.toggleAttribute("data-modal-open", true);
   await Promise.resolve();

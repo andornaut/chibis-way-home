@@ -1,32 +1,17 @@
-import type { ProgressBarStyle } from "@andornaut/game-kit/runtime/progress";
 import {
   createLayeredProgress,
   createProgressState,
   type ProgressHandle,
-  type ProgressSnapshot,
 } from "@andornaut/game-kit/runtime/progressState";
-import { createDomProgressBar } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
+import { mountTopProgressBar } from "@andornaut/game-kit/runtime/web/progress/dom/topProgressBar";
 
-import { loadingUnit } from "./presentation.ts";
+import { SCREEN } from "../data/screen.ts";
 import { LOADING_TIMING, modalProgressStyle, PROGRESS_RECT, stageProgressStyle } from "./style.ts";
 
 // The game element's attribute that marks a modal window open (src/scenes/modalInput.ts).
 const MODAL_OPEN = "data-modal-open";
-const cssColour = (colour: number) => `#${colour.toString(16).padStart(6, "0")}`;
-
-// Writes style's colours onto a mounted kit bar in place, so its state, full hold and travel carry
-// on: the frame on the bar, the track on its first child and each fill on its band's segment.
-function paintBar(element: HTMLElement, style: ProgressBarStyle): void {
-  const fill = (box: Element | null | undefined, colour: number | undefined) => {
-    if (box instanceof HTMLElement && colour !== undefined) {
-      box.style.backgroundColor = cssColour(colour);
-    }
-  };
-  const [track, ...bands] = element.children;
-  fill(element, style.frame);
-  fill(track, style.track);
-  bands.forEach((band, index) => fill(band.firstElementChild, style.fills[index]));
-}
+// The script-mounted bar's host class, which the loading stylesheet stacks over the canvas.
+export const LOADING_HOST_CLASS = "game-loading";
 
 // The bar shows only loads the player waits for, each through its own entry point: boot (the
 // pre-script startupLoading, which a first install's progress drives, then BootScene's file load,
@@ -60,65 +45,39 @@ export function beginRequiredUpdate(): ProgressHandle {
   return backgroundProgress.begin();
 }
 
+// Replaces the pre-script bar with the kit's top progress bar over parent, which follows the
+// foreground over the background, scales with parent's width and fit height, and is named by
+// parent's accessible name.
 export function mountLoading(parent: HTMLElement): () => void {
-  const document = parent.ownerDocument;
-  const host = document.getElementById("game-loading") ?? document.createElement("div");
-  host.id = "game-loading";
-  host.replaceChildren();
-  if (!host.parentNode) {
-    parent.append(host);
-  }
-  let style = stageProgressStyle();
-  let bar = createDomProgressBar({ frame: PROGRESS_RECT, style, timing: LOADING_TIMING }, host);
-  // Under a modal window the bar stays painted over the canvas, inert, in the modal dim's colours.
-  let dimmed = false;
-  const paint = () => paintBar(bar.element, dimmed ? modalProgressStyle(style) : style);
-  const followModal = () => {
-    if (dimmed !== parent.hasAttribute(MODAL_OPEN)) {
-      dimmed = !dimmed;
-      paint();
-    }
-  };
-  const modal = new MutationObserver(followModal);
-  modal.observe(parent, { attributeFilter: [MODAL_OPEN], attributes: true });
-  followModal();
+  parent.ownerDocument.getElementById("game-loading")?.remove();
   // The foreground over the background, each finished measured load held full and faded before
   // the other shows, unless a foreground load begins meanwhile.
   const layered = createLayeredProgress(window, LOADING_TIMING, {
     background: backgroundProgress,
     foreground: loadingProgress,
   });
-  let current: ProgressSnapshot = { active: false, value: undefined };
-  const show = () => {
-    bar.report(current);
-    const name = parent.getAttribute("aria-label");
-    if (name) {
-      bar.element.setAttribute("aria-label", name);
-    }
-  };
-  // A stage's themed bar, reported the current snapshot at once.
-  refreshStyle = (stage) => {
-    bar.remove();
-    style = stageProgressStyle(stage);
-    bar = createDomProgressBar({ frame: PROGRESS_RECT, style, timing: LOADING_TIMING }, host);
-    paint();
-    show();
-  };
-  const resize = () => host.style.setProperty("--loading-scale", String(loadingUnit(parent)));
-  const observer = new ResizeObserver(resize);
-  observer.observe(parent);
-  resize();
-  const off = layered.subscribe((snapshot) => {
-    current = snapshot;
-    show();
-  });
+  // Under a modal window the bar stays painted over the canvas, inert, in the modal dim's colours.
+  const top = mountTopProgressBar(
+    {
+      className: LOADING_HOST_CLASS,
+      dim: { active: () => parent.hasAttribute(MODAL_OPEN), colours: modalProgressStyle },
+      frame: PROGRESS_RECT,
+      position: "absolute",
+      scale: "both",
+      style: stageProgressStyle(),
+      timing: LOADING_TIMING,
+      viewHeight: SCREEN.height,
+    },
+    layered,
+    parent,
+  );
+  const modal = new MutationObserver(top.repaint);
+  modal.observe(parent, { attributeFilter: [MODAL_OPEN], attributes: true });
+  refreshStyle = (stage) => top.setColours(stageProgressStyle(stage));
   return () => {
-    off();
-    layered.dispose();
     modal.disconnect();
-    observer.disconnect();
-    bar.remove();
-    host.remove();
+    top.dispose();
+    layered.dispose();
     refreshStyle = () => undefined;
   };
 }

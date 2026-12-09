@@ -2,7 +2,7 @@ import { progressBarMarkup } from "@andornaut/game-kit/runtime/web/progress/dom/
 import { describe, expect, it, vi } from "vitest";
 
 import { LOADING_CSS, loadingPlugin } from "../build/loadingHtml.ts";
-import { afterLoadingPaint } from "./progress.ts";
+import { afterLoadingPaint, LOADING_HOST_CLASS } from "./progress.ts";
 import { LOADING_TIMING, PROGRESS_RECT, stageProgressStyle } from "./style.ts";
 
 // A page through the loading plugins' HTML transforms, in their order.
@@ -47,6 +47,7 @@ describe("loading lifecycle", () => {
     expect(bar).toContain('aria-labelledby="game"');
     expect(LOADING_CSS).toContain(css);
     expect(LOADING_CSS).toContain("pointer-events: none; z-index: 1;");
+    expect(LOADING_CSS).toContain(`.${LOADING_HOST_CLASS} { z-index: 1; }`);
     expect(html).not.toContain("style=");
     expect(html).toMatch(
       /<link rel="stylesheet" href="\/assets\/loading-[\w-]{8}\.css" \/><\/head>/u,

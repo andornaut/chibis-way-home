@@ -1,6 +1,9 @@
 import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { ProgressBarStyle } from "@andornaut/game-kit/runtime/progress";
-import type { DomProgressTiming } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
+import type {
+  DomProgressTiming,
+  ProgressBarColours,
+} from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
 
 import palette from "../../public/art/palette.json" with { type: "json" };
 import themes from "../../public/art/zone-themes.json" with { type: "json" };
@@ -44,7 +47,7 @@ const modalDim = modalColour(palette);
 
 // style under the top modal window: each colour takes the modal dim's palette ramp, as every
 // colour outside that window does.
-export function modalProgressStyle(style: ProgressBarStyle): ProgressBarStyle {
+export function modalProgressStyle<Colours extends ProgressBarColours>(style: Colours): Colours {
   return {
     ...style,
     fills: style.fills.map(modalDim),
