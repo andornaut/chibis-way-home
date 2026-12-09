@@ -6,8 +6,15 @@ import { expect, it } from "vitest";
 import { CARD_CONTENT, MAP_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { hitMargin, MAP_PAGE_FRAME, MAP_SCREEN } from "../layout/index.ts";
+import {
+  hitMargin,
+  MAP_PAGE_FRAME,
+  MAP_SCREEN,
+  TEXT_ROLE_STYLES,
+  UI_FONT_FACE,
+} from "../layout/index.ts";
 import { actionRole } from "./actions.ts";
+import type { TextInkMeasure } from "./canvasInk.ts";
 import { createMap, type DestinationLook, type MapFace } from "./map.ts";
 
 const WORDS = {
@@ -25,11 +32,18 @@ const FACES: MapFace[] = LOOKS.map((state, index) => ({
   name: NAMES[index % NAMES.length]!,
   state,
 }));
+// Ink that grows with a name's length, a little off its centre, so names fit differently.
+const INK: TextInkMeasure = (_role, text) => ({
+  fall: 3,
+  left: 4 * text.length,
+  right: 4 * text.length + 1,
+  rise: 0.5,
+});
 const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
 const number = (name: string, element: HTMLElement) => Number(element.style.getPropertyValue(name));
 
 it("names the Map page by its title and its footer actions from the text data", () => {
-  const view = createMap(document, WORDS, FACES);
+  const view = createMap(document, INK, WORDS, FACES);
   const title = view.root.querySelector(`#${view.page.card.getAttribute("aria-labelledby")}`)!;
   expect(title).toBe(view.page.title);
   expect(title.textContent).toBe(TEXT.map.title);
@@ -50,7 +64,7 @@ it("names the Map page by its title and its footer actions from the text data", 
 });
 
 it("moves the Tab focus from Back to title to Continue, the default, and never to a destination", () => {
-  const view = createMap(document, WORDS, FACES);
+  const view = createMap(document, INK, WORDS, FACES);
   const buttons = [...view.root.querySelectorAll("button")];
   expect(buttons.filter((button) => button.tabIndex >= 0)).toEqual([
     view.buttons.home,
@@ -67,7 +81,7 @@ it("moves the Tab focus from Back to title to Continue, the default, and never t
 });
 
 it("names every destination and describes its state", () => {
-  const view = createMap(document, WORDS, FACES);
+  const view = createMap(document, INK, WORDS, FACES);
   expect([...view.destinations.keys()]).toEqual(LOOKS);
   for (const { id, name, state } of FACES) {
     const button = view.destinations.get(id)!;
@@ -88,7 +102,7 @@ it("names every destination and describes its state", () => {
 });
 
 it("shows each name once, outside its destination's press area and hidden from its accessible name", () => {
-  const view = createMap(document, WORDS, FACES);
+  const view = createMap(document, INK, WORDS, FACES);
   const labels = [...view.root.querySelectorAll<HTMLElement>("p")];
   expect(labels.map((label) => label.textContent)).toEqual(FACES.map(({ name }) => name));
   for (const [index, label] of labels.entries()) {
@@ -100,7 +114,7 @@ it("shows each name once, outside its destination's press area and hidden from i
 });
 
 it("places each destination's press area and name from the map's geometry", () => {
-  const view = createMap(document, WORDS, FACES);
+  const view = createMap(document, INK, WORDS, FACES);
   for (const { centre, id } of FACES) {
     const button = view.destinations.get(id)!;
     expect(number("--map-width", button)).toBe(MAP_SCREEN.nodeHit.width);
@@ -117,31 +131,43 @@ it("places each destination's press area and name from the map's geometry", () =
   }
 });
 
-it("reaches each destination's focus group from its press area over its whole name", () => {
-  const view = createMap(document, WORDS, FACES);
-  for (const { id } of FACES) {
+it("fits each destination's focus ring round its press area and its name's ink, clear of the ink", () => {
+  const faces = [...FACES, { ...FACES[0]!, centre: { x: 100, y: 200 }, id: "short", name: "Zo" }];
+  const view = createMap(document, INK, WORDS, faces);
+  const clear = MAP_LAYOUT.focusClearance;
+  const { size } = TEXT_ROLE_STYLES.label;
+  const fits = faces.map(({ id, name }) => {
     const button = view.destinations.get(id)!;
     const label = button.nextElementSibling as HTMLElement;
-    const edges = (element: HTMLElement) => ({
-      bottom: number("--map-y", element) + number("--map-height", element),
-      left: number("--map-x", element),
-      right: number("--map-x", element) + number("--map-width", element),
-      top: number("--map-y", element),
-    });
-    const hit = edges(button);
-    const name = edges(label);
-    expect({
+    const ink = INK(TEXT_ROLE_STYLES.label, name);
+    const hit = {
+      bottom: number("--map-y", button) + number("--map-height", button),
+      left: number("--map-x", button),
+      right: number("--map-x", button) + number("--map-width", button),
+      top: number("--map-y", button),
+    };
+    const centre = number("--map-x", label) + number("--map-width", label) / 2;
+    const baseline =
+      number("--map-y", label) +
+      number("--map-height", label) / 2 +
+      ((UI_FONT_FACE.ascent - UI_FONT_FACE.descent) * size) / 2;
+    const ring = {
       bottom: hit.bottom + number("--map-focus-bottom", button),
       left: hit.left - number("--map-focus-left", button),
       right: hit.right + number("--map-focus-right", button),
       top: hit.top - number("--map-focus-top", button),
-    }).toEqual({
-      bottom: Math.max(hit.bottom, name.bottom),
-      left: Math.min(hit.left, name.left),
-      right: Math.max(hit.right, name.right),
-      top: Math.min(hit.top, name.top),
+    };
+    expect(ring).toEqual({
+      bottom: Math.max(hit.bottom, baseline + ink.fall + clear),
+      left: Math.min(hit.left, centre - ink.left - clear),
+      right: Math.max(hit.right, centre + ink.right + clear),
+      top: hit.top,
     });
-  }
+    expect(ring.right - ring.left).toBeLessThan(number("--map-width", label));
+    return ring.left === centre - ink.left - clear;
+  });
+  // Both a name wider than its press area and one within it.
+  expect(new Set(fits)).toEqual(new Set([false, true]));
 });
 
 it("centres the title 16 below the top between the menu clearances, the footer 16 above the bottom", () => {

@@ -43,7 +43,7 @@ export {
 } from "./dom/achievements.ts";
 export { createSkillActionHelp } from "./dom/actionHelp.ts";
 export { BUTTON_FACE_INSETS, BUTTON_TOKENS } from "./dom/buttonLayout.ts";
-export { canvasInk } from "./dom/canvasInk.ts";
+export { canvasInk, type TextInk, type TextInkMeasure } from "./dom/canvasInk.ts";
 export {
   type CardFrame,
   type CardView,

@@ -63,9 +63,15 @@
   pointer-events: none;
 }
 
-/* Keyboard focus draws the kit's focus ring (controls.css) round the destination and its label as
-   one group: the ring's host reaches from the press box out over the label (map.ts focusGroup),
-   and the label keeps its place. A press colours the label. */
+/* Keyboard focus draws the kit's focus ring (controls.css) round the destination and its name as
+   one group: the ring's host reaches from the press box out round the name's ink (map.ts
+   focusGroup), and the label keeps its place. The focused destination stacks above its label, so
+   the label's knockout does not cover the ring where it crosses the label's box. A press colours
+   the label. */
+.map-view button.map-destination.ui-button-face:focus-visible {
+  z-index: 1;
+}
+
 .map-view button.map-destination.ui-button-face:focus-visible::after {
   inset: calc(var(--ui-unit) * var(--map-focus-top) * -1px)
     calc(var(--ui-unit) * var(--map-focus-right) * -1px)

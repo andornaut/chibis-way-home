@@ -264,6 +264,8 @@ export const MAP_LAYOUT = {
     fork: { x: -13, y: -36 } satisfies Point,
     zone: { x: -13, y: -39 } satisfies Point,
   },
+  // art: the clear space between a zone name's ink and its destination's focus ring.
+  focusClearance: 4,
   // art: a zone icon's top-left from its marker's centre.
   icon: { x: -7, y: -7 } satisfies Point,
   // A zone name's knockout: its height, the text's clearance inside it, its top below the

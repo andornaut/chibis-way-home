@@ -29,6 +29,7 @@ import {
 import { requestUpdateCheck } from "../pwa/index.ts";
 import {
   bentCurve,
+  canvasInk,
   createMap,
   curveWalk,
   destinationCentre,
@@ -57,6 +58,12 @@ import type { ZoneData } from "./ZoneScene.ts";
 const PLANS = new Set(Object.keys(RECIPES));
 // Paths are drawn in this order, so the open ones lie on top.
 const LOOK_ORDER: readonly PathLook[] = ["unbuilt", "built", "open"];
+const MAP_WORDS = {
+  continue: TEXT.map.continue,
+  home: TEXT.pause.home,
+  states: TEXT.map.destinationStates,
+  title: TEXT.map.title,
+};
 
 // Footer actions, or an open zone node by its id.
 type Control = { readonly kind: MapAction } | { readonly kind: "node"; readonly id: string };
@@ -297,16 +304,8 @@ export class MapScene extends Scene implements StageSelectOpener {
       name: TEXT.map.zones[destination.id]!,
       state: destinationState(PLANS, ZONE_MAP, this.open, this.completed, this.stand, destination),
     }));
-    const view = createMap(
-      layer.element.ownerDocument,
-      {
-        continue: TEXT.map.continue,
-        home: TEXT.pause.home,
-        states: TEXT.map.destinationStates,
-        title: TEXT.map.title,
-      },
-      faces,
-    );
+    const { ownerDocument } = layer.element;
+    const view = createMap(ownerDocument, canvasInk(ownerDocument), MAP_WORDS, faces);
     this.view = view;
     const urls = Promise.all(
       faces.map(async ({ id, state }) => {

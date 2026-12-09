@@ -8,8 +8,9 @@ import { MAP_LAYOUT } from "../../data/layout.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
 import { createGameButton, declareDefaultAction } from "../binding/index.ts";
 import type { MapAction } from "../input/mapInput.ts";
-import { MAP_PAGE_FRAME, MAP_SCREEN } from "../layout/index.ts";
+import { MAP_PAGE_FRAME, MAP_SCREEN, TEXT_ROLE_STYLES, UI_FONT_FACE } from "../layout/index.ts";
 import { measuredActions } from "./actions.ts";
+import type { TextInk, TextInkMeasure } from "./canvasInk.ts";
 import { textButton } from "./card.ts";
 import { registerLayout, rendered } from "./layout.ts";
 
@@ -74,15 +75,28 @@ function box(rect: Rect, element: HTMLElement): void {
   );
 }
 
-// How far the box that holds both a destination's press box and its label reaches past the press
-// box on each side, in base px, so the focus ring encloses the marker and its name as one group.
-function focusGroup(hit: Rect, label: Rect, element: HTMLElement): void {
+// How far a destination's focus ring reaches past its press box on each side, in base px: round
+// the press box and its name's ink, MAP_LAYOUT.focusClearance clear of the ink. The name's line
+// is centred on its box, so its baseline sits half the font's ascent less its descent below the
+// box's middle.
+function focusGroup(hit: Rect, label: Rect, ink: TextInk, element: HTMLElement): void {
+  const clear = MAP_LAYOUT.focusClearance;
+  const { size } = TEXT_ROLE_STYLES.label;
+  const centre = label.x + label.width / 2;
+  const baseline =
+    label.y + label.height / 2 + ((UI_FONT_FACE.ascent - UI_FONT_FACE.descent) * size) / 2;
+  const name = {
+    bottom: baseline + ink.fall + clear,
+    left: centre - ink.left - clear,
+    right: centre + ink.right + clear,
+    top: baseline - UI_FONT_FACE.capHeight * size - ink.rise - clear,
+  };
   writeLayoutProperties(
     {
-      "--map-focus-bottom": Math.max(0, label.y + label.height - (hit.y + hit.height)),
-      "--map-focus-left": Math.max(0, hit.x - label.x),
-      "--map-focus-right": Math.max(0, label.x + label.width - (hit.x + hit.width)),
-      "--map-focus-top": Math.max(0, hit.y - label.y),
+      "--map-focus-bottom": Math.max(0, name.bottom - (hit.y + hit.height)),
+      "--map-focus-left": Math.max(0, hit.x - name.left),
+      "--map-focus-right": Math.max(0, name.right - (hit.x + hit.width)),
+      "--map-focus-top": Math.max(0, hit.y - name.top),
     },
     element,
   );
@@ -91,8 +105,13 @@ function focusGroup(hit: Rect, label: Rect, element: HTMLElement): void {
 // The map on the kit's modal frame as a menu page whose body bleeds under its header and footer
 // (MAP_PAGE_FRAME): the title in the header, the destinations in the body and Back to title and
 // Continue in the footer. Marker press areas keep their canvas geometry. Names remain separate
-// from those press areas.
-export function createMap(document: Document, words: MapWords, faces: readonly MapFace[]): MapView {
+// from those press areas; measure gives their ink in the loaded font (canvasInk).
+export function createMap(
+  document: Document,
+  measure: TextInkMeasure,
+  words: MapWords,
+  faces: readonly MapFace[],
+): MapView {
   const root = document.createElement("div");
   root.className = "map-scene";
   const letterbox = document.createElement("div");
@@ -157,7 +176,7 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
       y: centre.y + MAP_LAYOUT.label.top,
     };
     box(hit, button);
-    focusGroup(hit, labelBox, button);
+    focusGroup(hit, labelBox, measure(TEXT_ROLE_STYLES.label, name), button);
     box(
       {
         height: MAP_LAYOUT.zoneMarker,

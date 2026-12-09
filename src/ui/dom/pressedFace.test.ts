@@ -88,7 +88,8 @@ const CONTROLS: Readonly<Record<string, () => Control>> = {
       title: TEXT.map.title,
     };
     const destination = ZONE_MAP.destinations[0]!;
-    const view = createMap(document, words, [
+    const noInk = () => ({ fall: 0, left: 0, right: 0, rise: 0 });
+    const view = createMap(document, noInk, words, [
       { centre: { x: 100, y: 100 }, id: destination.id, name: "Zone", state: "normal" },
     ]);
     const button = view.destinations.get(destination.id)!;
