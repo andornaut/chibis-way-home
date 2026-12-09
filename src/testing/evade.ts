@@ -27,14 +27,10 @@
 // He moves only by his map: a
 // jump leg holds its actual full-jump profile, then replans from physical support if a landing
 // interrupts its witness. A walk without an edge stays on its span.
+import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import { type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
-import {
-  type AirMap,
-  type AirMask,
-  type AirNodeId,
-  airPath,
-  locateAir,
-} from "@andornaut/game-kit/runtime/terrain/airMap";
+import { type AirNodeId, airPath, locateAir } from "@andornaut/game-kit/runtime/terrain/airMap";
 import {
   locate,
   type MapEdge,
@@ -54,7 +50,6 @@ import type {
   AntagonistKind,
   ArenaRoute,
   BirdTuning,
-  ObjectLayout,
   Point,
   TilePoint,
   ZoneLayout,
@@ -68,14 +63,8 @@ import {
   stepBird,
 } from "../rules/bird/index.ts";
 import {
-  airMask,
   type BehaviourObserver,
-  BOSS_JUMP_SCRIPTS,
-  bossMovementProfiles,
   currentScreen,
-  flightMap,
-  groundMap,
-  groundMask,
   type MapSupport,
   type MapTerrain,
 } from "../rules/boss/index.ts";
@@ -89,7 +78,6 @@ import {
 } from "../rules/zone/index.ts";
 import {
   activateAll,
-  ALLOW,
   bossSample,
   type BossTick,
   hitboxAt,
@@ -100,6 +88,7 @@ import {
 import { type ArenaCase, type ArenaMaps, isLoop, pixelOf } from "./arenas.ts";
 import { DODGES, type DodgeView } from "./dodges.ts";
 import { ORDINARY } from "./encounterLayouts.ts";
+import { bossMaps } from "./evadeBossMaps.ts";
 import {
   createLaunchPreparation,
   type LaunchMove,
@@ -194,38 +183,6 @@ interface Dodge {
   readonly retreat?: true;
   readonly script?: (view: DodgeView) => ZoneInput;
   readonly started: number;
-}
-
-type BossMap =
-  | { readonly kind: "ground"; readonly map: MovementMap<MapSupport>; readonly mask: MapMask }
-  | {
-      readonly kind: "air";
-      readonly map: AirMap<MapSupport>;
-      readonly mask: AirMask;
-      readonly speed: number;
-    };
-
-// Each boss's own movement map, ground before air, for its distance to a spot.
-function bossMaps(maps: ArenaMaps): Map<ObjectLayout, BossMap> {
-  const { terrain } = maps.encounter;
-  return new Map<ObjectLayout, BossMap>(
-    maps.encounter.bosses.map((object): readonly [ObjectLayout, BossMap] => {
-      const profiles = bossMovementProfiles(object);
-      const ground = profiles.find(({ kind }) => kind === "ground");
-      if (ground?.kind === "ground") {
-        const map = groundMap({ jumps: BOSS_JUMP_SCRIPTS }, terrain, ground.profile);
-        const mask = groundMask({ allowed: ALLOW, climb: true, key: "all" }, map);
-        return [object, { kind: "ground", map, mask }] as const;
-      }
-      const air = profiles.find(({ kind }) => kind === "air");
-      if (air?.kind !== "air") {
-        throw new Error(`${object.character} has no movement profile`);
-      }
-      const map = flightMap({}, terrain, object, air.profile);
-      const mask = airMask({ allowed: ALLOW, key: "all" }, map);
-      return [object, { kind: "air", map, mask, speed: air.profile.speed }] as const;
-    }),
-  );
 }
 
 // The map distance from a standing position to a feet point: the path's seconds at the profile's
@@ -1228,9 +1185,9 @@ function evadeWalk(
   const step = (route: ArenaRoute, index: number, by: 1 | -1) => {
     const count = loopLength(route);
     if (isLoop(route)) {
-      return (index + by + count) % count;
+      return modulo(count, index + by);
     }
-    return Math.min(count - 1, Math.max(0, index + by));
+    return clampIndex(count, index + by);
   };
 
   // Moves along Chibi's map toward a feet point: an edge's witness commands once he stands in
