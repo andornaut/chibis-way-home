@@ -1,5 +1,5 @@
 import { easeProgress } from "@andornaut/game-kit/runtime/motion";
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { approach, clamp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { EDGE, STEP_SECONDS } from "../../core/index.ts";
@@ -119,11 +119,6 @@ export function birdFrameRect(tuning: BirdTuning, frame: Size, bird: BirdState):
   };
 }
 
-// Moves speed toward target by at most step.
-function approach(speed: number, target: number, step: number): number {
-  return speed < target ? Math.min(target, speed + step) : Math.max(target, speed - step);
-}
-
 export function ordinaryHorizontalVelocity(
   tuning: BirdTuning,
   seconds: number,
@@ -133,7 +128,7 @@ export function ordinaryHorizontalVelocity(
 ): number {
   const acceleration =
     move === 0 ? tuning.brakeAccel : grounded ? tuning.groundAccel : tuning.airAccel;
-  return approach(velocity, move * tuning.walkSpeed, acceleration * seconds);
+  return approach(move * tuning.walkSpeed, acceleration * seconds, velocity);
 }
 
 export function ordinaryFallVelocity(
