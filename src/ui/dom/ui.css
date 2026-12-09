@@ -171,6 +171,21 @@
   --button-state-ink: var(--ui-colour-button-pressed-text);
 }
 
+/* A pressed button frame (buttonFrame.css) or form row face (formRow.css) fills from the pressed
+   slot, focused or not. */
+#game > .ui-layer button[data-ui-pressed]:not(:disabled, [aria-disabled="true"]) .ui-button-frame,
+#game > .ui-layer button[data-ui-pressed]:not(:disabled, [aria-disabled="true"]).ui-button-frame,
+#game
+  > .ui-layer
+  .ui-form-row[data-ui-pressed]:not(:disabled, [aria-disabled="true"]).ui-button-face,
+#game
+  > .ui-layer
+  .ui-form-row[data-ui-pressed]:not(:disabled, [aria-disabled="true"])
+  > .ui-button-face {
+  background-color: var(--button-state-fill);
+  color: var(--button-state-ink);
+}
+
 @media (forced-colors: active) {
   #game > .ui-layer {
     --ui-button-focus-fill: Highlight;
