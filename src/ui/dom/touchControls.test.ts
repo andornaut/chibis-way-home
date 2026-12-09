@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import { expect, it } from "vitest";
 
@@ -6,8 +7,6 @@ import palette from "../../../public/art/palette.json" with { type: "json" };
 import { SCREEN } from "../../data/screen.ts";
 import { svgLayers } from "../../testing/chromeSvg.ts";
 import {
-  TOUCH_CHROME_FRAME,
-  TOUCH_KNOB_FRAME,
   type TouchChromeKind,
   touchChromeLayers,
   type TouchChromePose,
@@ -41,7 +40,7 @@ it("is decorative, initially hidden and outside the native input and focus route
     String(TOUCH_KNOB_FRAME),
   );
   expect(view.parts.jump.style.getPropertyValue("--touch-control-size")).toBe(
-    String(TOUCH_CHROME_FRAME),
+    String(TOUCH_RING_FRAME),
   );
 });
 
@@ -63,7 +62,7 @@ it.each<[TouchChromeKind, TouchChromePose, boolean]>([
     view.render({ ...initial, controls: { ...initial.controls, [kind]: visual } });
     const svg = view.parts[kind].querySelector("svg")!;
     expect(svgLayers(svg)).toEqual(touchChromeLayers(COLOURS, kind, pose, expanded));
-    const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_CHROME_FRAME;
+    const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_RING_FRAME;
     expect(svg.getAttribute("viewBox")).toBe(`0 0 ${size} ${size}`);
     // Position-only updates retain the current vector, without restarting its scene-owned clock.
     view.render({
@@ -97,10 +96,10 @@ it.each([
     viewShift: shift,
   });
   expect(Number(view.parts.jump.style.getPropertyValue("--touch-control-x"))).toBe(
-    centre.x - (TOUCH_CHROME_FRAME - 1) / 2,
+    centre.x - (TOUCH_RING_FRAME - 1) / 2,
   );
   expect(Number(view.parts.move.style.getPropertyValue("--touch-control-y"))).toBe(
-    mover.y - (TOUCH_CHROME_FRAME - 1) / 2,
+    mover.y - (TOUCH_RING_FRAME - 1) / 2,
   );
   expect(Number(view.root.style.getPropertyValue("--touch-view-shift-x"))).toBe(shift.x);
   expect(Number(view.root.style.getPropertyValue("--touch-view-shift-y"))).toBe(shift.y);

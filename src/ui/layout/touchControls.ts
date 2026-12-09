@@ -1,4 +1,5 @@
 import { keysOf } from "@andornaut/game-kit/runtime/records";
+import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import {
@@ -11,15 +12,14 @@ import {
 } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
-import { TOUCH_CHROME_FRAME } from "./controlChrome.ts";
 import type { PressArea, PressShape } from "./hitAreas.ts";
 import { viewBars } from "./playView.ts";
 
 export type TouchControl = "jump" | "use";
 
-// Art's touch buttons are discs drawn in TOUCH_CHROME_FRAME squares, each frame's centre pixel
+// Art's touch buttons are discs drawn in TOUCH_RING_FRAME squares, each frame's centre pixel
 // on its button's centre.
-const BUTTON_FRAME = TOUCH_CHROME_FRAME;
+const BUTTON_FRAME = TOUCH_RING_FRAME;
 
 // Where a button is drawn: its frame, its centre pixel on centre.
 function buttonArt(centre: Point): Rect {

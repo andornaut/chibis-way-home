@@ -14,8 +14,6 @@ export { moveHintView } from "./chrome/moveHint.ts";
 export { PAUSE_CHROME_FRAME, pauseChromeLayers } from "./chrome/pauseChrome.ts";
 export { skillChromeLayers } from "./chrome/skillChrome.ts";
 export {
-  TOUCH_CHROME_FRAME,
-  TOUCH_KNOB_FRAME,
   type TouchChromeKind,
   touchChromeLayers,
   type TouchChromePose,

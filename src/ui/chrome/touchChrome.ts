@@ -1,9 +1,11 @@
+import {
+  inkedDiscLayers,
+  inkedStrokeLayers,
+  touchKnobLayers,
+  touchRingLayers,
+  touchStickLayers,
+} from "@andornaut/game-kit/runtime/ui/touchChrome";
 import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
-
-import type { Point } from "../../data/types/index.ts";
-import { TOUCH_CHROME_FRAME } from "../layout/index.ts";
-
-export { TOUCH_CHROME_FRAME } from "../layout/index.ts";
 
 export type TouchChromeKind = "jump" | "knob" | "move" | "use";
 export type TouchChromePose = "held" | "held-left" | "held-right" | "press" | "rest";
@@ -12,64 +14,35 @@ export interface TouchChromeColours {
   readonly ink: number;
   readonly white: number;
 }
-export const TOUCH_KNOB_FRAME = 11;
 
-const CENTRE = { x: 37.5, y: 37.5 };
+// Jump's arc and Use's dots, the game's own symbols in the kit's TOUCH_RING_FRAME.
 const JUMP = [
   { x: 28, y: 42 },
   { x: 37.5, y: 33 },
   { x: 47, y: 42 },
 ] as const;
-const LEFT = [
-  { x: 18, y: 34 },
-  { x: 13, y: 37.5 },
-  { x: 18, y: 41 },
-] as const;
-const RIGHT = LEFT.map(({ x, y }) => ({ x: TOUCH_CHROME_FRAME - x, y }));
+const USE = [28.5, 37.5, 46.5].map((x) => ({ x, y: 37.5 }));
 
+// A touch control's chrome in pose, on the kit's touch chrome: lit parts white, the rest cream. A
+// press lights the move stick's ring, the knob, Jump's arc and Use's dots as a hold does; Jump's
+// and Use's rings stay cream. Only the move stick's ring grows, by 1 while expanded (the first
+// frame of a press).
 export function touchChromeLayers(
   colours: TouchChromeColours,
   kind: TouchChromeKind,
   pose: TouchChromePose,
   expanded: boolean,
 ): readonly ChromeLayer[] {
-  const layers: ChromeLayer[] = [];
-  const lit = pose === "press" || pose === "held";
-  const core = lit ? colours.white : colours.cream;
-  const disc = (centre: Point, radius: number, colour: number) => {
-    layers.push({ centre, colour: colours.ink, kind: "disc", radius: radius + 1 });
-    layers.push({ centre, colour, kind: "disc", radius });
-  };
-  const stroke = (path: readonly Point[], width: number, colour: number) => {
-    layers.push({ colour: colours.ink, kind: "stroke", path, width: width + 2 });
-    layers.push({ colour, kind: "stroke", path, width });
-  };
+  const kit = { ink: colours.ink, lit: colours.white, rest: colours.cream };
+  const core = pose === "press" || pose === "held" ? colours.white : colours.cream;
   if (kind === "knob") {
-    disc({ x: 5.5, y: 5.5 }, 4.5, core);
-    return layers;
+    return touchKnobLayers(kit, { colour: core });
   }
-  const outer = 36.5 + (kind === "move" && expanded ? 1 : 0);
-  layers.push({ centre: CENTRE, colour: colours.ink, inner: outer - 5, kind: "ring", outer });
-  layers.push({
-    centre: CENTRE,
-    colour: kind === "move" ? core : colours.cream,
-    inner: outer - 4,
-    kind: "ring",
-    outer: outer - 1,
-  });
-  if (kind === "use") {
-    // Paint all dot halos before their cores, including the shared halo between adjacent dots.
-    for (const x of [28.5, 37.5, 46.5]) {
-      layers.push({ centre: { x, y: 37.5 }, colour: colours.ink, kind: "disc", radius: 5 });
-    }
-    for (const x of [28.5, 37.5, 46.5]) {
-      layers.push({ centre: { x, y: 37.5 }, colour: core, kind: "disc", radius: 4 });
-    }
-  } else if (kind === "jump") {
-    stroke(JUMP, 3, core);
-  } else {
-    stroke(LEFT, 4, pose === "held-left" ? colours.white : colours.cream);
-    stroke(RIGHT, 4, pose === "held-right" ? colours.white : colours.cream);
+  if (kind === "move") {
+    const stick = pose === "press" ? "held" : pose;
+    return touchStickLayers(kit, { chevrons: true, grow: expanded ? 1 : 0 }, stick);
   }
-  return layers;
+  const symbol =
+    kind === "use" ? inkedDiscLayers(kit, core, 4, USE) : inkedStrokeLayers(kit, core, 3, JUMP);
+  return [...touchRingLayers(kit, { colour: colours.cream }), ...symbol];
 }

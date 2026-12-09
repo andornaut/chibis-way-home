@@ -1,12 +1,8 @@
+import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
 import type { ControlAction } from "../../data/types/index.ts";
-import {
-  TOUCH_CHROME_FRAME,
-  TOUCH_KNOB_FRAME,
-  type TouchChromeColours,
-  touchChromeLayers,
-} from "./touchChrome.ts";
+import { type TouchChromeColours, touchChromeLayers } from "./touchChrome.ts";
 
 interface HelpChromeColours extends TouchChromeColours {
   readonly navy: number;
@@ -76,7 +72,7 @@ export function helpChromeSvg(
     .join("");
   return [
     `<svg xmlns="http://www.w3.org/2000/svg"`,
-    `viewBox="0 0 ${TOUCH_CHROME_FRAME} ${TOUCH_CHROME_FRAME}" width="${size}" height="${size}"`,
+    `viewBox="0 0 ${TOUCH_RING_FRAME} ${TOUCH_RING_FRAME}" width="${size}" height="${size}"`,
     `aria-hidden="true" focusable="false">${shapes}</svg>`,
   ].join(" ");
 }

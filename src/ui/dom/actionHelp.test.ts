@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
@@ -6,7 +7,6 @@ import { TEXT } from "../../data/text.ts";
 import type { ControlAction } from "../../data/types/index.ts";
 import { svgLayers } from "../../testing/chromeSvg.ts";
 import { helpChromeLayers } from "../chrome/helpChrome.ts";
-import { TOUCH_CHROME_FRAME } from "../chrome/touchChrome.ts";
 import { createActionHelp } from "./actionHelp.ts";
 
 const colour = (name: keyof typeof palette.colours) =>
@@ -38,7 +38,7 @@ it.each<ControlAction>(["jump", "move", "use"])(
       name: TEXT.actionIcons[action],
       parts: ["ui-action-help-label", "ui-action-help-icon"],
       text: `Press ${TEXT.buttons[action]} now.`,
-      viewBox: `0 0 ${TOUCH_CHROME_FRAME} ${TOUCH_CHROME_FRAME}`,
+      viewBox: `0 0 ${TOUCH_RING_FRAME} ${TOUCH_RING_FRAME}`,
     });
   },
 );

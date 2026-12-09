@@ -9,12 +9,7 @@ export {
   contactWorldOffset,
 } from "./contactFeedback.ts";
 export { type CardWidth } from "./contentCard.ts";
-export {
-  HUD_DISC_SIZES,
-  PAUSE_DISC,
-  PAUSE_VISIBLE_DIAMETER,
-  TOUCH_CHROME_FRAME,
-} from "./controlChrome.ts";
+export { HUD_DISC_SIZES, PAUSE_DISC, PAUSE_VISIBLE_DIAMETER } from "./controlChrome.ts";
 export {
   DIALOGUE_PORTRAIT_SIZE,
   DIALOGUE_SCREEN,

@@ -1,3 +1,4 @@
+import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -6,8 +7,6 @@ import {
 import { TOUCH_LAYOUT } from "../../data/layout.ts";
 import type { Point, Size } from "../../data/types/index.ts";
 import {
-  TOUCH_CHROME_FRAME,
-  TOUCH_KNOB_FRAME,
   type TouchChromeColours,
   type TouchChromeKind,
   touchChromeLayers,
@@ -20,7 +19,7 @@ export const TOUCH_CONTROLS_PROPERTIES: LayoutValues = {
   "--touch-canvas-height": 0,
   "--touch-canvas-width": 0,
   "--touch-control-opacity": TOUCH_LAYOUT.opacity,
-  "--touch-control-size": TOUCH_CHROME_FRAME,
+  "--touch-control-size": TOUCH_RING_FRAME,
   "--touch-control-x": 0,
   "--touch-control-y": 0,
   "--touch-view-shift-x": 0,
@@ -66,7 +65,7 @@ export function createTouchControls(
       part.className = "touch-control";
       part.dataset.touchControl = kind;
       part.hidden = true;
-      const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_CHROME_FRAME;
+      const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_RING_FRAME;
       writeLayoutProperties({ "--touch-control-size": size }, part);
       root.append(part);
       return [kind, part];
@@ -88,7 +87,7 @@ export function createTouchControls(
       for (const kind of kinds) {
         const visual = controls[kind];
         const part = parts[kind];
-        const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_CHROME_FRAME;
+        const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_RING_FRAME;
         const at = centredAt(visual.centre, {
           height: size,
           width: size,

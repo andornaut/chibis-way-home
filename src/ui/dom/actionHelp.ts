@@ -1,3 +1,4 @@
+import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -6,7 +7,6 @@ import {
 import type { ControlAction } from "../../data/types/index.ts";
 import { actionHelpParts } from "../chrome/actionHelp.ts";
 import { helpChromeLayers } from "../chrome/helpChrome.ts";
-import { TOUCH_CHROME_FRAME } from "../chrome/touchChrome.ts";
 import { ACTION_HELP } from "../layout/index.ts";
 import { createPaletteSvg } from "./chrome.ts";
 
@@ -46,7 +46,7 @@ export function createActionIcon(
     createPaletteSvg(
       document,
       colours,
-      { height: TOUCH_CHROME_FRAME, width: TOUCH_CHROME_FRAME },
+      { height: TOUCH_RING_FRAME, width: TOUCH_RING_FRAME },
       helpChromeLayers(colours, action),
     ),
   );
