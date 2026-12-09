@@ -1,5 +1,5 @@
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
-import { foregroundKeyAction } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { foregroundDirection, foregroundKeyAction } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import type { Scene } from "phaser";
 
@@ -14,7 +14,6 @@ import { NAVIGATION_SHORTCUT_KEYS } from "../ui/index.ts";
 import { globalMenuInput, menuSourceReady, modalInput } from "./modalInput.ts";
 
 const PAGE_DEFAULTS = new Set(["start", "map", "opening", "celebration"]);
-const MAP_DIRECTIONS = new Set(["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "KeyH", "KeyL"]);
 
 export function registerSceneForeground(scene: Scene, root: HTMLElement): () => void {
   const key = scene.sys.settings.key;
@@ -126,9 +125,11 @@ export function registerGameplayForeground(scene: Scene, root: HTMLElement): () 
   });
 }
 
+// The map's destination steps: the kit's left and right keys.
 export function mapDirectionalKey(event: KeyboardEvent): boolean {
+  const direction = foregroundDirection(event.code);
   return (
-    MAP_DIRECTIONS.has(event.code) &&
+    (direction === "left" || direction === "right") &&
     admitsShortcutKey({ ...NAVIGATION_SHORTCUT_KEYS, shift: "reject" }, event)
   );
 }
