@@ -137,7 +137,7 @@
  * - Street furniture (none, y 600): walk-signal 12x82.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { encodeRgbPng } from "@andornaut/art-kit/build/png";
 import {
@@ -157,6 +157,7 @@ import { frameImage, readImage, writeImage } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 import { darker, Grid, rgb } from "./pixel.ts";
 import * as roomDoors from "./roomDoors.ts";
+import { touchButtonRest } from "./ui.ts";
 
 type Colour = string | null;
 type Rect = readonly [x: number, y: number, w: number, h: number, c: Colour];
@@ -1233,27 +1234,19 @@ function compose(
   }
 }
 
-// The touch buttons as the style guide's touch controls place them: [sprite, centre].
+// The touch buttons as the style guide's touch controls place them: [button, centre].
 const BUTTONS = [
-  ["ui-touch-use", [598, 203]],
-  ["ui-touch-jump", [675, 303]],
+  ["use", [598, 203]],
+  ["jump", [675, 303]],
 ] as const;
 
-/** Draw the Use and Jump buttons' rest frame on each screen whose top is in tops. */
+/** Draw the Use and Jump buttons at rest on each screen whose top is in tops. */
 function touchButtons(im: RgbaImage, tops: readonly number[]): void {
   for (const [key, [cx, cy]] of BUTTONS) {
-    const sheet = JSON.parse(readFileSync(`${SPRITES}/${key}.json`, "utf8")) as {
-      frames: Record<string, { frame: { w: number; h: number } }>;
-    };
-    const first = Object.values(sheet.frames)[0];
-    if (!first) {
-      throw new Error(`${key}: no frames`);
-    }
-    const fr = first.frame;
-    const b = crop({ x: 0, y: 0, width: fr.w, height: fr.h }, readImage(`${SPRITES}/${key}.png`));
+    const b = frameImage(touchButtonRest(key));
     for (const top of tops) {
       composite(
-        { x: cx - Math.floor((fr.w - 1) / 2), y: top + cy - Math.floor((fr.h - 1) / 2) },
+        { x: cx - Math.floor((b.width - 1) / 2), y: top + cy - Math.floor((b.height - 1) / 2) },
         b,
         im,
       );

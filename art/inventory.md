@@ -111,8 +111,6 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | ui-resume                 | sprite                                                     | 160x44 | normal, pressed                                                                              |
 | ui-settings-card          | nine-slice (2,2,2,2)                                       | 16x16  | rest                                                                                         |
 | ui-switch                 | sprite                                                     | 32x16  | on, off                                                                                      |
-| ui-touch-jump             | sprite                                                     | 75x75  | rest, press (once), held                                                                     |
-| ui-touch-use              | sprite                                                     | 75x75  | rest, press (once), held                                                                     |
 
 ## Tilesets
 

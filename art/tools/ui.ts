@@ -1,5 +1,5 @@
 /**
- * UI art: the dialogue box, touch buttons, start screen and cards, at the 720x360 base resolution.
+ * UI art: the dialogue box, touch controls, start screen and cards, at the 720x360 base resolution.
  *
  * Usage:
  *   node art/tools/ui.ts build             write public/art/sprites/<key>.png + .json and list them in
@@ -13,8 +13,7 @@
  *
  * Nine-slice textures carry their margins (left, top, right, bottom) as a sheet slice named
  * after the key and as "slice" in the manifest entry. Single-state art has one tag, "rest", at
- * 100ms. The touch buttons' press tag plays once and holds its last frame (the manifest's "once")
- * until the game shows the held tag; every other tag loops.
+ * 100ms. Every tag loops.
  *
  * Dialogue
  * - ui-dialogue-box, 480x60. Navy, ink border with cut corners, slate rim top-left, dslate
@@ -25,21 +24,12 @@
  * Placement belongs to the runtime layout (DIALOGUE_LAYOUT in src/data/layout.ts) and the style guide's
  * dialogue box table.
  *
- * Touch controls (two round buttons for the right thumb and the move hint at the left)
+ * Touch controls (the move hint at the left; Use and Jump are Game Kit HUD discs the game draws)
  * - Positions here are the base 720x360 layout as drawn. At runtime the game keeps every control
  *   and its press area in the game's 2:1 view, anchored to its top-left, with Use, Jump and the
  *   move hint at its bottom, and sizes their press areas (src/ui/layout/hitAreas.ts). Each drawn
  *   edge sits at least 8px from the edge it is placed against. Use, Jump and move hint placement
  *   belongs to the runtime layout (src/data/layout.ts) and the style guide's touch controls table.
- * - ui-touch-use, 75x75, centre pixel 37,37.
- * - ui-touch-jump, 75x75, centre pixel 37,37, towards the bottom-right corner, with Use above and
- *   to its left.
- * - Each is the move hint's open ring, 73px across with no face: a 2px cream band between 1px ink
- *   lines, with its icon centred in 2px strokes and fringed in ink, so it reads on any ground:
- *   three round dots (25x7) on Use, their top 3px above the centre, and a caret (21x11) on Jump,
- *   its top 5px above. No label. Tags rest (100ms); press, once (frame 0 the band and icon turn
- *   white and the ring swells 1px; frame 1 the same at rest size; 60ms each); held (as press frame
- *   1, 100ms).
  * - ui-move-hint, 75x75, centre pixel 37,37: a drawing only, with no press area. An open ring 73px
  *   across with no face, a 2px cream band between 1px ink lines, and a 2x chevron (8x10) each side,
  *   22px from the centre, fringed in ink, so it reads on any ground, sky, character or prop. At
@@ -258,14 +248,15 @@ const ICON: Record<ButtonKey, readonly [Points, number]> = {
 };
 
 /**
- * frame undefined is rest; 0 and 1 the press; 2 held. Use and Jump are the move hint's open ring
- * with the icon fringed in ink and centred. Pressed, the band and icon turn white; frame 0 swells
- * the ring 1px.
+ * Use or Jump at rest, 75x75 with centre pixel 37,37, for generator previews: the move hint's open
+ * ring, 73px across with no face, a 2px cream band between 1px ink lines, with its icon centred in
+ * 2px strokes and fringed in ink: three round dots (25x7) on Use, their top 3px above the centre,
+ * and a caret (21x11) on Jump, its top 5px above. No label.
  */
-function touchButtonFrame(key: ButtonKey, frame?: number): pixel.Frame {
-  const r = BUTTON_R + (frame === 0 ? 1 : 0);
+export function touchButtonRest(key: ButtonKey): pixel.Frame {
+  const r = BUTTON_R;
   const c = BUTTON_R + 1;
-  const band = frame === undefined ? "cream" : "white";
+  const band = "cream";
   const g = new Grid(2 * c + 1, 2 * c + 1);
   const [pts, top] = ICON[key];
   const w = Math.max(...pts.map(([x]) => x)) + 1;
@@ -281,14 +272,6 @@ function touchButtonFrame(key: ButtonKey, frame?: number): pixel.Frame {
   stamp(marks, pts, c - Math.floor(w / 2), c + top, band);
   fringed(g, marks);
   return g.px;
-}
-
-function touchButton(key: ButtonKey): pixel.Tags {
-  return [
-    ["rest", [touchButtonFrame(key)], 100],
-    ["press", [touchButtonFrame(key, 0), touchButtonFrame(key, 1)], 60],
-    ["held", [touchButtonFrame(key, 2)], 100],
-  ];
 }
 
 // ---------------------------------------------------------------- settings
@@ -689,12 +672,6 @@ export const SLICES: Record<string, pixel.Margins> = {
   "ui-settings-card": [2, 2, 2, 2],
 };
 
-// Tags that play once and hold their last frame; every other tag loops.
-export const ONCE: Record<string, readonly string[]> = {
-  "ui-touch-jump": ["press"],
-  "ui-touch-use": ["press"],
-};
-
 const states = (names: readonly string[], frame: (state: string) => pixel.Frame): pixel.Tags =>
   names.map((state) => [state, [frame(state)], 100]);
 
@@ -739,11 +716,9 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
   yield ["ui-quit", states(["normal", "pressed"], quitIcon)];
   yield ["ui-resume", states(["normal", "pressed"], resume)];
   yield ["ui-settings-card", one(settingsCard())];
-  yield ["ui-touch-jump", touchButton("jump")];
-  yield ["ui-touch-use", touchButton("use")];
 }
 
-const OPTIONS: pixel.MainOptions = { once: ONCE, slices: SLICES, usage: USAGE };
+const OPTIONS: pixel.MainOptions = { slices: SLICES, usage: USAGE };
 
 export function build(): Promise<void> {
   return pixel.build(OPTIONS, [...sprites()]);

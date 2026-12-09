@@ -447,8 +447,6 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
       "ui-resume",
       "ui-settings-card",
       "ui-switch",
-      "ui-touch-jump",
-      "ui-touch-use",
     ),
   ],
   woodland: [
