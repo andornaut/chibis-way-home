@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { EDGE, rectAt } from "../../core/index.ts";
 import type {
   CircleOrbit,
@@ -144,7 +146,7 @@ export function pendulumCycleSeconds(orbit: PendulumOrbit<unknown>): number {
 export function pendulumAngle(seconds: number, orbit: PendulumOrbit<unknown>): number {
   const cycle = pendulumCycleSeconds(orbit);
   const half = cycle / 2;
-  const at = (((seconds + orbit.phase * cycle) % cycle) + cycle) % cycle;
+  const at = modulo(cycle, seconds + orbit.phase * cycle);
   const back = at >= half;
   const start = (back ? 1 : -1) * Math.sign(orbit.angularSpeed) * orbit.amplitude;
   const swung = Math.max(0, at - (back ? half : 0) - orbit.pause) * Math.abs(orbit.angularSpeed);

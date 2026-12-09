@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { type Random, shuffled } from "@andornaut/game-kit/runtime/random";
 
 import { EDGE } from "../../core/index.ts";
@@ -60,8 +61,8 @@ export function supportedDestinations(
     for (const x of [
       ...varied,
       ...(facing === 1
-        ? [low, high, Math.max(low, Math.min(high, at.x))]
-        : [high, low, Math.max(low, Math.min(high, at.x))]),
+        ? [low, high, clampFromMinimum(low, high, at.x)]
+        : [high, low, clampFromMinimum(low, high, at.x)]),
     ]) {
       const target = { x, y };
       if (Math.abs(x - at.x) < config.minMovement || !supported(target)) {

@@ -1,4 +1,5 @@
-import { clamp, clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { easeProgress } from "@andornaut/game-kit/runtime/motion";
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { EDGE, STEP_SECONDS } from "../../core/index.ts";
@@ -189,9 +190,8 @@ function releaseTargetHeight(
   curveHeight: number,
   heldSeconds: number,
 ): number {
-  const progress = clamp01((heldSeconds - tuning.jumpTapWindow) / tuning.jumpReleaseBlendTime);
-  const retained = progress * progress * (3 - 2 * progress);
-  return hopHeight + retained * (curveHeight - hopHeight);
+  const progress = (heldSeconds - tuning.jumpTapWindow) / tuning.jumpReleaseBlendTime;
+  return hopHeight + easeProgress("smoothstep", progress) * (curveHeight - hopHeight);
 }
 
 // The existing ordinary release target, before fixed-step sampling or terrain contact.

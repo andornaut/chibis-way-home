@@ -1,6 +1,6 @@
 import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
 import { easeProgress, progressAt } from "@andornaut/game-kit/runtime/motion";
-import { clamp, clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clamp01, lerp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
 
 import type { Direction, Motion, Point } from "../../data/types/index.ts";
@@ -100,7 +100,7 @@ export function motionTrack(motion: Motion, phase: number, random: Random): Trac
     const back: Leg = { from: motion.distance, pause: motion.pause, to: 0, travel };
     return {
       at(seconds) {
-        const at = (((offset + seconds) % trip) + trip) % trip;
+        const at = modulo(trip, offset + seconds);
         const half = travel + motion.pause;
         return at < half ? pointOn(motion, out, at) : pointOn(motion, back, at - half);
       },

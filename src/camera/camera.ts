@@ -1,3 +1,4 @@
+import { easeProgress } from "@andornaut/game-kit/runtime/motion";
 import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { CameraTuning, Point, Rect, Size } from "../data/types/index.ts";
@@ -44,8 +45,7 @@ export function groundLine(
     const seam = chunks[index]?.x ?? 0;
     if (Math.abs(x - seam) < half) {
       const t = (x - seam + half) / (2 * half);
-      const eased = t * t * (3 - 2 * t);
-      return lerp(groundOf(index - 1), groundOf(index), eased);
+      return lerp(groundOf(index - 1), groundOf(index), easeProgress("smoothstep", t));
     }
   }
   const within = chunks.reduce((found, chunk, index) => (chunk.x <= x ? index : found), 0);
