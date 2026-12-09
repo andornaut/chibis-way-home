@@ -225,16 +225,21 @@ export function createDialogueView(
   host.append(element(document, "div", "dialogue-box"));
   const footer = element(document, "div", "dialogue-footer");
   const panel = createHostedDialoguePanel(
-    { next: buttons.continue, pagingHost: footer, previous: buttons.previous },
+    {
+      next: buttons.continue,
+      pagingHost: footer,
+      previous: buttons.previous,
+      region: dialog,
+      speaker: { level: 2 },
+    },
     host,
   );
   panel.portrait.classList.add("dialogue-portrait-frame");
   const portrait = createPortrait(document, panel.portrait);
   nameTabPart(id, panel.speaker);
-  panel.speaker.setAttribute("role", "heading");
-  panel.speaker.setAttribute("aria-level", "2");
   panel.words.classList.add("dialogue-text");
   setTextRole("dialogueLine", panel.words);
+  // The words hold the line in a span that trims its text box (.dialogue-words).
   const line = element(document, "span", "dialogue-words dialogue-line");
   line.id = `${id}-line`;
   panel.words.append(line);

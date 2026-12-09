@@ -12,12 +12,6 @@
   pointer-events: none;
 }
 
-/* The conversation takes the focus on open and after a press off its buttons: a region, not a
-   control, so it shows no focus treatment; its buttons show the kit's ring under keyboard focus. */
-.dialogue-region:focus {
-  outline: none;
-}
-
 /* The cleared stage's preview fills the view behind a departure's panel, sampled nearest. */
 .dialogue-preview {
   position: absolute;
