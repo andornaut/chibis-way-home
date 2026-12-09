@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import type { ObjectLayout, Point, Rect, Size, SpriteContact } from "../data/types/index.ts";
 import { sweptContact } from "./sweptContact.ts";
 
@@ -13,16 +15,17 @@ export function contactFrameAt(
   if (!Number.isFinite(seconds) || seconds < 0) {
     throw new Error("Invalid sprite animation clock");
   }
-  let timelines = TIMELINES.get(contact);
-  if (!timelines) {
-    timelines = Object.fromEntries(
-      Object.entries(contact.tags).map(([name, animation]) => {
-        let total = 0;
-        return [name, animation.frames.map((frame) => (total += frame.seconds))];
-      }),
-    );
-    TIMELINES.set(contact, timelines);
-  }
+  const timelines = getOrInsertComputed(
+    contact,
+    () =>
+      Object.fromEntries(
+        Object.entries(contact.tags).map(([name, animation]) => {
+          let total = 0;
+          return [name, animation.frames.map((frame) => (total += frame.seconds))];
+        }),
+      ),
+    TIMELINES,
+  );
   const animation = contact.tags[tag];
   const ends = timelines[tag];
   if (!animation || !ends?.length) {
@@ -59,35 +62,39 @@ export function spriteFrameOrigin(
 }
 
 function rectangles(contact: SpriteContact, frame: string): readonly Rect[] {
-  let frames = FRAME_RECTS.get(contact);
-  if (!frames) {
-    frames = Object.fromEntries(
-      Object.entries(contact.frames).map(([name, runs]) => {
-        const rects: { x: number; y: number; width: number; height: number }[] = [];
-        const previous = new Map<string, { x: number; y: number; width: number; height: number }>();
-        let row = -2;
-        for (const [y, left, right] of runs) {
-          if (y !== row) {
-            if (y !== row + 1) {
-              previous.clear();
+  const frames = getOrInsertComputed(
+    contact,
+    () =>
+      Object.fromEntries(
+        Object.entries(contact.frames).map(([name, runs]) => {
+          const rects: { x: number; y: number; width: number; height: number }[] = [];
+          const previous = new Map<
+            string,
+            { x: number; y: number; width: number; height: number }
+          >();
+          let row = -2;
+          for (const [y, left, right] of runs) {
+            if (y !== row) {
+              if (y !== row + 1) {
+                previous.clear();
+              }
+              row = y;
             }
-            row = y;
+            const key = `${left}:${right}`;
+            const above = previous.get(key);
+            if (above && above.y + above.height === y) {
+              above.height++;
+            } else {
+              const rect = { height: 1, width: right - left, x: left, y };
+              rects.push(rect);
+              previous.set(key, rect);
+            }
           }
-          const key = `${left}:${right}`;
-          const above = previous.get(key);
-          if (above && above.y + above.height === y) {
-            above.height++;
-          } else {
-            const rect = { height: 1, width: right - left, x: left, y };
-            rects.push(rect);
-            previous.set(key, rect);
-          }
-        }
-        return [name, rects];
-      }),
-    );
-    FRAME_RECTS.set(contact, frames);
-  }
+          return [name, rects];
+        }),
+      ),
+    FRAME_RECTS,
+  );
   const rects = frames[frame];
   if (!rects) {
     throw new Error(`Missing silhouette pixels for ${frame}`);
