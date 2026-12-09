@@ -2,18 +2,29 @@
 import { EventEmitter } from "node:events";
 
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const offer = vi.hoisted(() => ({
-  accept: vi.fn(),
-  defer: vi.fn(),
-  listener: undefined as ((visible: boolean) => void) | undefined,
-  subscribe: vi.fn((listener: (visible: boolean) => void) => {
-    offer.listener = listener;
-    listener(false);
-    return () => undefined;
-  }),
-}));
+const offer = vi.hoisted(() => {
+  // A prompt snapshot with only visibility set, which is all the bridge reads.
+  const promptSnapshot = (visible: boolean): UpdateOfferSnapshot => ({
+    acceptFailed: false,
+    accepting: false,
+    version: visible ? "b" : undefined,
+    visible,
+  });
+  const offer = {
+    accept: vi.fn(),
+    dismiss: vi.fn(),
+    listener: undefined as ((visible: boolean) => void) | undefined,
+    subscribe: vi.fn((listener: (snapshot: UpdateOfferSnapshot) => void) => {
+      offer.listener = (visible) => listener(promptSnapshot(visible));
+      offer.listener(false);
+      return () => undefined;
+    }),
+  };
+  return offer;
+});
 const wake = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 const saves = vi.hoisted(() => ({ settleSaves: vi.fn(async () => {}) }));
 const gate = vi.hoisted(() => ({
@@ -24,11 +35,12 @@ const gate = vi.hoisted(() => ({
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
 const backdrop = vi.hoisted(() => ({ ready: Promise.resolve() }));
 vi.mock("phaser", () => ({ Scene: class {} }));
-vi.mock("../pwa/index.ts", () => ({
+vi.mock("../pwa/index.ts", async () => ({
   PHONE_EVENTS: { backPressed: "test:back" },
   startWakeLock: wake.start,
   stopWakeLock: wake.stop,
   updateOffer: offer,
+  watchPromptShown: (await import("../pwa/updateOffer.ts")).watchPromptShown,
 }));
 vi.mock("./save.ts", () => saves);
 vi.mock("./modalInput.ts", async (original) => ({
@@ -182,7 +194,7 @@ it("presses only the focused control: Update now accepts, Cancel and the X defer
   const { control, key } = await openCard();
   key("Enter");
   expect(offer.accept).not.toHaveBeenCalled();
-  expect(offer.defer).not.toHaveBeenCalled();
+  expect(offer.dismiss).not.toHaveBeenCalled();
   control(TEXT.update.accept).focus();
   key("Enter");
   key("Enter", { repeat: true });
@@ -191,7 +203,7 @@ it("presses only the focused control: Update now accepts, Cancel and the X defer
   key(" ");
   control(TEXT.update.close).focus();
   key("Enter");
-  expect(offer.defer).toHaveBeenCalledTimes(2);
+  expect(offer.dismiss).toHaveBeenCalledTimes(2);
   expect(offer.accept).toHaveBeenCalledOnce();
 });
 
@@ -203,16 +215,16 @@ it("defers on Escape and on back while the gate accepts, and ignores P", async (
   key("P");
   window.removeEventListener("keydown", heard);
   expect(heard).not.toHaveBeenCalled();
-  expect(offer.defer).not.toHaveBeenCalled();
+  expect(offer.dismiss).not.toHaveBeenCalled();
   key("Escape");
-  expect(offer.defer).toHaveBeenCalledOnce();
+  expect(offer.dismiss).toHaveBeenCalledOnce();
   gate.accepts.mockReturnValue(false);
   window.dispatchEvent(new Event("test:back"));
   key("Escape");
-  expect(offer.defer).toHaveBeenCalledOnce();
+  expect(offer.dismiss).toHaveBeenCalledOnce();
   gate.accepts.mockReturnValue(true);
   window.dispatchEvent(new Event("test:back"));
-  expect(offer.defer).toHaveBeenCalledTimes(2);
+  expect(offer.dismiss).toHaveBeenCalledTimes(2);
 });
 
 it("defers on a tap outside the card, never on one that lands on it or travels", async () => {
@@ -242,9 +254,9 @@ it("defers on a tap outside the card, never on one that lands on it or travels",
   };
   tap(dialog, 0);
   tap(outside, 40);
-  expect(offer.defer).not.toHaveBeenCalled();
+  expect(offer.dismiss).not.toHaveBeenCalled();
   tap(outside, 0);
-  expect(offer.defer).toHaveBeenCalledOnce();
+  expect(offer.dismiss).toHaveBeenCalledOnce();
 });
 
 it.each([TEXT.update.accept, TEXT.update.cancel, TEXT.update.close])(
@@ -254,13 +266,13 @@ it.each([TEXT.update.accept, TEXT.update.cancel, TEXT.update.close])(
     expect(dialog.closest("[hidden]")).not.toBeNull();
     control(name).click();
     expect(offer.accept).not.toHaveBeenCalled();
-    expect(offer.defer).not.toHaveBeenCalled();
+    expect(offer.dismiss).not.toHaveBeenCalled();
     release();
     await settle();
     expect(dialog.closest("[hidden]")).toBeNull();
     control(name).click();
     expect(offer.accept).toHaveBeenCalledTimes(name === TEXT.update.accept ? 1 : 0);
-    expect(offer.defer).toHaveBeenCalledTimes(name === TEXT.update.accept ? 0 : 1);
+    expect(offer.dismiss).toHaveBeenCalledTimes(name === TEXT.update.accept ? 0 : 1);
   },
 );
 
@@ -272,7 +284,7 @@ it("removes the card and gives back the keys and back when the scene shuts down"
   document.body.dispatchEvent(event);
   window.dispatchEvent(new Event("test:back"));
   expect(event.defaultPrevented).toBe(false);
-  expect(offer.defer).not.toHaveBeenCalled();
+  expect(offer.dismiss).not.toHaveBeenCalled();
 });
 
 it("keeps an already dimmed Pause world at one modal strength", async () => {

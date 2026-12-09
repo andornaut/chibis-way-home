@@ -11,7 +11,7 @@ vi.mock("../pwa/index.ts", () => ({
   PHONE_EVENTS: { backPressed: "phone-back" },
   startWakeLock: vi.fn(),
   stopWakeLock: vi.fn(),
-  updateOffer: { defer: vi.fn() },
+  updateOffer: { dismiss: vi.fn() },
 }));
 vi.mock("./save.ts", () => ({ activeSkill: () => undefined, savedSkills: () => [] }));
 vi.mock("./modalBackdrop.ts", () => ({

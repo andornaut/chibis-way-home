@@ -425,7 +425,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   }
 
   private returnHome(data: StartData): void {
-    updateOffer.defer();
+    updateOffer.dismiss();
     this.leaveMenu(START, data);
   }
 
@@ -468,7 +468,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       const update = this.overScene === "update";
       this.close();
       if (update) {
-        updateOffer.defer();
+        updateOffer.dismiss();
       }
       return;
     }

@@ -1,32 +1,43 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import type { Game } from "phaser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const captures = vi.hoisted(() => ({ pending: [] as Promise<void>[] }));
 const dom = vi.hoisted(() => ({ layer: undefined as unknown }));
 const offer = vi.hoisted(() => ({
-  defer: vi.fn(),
+  dismiss: vi.fn(),
   listener: undefined as ((shown: boolean) => void) | undefined,
 }));
 vi.mock("phaser", () => ({ Core: { Events: { POST_RENDER: "postrender" } }, Scene: class {} }));
 vi.mock("../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({ onChange: () => () => {} }) }));
-vi.mock("../pwa/index.ts", () => ({
-  PHONE_EVENTS: { backPressed: "phone-back" },
-  startWakeLock: vi.fn(),
-  stopWakeLock: vi.fn(),
-  updateOffer: {
-    defer: offer.defer,
-    subscribe: (listener: (shown: boolean) => void) => {
-      offer.listener = listener;
-      listener(false);
-      return () => {
-        offer.listener = undefined;
-      };
+vi.mock("../pwa/index.ts", async () => {
+  // A prompt snapshot with only visibility set, which is all the bridge reads.
+  const promptSnapshot = (visible: boolean): UpdateOfferSnapshot => ({
+    acceptFailed: false,
+    accepting: false,
+    version: visible ? "b" : undefined,
+    visible,
+  });
+  return {
+    PHONE_EVENTS: { backPressed: "phone-back" },
+    startWakeLock: vi.fn(),
+    stopWakeLock: vi.fn(),
+    updateOffer: {
+      dismiss: offer.dismiss,
+      subscribe: (listener: (snapshot: UpdateOfferSnapshot) => void) => {
+        offer.listener = (visible) => listener(promptSnapshot(visible));
+        offer.listener(false);
+        return () => {
+          offer.listener = undefined;
+        };
+      },
     },
-  },
-}));
+    watchPromptShown: (await import("../pwa/updateOffer.ts")).watchPromptShown,
+  };
+});
 vi.mock("./save.ts", () => ({ activeSkill: () => undefined, savedSkills: () => [] }));
 vi.mock("./modalBackdrop.ts", () => ({
   showModalBackdrop: () => ({
@@ -53,7 +64,7 @@ let layer: UiLayer;
 const stop: (() => void)[] = [];
 beforeEach(() => {
   captures.pending = [];
-  offer.defer.mockReset().mockImplementation(() => offer.listener?.(false));
+  offer.dismiss.mockReset().mockImplementation(() => offer.listener?.(false));
   layer = createUiLayer([], document);
   dom.layer = layer;
   document.body.append(layer.element);
@@ -291,16 +302,16 @@ it("keeps Menu covered through Update and retains the existing defer route befor
   tap(f.pause.pauseButton);
   await settle();
   expect(document.activeElement).toBe(update.button);
-  expect(offer.defer).not.toHaveBeenCalled();
+  expect(offer.dismiss).not.toHaveBeenCalled();
   expect(f.pause.dialog.closest<HTMLElement>(".ui-card-scene")!.hidden).toBe(true);
-  offer.defer();
+  offer.dismiss();
   f.pause.update();
   expect(f.active.has("update")).toBe(false);
   expect(update.root.isConnected).toBe(false);
   tap(f.pause.pauseButton);
   await settle();
   tap(f.pause.button(TEXT.pause.home));
-  expect(offer.defer).toHaveBeenCalledTimes(2);
+  expect(offer.dismiss).toHaveBeenCalledTimes(2);
   expect(f.scenes.launch).toHaveBeenCalledExactlyOnceWith("start", { returnedToTitle: true });
   expect(f.paused.has("update")).toBe(false);
 });
@@ -403,10 +414,10 @@ it("keeps Settings beneath Update and returns through its existing defer route",
   tap(f.pause.pauseButton);
   await settle();
   expect(document.activeElement).toBe(update.button);
-  expect(offer.defer).not.toHaveBeenCalled();
-  offer.defer();
+  expect(offer.dismiss).not.toHaveBeenCalled();
+  offer.dismiss();
   expect(f.scenes.launch).toHaveBeenCalledExactlyOnceWith("settings", { opener: "pause" });
-  expect(offer.defer).toHaveBeenCalledOnce();
+  expect(offer.dismiss).toHaveBeenCalledOnce();
   expect(f.active.has("settings")).toBe(true);
   expect(f.paused.has("zone")).toBe(true);
   expect(document.activeElement).toBe(settings.button);

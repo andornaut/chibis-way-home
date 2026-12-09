@@ -47,7 +47,8 @@ const loading = vi.hoisted(() => ({
 }));
 vi.mock("../loading/required.ts", () => ({ installationFailure: feedback }));
 vi.mock("../loading/launch.ts", () => ({ launchLoading: loading }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/pwa/dom/launch")>()),
   createLaunch: kit.create,
   prepareBrowserLaunch: kit.prepare,
 }));
@@ -276,11 +277,11 @@ it("shows a staged update's prompt from the launch", async () => {
   const pwa = await import("./index.ts");
   void pwa.setupPhoneApp(preparation, beforeLaunch);
   const shown: boolean[] = [];
-  pwa.updateOffer.subscribe((visible) => shown.push(visible));
+  pwa.watchPromptShown(pwa.updateOffer, (visible) => shown.push(visible));
   const offer: UpdateOffer = { dismiss: vi.fn(), updateNow: vi.fn(), version: "b" };
   launchOptions().onUpdateReady(offer);
   expect(shown).toEqual([false, true]);
-  pwa.updateOffer.defer();
+  pwa.updateOffer.dismiss();
   expect(offer.dismiss).toHaveBeenCalledOnce();
   expect(shown).toEqual([false, true, false]);
 });

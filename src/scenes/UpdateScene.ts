@@ -1,7 +1,13 @@
 import { type Game, Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
-import { PHONE_EVENTS, startWakeLock, stopWakeLock, updateOffer } from "../pwa/index.ts";
+import {
+  PHONE_EVENTS,
+  startWakeLock,
+  stopWakeLock,
+  updateOffer,
+  watchPromptShown,
+} from "../pwa/index.ts";
 import { type CardView, createCard } from "../ui/index.ts";
 import { bindSceneButtons } from "./domTaps.ts";
 import { mountSceneView, sceneDomUi } from "./domUi.ts";
@@ -30,7 +36,7 @@ export function installUpdateModalBridge(game: Game): void {
     stopWakeLock();
     game.scene.start("update");
   };
-  const unsubscribe = updateOffer.subscribe((shown) => {
+  const unsubscribe = watchPromptShown(updateOffer, (shown) => {
     waiting?.();
     waiting = undefined;
     if (shown) {
@@ -116,7 +122,7 @@ export class UpdateScene extends Scene {
         return;
       }
       event.stopImmediatePropagation();
-      updateOffer.defer();
+      updateOffer.dismiss();
     };
     window.addEventListener(PHONE_EVENTS.backPressed, back, true);
     const stops = [
@@ -131,7 +137,7 @@ export class UpdateScene extends Scene {
           ...(card.close === undefined
             ? []
             : [{ activate: () => this.act("close"), element: card.close }]),
-          { activate: () => updateOffer.defer(), element: card.backdrop },
+          { activate: () => updateOffer.dismiss(), element: card.backdrop },
         ],
         card.root,
       ),
@@ -166,7 +172,7 @@ export class UpdateScene extends Scene {
   // Escape defers, while the modal gate accepts.
   private defer(): void {
     if (modalInput(this).accepts()) {
-      updateOffer.defer();
+      updateOffer.dismiss();
     }
   }
 
@@ -177,7 +183,7 @@ export class UpdateScene extends Scene {
     if (action === "accept") {
       updateOffer.accept(settleSaves);
     } else {
-      updateOffer.defer();
+      updateOffer.dismiss();
     }
   }
 }

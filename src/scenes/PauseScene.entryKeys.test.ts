@@ -23,7 +23,7 @@ vi.mock("../pwa/index.ts", () => ({
   leavePlatformBack: vi.fn(async () => false),
   startWakeLock: vi.fn(),
   stopWakeLock: vi.fn(),
-  updateOffer: { defer: vi.fn() },
+  updateOffer: { dismiss: vi.fn() },
 }));
 vi.mock("./save.ts", () => ({
   activeSkill: () => undefined,

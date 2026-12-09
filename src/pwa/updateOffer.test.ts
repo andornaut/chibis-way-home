@@ -4,7 +4,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { describe, expect, it, vi } from "vitest";
 
-import { createUpdateOffer } from "./updateOffer.ts";
+import { createUpdateOffer, watchPromptShown } from "./updateOffer.ts";
 
 // A staged version's offer, whose updateNow awaits the save it is given and then settles as
 // settle says.
@@ -20,10 +20,10 @@ describe("Update now prompt", () => {
   it("shows the kit's offer and ignores choices while none shows", () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown);
+    watchPromptShown(prompt, shown);
     const save = vi.fn(async () => {});
     prompt.accept(save);
-    prompt.defer();
+    prompt.dismiss();
     expect(save).not.toHaveBeenCalled();
     const offer = staged();
     prompt.offer(offer);
@@ -33,11 +33,11 @@ describe("Update now prompt", () => {
   it("dismisses once, continuing play, and shows only a later offer again", () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown);
+    watchPromptShown(prompt, shown);
     const offer = staged();
     prompt.offer(offer);
-    prompt.defer();
-    prompt.defer();
+    prompt.dismiss();
+    prompt.dismiss();
     expect(offer.dismiss).toHaveBeenCalledOnce();
     expect(offer.updateNow).not.toHaveBeenCalled();
     expect(shown.mock.calls).toEqual([[false], [true], [false]]);
@@ -48,7 +48,7 @@ describe("Update now prompt", () => {
   it("passes the save to Update now once and keeps the prompt shown while it switches", async () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown);
+    watchPromptShown(prompt, shown);
     const offer = staged();
     prompt.offer(offer);
     let saved!: () => void;
@@ -60,7 +60,7 @@ describe("Update now prompt", () => {
     );
     prompt.accept(save);
     prompt.accept(save);
-    prompt.defer();
+    prompt.dismiss();
     prompt.offer(staged());
     expect(offer.updateNow).toHaveBeenCalledOnce();
     expect(offer.updateNow.mock.calls[0]![0]).toBe(save);
@@ -73,7 +73,7 @@ describe("Update now prompt", () => {
   it("closes an obsolete accepted prompt without accepting a later offer", async () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown);
+    watchPromptShown(prompt, shown);
     const offer = staged();
     offer.updateNow.mockRejectedValueOnce(new ObsoleteUpdateOfferError(offer.version));
     prompt.offer(offer);
@@ -93,7 +93,7 @@ describe("Update now prompt", () => {
   it("keeps the displayed newer offer actionable when a shared switch rejects for the older one", async () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown);
+    watchPromptShown(prompt, shown);
     const older = staged();
     const newer = { ...staged(), version: "c" };
     let rejectShared!: (error: Error) => void;
@@ -126,7 +126,7 @@ describe("Update now prompt", () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const prompt = createUpdateOffer();
       const shown = vi.fn();
-      prompt.subscribe(shown);
+      watchPromptShown(prompt, shown);
       const failure = new Error(`${source} failed`);
       const offer = staged(() =>
         source === "activation" ? Promise.reject(failure) : Promise.resolve(),
@@ -147,7 +147,7 @@ describe("Update now prompt", () => {
   it("disconnects a destroyed modal bridge", () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();
-    prompt.subscribe(shown)();
+    watchPromptShown(prompt, shown)();
     prompt.offer(staged());
     expect(shown.mock.calls).toEqual([[false]]);
   });

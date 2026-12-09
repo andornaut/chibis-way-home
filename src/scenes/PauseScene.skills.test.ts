@@ -15,7 +15,7 @@ vi.mock("../pwa/index.ts", () => ({
   PHONE_EVENTS: { backPressed: "phone-back" },
   startWakeLock: vi.fn(),
   stopWakeLock: vi.fn(),
-  updateOffer: { defer: vi.fn() },
+  updateOffer: { dismiss: vi.fn() },
 }));
 vi.mock("@andornaut/game-kit/runtime/web/input/dom/coarsePointer", () => ({
   coarsePointer: () => true,

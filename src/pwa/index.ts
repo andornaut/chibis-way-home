@@ -38,6 +38,7 @@ import { createUpdateOffer } from "./updateOffer.ts";
 export { CACHE_POLICY, SOUNDS } from "./cachePolicy.ts";
 export { PHONE_EVENTS } from "./events.ts";
 export { installOffer } from "./installOffer.ts";
+export { watchPromptShown } from "./updateOffer.ts";
 
 // The history state key of the extra entry that back pops instead of leaving the game.
 const BACK_GUARD_KEY = "birdBackGuard";
