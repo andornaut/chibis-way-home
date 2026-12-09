@@ -7,16 +7,7 @@
 // a fresh document already runs a complete staged build, which the router promotes silently at
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
-import { canExitApp } from "@andornaut/game-kit/runtime/web/pwa/appWindow";
-import {
-  backCloseWatcher,
-  isFirefoxAndroidApp,
-} from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
-import {
-  browserCloseWatcher,
-  createBackNavigationGuard,
-} from "@andornaut/game-kit/runtime/web/pwa/dom/backNavigation";
 import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 import {
   type BrowserLaunchPreparation,
@@ -25,6 +16,11 @@ import {
   prepareBrowserLaunch,
   type PreparedBrowserLaunch,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import {
+  createPageBackNavigation,
+  type PageBackNavigation,
+  type PlatformBackExit,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import {
   createScreenWakeLock,
   type ScreenWakeLock,
@@ -52,15 +48,10 @@ export const requiredUpdate = createRequiredUpdate();
 // A device that could not install the game, which plays from the network and shows a notice.
 export const networkPlay = createNetworkPlay();
 
-// Close eligibility, captured as the page loads, before the back guard can add a history entry.
-let appCloses = false;
+// The page's platform Back owner, which also holds Exit eligibility.
+let backNavigation: PageBackNavigation | undefined;
 let screenWakeLock: ScreenWakeLock | undefined;
-interface PlatformBackExit {
-  canLeave(): boolean;
-  leave(): Promise<boolean>;
-}
 let platformBackExit: { readonly controller: PlatformBackExit } | undefined;
-let stopBackNavigation: (() => void) | undefined;
 
 // A first install reports progress and failure to the page shell before the game loads.
 function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
@@ -107,47 +98,18 @@ export function setupPhoneApp(
     pageRunsAsApp(window),
     "storage" in navigator ? navigator.storage : undefined,
   );
-  const createCloseWatcher = backCloseWatcher(navigator.userAgent, browserCloseWatcher());
-  appCloses = canExitApp(createCloseWatcher, window);
-  stopBackNavigation?.();
-  // Firefox for Android's installed app keeps its own back.
+  // Exit eligibility is read before the guard can add a history entry. Firefox for Android's
+  // installed app keeps its own back.
   // WORKAROUND: https://bugzilla.mozilla.org/show_bug.cgi?id=2079243 (see isFirefoxAndroidApp).
-  if (!isFirefoxAndroidApp(navigator.userAgent, (query) => matchMedia(query).matches)) {
-    const guard = createBackNavigationGuard(
-      {
-        createCloseWatcher,
-        history: window.history,
-        onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
-        stateKey: BACK_GUARD_KEY,
-        timer: window,
-      },
-      window,
-    );
-    const release = bindPlatformBackExit(guard);
-    guard.setEnabled(true);
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        guard.setEnabled(true);
-      }
-    };
-    const onPageHide = (event: PageTransitionEvent) => {
-      if (!event.persisted) {
-        stop();
-      }
-    };
-    const stop = () => {
-      release();
-      guard.dispose();
-      window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("pageshow", onPageShow);
-      if (stopBackNavigation === stop) {
-        stopBackNavigation = undefined;
-      }
-    };
-    stopBackNavigation = stop;
-    window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("pageshow", onPageShow);
-  }
+  backNavigation = createPageBackNavigation(
+    {
+      bindExit: bindPlatformBackExit,
+      firefoxAndroidApp: "skip",
+      onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
+      stateKey: BACK_GUARD_KEY,
+    },
+    window,
+  );
   screenWakeLock = createScreenWakeLock(
     window,
     document,
@@ -163,7 +125,7 @@ export function requestUpdateCheck(): void {
 
 // Whether the start screen shows Exit: only in an installed app's window that a script can close.
 export function exitShown(): boolean {
-  return appCloses;
+  return backNavigation?.exitOffered ?? false;
 }
 
 // Closes the app's window, for Exit; it never navigates to another page.
