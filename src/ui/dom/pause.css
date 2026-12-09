@@ -28,12 +28,6 @@
   display: none;
 }
 
-/* The shared disc draws the face and the kit's control glyph, or a skill's, in its icon box. */
-button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .skill-button)
-  > .ui-hud-disc-face {
-  background-color: transparent;
-}
-
 /* The navigation discs' face fill, rim, ring and glyph ink. A press shows the kit's pressed face
    in the theme's pressed fill and ink, with the rim and ring as at rest. Keyboard focus keeps the
    resting face and draws the kit's focus ring around the disc (hudDisc.css). */
@@ -52,18 +46,6 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   --ui-hud-disc-ink: var(--button-state-ink, var(--navigation-glyph));
   --ui-hud-disc-pressed-ink: var(--ui-hud-disc-ink);
   --ui-hud-disc-disabled-ink: var(--ui-hud-disc-ink);
-}
-
-/* The kit's navigation glyphs fill the icon box, and only the current mode's shows: the hidden
-   attribute alone does not hide an SVG element. */
-:is(.pause-button, .start-icon-button) .ui-navigation-glyphs > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-:is(.pause-button, .start-icon-button) .ui-navigation-glyphs > svg[hidden] {
-  display: none;
 }
 
 /* A skill takes presses only while the HUD is live. */
