@@ -1,7 +1,7 @@
 {
   "arenas": [
     {
-      "hash": "3b8a2163247a2490",
+      "hash": "ddd196b2b962c062",
       "id": "arena-pigeon-freight-terminal",
       "stage": "freight-terminal"
     }
@@ -675,7 +675,7 @@
       "work": 408
     }
   ],
-  "inputs": { "data": "fed6c655f806138a", "proofs": "b9cefb8edd7f3358" },
+  "inputs": { "data": "fed6c655f806138a", "proofs": "95bf0c049d79211c" },
   "version": 1,
   "zone": "industrial"
 }
