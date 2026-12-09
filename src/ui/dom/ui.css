@@ -109,8 +109,9 @@
 /* Art's ui-button face on the kit's button frame states (buttonFrame.css): ui-button,
    ui-button-pressed, ui-button-primary for the primary role and its pressed frame, and the flat
    disabled ui-button, which has no lip; the theme's primary text slot colours a primary label.
-   Focus and press fill the face inside its frame from the theme's focus and pressed slots. The
-   label is centred on the face above the lip and clear of its sides by the button inset. */
+   A press fills the face inside its frame from the theme's pressed slot, and keyboard focus draws
+   the kit's focus ring (controls.css) around it. The label is centred on the face above the lip
+   and clear of its sides by the button inset. */
 .ui-text-button-face {
   --ui-button-frame-image: var(--ui-button-image);
   --ui-button-frame-slice: var(--ui-button-slice);
@@ -137,6 +138,17 @@
   font-weight: var(--ui-text-label-weight);
   line-height: calc(var(--ui-unit) * var(--ui-text-label-line-height) * 1px);
   white-space: nowrap;
+}
+
+/* CLEANUP (added 2026-12-09): remove once Game Kit's buttonFrame.css draws the focus ring outside
+   a frame with per-side widths. Its --ui-focus-ring-edge is the frame width, and a four-side width
+   leaves the ring's inset invalid, so the ring collapses; this sets each side from the face's
+   border edges. */
+#game > .ui-layer .ui-text-button:focus-visible > .ui-text-button-face::after {
+  inset: calc(var(--ui-unit) * var(--ui-button-top) * -1px)
+    calc(var(--ui-unit) * var(--ui-button-right) * -1px)
+    calc(var(--ui-unit) * var(--ui-button-bottom) * -1px)
+    calc(var(--ui-unit) * var(--ui-button-left) * -1px);
 }
 
 .ui-text-button[data-ui-pressed] .ui-text-button-label {
@@ -169,21 +181,6 @@
 #game > .ui-layer :is(button):is([data-pressed], [data-ui-pressed]) {
   --button-state-fill: var(--ui-colour-button-pressed-face);
   --button-state-ink: var(--ui-colour-button-pressed-text);
-}
-
-/* A pressed button frame (buttonFrame.css) or form row face (formRow.css) fills from the pressed
-   slot, focused or not. */
-#game > .ui-layer button[data-ui-pressed]:not(:disabled, [aria-disabled="true"]) .ui-button-frame,
-#game > .ui-layer button[data-ui-pressed]:not(:disabled, [aria-disabled="true"]).ui-button-frame,
-#game
-  > .ui-layer
-  .ui-form-row[data-ui-pressed]:not(:disabled, [aria-disabled="true"]).ui-button-face,
-#game
-  > .ui-layer
-  .ui-form-row[data-ui-pressed]:not(:disabled, [aria-disabled="true"])
-  > .ui-button-face {
-  background-color: var(--button-state-fill);
-  color: var(--button-state-ink);
 }
 
 @media (forced-colors: active) {

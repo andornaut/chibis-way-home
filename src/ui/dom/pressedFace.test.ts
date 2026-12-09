@@ -3,14 +3,18 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
+import { pagerState } from "@andornaut/game-kit/runtime/ui/pager";
 import { afterEach, expect, it } from "vitest";
 
+import { ZONE_MAP } from "../../data/map.ts";
 import { TEXT } from "../../data/text.ts";
 import { createGameFormRow } from "../binding/index.ts";
+import { STAGES_PER_PAGE } from "../layout/index.ts";
 import { textButton } from "./card.ts";
+import { createStageSelect } from "./stageSelect.ts";
 
-// The kit's stylesheets in the game's import order (src/game.ts), then the game's ui.css. Vitest
-// blanks CSS imports, so they are read from disk.
+// The kit's stylesheets in the game's import order (src/game.ts), then the game's ui.css and
+// stageSelect.css. Vitest blanks CSS imports, so they are read from disk.
 const KIT = ["controls.css", "uiTheme.css", "formRow.css", "buttonFrame.css"].map((name) =>
   readFileSync(
     createRequire(resolve("package.json")).resolve(
@@ -19,17 +23,27 @@ const KIT = ["controls.css", "uiTheme.css", "formRow.css", "buttonFrame.css"].ma
     "utf8",
   ),
 );
-const GAME = readFileSync("src/ui/dom/ui.css", "utf8");
+const GAME = ["ui.css", "stageSelect.css"]
+  .map((name) => readFileSync(`src/ui/dom/${name}`, "utf8"))
+  .join("\n");
 
-const FOCUS = "rgb(255, 221, 0)";
-const PRESSED = "rgb(221, 136, 0)";
+// The theme's slots, each a distinct colour.
+const SLOTS = {
+  "--ui-button-focus-fill": "rgb(255, 221, 0)",
+  "--ui-button-focus-text": "rgb(1, 2, 3)",
+  "--ui-colour-button-face": "rgb(40, 50, 60)",
+  "--ui-colour-button-pressed-face": "rgb(221, 136, 0)",
+  "--ui-colour-button-pressed-text": "rgb(4, 5, 6)",
+  "--ui-colour-button-text": "rgb(240, 230, 220)",
+};
 
 afterEach(() => {
   document.head.replaceChildren();
   document.body.replaceChildren();
 });
 
-function themed(button: HTMLElement): void {
+// Mounts view in the game's UI layer, a theme root without the kit's focus fill attribute.
+function themed(view: HTMLElement): void {
   for (const css of [...KIT, GAME]) {
     const style = document.createElement("style");
     style.textContent = css;
@@ -40,39 +54,102 @@ function themed(button: HTMLElement): void {
   const layer = document.createElement("div");
   layer.className = "ui-layer";
   layer.setAttribute("data-ui-theme", "");
-  layer.style.setProperty("--ui-button-focus-fill", FOCUS);
-  layer.style.setProperty("--ui-colour-button-pressed-face", PRESSED);
-  layer.append(button);
+  for (const [slot, colour] of Object.entries(SLOTS)) {
+    layer.style.setProperty(slot, colour);
+  }
+  layer.append(view);
   game.append(layer);
   document.body.append(game);
 }
 
-// Each control with its face: a secondary and a primary text button, and a switch row.
-const CONTROLS = {
-  primary: () => {
-    const button = textButton(document, TEXT.pause.resume, true);
-    return [button, button.querySelector<HTMLElement>(".ui-text-button-face")!] as const;
+interface Control {
+  readonly button: HTMLElement;
+  // The element that shows the press fill, and the one whose text colour shows it.
+  readonly face: HTMLElement;
+  readonly label: HTMLElement;
+  readonly view: HTMLElement;
+}
+
+const textControl = (primary: boolean): Control => {
+  const button = textButton(document, TEXT.pause.resume, primary);
+  const face = button.querySelector<HTMLElement>(".ui-text-button-face")!;
+  return { button, face, label: face, view: button };
+};
+
+// A secondary and a primary text button, a switch row and a stage tile.
+const CONTROLS: Readonly<Record<string, () => Control>> = {
+  "primary text button": () => textControl(true),
+  "secondary text button": () => textControl(false),
+  "stage tile": () => {
+    const destination = ZONE_MAP.destinations[0]!;
+    const view = createStageSelect(
+      document,
+      {
+        close: TEXT.map.stageClose,
+        locked: TEXT.map.stageLocked,
+        pager: TEXT.map.stagePages,
+        title: TEXT.map.zones[destination.id]!,
+      },
+      STAGES_PER_PAGE,
+      {
+        active: () => true,
+        countText: () => "",
+        reducedMotion: () => false,
+        state: () => pagerState(0, 1),
+        step: () => undefined,
+      },
+      () => undefined,
+      [{ id: destination.stages[0]!, look: "normal", name: "Stage", number: "1" }],
+    );
+    const button = view.stages.get(destination.stages[0]!)!;
+    return {
+      button,
+      face: button.querySelector<HTMLElement>(".stage-select-frame")!,
+      label: button.querySelector<HTMLElement>(".stage-select-name-text")!,
+      view: view.root,
+    };
   },
-  secondary: () => {
-    const button = textButton(document, TEXT.pause.resume);
-    return [button, button.querySelector<HTMLElement>(".ui-text-button-face")!] as const;
-  },
-  switchRow: () => {
+  "switch row": () => {
     const { element } = createGameFormRow(document, {
       getState: () => ({ checked: false, value: TEXT.settings.state.off }),
       label: TEXT.settings.fps,
       switch: true,
     });
-    return [element, element] as const;
+    return { button: element, face: element, label: element, view: element };
   },
 };
 
-it.each(Object.keys(CONTROLS))("shows the press over keyboard focus on a %s", (control) => {
-  const [button, face] = CONTROLS[control as keyof typeof CONTROLS]();
-  themed(button);
-  button.focus();
-  expect(document.activeElement).toBe(button);
-  expect(getComputedStyle(face).backgroundColor).toBe(FOCUS);
-  button.setAttribute("data-ui-pressed", "");
-  expect(getComputedStyle(face).backgroundColor).toBe(PRESSED);
+const look = ({ face, label }: Control) => ({
+  fill: getComputedStyle(face).backgroundColor,
+  ink: getComputedStyle(label).color,
+});
+
+const FOCUS = { fill: SLOTS["--ui-button-focus-fill"], ink: SLOTS["--ui-button-focus-text"] };
+
+// Keyboard focus draws the kit's ring and takes no focus colours, and neither does a press under
+// focus. happy-dom matches :focus-visible on an unfocused button and skips the kit's :where()
+// rules with combinators, so this covers the game's and the kit's other rules; the kit's pressed
+// fill is checked in a browser.
+it.each(Object.keys(CONTROLS))("gives a focused %s no focus colours, pressed or not", (name) => {
+  const control = CONTROLS[name]!();
+  themed(control.view);
+  control.button.focus();
+  expect(control.button.matches(":focus-visible")).toBe(true);
+  for (const pressed of [false, true]) {
+    control.button.toggleAttribute("data-ui-pressed", pressed);
+    const { fill, ink } = look(control);
+    expect({ fill: fill === FOCUS.fill, ink: ink === FOCUS.ink, pressed }).toEqual({
+      fill: false,
+      ink: false,
+      pressed,
+    });
+  }
+});
+
+it("colours a focused stage tile's labels from the pressed slot while pressed", () => {
+  const control = CONTROLS["stage tile"]!();
+  themed(control.view);
+  control.button.focus();
+  control.button.setAttribute("data-ui-pressed", "");
+  expect(look(control).ink).toBe(SLOTS["--ui-colour-button-pressed-text"]);
 });

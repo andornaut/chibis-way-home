@@ -20,12 +20,6 @@
   height: calc(var(--ui-unit) * var(--stage-face-height) * 1px);
 }
 
-/* The stage uses the authored frame's focus fill. */
-.stage-select .stage-select-stage:focus-visible {
-  background-color: transparent;
-  color: inherit;
-}
-
 /* Art's frame under the face's content, on the kit's button frame states (buttonFrame.css):
    ui-button, ui-button-primary for the latest stage, and the flat disabled ui-button, which has
    no lip, for a locked one, which never shows pressed (the shared action binding). A locked
@@ -133,9 +127,8 @@
   width: max-content;
 }
 
-/* Focus and press colour the labels, as on a text button; the kit fills the frame's inside. */
-.stage-select-stage:not([aria-disabled="true"]):is(:focus-visible, [data-ui-pressed])
-  [data-ui-refusal-label] {
+/* A press colours the labels, as on a text button; the kit fills the frame's inside. */
+.stage-select-stage:not([aria-disabled="true"])[data-ui-pressed] [data-ui-refusal-label] {
   color: var(--button-state-ink);
 }
 

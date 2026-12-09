@@ -12,6 +12,7 @@
   --ui-button-frame-primary-pressed-slice: var(--ui-resume-pressed-slice);
   --ui-button-bottom: var(--ui-resume-bottom);
   --ui-button-left: var(--ui-resume-left);
+  --ui-button-right: var(--ui-resume-right);
   --ui-button-top: var(--ui-resume-top);
 
   /* Retain the green raster edges and fill the face inside them from the slot. */
