@@ -31,7 +31,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/pwa/dom/wakeLock";
 import { requestPersistentStorage } from "@andornaut/game-kit/runtime/web/pwa/storagePersistence";
 
-import { installationFeedback, launchLoading } from "../loading/index.ts";
+import { installationFailure, launchLoading } from "../loading/index.ts";
 import { CACHE_POLICY, SERVICE_WORKER_URL, SOUND_FORMAT } from "./cachePolicy.ts";
 import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
 import { createNetworkPlay } from "./networkPlay.ts";
@@ -67,7 +67,7 @@ function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
   launch = createLaunch(context, {
     onFailure: (failure) => {
       launchLoading.failed();
-      installationFeedback.fail({
+      installationFailure.reportFailure({
         ...failure,
         retry: () => {
           launchLoading.retried();

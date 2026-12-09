@@ -12,7 +12,7 @@ export {
   startupLoading,
 } from "./progress.ts";
 export {
-  installationFeedback,
+  installationFailure,
   mountRequiredLoading,
   observeRequiredAttempt,
   requiredLoading,

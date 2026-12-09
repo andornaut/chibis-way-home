@@ -7,7 +7,10 @@ import {
   type LoadingFailurePresentationView,
   mountLoadingFailure,
 } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
-import type { LaunchFailure } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import {
+  createLaunchFailureState,
+  type LaunchFailureSnapshot,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 
 import { SCREEN } from "../data/screen.ts";
 import { bindFactoryAction, foregroundInput } from "../ui/binding/index.ts";
@@ -16,37 +19,11 @@ import { loadingFailurePresentation, loadingUnit } from "./presentation.ts";
 // One page registry shares the kit's required-resource failure and explicit Retry lifecycle.
 export const requiredLoading = createRequiredLoading();
 
-// The first install's state, apart from the required resources' registry: the kit launch's
-// onFailure reports a failed install, and its Retry resumes the install. Background updates have
-// no state here; they never show Loading failed.
-let installationState: LoadingAttemptState | undefined;
-let installationRetry: (() => void) | undefined;
-let installationAttempts = 0;
-const installationListeners = new Set<() => void>();
-const changedInstallation = () => installationListeners.forEach((listener) => listener());
-
-export const installationFeedback = {
-  // The launch's onFailure, which can come before any view is mounted.
-  fail(failure: LaunchFailure): void {
-    installationState = { attempt: ++installationAttempts, error: failure.reason, kind: "failed" };
-    installationRetry = failure.retry;
-    changedInstallation();
-  },
-  // Retry: resumes the install once, and Loading failed hides until another failure.
-  retry(): Promise<void> {
-    const retry = installationRetry;
-    installationRetry = undefined;
-    if (installationState?.kind === "failed") {
-      installationState = { attempt: ++installationAttempts, kind: "loading" };
-    }
-    retry?.();
-    changedInstallation();
-    return Promise.resolve();
-  },
-  get state(): LoadingAttemptState | undefined {
-    return installationState;
-  },
-};
+// The first install's failure, apart from the required resources' registry: the kit launch's
+// onFailure reports a failed install, which can come before any view is mounted, and its Retry
+// resumes the install once. Background updates report nothing here; they never show Loading
+// failed.
+export const installationFailure = createLaunchFailureState();
 
 // The caller chooses recovery; the registry owns failed-only singleflight Retry.
 export function observeRequiredAttempt(
@@ -73,6 +50,7 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
   let live = true;
   const frame = parent.closest<HTMLElement>("#game") ?? parent;
   let requiredState = requiredLoading.state;
+  let installation: LaunchFailureSnapshot | undefined;
   let state: LoadingAttemptState = requiredState;
   let revision = 0;
   let owner: "required" | "installation" = "required";
@@ -84,7 +62,7 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
     let flight: Promise<unknown>;
     try {
       pendingOwner = owner;
-      flight = owner === "installation" ? installationFeedback.retry() : requiredLoading.retry();
+      flight = owner === "installation" ? installation!.retry() : requiredLoading.retry();
       pending = flight;
     } catch (error) {
       pendingOwner = undefined;
@@ -136,7 +114,7 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
     const nextOwner =
       requiredState.kind !== "failed" &&
       pendingOwner !== "required" &&
-      (installationState?.kind === "failed" || pendingOwner === "installation")
+      (installation?.state.kind === "failed" || pendingOwner === "installation")
         ? "installation"
         : "required";
     let restoreFocus = false;
@@ -148,7 +126,7 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
       view?.dispose();
       view = undefined;
     }
-    const selected = owner === "installation" ? installationState! : requiredState;
+    const selected = owner === "installation" ? installation!.state : requiredState;
     // View ordering is independent of the two owners' attempt counters and operation identities.
     state = { ...selected, attempt: ++revision };
     refit();
@@ -160,15 +138,23 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
   const observer = new ResizeObserver(refit);
   observer.observe(frame);
   window?.addEventListener("resize", refit);
+  // Both subscriptions replay their current state; the required one renders the mount once.
+  let subscribed = false;
+  const stopInstallation = installationFailure.subscribe((snapshot) => {
+    installation = snapshot;
+    if (subscribed) {
+      render();
+    }
+  });
   const stop = requiredLoading.subscribe((next) => {
     requiredState = next;
     render();
   });
-  installationListeners.add(render);
+  subscribed = true;
   return () => {
     live = false;
     stop();
-    installationListeners.delete(render);
+    stopInstallation();
     window?.removeEventListener("resize", refit);
     observer.disconnect();
     pending = undefined;

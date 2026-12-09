@@ -38,14 +38,14 @@ const kit = vi.hoisted(() => {
     prepare: vi.fn(),
   };
 });
-const feedback = vi.hoisted(() => ({ fail: vi.fn() }));
+const feedback = vi.hoisted(() => ({ reportFailure: vi.fn() }));
 const loading = vi.hoisted(() => ({
   bind: vi.fn(),
   failed: vi.fn(),
   report: vi.fn(),
   retried: vi.fn(),
 }));
-vi.mock("../loading/required.ts", () => ({ installationFeedback: feedback }));
+vi.mock("../loading/required.ts", () => ({ installationFailure: feedback }));
 vi.mock("../loading/launch.ts", () => ({ launchLoading: loading }));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", () => ({
   createLaunch: kit.create,
@@ -229,7 +229,7 @@ it("shows first-install progress on the bar, and a failure as Loading failed who
   const retry = vi.fn();
   launchOptions().onFailure({ reason: "verification", retry });
   expect(loading.failed).toHaveBeenCalledOnce();
-  const shown = feedback.fail.mock.calls[0]![0] as { reason: string; retry: () => void };
+  const shown = feedback.reportFailure.mock.calls[0]![0] as { reason: string; retry: () => void };
   expect(shown.reason).toBe("verification");
   expect(retry).not.toHaveBeenCalled();
   shown.retry();
@@ -249,7 +249,7 @@ it("plays from the network where the device cannot install, arming its notice on
   expect(await pwa.setupPhoneApp(preparation, beforeLaunch)).toBe("play");
   expect([pwa.networkPlay.take(), pwa.networkPlay.take()]).toEqual([true, false]);
   expect(loading.failed).not.toHaveBeenCalled();
-  expect(feedback.fail).not.toHaveBeenCalled();
+  expect(feedback.reportFailure).not.toHaveBeenCalled();
   // Loading failed has no unsupported or quota path: those reasons reach only onNetworkPlay.
   // @ts-expect-error onFailure receives only "network" or "verification"
   launchOptions().onFailure({ reason: "quota", retry: vi.fn() });
@@ -269,7 +269,7 @@ it("keeps background update states off the bar and Loading failed", async () => 
   }
   expect(loading.report).not.toHaveBeenCalled();
   expect(loading.failed).not.toHaveBeenCalled();
-  expect(feedback.fail).not.toHaveBeenCalled();
+  expect(feedback.reportFailure).not.toHaveBeenCalled();
 });
 
 it("shows a staged update's prompt from the launch", async () => {

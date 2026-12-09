@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { LoadingAttemptState } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { LOADING_FAILURE_PRESENTATION } from "../data/layout.ts";
@@ -159,29 +160,42 @@ it("shows a first install's failure while boot waits on it, and Retry resumes th
   const view = failureHost();
   resources.push(requiredLoading.observe({ retry: vi.fn(), status: () => "loading" }));
   expect(view.failure()).toBeNull();
+  const installation = loading.installationFailure;
+  let shown: LoadingAttemptState | undefined;
+  resources.push(installation.subscribe(({ state }) => (shown = state)));
   const retry = vi.fn();
-  loading.installationFeedback.fail({ reason: "network", retry });
+  installation.reportFailure({ reason: "network", retry });
   expect(view.failure().hidden).toBe(false);
-  expect(loading.installationFeedback.state).toMatchObject({ error: "network", kind: "failed" });
+  expect(shown).toMatchObject({ error: "network", kind: "failed" });
   view.button().click();
   view.button().click();
   expect(retry).toHaveBeenCalledOnce();
   expect(view.failure()?.hidden ?? true).toBe(true);
   await settle();
   expect(view.failure()?.hidden ?? true).toBe(true);
-  expect(loading.installationFeedback.state?.kind).toBe("loading");
+  expect(shown?.kind).toBe("loading");
   const again = vi.fn();
-  loading.installationFeedback.fail({ reason: "verification", retry: again });
+  installation.reportFailure({ reason: "verification", retry: again });
   expect(view.failure().hidden).toBe(false);
   view.button().click();
   expect(again).toHaveBeenCalledOnce();
   expect(retry).toHaveBeenCalledOnce();
 });
 
+it("shows a first install's failure reported before the view mounts", () => {
+  const retry = vi.fn();
+  loading.installationFailure.reportFailure({ reason: "network", retry });
+  const view = failureHost();
+  expect(view.failure().hidden).toBe(false);
+  view.button().click();
+  expect(retry).toHaveBeenCalledOnce();
+  expect(view.failure()?.hidden ?? true).toBe(true);
+});
+
 it("prioritizes a required failure over a failed first install", async () => {
   const view = failureHost();
   const retryInstallation = vi.fn();
-  loading.installationFeedback.fail({ reason: "verification", retry: retryInstallation });
+  loading.installationFailure.reportFailure({ reason: "verification", retry: retryInstallation });
   let failed = true;
   let finishRequired!: () => void;
   const retryRequired = vi.fn(
