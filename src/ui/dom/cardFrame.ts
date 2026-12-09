@@ -5,6 +5,7 @@ import {
   type PressContext,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { layoutBorderBoxSize } from "@andornaut/game-kit/runtime/web/ui/dom/layoutSize";
+import { mountModalCard } from "@andornaut/game-kit/runtime/web/ui/dom/modalCard";
 import {
   createModalFrame,
   type DomModalFrameContext,
@@ -20,15 +21,15 @@ import { type CardWidth, FONT_METRICS, hitMargin, UI_FONT_FACE } from "../layout
 import { type ActionsContext, measuredActions } from "./actions.ts";
 import { registerLayout, rendered } from "./layout.ts";
 
-// A modal card in the HTML UI on the kit's modal frame (modalFrame.css): the frame's backdrop
-// covers the whole layer, letterbox bars included, and takes the presses outside the card, and on
-// the play view the card in
-// art's ui-settings-card frame at its width family's width, centred, as tall as its content up
-// to the view's height less the screen margin, past which its body scrolls. The card holds its
-// title, its content, an optional pinned footer and an optional close X (the kit's closeButton),
-// which is last in the focus order. Every part is placed from the card's outer edge in whole base
-// px. The card's press context clamps the press areas of the groups and rows added to it, and of
-// its footer, toward each other.
+// A modal card in the HTML UI on the kit's modal frame (modalFrame.css), fitted by the kit's
+// modal card (mountModalCard): the frame's backdrop covers the whole viewport, letterbox bars
+// included, and takes the presses outside the card, and on the play view the card in art's
+// ui-settings-card frame at its width family's width, centred, as tall as its content up to the
+// view's height less the screen margin, past which its body scrolls. The card holds its title,
+// its content, an optional pinned footer and an optional close X (the kit's closeButton), which
+// is last in the focus order. Every part is placed from the card's outer edge in whole base px.
+// The card's press context clamps the press areas of the groups and rows added to it, and of its
+// footer, toward each other.
 
 // The play view a card is centred in.
 const VIEW = { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 } as const;
@@ -74,8 +75,6 @@ const CLOSE_CLEAR =
 // What the kit's frame places a card from: its context, its title's insets and how far the
 // body's first press area reaches above the body.
 export function cardFramePlacement(card: {
-  // The rect the backdrop covers, in the play view's base px.
-  readonly backdrop?: Rect;
   // How far the body's first press area reaches above it, on a closeable card.
   readonly bodyOutset?: number;
   readonly close: boolean;
@@ -100,7 +99,6 @@ export function cardFramePlacement(card: {
   return {
     ...(card.close ? { bodyOutset } : {}),
     context: {
-      ...(card.backdrop === undefined ? {} : { backdrop: card.backdrop }),
       ...(card.close ? { close: CLOSE } : {}),
       content: card.content ?? VIEW,
       families: CARD_WIDTH,
@@ -117,26 +115,6 @@ export function cardFramePlacement(card: {
           },
         }
       : {}),
-  };
-}
-
-// The rect of the layer that holds view, in view's base px, each edge rounded outward to a whole
-// unit: what a card's backdrop covers. Undefined outside a layer.
-function layerCover(view: HTMLElement): Rect | undefined {
-  const layer = view.closest<HTMLElement>(".ui-layer");
-  if (layer === null) {
-    return undefined;
-  }
-  const unit = readUnit(view);
-  const outer = layer.getBoundingClientRect();
-  const inner = view.getBoundingClientRect();
-  const x = Math.floor((outer.left - inner.left) / unit + 1e-6);
-  const y = Math.floor((outer.top - inner.top) / unit + 1e-6);
-  return {
-    height: Math.ceil((outer.bottom - inner.top) / unit - 1e-6) - y,
-    width: Math.ceil((outer.right - inner.left) / unit - 1e-6) - x,
-    x,
-    y,
   };
 }
 
@@ -178,7 +156,8 @@ export interface CardFrame {
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
   readonly title: HTMLElement;
-  // Measures and places the card; undefined while it is not rendered.
+  // Measures and places the card; its last placement while it is not rendered, undefined before
+  // its first.
   layout(): ModalFrameLayout | undefined;
   // Pins actions in the card's footer below its scrolling body, in screen order with any middle
   // slot.
@@ -186,11 +165,11 @@ export interface CardFrame {
     actions: readonly HTMLElement[],
     context?: ActionsContext | (() => ActionsContext),
   ): void;
-  setWidth(width: CardWidth): void;
 }
 
 export function createCardFrame(document: Document, options: CardFrameOptions): CardFrame {
   const frame = createModalFrame(document, {
+    backdropCover: "viewport",
     cardClassName: ["ui-card", options.className].filter(Boolean).join(" "),
     ...(options.description === undefined ? {} : { description: options.description }),
     id: options.id,
@@ -215,52 +194,61 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
     frame.card.append(close);
   }
   const presses = createPressContext(frame.card);
-  let family = options.width;
   let footer:
     | {
         readonly actions: readonly HTMLElement[];
         readonly context?: ActionsContext | (() => ActionsContext);
       }
     | undefined;
-  const layout = () => {
-    if (!rendered(frame.element)) {
-      return undefined;
-    }
-    const backdrop = layerCover(view);
-    const placement = cardFramePlacement({
-      ...(backdrop === undefined ? {} : { backdrop }),
+  const place = (titleHeight?: number) =>
+    cardFramePlacement({
       ...(options.bodyOutset === undefined ? {} : { bodyOutset: options.bodyOutset }),
       close: close !== undefined,
-      ...(options.title === undefined
-        ? {}
-        : {
-            titleHeight: measuredTitleHeight(frame.title, readUnit(frame.card)),
-          }),
-      ...(options.content === undefined ? {} : { content: options.content }),
-      family,
+      family: options.width,
+      ...(titleHeight === undefined ? {} : { titleHeight }),
       titled: options.title !== undefined,
     });
-    const placed = frame.layout(placement.context, {
-      ...(placement.bodyOutset === undefined ? {} : { bodyOutset: placement.bodyOutset }),
-      ...(close === undefined ? {} : { close }),
-      ...(footer === undefined
-        ? {}
-        : {
-            footer: {
-              actions: measuredActions(frame.footer, footer.actions),
-              ...(footer.context === undefined
-                ? {}
-                : {
-                    context:
-                      typeof footer.context === "function" ? footer.context() : footer.context,
-                  }),
-            },
-          }),
-      ...(placement.title === undefined ? {} : { title: placement.title }),
-    }).frame;
-    presses.apply();
-    return placed;
+  const { bodyOutset, context } = place();
+  const card = mountModalCard(
+    {
+      content: () => (rendered(frame.element) ? (options.content ?? VIEW) : undefined),
+      families: CARD_WIDTH,
+      family: options.width,
+      // The kit's card sets the content rect, width families and family over the context's.
+      frame: context,
+      onMiss: (error) => console.warn("A UI layout does not fit", error),
+      parts: () => ({
+        ...(bodyOutset === undefined ? {} : { bodyOutset }),
+        ...(close === undefined ? {} : { close }),
+        ...(footer === undefined
+          ? {}
+          : {
+              footer: {
+                actions: measuredActions(frame.footer, footer.actions),
+                ...(footer.context === undefined
+                  ? {}
+                  : {
+                      context:
+                        typeof footer.context === "function" ? footer.context() : footer.context,
+                    }),
+              },
+            }),
+        ...(options.title === undefined
+          ? {}
+          : { title: place(measuredTitleHeight(frame.title, readUnit(frame.card))).title! }),
+      }),
+    },
+    frame,
+  );
+  const layout = () => {
+    const placed = card.fit();
+    if (rendered(frame.element)) {
+      presses.apply();
+    }
+    return placed?.frame;
   };
+  // The layer's layout pass fits the card again when its content changes, on a refit and when the
+  // fonts load.
   registerLayout(layout, frame.card);
   return {
     backdrop: frame.backdrop,
@@ -275,10 +263,6 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
       frame.footer.element.append(...actions);
       presses.add(frame.footer);
       footer = { actions, ...(context === undefined ? {} : { context }) };
-      layout();
-    },
-    setWidth(width) {
-      family = width;
       layout();
     },
     title: frame.title,

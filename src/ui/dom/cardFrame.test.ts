@@ -159,6 +159,8 @@ it("names a card by its title, describes it by its text and puts the close X las
     [TEXT.restart.cancel, TEXT.restart.restart, TEXT.update.close],
   );
   expect(controls.at(-1)).toBe(card.close);
+  // The backdrop covers the whole viewport, letterbox bars included.
+  expect(card.frame.backdrop.getAttribute("data-ui-modal-cover")).toBe("viewport");
 });
 
 it("names an untitled card by its label and shows a status message without controls", () => {
