@@ -21,7 +21,7 @@
     "pollSeconds": 60,
     "timeoutSeconds": 1800
   },
-  "deploy": { "mode": "wrangler", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
+  "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
   "reports": {
     "scheduledTicks": true,
     "recipient": "game-coordinator",
