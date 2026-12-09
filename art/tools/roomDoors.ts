@@ -23,12 +23,14 @@ import {
   fill,
   filledImage,
   frameToRgba,
+  grayscale,
+  planeToRgba,
   resizeNearest,
 } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { commands, run } from "./cli.ts";
-import { frameImage, greyscale, rgba } from "./imageArt.ts";
+import { frameImage, rgba } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 
 const SIZE = [60, 84] as const;
@@ -114,7 +116,7 @@ export function preview(out: string): void {
   writeFileSync(out, encodeRgbaPng(PNG, result));
   const stem = out.replace(/\.[^./]*$/, "");
   // ITU-R 601-2 luma grey levels, written as an RGB PNG.
-  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, greyscale(result)));
+  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, planeToRgba(grayscale(result))));
   writeFileSync(`${stem}-phone.png`, encodeRgbaPng(PNG, resizeNearest(864, 432, result)));
   writeFileSync(`${stem}-3x.png`, encodeRgbaPng(PNG, resizeNearest(2160, 1080, result)));
 }

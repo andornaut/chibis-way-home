@@ -8,7 +8,9 @@
  */
 
 import {
+  hex,
   oklchToSrgb,
+  relativeLuminance,
   rgb as bytes,
   srgbToOklab,
   srgbToOklch,
@@ -68,33 +70,8 @@ function lookup<T>(table: Readonly<Record<string, T>>, key: string): T {
   return table[key] as T;
 }
 
-function hex(colour: readonly number[]): string {
-  return colour.map((channel) => channel.toString(16).padStart(2, "0")).join("");
-}
-
-/** The float sum by Neumaier compensated summation. */
-function sum(values: readonly number[]): number {
-  let total = 0;
-  let compensation = 0;
-  for (const value of values) {
-    const next = total + value;
-    compensation +=
-      Math.abs(total) >= Math.abs(value) ? total - next + value : value - next + total;
-    total = next;
-  }
-  return compensation && Number.isFinite(compensation) ? total + compensation : total;
-}
-
-export function linear(channel: number): number {
-  const value = channel / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722];
-
 function luminance(colour: string): number {
-  const channels = bytes(colour);
-  return sum(channels.map((channel, i) => linear(channel) * (LUMINANCE_WEIGHTS[i] as number)));
+  return relativeLuminance({ range: "byte" }, bytes(colour));
 }
 
 /** Raw paint excludes generated depth colours and the foreground warning role. */

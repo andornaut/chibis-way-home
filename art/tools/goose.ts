@@ -41,6 +41,8 @@
  * the fixed shape only.
  */
 
+import { hex } from "@andornaut/art-kit/build/colour";
+
 import * as bird from "./bird.ts";
 import { run } from "./cli.ts";
 import * as obstacles from "./obstacles.ts";
@@ -240,11 +242,7 @@ function trap(state = "armed", phase = 0): pixel.Frame {
       const c = [...tile.data.subarray(i, i + 4)] as [number, number, number, number];
       if (c[3]) {
         const isRed = c[0] === red[0] && c[1] === red[1] && c[2] === red[2];
-        const hex = c
-          .slice(0, 3)
-          .map((v) => v.toString(16).padStart(2, "0"))
-          .join("");
-        g.p(x, y, state === "warning" && isRed ? "amber" : hex);
+        g.p(x, y, state === "warning" && isRed ? "amber" : hex([c[0], c[1], c[2]]));
       }
     }
   }

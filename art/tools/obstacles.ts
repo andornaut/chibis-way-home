@@ -33,12 +33,18 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { decodePng, encodeRgbPng } from "@andornaut/art-kit/build/png";
-import { composite, crop, filledImage } from "@andornaut/art-kit/build/raster";
+import {
+  composite,
+  crop,
+  filledImage,
+  grayscale,
+  planeToRgba,
+} from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { TILE as T } from "../../src/data/screen.ts";
 import { commands, run } from "./cli.ts";
-import { greyscale, rect, rgba } from "./imageArt.ts";
+import { rect, rgba } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 
 const KEY = "tiles-platforming";
@@ -241,7 +247,7 @@ export function preview(out: string): void {
     encodeRgbPng(PNG, crop({ x: 0, y: 0, width: 720, height: 360 }, im)),
   );
   // ITU-R 601-2 luma grey levels, written as an RGB PNG.
-  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, greyscale(im)));
+  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, planeToRgba(grayscale(im))));
 }
 
 if (import.meta.main) {

@@ -17,13 +17,20 @@ import { dirname } from "node:path";
 
 import { polygon } from "@andornaut/art-kit/build/draw";
 import { decodePng, encodeRgbaPng } from "@andornaut/art-kit/build/png";
-import { composite, crop, filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
+import {
+  composite,
+  crop,
+  filledImage,
+  grayscale,
+  planeToRgba,
+  resizeNearest,
+} from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { ROOM_BUILDING_OPENING } from "../../src/data/roomBuildings.ts";
 import { TILE } from "../../src/data/screen.ts";
 import { commands, run } from "./cli.ts";
-import { greyscale, rect, rgba } from "./imageArt.ts";
+import { rect, rgba } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 import * as roomDoors from "./roomDoors.ts";
 
@@ -133,7 +140,7 @@ function preview(out: string): void {
   });
   save(out, result);
   const stem = out.replace(/\.[^./]*$/, "");
-  save(`${stem}-grey.png`, greyscale(result));
+  save(`${stem}-grey.png`, planeToRgba(grayscale(result)));
   save(`${stem}-phone.png`, resizeNearest(1152, 274, result));
   save(`${stem}-3x.png`, resizeNearest(2880, 684, result));
 }

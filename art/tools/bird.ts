@@ -78,7 +78,7 @@
  * each.
  */
 
-import { crop, frameToRgba, paste, rotateNearest } from "@andornaut/art-kit/build/raster";
+import { frameToRgba, paste, rgbaToFrame, rotateNearest } from "@andornaut/art-kit/build/raster";
 import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { run } from "./cli.ts";
@@ -370,15 +370,7 @@ function rotated(
   }
   const padded = blankImage(2 * cx, 2 * cy);
   paste({ at: { x: 0, y: 0 } }, frameToRgba({ resolveRgb: pixel.rgb }, frame), padded);
-  const image = crop({ height: h, width: w, x: 0, y: 0 }, rotateNearest(degrees, padded));
-  const hex = (i: number) =>
-    [...image.data.subarray(i, i + 3)].map((v) => v.toString(16).padStart(2, "0")).join("");
-  return Array.from({ length: h }, (_, y) =>
-    Array.from({ length: w }, (_, x) => {
-      const i = (y * w + x) * 4;
-      return image.data[i + 3] ? hex(i) : null;
-    }),
-  );
+  return rgbaToFrame({ rect: { height: h, width: w, x: 0, y: 0 } }, rotateNearest(degrees, padded));
 }
 
 /** A pronounced clockwise tilt, with visible tucked soles and no baked world translation. */

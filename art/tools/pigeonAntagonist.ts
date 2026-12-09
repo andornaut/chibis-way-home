@@ -38,6 +38,7 @@ import {
   fill,
   filledImage,
   grayscale,
+  planeToRgba,
   resizeNearest,
 } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
@@ -275,11 +276,7 @@ async function preview(out: string): Promise<void> {
   const scene = context(bird, "prepare-air", 0);
   writeFileSync(`${stem}-context.png`, encodeRgbaPng(PNG, scene));
   writeFileSync(`${stem}-phone.png`, encodeRgbaPng(PNG, resizeNearest(864, 432, scene)));
-  // The luma plane as an opaque grey image.
-  const luma = grayscale(scene).data;
-  const grey = filledImage([0, 0, 0, 255], scene.width, scene.height);
-  luma.forEach((v, i) => grey.data.set([v, v, v], i * 4));
-  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, grey));
+  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, planeToRgba(grayscale(scene))));
   const frames = tags.flatMap(([state, poses]) => poses.map((_, i) => context(bird, state, i)));
   const durations = tags.flatMap(([, poses, ms]) =>
     poses.map((_, i) => (typeof ms === "number" ? ms : ((ms as readonly number[])[i] as number))),

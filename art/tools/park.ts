@@ -84,6 +84,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 
+import { hex } from "@andornaut/art-kit/build/colour";
 import { encodeRgbPng } from "@andornaut/art-kit/build/png";
 import { opaque, resizeNearest } from "@andornaut/art-kit/build/raster";
 
@@ -812,12 +813,12 @@ function walkableCheck(im: RgbaImage): readonly [ratio: number, at: string] {
       spots.push([c * T + 6, row]);
     }
   }
-  const hex = (x: number, y: number) =>
-    [...im.data.subarray((y * im.width + x) * 4, (y * im.width + x) * 4 + 3)]
-      .map((v) => v.toString(16).padStart(2, "0"))
-      .join("");
+  const at = (x: number, y: number) => {
+    const i = (y * im.width + x) * 4;
+    return hex([...im.data.subarray(i, i + 3)] as [number, number, number]);
+  };
   for (const [x, row] of spots) {
-    const r = pixel.contrast(hex(x, row * T + 1), hex(x, row * T - 1));
+    const r = pixel.contrast(at(x, row * T + 1), at(x, row * T - 1));
     if (r < worst[0]) {
       worst = [r, `(${Math.floor(x / T)}, ${row})`];
     }

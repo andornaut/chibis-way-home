@@ -15,7 +15,6 @@ import {
   fill,
   filledImage,
   frameToRgba,
-  grayscale,
   opaque,
   type Rgba,
 } from "@andornaut/art-kit/build/raster";
@@ -106,14 +105,6 @@ export function writeRgbImage(path: string, source: RgbaImage): void {
 /** A palette frame as an image, with clear pixels where the frame has none. */
 export function frameImage(px: pixel.Frame): RgbaImage {
   return frameToRgba({ resolveRgb: pixel.rgb }, px);
-}
-
-/** ITU-R 601-2 luma of each pixel as an opaque grey image, for an RGB save. */
-export function greyscale(source: RgbaImage): RgbaImage {
-  const plane = grayscale(source);
-  const grey = filledImage([0, 0, 0, 255], plane.width, plane.height);
-  plane.data.forEach((level, i) => grey.data.set([level, level, level], i * 4));
-  return grey;
 }
 
 /** The first frame of an exported sprite sheet, public/art/sprites/<key>.png. */

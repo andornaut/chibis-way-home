@@ -31,7 +31,7 @@
  */
 
 import { arc, ellipse, line, point, polygon, rectangle } from "@andornaut/art-kit/build/draw";
-import { composite, fill, type Rgba } from "@andornaut/art-kit/build/raster";
+import { composite, fill, type Rgba, rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { run } from "./cli.ts";
@@ -336,19 +336,6 @@ function dogImage(state: string, phase = 0): RgbaImage {
   return im;
 }
 
-function pixels(im: RgbaImage): pixel.Frame {
-  const hex = (v: number) => v.toString(16).padStart(2, "0");
-  return Array.from({ length: im.height }, (_, y) =>
-    Array.from({ length: im.width }, (_, x) => {
-      const i = (y * im.width + x) * 4;
-      const p = im.data;
-      return p[i + 3]
-        ? `${hex(p[i] as number)}${hex(p[i + 1] as number)}${hex(p[i + 2] as number)}`
-        : null;
-    }),
-  );
-}
-
 function portraitImage(): RgbaImage {
   const im = blankImage(48, 48);
   const d = drawer(im);
@@ -470,7 +457,7 @@ function portraitImage(): RgbaImage {
 }
 
 function anticipateLift(phase: number): pixel.Frame {
-  return pixels(phase === 1 ? dogImage("frustration", 2) : dogImage("crouch"));
+  return rgbaToFrame({}, phase === 1 ? dogImage("frustration", 2) : dogImage("crouch"));
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -479,17 +466,17 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
   yield [
     "dog-antagonist",
     [
-      ["idle", range(2).map((i) => pixels(dogImage("patrol", i))), 400],
-      ["walk", range(4).map((i) => pixels(dogImage("walk", i))), 120],
-      ["crouch", [pixels(dogImage("crouch"))], 400],
-      ["rush", range(2).map((i) => pixels(dogImage("rush", i))), 80],
-      ["rest", range(2).map((i) => pixels(dogImage("rest", i))), 400],
-      ["frustration", range(4).map((i) => pixels(dogImage("frustration", i))), 120],
-      ["pounce", range(4).map((i) => pixels(dogImage("pounce", i))), 100],
+      ["idle", range(2).map((i) => rgbaToFrame({}, dogImage("patrol", i))), 400],
+      ["walk", range(4).map((i) => rgbaToFrame({}, dogImage("walk", i))), 120],
+      ["crouch", [rgbaToFrame({}, dogImage("crouch"))], 400],
+      ["rush", range(2).map((i) => rgbaToFrame({}, dogImage("rush", i))), 80],
+      ["rest", range(2).map((i) => rgbaToFrame({}, dogImage("rest", i))), 400],
+      ["frustration", range(4).map((i) => rgbaToFrame({}, dogImage("frustration", i))), 120],
+      ["pounce", range(4).map((i) => rgbaToFrame({}, dogImage("pounce", i))), 100],
       ["anticipate-lift", range(3).map(anticipateLift), [120, 160, 200]],
     ],
   ];
-  yield ["portrait-dog", [["neutral", [pixels(portraitImage())], 1000]]];
+  yield ["portrait-dog", [["neutral", [rgbaToFrame({}, portraitImage())], 1000]]];
 }
 
 const OPTIONS: pixel.MainOptions = {

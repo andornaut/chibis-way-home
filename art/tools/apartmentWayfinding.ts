@@ -24,11 +24,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { decodePng, encodeRgbaPng, encodeRgbPng } from "@andornaut/art-kit/build/png";
-import { composite, crop, filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
+import {
+  composite,
+  crop,
+  filledImage,
+  grayscale,
+  planeToRgba,
+  resizeNearest,
+} from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { commands, run } from "./cli.ts";
-import { greyscale, rect, rgba } from "./imageArt.ts";
+import { rect, rgba } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 import * as roomDoors from "./roomDoors.ts";
 
@@ -193,7 +200,7 @@ export function preview(out: string): void {
   writeFileSync(out, encodeRgbaPng(PNG, im));
   const stem = out.replace(/\.[^./]*$/, "");
   // ITU-R 601-2 luma grey levels, written as an RGB PNG.
-  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, greyscale(im)));
+  writeFileSync(`${stem}-grey.png`, encodeRgbPng(PNG, planeToRgba(grayscale(im))));
   writeFileSync(`${stem}-phone.png`, encodeRgbaPng(PNG, resizeNearest(864, 432, im)));
   writeFileSync(`${stem}-3x.png`, encodeRgbaPng(PNG, resizeNearest(2160, 1080, im)));
 }
