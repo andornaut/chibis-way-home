@@ -11,10 +11,11 @@ import { TEXT } from "../../data/text.ts";
 import { createGameFormRow } from "../binding/index.ts";
 import { STAGES_PER_PAGE } from "../layout/index.ts";
 import { textButton } from "./card.ts";
+import { createMap } from "./map.ts";
 import { createStageSelect } from "./stageSelect.ts";
 
-// The kit's stylesheets in the game's import order (src/game.ts), then the game's ui.css and
-// stageSelect.css. Vitest blanks CSS imports, so they are read from disk.
+// The kit's stylesheets in the game's import order (src/game.ts), then the game's ui.css,
+// stageSelect.css and map.css. Vitest blanks CSS imports, so they are read from disk.
 const KIT = ["controls.css", "uiTheme.css", "formRow.css", "buttonFrame.css"].map((name) =>
   readFileSync(
     createRequire(resolve("package.json")).resolve(
@@ -23,7 +24,7 @@ const KIT = ["controls.css", "uiTheme.css", "formRow.css", "buttonFrame.css"].ma
     "utf8",
   ),
 );
-const GAME = ["ui.css", "stageSelect.css"]
+const GAME = ["ui.css", "stageSelect.css", "map.css"]
   .map((name) => readFileSync(`src/ui/dom/${name}`, "utf8"))
   .join("\n");
 
@@ -76,8 +77,24 @@ const textControl = (primary: boolean): Control => {
   return { button, face, label: face, view: button };
 };
 
-// A secondary and a primary text button, a switch row and a stage tile.
+// A secondary and a primary text button, a map destination, a switch row and a stage tile. A map
+// destination shows its press on the label beside its marker.
 const CONTROLS: Readonly<Record<string, () => Control>> = {
+  "map destination": () => {
+    const words = {
+      continue: TEXT.map.continue,
+      home: TEXT.pause.home,
+      states: TEXT.map.destinationStates,
+      title: TEXT.map.title,
+    };
+    const destination = ZONE_MAP.destinations[0]!;
+    const view = createMap(document, words, [
+      { centre: { x: 100, y: 100 }, id: destination.id, name: "Zone", state: "normal" },
+    ]);
+    const button = view.destinations.get(destination.id)!;
+    const label = button.nextElementSibling as HTMLElement;
+    return { button, face: label, label, view: view.root };
+  },
   "primary text button": () => textControl(true),
   "secondary text button": () => textControl(false),
   "stage tile": () => {
@@ -152,4 +169,15 @@ it("colours a focused stage tile's labels from the pressed slot while pressed", 
   control.button.focus();
   control.button.setAttribute("data-ui-pressed", "");
   expect(look(control).ink).toBe(SLOTS["--ui-colour-button-pressed-text"]);
+});
+
+it("fills a focused map destination's label from the pressed slots while pressed", () => {
+  const control = CONTROLS["map destination"]!();
+  themed(control.view);
+  control.button.focus();
+  control.button.setAttribute("data-ui-pressed", "");
+  expect(look(control)).toEqual({
+    fill: SLOTS["--ui-colour-button-pressed-face"],
+    ink: SLOTS["--ui-colour-button-pressed-text"],
+  });
 });

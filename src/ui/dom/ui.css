@@ -75,18 +75,12 @@
   text-box: trim-both cap alphabetic;
 }
 
-/* A native button takes presses; its face shows the focus, so the browser draws no outline. */
+/* A native button takes presses. */
 .ui-button-reset,
 .ui-close-button,
 .ui-text-button {
   pointer-events: auto;
   touch-action: none;
-}
-
-.ui-button-reset:focus,
-.ui-close-button:focus,
-.ui-text-button:focus {
-  outline: none;
 }
 
 /* A text button's box is its face; the action group that holds it places it and gives it its
@@ -167,17 +161,8 @@
   padding-bottom: 0;
 }
 
-/* --button-state-fill and --button-state-ink carry the theme's focus and pressed slots
-   (uiTheme.css, with controls.css's focus fill) to compound controls. */
-#game > .ui-layer :is(.ui-standard-button, .ui-text-button):focus-visible {
-  outline: none;
-}
-
-#game > .ui-layer :is(button):is(:focus-visible, [data-pressed], [data-ui-pressed]) {
-  --button-state-fill: var(--ui-button-focus-fill);
-  --button-state-ink: var(--ui-button-focus-text);
-}
-
+/* --button-state-fill and --button-state-ink carry the theme's pressed slots (uiTheme.css) to
+   compound controls. Keyboard focus changes no fill: it is the kit's focus ring. */
 #game > .ui-layer :is(button):is([data-pressed], [data-ui-pressed]) {
   --button-state-fill: var(--ui-colour-button-pressed-face);
   --button-state-ink: var(--ui-colour-button-pressed-text);
@@ -185,8 +170,6 @@
 
 @media (forced-colors: active) {
   #game > .ui-layer {
-    --ui-button-focus-fill: Highlight;
-    --ui-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: ButtonText;
     --ui-colour-button-pressed-text: ButtonFace;
   }

@@ -9,8 +9,9 @@ import { THEME_COLOURS } from "../../data/layout.ts";
 import { TEXT_ROLE_STYLES } from "../layout/index.ts";
 
 // The interface's theme on the kit's (uiTheme.css): each colour slot's palette colour
-// (THEME_COLOURS in src/data/layout.ts) and the text roles. The focus and pressed slots fill a
-// button's face inside its frame.
+// (THEME_COLOURS in src/data/layout.ts) and the text roles. The pressed slots fill a button's
+// face inside its frame; the interface does not opt in to the kit's focus fill, so keyboard focus
+// is the kit's focus ring alone.
 
 // A clear slot's colour: art draws that face.
 const CLEAR = "#00000000";

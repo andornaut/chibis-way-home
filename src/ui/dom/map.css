@@ -63,27 +63,10 @@
   pointer-events: none;
 }
 
-.map-destination:focus {
-  outline: none;
-}
-
-/* The sibling label paints focus. Keep the atlas marker and press area transparent. */
-.map-view .map-destination:focus-visible {
-  background-color: transparent;
-  color: inherit;
-}
-
-.map-view .map-destination:focus-visible > [aria-hidden="true"] {
-  opacity: 1;
-}
-
-.map-destination:not([aria-disabled="true"]):is(:focus-visible, [data-ui-pressed]) + .map-label {
-  forced-color-adjust: none;
-  background: var(--ui-button-focus-fill);
-  color: var(--ui-button-focus-text);
-}
-
+/* Keyboard focus draws the kit's focus ring around the marker (controls.css); a press colours the
+   sibling label. */
 .map-destination:not([aria-disabled="true"])[data-ui-pressed] + .map-label {
+  forced-color-adjust: none;
   background: var(--ui-colour-button-pressed-face);
   color: var(--ui-colour-button-pressed-text);
 }

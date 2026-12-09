@@ -34,20 +34,14 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   background-color: transparent;
 }
 
-button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .skill-button)
-  > .ui-hud-disc-face
-  > :is(.ui-hud-disc-art, .ui-hud-disc-icon) {
-  opacity: 1;
-}
-
 /* The navigation discs' face fill, rim, ring and glyph ink. A press shows the kit's pressed face
-   in the theme's pressed fill and ink, with the rim and ring as at rest. */
+   in the theme's pressed fill and ink, with the rim and ring as at rest. Keyboard focus keeps the
+   resting face and draws the kit's focus ring around the disc (hudDisc.css). */
 :is(.pause-button, .start-icon-button).ui-hud-disc {
   --navigation-face: var(--colour-navy);
   --navigation-glyph: var(--colour-cream);
   --ui-hud-disc-fill: var(--navigation-face);
   --ui-hud-disc-disabled-fill: var(--navigation-face);
-  --ui-hud-disc-focus-fill: var(--button-state-fill, var(--navigation-face));
   --ui-hud-disc-pressed-fill: var(--button-state-fill, var(--navigation-face));
   --ui-hud-disc-rim: 1;
   --ui-hud-disc-rim-colour: var(--colour-ink);
@@ -56,7 +50,6 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   --ui-hud-disc-ring-colour: var(--colour-cream);
   --ui-hud-disc-ring-inset: 2;
   --ui-hud-disc-ink: var(--button-state-ink, var(--navigation-glyph));
-  --ui-hud-disc-focus-ink: var(--ui-hud-disc-ink);
   --ui-hud-disc-pressed-ink: var(--ui-hud-disc-ink);
   --ui-hud-disc-disabled-ink: var(--ui-hud-disc-ink);
 }
@@ -84,13 +77,12 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
 
 /* The kit draws a skill's disc in its face fill (hudDisc.css): navy, yellow while ready and dark
    slate while a skill that is not ready is selected, in every state the HUD holds it disabled.
-   Focus fills it cream, since the focus slot's yellow is a ready skill's face, and press with
-   the pressed slot; both recolour the glyph from the theme's slots. */
+   A press fills it from the pressed slot and recolours the glyph from the theme's pressed text
+   slot. Keyboard focus keeps the face and draws the kit's focus ring around the disc. */
 .skill-button {
   --skill-disc-look: var(--colour-navy);
   --ui-hud-disc-fill: var(--skill-disc-look);
   --ui-hud-disc-disabled-fill: var(--skill-disc-look);
-  --ui-hud-disc-focus-fill: var(--colour-cream);
   --ui-hud-disc-pressed-fill: var(--ui-colour-button-pressed-face);
 }
 
@@ -102,20 +94,16 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   --skill-disc-look: var(--colour-dslate);
 }
 
-.skill-button:not(:disabled):focus-visible {
-  --skill-disc-ink: var(--ui-button-focus-text);
-}
-
 .skill-button:not(:disabled)[data-ui-pressed] {
   --skill-disc-ink: var(--ui-colour-button-pressed-text);
 }
 
 /* A recoloured glyph is its image as a mask over the icon box, filled with the state's ink. */
-.skill-button:is(:focus-visible, [data-ui-pressed]):not(:disabled) .ui-skill-disc-glyph {
+.skill-button[data-ui-pressed]:not(:disabled) .ui-skill-disc-glyph {
   visibility: hidden;
 }
 
-.skill-button:is(:focus-visible, [data-ui-pressed]):not(:disabled) .ui-hud-disc-icon::after {
+.skill-button[data-ui-pressed]:not(:disabled) .ui-hud-disc-icon::after {
   position: absolute;
   inset: 0;
   background: var(--skill-disc-ink);
@@ -155,9 +143,9 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
     --skill-disc-ink: ButtonFace;
   }
 
-  .skill-button:not(:disabled):is(:focus-visible, [data-ui-pressed]) {
-    --skill-disc-fill: var(--ui-button-focus-fill);
-    --skill-disc-ink: var(--ui-button-focus-text);
+  .skill-button:not(:disabled)[data-ui-pressed] {
+    --skill-disc-fill: Highlight;
+    --skill-disc-ink: HighlightText;
   }
 
   .skill-button:disabled {

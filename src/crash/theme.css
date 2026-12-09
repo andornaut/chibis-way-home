@@ -49,7 +49,9 @@
   margin: 0 0 8px;
 }
 
+/* The focus ring (crash.css) starts outside the 2px border. */
 .crash-button {
+  --ui-focus-ring-edge: 2px;
   font-family: "Chibi crash title", system-ui, sans-serif;
   min-height: 48px;
   min-width: 0;
@@ -68,12 +70,6 @@
     border-color: ButtonText;
     background: ButtonFace;
     color: ButtonText;
-  }
-
-  .crash-button:focus-visible {
-    outline: none;
-    background: Highlight;
-    color: HighlightText;
   }
 
   .crash-button:active {

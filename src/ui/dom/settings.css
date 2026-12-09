@@ -108,8 +108,8 @@
   position: absolute;
 }
 
-.settings-copy-diagnostics.ui-standard-button,
-.settings-copy-diagnostics.ui-standard-button:focus-visible {
+/* Keyboard focus draws the kit's focus ring (controls.css); a press thickens the underline. */
+.settings-copy-diagnostics.ui-standard-button {
   min-height: calc(
     var(--ui-unit) * (var(--ui-text-supporting-line-height) + var(--card-gap) / 2) * 1px
   );
@@ -121,7 +121,7 @@
   text-decoration: underline;
 }
 
-.settings-copy-diagnostics:is(:focus-visible, [data-pressed], [data-ui-pressed]) {
+.settings-copy-diagnostics:is([data-pressed], [data-ui-pressed]) {
   text-decoration-thickness: calc(var(--ui-unit) * 2 * 1px);
 }
 
