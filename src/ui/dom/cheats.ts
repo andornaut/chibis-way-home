@@ -76,7 +76,14 @@ export function createCheatsCard(
   frame.setFooter([back]);
   frame.presses.add(unlocks.group);
   frame.presses.add(invincibility.element);
-  registerSwitchRows(frame, [{ layout: SWITCH_ROWS, list: rows, rows: [invincibility] }]);
+  registerSwitchRows(frame, [
+    {
+      layout: SWITCH_ROWS,
+      list: rows,
+      rows: [invincibility],
+      states: [words.state.on, words.state.off],
+    },
+  ]);
   return {
     actions,
     back,

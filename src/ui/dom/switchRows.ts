@@ -25,6 +25,25 @@ interface SwitchList {
   readonly layout: FormRowLayout;
   readonly list: FormRowsView;
   readonly rows: readonly FormRowView[];
+  // Every state word the list's rows can show.
+  readonly states: readonly string[];
+}
+
+// The value column's width in base px: the switch's, or the widest state word's in the state's
+// computed font where that is wider, so each word, centred under its switch, stays inside its
+// row's box and so inside the row's focus ring.
+function valueTrack(ink: FormRowInkContext, group: SwitchList): number {
+  const { measure, unit } = ink;
+  const switchWidth = group.layout.switch!.width;
+  const state = group.rows[0]?.state;
+  if (state === undefined) {
+    return switchWidth;
+  }
+  measure.font = state.ownerDocument.defaultView!.getComputedStyle(state).font;
+  const widths = group.states
+    .map((word) => measure.measureText(word).width / unit)
+    .filter((width) => Number.isFinite(width));
+  return Math.max(switchWidth, ...widths.map((width) => Math.ceil(width - 1e-6)));
 }
 
 // Places a list's shown rows at the preferred row gap from their rendered boxes and computed
@@ -42,10 +61,11 @@ function placeList(ink: FormRowInkContext, group: SwitchList) {
   }
   const projectEdge = (coordinate: number) => Math.round(coordinate * unit);
   const context = { project: { x: projectEdge, y: projectEdge }, width };
+  const track = valueTrack(ink, group);
   const placedLayout = (rowGap: number): FormRowLayout => ({
     ...layout,
     spacing: { ...FORM_ROW_SPACING, rowGap },
-    value: { ...layout.value, track: layout.switch!.width },
+    value: { ...layout.value, track },
   });
   const rows = group.rows.filter(({ element }) => !element.hidden);
   const place = (entries: readonly PlacedFormRowEntry[]) => {

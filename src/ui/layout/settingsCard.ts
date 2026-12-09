@@ -10,7 +10,7 @@ import { FONT_METRICS } from "./fontRoles.ts";
 // press target, at least the minimum target high and taller where its text wraps, so it gains no
 // margin. Its label over its note is one block, centred on the row's height as its switch is. The
 // switch, at art's size, sits over its state word, centred on it, the row gap apart, in a value
-// column as wide as its list's widest state word, or once placed as wide as the switch.
+// column as wide as its list's widest state word or the switch, whichever is wider.
 export const SWITCH_ROWS = {
   columnGap: CARD_CONTENT.gap,
   height: HIT_RULE.minTarget,

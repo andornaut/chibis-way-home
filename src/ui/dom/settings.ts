@@ -95,8 +95,11 @@ function isTouchSetting(key: string): key is TouchSetting {
   return (TOUCH_SETTINGS as readonly string[]).includes(key);
 }
 
+// Each column's value track fits its own state words: Shown or Hidden on the touch rows, On or Off
+// on the others.
 function registerSettingsRows(
   frame: CardFrame,
+  state: SettingsCardWords["state"],
   [left, right]: readonly [FormRowsView, FormRowsView],
   views: readonly (readonly [SettingsSwitch, FormRowView])[],
 ): void {
@@ -105,11 +108,13 @@ function registerSettingsRows(
       layout: SETTINGS_ROWS,
       list: left,
       rows: views.filter(([key]) => isTouchSetting(key)).map(([, view]) => view),
+      states: [state.shown, state.hidden],
     },
     {
       layout: SETTINGS_ROWS,
       list: right,
       rows: views.filter(([key]) => !isTouchSetting(key)).map(([, view]) => view),
+      states: [state.on, state.off],
     },
   ]);
 }
@@ -213,7 +218,7 @@ export function createSettingsCard(
   frame.content.append(columns, meta);
   const back = textButton(document, words.back, true);
   frame.setFooter(install === undefined ? [back] : [install, back]);
-  registerSettingsRows(frame, [left, right], views);
+  registerSettingsRows(frame, words.state, [left, right], views);
   // The steps card's view sits over the settings card's, under the one backdrop.
   const steps = createCardFrame(document, {
     bodyOutset: 0,
