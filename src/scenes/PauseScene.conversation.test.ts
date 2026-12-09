@@ -28,8 +28,6 @@ vi.mock("./domUi.ts", () => {
   const orders: Readonly<Record<string, number>> = { dialogue: 9, pause: 13 };
   return {
     artFrameUrl: () => Promise.resolve("blob:glyph"),
-    artStripUrl: (_scene: unknown, art: string) =>
-      Promise.resolve({ durationMs: 180, frames: 3, url: `blob:${art}-strip` }),
     mountSceneView: (
       scene: { events: EventEmitter; scene: { key: string } },
       view: HTMLElement,

@@ -2,7 +2,6 @@ import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/a
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
-import type { HudDiscPressedStrip } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 import { Core, Scene } from "phaser";
 
@@ -23,10 +22,7 @@ import {
   createPauseView,
   frameTurn,
   PAGE_SHORTCUT_KEYS,
-  PAUSE_ENTRY_ART,
-  PAUSE_ENTRY_PRESSED_TAGS,
   type PauseView,
-  reducedMotion,
   setTouchSettingShown,
   showPauseMenu,
   showSkillButton,
@@ -38,7 +34,7 @@ import type { AchievementsOpener, AchievementsScene } from "./AchievementsScene.
 import { openCardModal } from "./cardModal.ts";
 import type { CheatsOpener, CheatsScene } from "./CheatsScene.ts";
 import { bindSceneActions, bindSceneButtons } from "./domTaps.ts";
-import { artFrameUrl, artStripUrl, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, sceneDomUi } from "./domUi.ts";
 import { defaultForeground, registerGameplayForeground } from "./foreground.ts";
 import {
   MENU_CONTENT_SCENES,
@@ -123,9 +119,8 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   // The card control to restore after a nested card closes.
   private nestedFocus: HTMLElement | undefined;
   private actionBindings: HoldActionsBinding[] = [];
-  // Each entry mode's pressed strip, once cut, and what the entry last showed.
-  private strips = new Map<"menu" | "pause", HudDiscPressedStrip>();
-  private shownEntry = "";
+  // The mode the entry last showed.
+  private shownEntry: "" | "menu" | "pause" = "";
   // Each skill glyph's ready and muted sources, once cut.
   private glyphs = new Map<SkillId, { readonly muted: string; readonly ready: string }>();
   // What each skill button last showed, so a frame writes only what changed.
@@ -147,6 +142,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.heldScenes = [];
     this.dim = undefined;
     this.shownSkills = new Map();
+    this.shownEntry = "";
     const words = TEXT.pause;
     const view = createPauseView(document, "pause-card", {
       button: words.button,
@@ -181,7 +177,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     }
     this.watchBackAndTurns();
     this.loadGlyphs();
-    this.loadStrips();
     this.events.once("shutdown", () => {
       this.cancelPresses();
       this.closeModal?.();
@@ -214,15 +209,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
           this.shownSkills.delete(skill);
         })
         .catch((error: unknown) => console.warn("The skill glyphs failed to load", error));
-    }
-  }
-
-  // Cuts each entry mode's pressed strip from its art.
-  private loadStrips(): void {
-    for (const mode of ["menu", "pause"] as const) {
-      artStripUrl(this, PAUSE_ENTRY_ART[mode], PAUSE_ENTRY_PRESSED_TAGS)
-        .then((strip) => this.strips.set(mode, strip))
-        .catch((error: unknown) => console.warn("The pressed entry art failed to load", error));
     }
   }
 
@@ -602,11 +588,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       this.entryMode = mode;
       this.cancelPresses();
     }
-    const entry = { mode, reducedMotion: reducedMotion(window), strip: this.strips.get(mode) };
-    const entryKey = [mode, entry.reducedMotion, entry.strip?.url].join();
-    if (entryKey !== this.shownEntry) {
-      this.shownEntry = entryKey;
-      view.showEntry(entry);
+    if (mode !== this.shownEntry) {
+      this.shownEntry = mode;
+      view.showEntry(mode);
     }
     // Whether a disc showed or hid, which leaves its group to place.
     let moved = false;

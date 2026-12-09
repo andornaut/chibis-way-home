@@ -1,11 +1,9 @@
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
-import type { HudDiscPressedStrip } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
-import type { NavigationLook } from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
 
 import { HUD_EDGE } from "../../data/layout.ts";
 import type { GameText, SkillId } from "../../data/types/index.ts";
@@ -48,18 +46,8 @@ export const PAUSE_LAYOUT: LayoutValues = {
   "--skill-hud-y": SKILL_HUD_TOP,
 };
 
-// Each entry mode's art, whose press and held frames (PAUSE_ENTRY_PRESSED_TAGS) are its disc's
-// pressed strip.
-export const PAUSE_ENTRY_ART = { menu: "ui-menu", pause: "ui-pause" } as const;
-export const PAUSE_ENTRY_PRESSED_TAGS = ["press", "held"] as const;
-
-// How the entry shows: its mode's name and glyph and, once cut, its mode's pressed strip, which
-// shows its held frame at once under reduced motion.
-export interface PauseEntry {
-  readonly mode: "menu" | "pause";
-  readonly reducedMotion: boolean;
-  readonly strip?: HudDiscPressedStrip | undefined;
-}
+// The entry's modes: Pause in play, Menu elsewhere.
+export type PauseEntryMode = "menu" | "pause";
 
 export interface PauseWords {
   readonly card: {
@@ -117,11 +105,9 @@ export interface PauseView {
   // Places the shown discs in their groups. The UI layer runs it when a disc shows or hides; call
   // it to place them at once.
   arrange(): void;
-  // Shows entry on the entry's disc (the kit's navigation disc): its mode's name and glyph, each
-  // mode's glyph made once and kept, so a mode change never replaces the element a press is on,
-  // and its mode's pressed strip. Until its strip is cut the entry presses in the theme's pressed
-  // fill (pause.css).
-  showEntry(entry: PauseEntry): void;
+  // Shows mode on the entry's disc (the kit's navigation disc): its name and glyph, each mode's
+  // glyph made once and kept, so a mode change never replaces the element a press is on.
+  showEntry(mode: PauseEntryMode): void;
 }
 
 // The view, with the card's dialog identified by id, which its parts' ids extend. Everything
@@ -164,15 +150,9 @@ export function createPauseView(document: Document, id: string, words: PauseWord
   };
   card.root.hidden = true;
   const view = element("div", "ui-view pause-hud-view");
-  // Each mode's pressed strip once cut, and whether the entry last showed under reduced motion,
-  // which the disc reads as it shows a mode.
-  const strips = new Map<PauseEntry["mode"], HudDiscPressedStrip>();
-  let motionReduced = false;
-  const look = (mode: PauseEntry["mode"], name: string): NavigationLook => ({
-    get faces() {
-      const strip = strips.get(mode);
-      return strip === undefined ? {} : { pressedStrip: strip };
-    },
+  // The entry presses in the kit's pressed face; it has no art faces, so no strip plays and
+  // reduced motion changes nothing.
+  const look = (mode: PauseEntryMode, name: string) => ({
     glyph: createControlGlyph(document, mode),
     name,
   });
@@ -180,7 +160,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
     className: "pause-button ui-button-reset",
     looks: { menu: look("menu", words.menu), pause: look("pause", words.button) },
     mode: "pause",
-    reducedMotion: () => motionReduced,
+    reducedMotion: () => false,
     size: "entry",
     sizes: HUD_DISC_SIZES,
   });
@@ -248,15 +228,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
     pauseButton,
     readiness,
     root,
-    showEntry({ mode, reducedMotion, strip }) {
-      motionReduced = reducedMotion;
-      if (strip === undefined) {
-        strips.delete(mode);
-      } else {
-        strips.set(mode, strip);
-      }
-      entryDisc.setMode(mode);
-    },
+    showEntry: (mode) => entryDisc.setMode(mode),
     skills,
   };
 }

@@ -48,8 +48,6 @@ vi.mock("./modalBackdrop.ts", () => ({
 }));
 vi.mock("./domUi.ts", () => ({
   artFrameUrl: () => Promise.resolve("blob:glyph"),
-  artStripUrl: (_scene: unknown, art: string) =>
-    Promise.resolve({ durationMs: 180, frames: 3, url: `blob:${art}-strip` }),
   sceneDomUi: () => dom.layer,
 }));
 

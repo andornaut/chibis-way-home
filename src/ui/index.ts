@@ -95,10 +95,8 @@ export {
 } from "./dom/opening.ts";
 export {
   createPauseView,
-  PAUSE_ENTRY_ART,
-  PAUSE_ENTRY_PRESSED_TAGS,
   PAUSE_LAYOUT,
-  type PauseEntry,
+  type PauseEntryMode,
   type PauseView,
   showPauseMenu,
   showSkillButton,

@@ -35,8 +35,6 @@ vi.mock("./modalBackdrop.ts", () => ({
 vi.mock("./domUi.ts", () => ({
   artFrameUrl: (_scene: unknown, art: string, frame: unknown, fill?: string) =>
     Promise.resolve(`blob:${art}-${String(frame)}-${fill ?? ""}`),
-  artStripUrl: (_scene: unknown, art: string) =>
-    Promise.resolve({ durationMs: 180, frames: 3, url: `blob:${art}-strip` }),
   mountSceneView: (scene: { events: EventEmitter }, view: HTMLElement) => {
     const unmount = (dom.layer as UiLayer).mount(10, view);
     scene.events.once("shutdown", unmount);

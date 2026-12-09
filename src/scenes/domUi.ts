@@ -1,10 +1,6 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { cutFrameSkin, type SkinFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import {
-  cutPressedStrip,
-  type HudDiscPressedStrip,
-} from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
-import {
   createImageCache,
   type ImageCache,
   type Reveal,
@@ -47,8 +43,6 @@ function sceneImages(scene: Scene, document: Document): ImageCache {
 }
 // Each game's cut art frames' blob: URLs, by art key and frame name.
 const frameUrls = new WeakMap<Game, Map<string, Promise<string>>>();
-// Each game's cut pressed strips, by art key and tags.
-const stripUrls = new WeakMap<Game, Map<string, Promise<HudDiscPressedStrip>>>();
 
 // An explicit caller skin slice takes precedence over the general artwork metadata.
 function frameSlice(override: SkinFrame["slice"], art: string): NonNullable<SkinFrame["slice"]> {
@@ -246,45 +240,4 @@ export function artFrameUrl(
   urls.set(key, url);
   url.catch(() => urls.delete(key));
   return url;
-}
-
-// A HUD disc's pressed strip of art's tags' frames in order, cut once per game by the kit's
-// cutPressedStrip from the image the scene's loader has. A disc under a modal takes no press, so
-// the strip has no dimmed cut. A failed cut is tried again on the next call.
-export function artStripUrl(
-  scene: Scene,
-  art: string,
-  tags: readonly string[],
-): Promise<HudDiscPressedStrip> {
-  const strips = stripUrls.get(scene.game) ?? new Map<string, Promise<HudDiscPressedStrip>>();
-  stripUrls.set(scene.game, strips);
-  const key = `${art}:${tags.join()}`;
-  const cached = strips.get(key);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const strip = (async () => {
-    const sheet = sheetTags(scene.cache.json.get(art) as AsepriteSheet);
-    const frames = tags.flatMap((tag) => {
-      const tagged = sheet.get(tag);
-      if (tagged === undefined) {
-        throw new Error(`${art} has no ${tag} tag`);
-      }
-      return tagged.map(({ duration, frame: name }) => {
-        const frame = scene.textures.getFrame(art, name);
-        return {
-          durationMs: duration,
-          rect: { height: frame.cutHeight, width: frame.cutWidth, x: frame.cutX, y: frame.cutY },
-          source: frame.source.image as CanvasImageSource,
-        };
-      });
-    });
-    const cut = await cutPressedStrip(document, frames);
-    // Decoded before it is shown, so a first press draws it at once.
-    await sceneImages(scene, document).decoded([cut.url]);
-    return cut;
-  })();
-  strips.set(key, strip);
-  strip.catch(() => strips.delete(key));
-  return strip;
 }

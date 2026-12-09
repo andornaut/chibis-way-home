@@ -175,11 +175,11 @@ it("marks a skill's disc ready and changes the entry's mode without replacing ei
     );
   const rest = shown();
   expect(rest).toHaveLength(1);
-  view.showEntry({ mode: "menu", reducedMotion: false });
+  view.showEntry("menu");
   expect(shown()).toHaveLength(1);
   expect(shown()).not.toEqual(rest);
   expect(entry.getAttribute("aria-label")).toBe(TEXT.menu.button);
-  view.showEntry({ mode: "pause", reducedMotion: false });
+  view.showEntry("pause");
   // Each mode keeps its own glyph, so a mode shown again is the same element.
   expect(shown()).toEqual(rest);
   expect(entry.getAttribute("aria-label")).toBe(TEXT.pause.button);
@@ -201,35 +201,26 @@ it("draws the entry as the kit's navigation disc with its control glyph centred 
     ].map((name) => Number(entry.style.getPropertyValue(name))),
   ).toEqual([PAUSE_DISC.frame, HUD_DISC_SIZES.entry.icon, offset, offset]);
   for (const mode of ["menu", "pause"] as const) {
-    view.showEntry({ mode, reducedMotion: false });
+    view.showEntry(mode);
     expect(entry.getAttribute("data-ui-navigation")).toBe(mode);
     const glyph = entry.querySelector(`.ui-hud-disc-icon [data-ui-navigation-glyph="${mode}"]`);
     expect(glyph?.getAttribute("data-ui-control-glyph")).toBe(mode);
   }
 });
 
-it("presses the entry in its mode's strip once cut, its held frame at once under reduced motion", () => {
+it("presses the entry in the kit's pressed face in each mode, with no art strip or faces", () => {
   const view = mount();
   const entry = view.pauseButton;
-  const pressed = () => ({
-    art: entry.hasAttribute("data-ui-hud-disc-pressed-strip"),
-    duration: entry.style.getPropertyValue("--ui-hud-disc-pressed-duration"),
-    frames: entry.style.getPropertyValue("--ui-hud-disc-pressed-frames"),
-    strip: entry.style.getPropertyValue("--ui-hud-disc-pressed-strip"),
-  });
-  const none = { art: false, duration: "", frames: "", strip: "" };
-  // Until its strip is cut the entry presses in the theme's pressed fill.
-  expect(pressed()).toEqual(none);
-  const strip = { durationMs: 180, frames: 3, url: "blob:menu" };
-  view.showEntry({ mode: "menu", reducedMotion: false, strip });
-  expect(pressed()).toEqual({
-    art: true,
-    duration: "180ms",
-    frames: "3",
-    strip: 'url("blob:menu")',
-  });
-  view.showEntry({ mode: "menu", reducedMotion: true, strip });
-  expect(pressed().duration).toBe("0ms");
-  view.showEntry({ mode: "pause", reducedMotion: false });
-  expect(pressed()).toEqual(none);
+  const art = [
+    "--ui-hud-disc-image",
+    "--ui-hud-disc-pressed-image",
+    "--ui-hud-disc-pressed-strip",
+    "--ui-hud-disc-pressed-frames",
+    "--ui-hud-disc-pressed-duration",
+  ];
+  for (const mode of ["menu", "pause"] as const) {
+    view.showEntry(mode);
+    expect(entry.hasAttribute("data-ui-hud-disc-pressed-strip")).toBe(false);
+    expect(art.map((name) => entry.style.getPropertyValue(name))).toEqual(art.map(() => ""));
+  }
 });

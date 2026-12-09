@@ -40,6 +40,8 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   opacity: 1;
 }
 
+/* The navigation discs' face fill, rim, ring and glyph ink. A press shows the kit's pressed face
+   in the theme's pressed fill and ink, with the rim and ring as at rest. */
 :is(.pause-button, .start-icon-button).ui-hud-disc {
   --navigation-face: var(--colour-navy);
   --navigation-glyph: var(--colour-cream);
@@ -69,28 +71,6 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
 
 :is(.pause-button, .start-icon-button) .ui-navigation-glyphs > svg[hidden] {
   display: none;
-}
-
-/* Once its strip is cut (PauseView showEntry), the entry's pressed face is art's press strip,
-   which draws the whole disc and glyph (the kit's data-ui-hud-disc-pressed-strip), so the fill
-   layer and the glyph step aside while it shows. Exit keeps the theme's pressed fill. */
-@media not (forced-colors: active) {
-  .pause-button[data-ui-hud-disc-pressed-strip]:not(
-      :disabled,
-      [aria-disabled="true"]
-    )[data-ui-pressed] {
-    --ui-hud-disc-pressed-fill: transparent;
-    --ui-hud-disc-pressed-ring-colour: transparent;
-    --ui-hud-disc-pressed-rim-colour: transparent;
-  }
-
-  .pause-button[data-ui-hud-disc-pressed-strip]:not(
-      :disabled,
-      [aria-disabled="true"]
-    )[data-ui-pressed]
-    .ui-hud-disc-icon {
-    visibility: hidden;
-  }
 }
 
 /* A skill takes presses only while the HUD is live. */
