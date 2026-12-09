@@ -434,7 +434,7 @@ it("changes only the FPS device preference and overlay from Settings", async () 
       button.getAttribute("aria-checked"),
       overlay.hidden,
       localStorage.getItem(deviceKey),
-    ]).toEqual(["false", true, null]);
+    ]).toEqual(["false", true, "off"]);
     expect(owner.setTouchSetting).not.toHaveBeenCalled();
     for (const [storageKey, value] of saved) {
       expect(localStorage.getItem(storageKey)).toBe(value);

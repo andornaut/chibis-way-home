@@ -1,35 +1,23 @@
 // The FPS counter tool's setting: off by default, a device setting kept in localStorage under its
-// own key, apart from the versioned save, so Reset save keeps it.
+// own key as the kit's stored switch, apart from the versioned save, so Reset save keeps it.
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { decodeSwitch, encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
+
 const STORAGE_KEY = "chibis-way-home.fps-counter";
-const ON = "on";
+// Where the browser blocks site data, the setting lasts only until the page reloads.
+const store = pageLocalStore(globalThis);
 
 let shown: boolean | undefined;
 const listeners = new Set<(on: boolean) => void>();
 
-// Reading or writing localStorage throws where the browser blocks site data; the setting then
-// lasts only until the page reloads.
 export function fpsCounterShown(): boolean {
-  if (shown === undefined) {
-    try {
-      shown = globalThis.localStorage.getItem(STORAGE_KEY) === ON;
-    } catch {
-      shown = false;
-    }
-  }
+  shown ??= decodeSwitch(store.read(STORAGE_KEY)) ?? false;
   return shown;
 }
 
 export function setFpsCounterShown(on: boolean): void {
   shown = on;
-  try {
-    if (on) {
-      globalThis.localStorage.setItem(STORAGE_KEY, ON);
-    } else {
-      globalThis.localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // Kept for this page only.
-  }
+  store.write(STORAGE_KEY, encodeSwitch(on));
   listeners.forEach((listener) => listener(on));
 }
 

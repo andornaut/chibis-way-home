@@ -3,6 +3,7 @@ import "./viewer.css";
 
 import { sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { parseBitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 
 import manifestJson from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
@@ -24,10 +25,12 @@ for (const [key, colour] of Object.entries(palette.colours)) {
   document.documentElement.style.setProperty(`--palette-${key}`, colour);
 }
 const storageKey = "chibis-way-home.gallery";
+// Preferences are optional: where browser storage is unavailable they stay in memory.
+const preferences = pageLocalStore(window);
 let zoom = 3,
   ground: string = palette.colours.ink;
 try {
-  const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+  const saved: unknown = JSON.parse(preferences.read(storageKey) ?? "null");
   if (saved && typeof saved === "object") {
     const prefs = saved as { zoom?: unknown; ground?: unknown };
     if (typeof prefs.zoom === "number" && [1, 2, 3, 4].includes(prefs.zoom)) {
@@ -41,7 +44,7 @@ try {
     }
   }
 } catch {
-  /* Preferences are optional when browser storage is unavailable. */
+  /* A stored value that is not JSON leaves the defaults. */
 }
 const root = document.querySelector<HTMLElement>("#gallery")!;
 const search = document.querySelector<HTMLInputElement>("#gallery-search")!;
@@ -74,11 +77,7 @@ function appearance(): void {
     canvas.style.width = `${canvas.width * zoom}px`;
     canvas.style.height = `${canvas.height * zoom}px`;
   }
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({ ground, zoom }));
-  } catch {
-    /* Preferences remain in memory. */
-  }
+  preferences.write(storageKey, JSON.stringify({ ground, zoom }));
 }
 function surface(): HTMLElement {
   const node = element("div");

@@ -136,7 +136,7 @@ it("saves each unlock once, reports it, and switches the stored Invincibility se
   );
   toggle.click();
   expect(invulnerabilityEnabled()).toBe(false);
-  expect(localStorage.getItem("chibis-way-home.invincibility")).toBeNull();
+  expect(localStorage.getItem("chibis-way-home.invincibility")).toBe("off");
   expect(saves.unlockAllPowerUps).toHaveBeenCalledOnce();
   expect(saves.resetSave).not.toHaveBeenCalled();
 });

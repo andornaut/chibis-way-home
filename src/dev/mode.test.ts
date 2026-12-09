@@ -19,7 +19,7 @@ it("keeps Invincibility off by default and on across a reload until switched off
   const reloaded = await import("./mode.ts");
   expect(reloaded.invulnerabilityEnabled()).toBe(true);
   reloaded.setInvulnerability(false);
-  expect([reloaded.invulnerabilityEnabled(), fixture.entries.has(KEY)]).toEqual([false, false]);
+  expect([reloaded.invulnerabilityEnabled(), fixture.entries.get(KEY)]).toEqual([false, "off"]);
 });
 
 it("keeps Invincibility for the page where storage is blocked", async () => {

@@ -1,32 +1,21 @@
 // The Invincibility cheat (gameplay/cheats.md): off by default, a device setting kept in
-// localStorage under its own key, apart from the versioned save, so Restart and Reset save keep it.
+// localStorage under its own key as the kit's stored switch, apart from the versioned save, so
+// Restart and Reset save keep it.
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { decodeSwitch, encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
+
 const STORAGE_KEY = "chibis-way-home.invincibility";
-const ON = "on";
+// Where the browser blocks site data, the setting lasts only until the page reloads.
+const store = pageLocalStore(globalThis);
 
 let invulnerable: boolean | undefined;
 
-// Reading or writing localStorage throws where the browser blocks site data; the setting then
-// lasts only until the page reloads.
 export function invulnerabilityEnabled(): boolean {
-  if (invulnerable === undefined) {
-    try {
-      invulnerable = globalThis.localStorage.getItem(STORAGE_KEY) === ON;
-    } catch {
-      invulnerable = false;
-    }
-  }
+  invulnerable ??= decodeSwitch(store.read(STORAGE_KEY)) ?? false;
   return invulnerable;
 }
 
 export function setInvulnerability(enabled: boolean): void {
   invulnerable = enabled;
-  try {
-    if (enabled) {
-      globalThis.localStorage.setItem(STORAGE_KEY, ON);
-    } else {
-      globalThis.localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // Kept for this page only.
-  }
+  store.write(STORAGE_KEY, encodeSwitch(enabled));
 }

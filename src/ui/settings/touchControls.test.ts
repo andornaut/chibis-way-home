@@ -1,13 +1,18 @@
+import { encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
 import { describe, expect, it } from "vitest";
 
-import { decodeTouchSetting, encodeTouchSetting } from "./touchControls.ts";
+import { decodeTouchSetting } from "./touchControls.ts";
 
 describe("the touch settings", () => {
   it.each([true, false])("read back %s as stored", (shown) => {
-    expect(decodeTouchSetting(encodeTouchSetting(shown))).toBe(shown);
+    expect(decodeTouchSetting(encodeSwitch(shown))).toBe(shown);
   });
 
-  it.each([null, "", "unknown"])("read %j as shown", (stored) => {
+  it.each([null, "", "unknown", "shown"])("read %j as shown", (stored) => {
     expect(decodeTouchSetting(stored)).toBe(true);
+  });
+
+  it("reads the former hidden value as hidden", () => {
+    expect(decodeTouchSetting("hidden")).toBe(false);
   });
 });
