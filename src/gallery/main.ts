@@ -1,16 +1,18 @@
 import "./page.css";
 import "./viewer.css";
 
-import { sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { frameAtMs, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { parseBitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { watchVisibility } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { createDecodedImageCache } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { prefersReducedMotion } from "@andornaut/game-kit/runtime/web/ui/dom/reducedMotion";
 
 import manifestJson from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
 import type { ArtManifest } from "../assets/index.ts";
 import { galleryCatalogue, type GalleryItem } from "./catalogue.ts";
-import { type Crop, fontPreview, galleryFrame } from "./preview.ts";
+import { type Crop, fontPreview } from "./preview.ts";
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -93,12 +95,7 @@ function canvas(width: number, height: number): HTMLCanvasElement {
   canvases.push(node);
   return node;
 }
-async function image(url: string): Promise<HTMLImageElement> {
-  const value = new Image();
-  value.src = url;
-  await value.decode();
-  return value;
-}
+const image = createDecodedImageCache(document);
 async function response(url: string): Promise<Response> {
   const result = await fetch(url);
   if (!result.ok) {
@@ -165,8 +162,14 @@ async function drawItem(card: HTMLElement, item: GalleryItem): Promise<void> {
     let selected = [...tags.keys()][0]!;
     const player = {
       draw: (elapsed: number) => {
-        const frame =
-          sheet.frames[galleryFrame(tags.get(selected)!, item.once.includes(selected), elapsed)]!;
+        // Once-only tags hold their last frame; looping tags keep their exported durations.
+        const frames = tags.get(selected)!;
+        const index = frameAtMs(
+          { repeat: item.once.includes(selected) ? "hold" : "loop" },
+          frames.map(({ duration }) => duration),
+          elapsed,
+        );
+        const frame = sheet.frames[frames[index]!.frame]!;
         context.clearRect(0, 0, drawing.width, drawing.height);
         crop(context, source, frame.frame, frame.spriteSourceSize.x, frame.spriteSourceSize.y);
       },
@@ -288,7 +291,7 @@ let previous = 0,
 function tick(now: number): void {
   const delta = previous ? now - previous : 0;
   previous = now;
-  if (animate.checked && !document.hidden) {
+  if (animate.checked) {
     for (const player of players) {
       player.elapsed += delta;
       player.draw(player.elapsed);
@@ -296,18 +299,15 @@ function tick(now: number): void {
   }
   frameId = requestAnimationFrame(tick);
 }
-window.addEventListener("pagehide", () => {
-  cancelAnimationFrame(frameId);
-  frameId = 0;
+// The players run only while the page is visible.
+watchVisibility(window, document, (visible) => {
   previous = 0;
-});
-window.addEventListener("pageshow", () => {
-  if (!frameId) {
+  if (!visible) {
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+  } else if (!frameId) {
     frameId = requestAnimationFrame(tick);
   }
-});
-document.addEventListener("visibilitychange", () => {
-  previous = 0;
 });
 appearance();
 filter();
