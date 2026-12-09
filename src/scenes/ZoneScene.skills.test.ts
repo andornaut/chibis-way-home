@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 
 import { frameSteps, startStepClock } from "@andornaut/game-kit/runtime/clock/fixedStep";
-import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { STEP_MS } from "../core/index.ts";
@@ -14,7 +14,6 @@ import { SKILL_IDS } from "../progress/index.ts";
 import { startBird } from "../rules/bird/bird.ts";
 import * as engine from "../rules/zone/zone.ts";
 import {
-  canvasSize,
   type HeldTouch,
   keyIntent,
   PAUSE_BUTTON,
@@ -24,7 +23,6 @@ import {
   type TouchControlsState,
   touchIntent,
   touchLayout,
-  viewShift,
 } from "../ui/index.ts";
 
 const saved = vi.hoisted(() => ({ active: null as SkillId | null, owned: [] as SkillId[] }));

@@ -1,3 +1,4 @@
+import { cssHex, hexColour } from "@andornaut/game-kit/runtime/colour";
 import { cutFrameSkin, type SkinFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import { setPageDivider } from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 import {
@@ -67,9 +68,7 @@ export type UiColour = (typeof UI_COLOURS)[number];
 
 // A #rrggbb colour through remap.
 function remappedHex(remap: (colour: number) => number, hex: string): string {
-  return `#${remap(Number.parseInt(hex.slice(1), 16))
-    .toString(16)
-    .padStart(6, "0")}`;
+  return cssHex(remap(hexColour(hex)));
 }
 
 // Each UI colour as --colour-<name>, from the palette, and under the modal dim: the palette's
@@ -111,7 +110,7 @@ export async function applySkin(
   setThemeColours(palette.colours, layer);
   setPageDivider(
     {
-      colour: Number.parseInt(palette.colours.ink!.slice(1), 16),
+      colour: hexColour(palette.colours.ink!),
       thickness: DEATH_CARD.dividerWidth,
     },
     layer,

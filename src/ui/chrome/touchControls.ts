@@ -1,6 +1,5 @@
 import { type AnimationFrame, tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 
-import type { Point, Size } from "../../data/types/index.ts";
 import type { HeldTouch } from "../input/intent.ts";
 import type { TouchControl } from "../layout/index.ts";
 
@@ -33,9 +32,4 @@ export function controlTag(
     return "rest";
   }
   return nowMs - sinceMs < tagMs(tags, "press") ? "press" : "held";
-}
-
-// The top-left of an odd-sized frame whose centre pixel sits on centre.
-export function centredAt(centre: Point, frame: Size): Point {
-  return { x: centre.x - (frame.width - 1) / 2, y: centre.y - (frame.height - 1) / 2 };
 }

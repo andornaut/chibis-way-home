@@ -1,3 +1,4 @@
+import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import {
   type LayoutValues,
@@ -12,7 +13,6 @@ import {
   touchChromeLayers,
   type TouchChromePose,
 } from "../chrome/touchChrome.ts";
-import { centredAt } from "../chrome/touchControls.ts";
 import { createPaletteSvg } from "./chrome.ts";
 
 export const TOUCH_CONTROLS_PROPERTIES: LayoutValues = {
@@ -88,10 +88,7 @@ export function createTouchControls(
         const visual = controls[kind];
         const part = parts[kind];
         const size = kind === "knob" ? TOUCH_KNOB_FRAME : TOUCH_RING_FRAME;
-        const at = centredAt(visual.centre, {
-          height: size,
-          width: size,
-        });
+        const at = centredAt({ height: size, width: size }, visual.centre);
         writeLayoutProperties({ "--touch-control-x": at.x, "--touch-control-y": at.y }, part);
         part.hidden = !visual.shown;
         const look = `${visual.pose}:${visual.expanded}`;

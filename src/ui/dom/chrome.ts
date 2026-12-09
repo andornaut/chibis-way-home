@@ -1,3 +1,4 @@
+import { cssHex } from "@andornaut/game-kit/runtime/colour";
 import {
   type ChromeLayer,
   createChromeSvg,
@@ -26,7 +27,7 @@ export function createPaletteSvg(
   layers.forEach((layer, index) => {
     const name = UI_COLOURS.find((colour) => colours[colour] === layer.colour);
     if (name === undefined) {
-      throw new Error(`No UI colour is 0x${layer.colour.toString(16).padStart(6, "0")}`);
+      throw new Error(`No UI colour is ${cssHex(layer.colour)}`);
     }
     const painted = layer.kind === "disc" || layer.kind === "rect" ? "fill" : "stroke";
     shapes[index]!.setAttribute(`data-ui-${painted}`, name);

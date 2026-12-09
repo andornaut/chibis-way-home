@@ -1,9 +1,12 @@
-import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import {
+  canvasSize,
+  type RenderFit,
+  viewShift,
+} from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN } from "../../data/screen.ts";
 import { STAGE_PROGRESS } from "../../data/stageProgress.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { canvasSize, viewShift } from "./playView.ts";
 
 // The stage progress strip, in base pixels: as wide as the view and under it across, along the
 // canvas's bottom.

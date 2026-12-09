@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { capTop } from "@andornaut/game-kit/runtime/text/fontFace";
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it } from "vitest";
@@ -6,7 +7,7 @@ import { expect, it } from "vitest";
 import { CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { STATS_SCOPE_TEXT, TEXT } from "../../data/text.ts";
-import { capTop, FONT_METRICS, hitMargin, PAGE_FRAME, UI_FONT_FACE } from "../layout/index.ts";
+import { FONT_METRICS, hitMargin, PAGE_FRAME, UI_FONT_FACE } from "../layout/index.ts";
 import {
   createStageSummary,
   type LineInk,
@@ -146,7 +147,7 @@ it("leaves the rule's gaps between the rows' measured ink", () => {
     zone: "Zone",
   });
   const { body } = FONT_METRICS;
-  const capTop16 = capTop({ lineHeight: CARD_CONTENT.lineHeight, size: body.size });
+  const capTop16 = capTop(UI_FONT_FACE, { lineHeight: CARD_CONTENT.lineHeight, size: body.size });
   const belowBaseline = CARD_CONTENT.lineHeight - capTop16 - UI_FONT_FACE.capHeight * body.size;
   expect(gaps).toEqual({
     "--summary-preview-gap": CARD_CONTENT.rowGap + 3,

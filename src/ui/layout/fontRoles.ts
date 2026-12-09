@@ -1,8 +1,4 @@
-import {
-  capTop as kitCapTop,
-  type FontFaceMetrics,
-  type LineType,
-} from "@andornaut/game-kit/runtime/text/fontFace";
+import type { FontFaceMetrics } from "@andornaut/game-kit/runtime/text/fontFace";
 
 import { CARD_CONTENT, DIALOGUE_LAYOUT, THEME_TEXT } from "../../data/layout.ts";
 
@@ -28,12 +24,6 @@ export const UI_FONT_FACE: FontFaceMetrics = {
   capHeight: 1409 / 2048,
   descent: 434 / 2048,
 };
-
-// How far the cap height's top sits below the top of a CSS line box of type in the UI font (the
-// kit's capTop).
-export function capTop(type: LineType): number {
-  return kitCapTop(UI_FONT_FACE, type);
-}
 
 // The interface's text roles, in base px: each is one class, ui-text-<role> in kebab case
 // (src/ui/dom/ui.css), defined once from these values. body, heading, label and supporting are

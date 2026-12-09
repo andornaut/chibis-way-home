@@ -2,7 +2,7 @@ import type { AnimationFrame } from "@andornaut/game-kit/runtime/art/aseprite";
 import { describe, expect, it } from "vitest";
 
 import type { HeldTouch } from "../input/intent.ts";
-import { buttonHeld, centredAt, controlTag, trackPress } from "./touchControls.ts";
+import { buttonHeld, controlTag, trackPress } from "./touchControls.ts";
 
 const JUMP: HeldTouch = { role: "jump", startX: 600, startY: 200, x: 600 };
 const MOVE: HeldTouch = { role: "move", startX: 100, startY: 200, x: 140 };
@@ -39,11 +39,5 @@ describe("controlTag", () => {
     [1120, 1000, "held"],
   ])("at %i ms, pressed since %j, shows %s", (nowMs, sinceMs, tag) => {
     expect(controlTag(tags, nowMs, sinceMs)).toBe(tag);
-  });
-});
-
-describe("centredAt", () => {
-  it("centres a non-square frame on its centre pixel", () => {
-    expect(centredAt({ x: 100, y: 200 }, { height: 67, width: 77 })).toEqual({ x: 62, y: 167 });
   });
 });

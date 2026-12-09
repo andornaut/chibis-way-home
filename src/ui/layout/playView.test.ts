@@ -1,7 +1,11 @@
 import {
+  canvasSize,
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
+  topCentredViewport,
+  viewPoint,
+  viewShift,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { describe, expect, it } from "vitest";
 
@@ -19,7 +23,7 @@ import type { Point, Rect, Size } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
 import { touchRoleAt } from "../input/intent.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
-import { canvasSize, playView, shifted, viewBars, viewShift } from "./playView.ts";
+import { shifted, viewBars } from "./playView.ts";
 import { SKILL_BUTTON, skillButton, skillHud } from "./skillHud.ts";
 import { stageProgressRect } from "./stageProgress.ts";
 import { touchLayout } from "./touchControls.ts";
@@ -50,10 +54,10 @@ const near = (value: number) => Math.round(value * 1e9) / 1e9;
 // The view in base pixels: SCREEN, moved with the controls.
 const logicalView = (shift: Point): Rect => ({ ...SCREEN, ...shift });
 
-describe("playView", () => {
+describe("topCentredViewport", () => {
   it.each(FIT_CASES)("in a %s area puts the view at the top, centred across", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
-    const view = playView(fit);
+    const view = topCentredViewport(fit);
     const left = view.x;
     const right = fit.backing.width - (view.x + view.width);
     expect({
@@ -67,7 +71,7 @@ describe("playView", () => {
   it.each(FIT_CASES)("in a %s area shifts the controls by whole device pixels", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
     const shift = viewShift(fit);
-    expect(near(shift.x * fit.zoom)).toBe(playView(fit).x);
+    expect(near(shift.x * fit.zoom)).toBe(topCentredViewport(fit).x);
     expect(near(canvasSize(fit).width * fit.zoom)).toBe(fit.backing.width);
   });
 });
@@ -108,7 +112,7 @@ describe("the controls' edges", () => {
 
   it.each(CASES)("in a %s area are all drawn inside the view", (_, css, dpr) => {
     const fit = fitAt(css, dpr);
-    const view = playView(fit);
+    const view = topCentredViewport(fit);
     const shift = viewShift(fit);
     const { buttons, moveHint } = touchLayout(fit);
     const frames = [
@@ -146,7 +150,7 @@ describe("the controls' edges", () => {
     const roles = (["jump", "use"] as const).map((control) => {
       const at = shifted(shift, buttons[control].centre);
       const device = { x: Math.round(at.x * fit.zoom), y: Math.round(at.y * fit.zoom) };
-      const back = shifted(shift, { x: device.x / fit.zoom, y: device.y / fit.zoom }, -1);
+      const back = viewPoint(fit, { x: device.x / fit.zoom, y: device.y / fit.zoom });
       return touchRoleAt(pressAreas, back);
     });
     expect(roles).toEqual(["jump", "use"]);

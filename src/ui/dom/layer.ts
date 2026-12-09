@@ -1,5 +1,5 @@
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
-import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { type RenderFit, topCentredViewport } from "@andornaut/game-kit/runtime/view/renderScale";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -15,7 +15,7 @@ import type { Point } from "../../data/types/index.ts";
 import { disposeGameButtons, foregroundInput, foregroundPolicy } from "../binding/index.ts";
 import { registerUiFonts, UI_FONT_FAMILY, UI_FONT_RESOURCES } from "../chrome/uiFonts.ts";
 import { PAGE_SHORTCUT_KEYS } from "../input/shortcutKeys.ts";
-import { FONT_METRICS, hitMargin, playView } from "../layout/index.ts";
+import { FONT_METRICS, hitMargin } from "../layout/index.ts";
 import {
   refreshTextButtonFrames,
   setButtonLayoutDefaults,
@@ -351,7 +351,7 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
     },
     element,
     fit(canvasAt, fit) {
-      const view = playView(fit);
+      const view = topCentredViewport(fit);
       update({
         unit: fit.fit,
         view: {

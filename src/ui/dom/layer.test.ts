@@ -6,11 +6,11 @@ import {
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
+  topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
-import { playView } from "../layout/index.ts";
 import { createUiLayer, UI_LAYOUT } from "./layer.ts";
 import { UI_COLOURS, UI_FRAMES } from "./skin.ts";
 
@@ -37,7 +37,7 @@ describe("the UI layer", () => {
     [{ height: 640, width: 1280 }, 1, { x: 2, y: 0 }],
   ])("puts the view on the play view of a %o canvas at DPR %d", (size, dpr, canvasAt) => {
     const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, dpr), size);
-    const view = playView(fit);
+    const view = topCentredViewport(fit);
     const layer = createUiLayer([2], document);
     layer.fit(canvasAt, fit);
     expect({

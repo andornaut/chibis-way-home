@@ -5,6 +5,8 @@ import {
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
+  topCentredViewport,
+  viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
@@ -12,7 +14,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SCREEN } from "../data/screen.ts";
 import type { Size } from "../data/types/index.ts";
 import { deviceScale } from "../testing/renderScale.ts";
-import { PAUSE_BUTTON, playView, shifted, touchLayout, touchRoleAt } from "../ui/index.ts";
+import { PAUSE_BUTTON, shifted, touchLayout, touchRoleAt } from "../ui/index.ts";
 import {
   canvasRect,
   fitCanvasCamera,
@@ -85,7 +87,7 @@ describe("the scene's fit", () => {
     scene.scale.emit("resize");
     const fit = sceneFit(scene);
     expect(scene.cameras.main).toMatchObject({
-      ...playView(fit),
+      ...topCentredViewport(fit),
       originX: 0,
       originY: 0,
       zoom: fit.zoom,
@@ -112,11 +114,11 @@ describe("the scene's fit", () => {
     const restarted = camera();
     fitPlayCamera(scene, restarted as never);
     expect(scene.scale.listenerCount("resize")).toBe(1);
-    expect(restarted).toMatchObject(playView(sceneFit(scene)));
+    expect(restarted).toMatchObject(topCentredViewport(sceneFit(scene)));
     Object.assign(scene.scale, deviceScale(PHONE, 2));
     scene.scale.emit("resize");
     const fit = sceneFit(scene);
-    expect(restarted).toMatchObject({ ...playView(fit), zoom: fit.zoom });
+    expect(restarted).toMatchObject({ ...topCentredViewport(fit), zoom: fit.zoom });
     expect(scene.cameras.main.zoom).toBe(initialZoom);
     expect(canvas.zoom).toBe(initialZoom);
     expect(restarted.setScroll).not.toHaveBeenCalled();
@@ -140,18 +142,15 @@ describe("pointer mapping at a fractional zoom", () => {
     }
   });
 
-  // A page touch maps to the logical canvas (pageToGame over canvasRect), and back by the view's
-  // shift reads the control drawn there.
+  // A page touch maps to the logical canvas (pageToGame over canvasRect), and back into the view
+  // (viewPoint) reads the control drawn there.
   it("reads Use and Jump under a page touch where the controls camera draws them", () => {
     const shift = sceneViewShift(scene);
     const box = { ...PHONE, x: 30, y: 12 };
     const roles = (["jump", "use"] as const).map((control) => {
       const at = shifted(shift, buttons[control].centre);
       const client = { x: box.x + (at.x * fit.zoom) / fit.r, y: box.y + (at.y * fit.zoom) / fit.r };
-      return touchRoleAt(
-        pressAreas,
-        shifted(shift, pageToGame(0, box, canvasRect(scene), client), -1),
-      );
+      return touchRoleAt(pressAreas, viewPoint(fit, pageToGame(0, box, canvasRect(scene), client)));
     });
     expect(roles).toEqual(["jump", "use"]);
   });

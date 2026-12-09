@@ -17,7 +17,7 @@ export {
   touchChromeLayers,
   type TouchChromePose,
 } from "./chrome/touchChrome.ts";
-export { buttonHeld, centredAt, controlTag, trackPress } from "./chrome/touchControls.ts";
+export { buttonHeld, controlTag, trackPress } from "./chrome/touchControls.ts";
 export { requiredUiFonts, UI_FONT_RESOURCES } from "./chrome/uiFonts.ts";
 export {
   type DialogueAction,
@@ -172,7 +172,7 @@ export { FONT_ROLES, FONT_SCALE } from "./layout/index.ts";
 export { type PressArea, pressedArea } from "./layout/index.ts";
 export { MAP_PATH_LOOKS, MAP_SCREEN, mapLabel, type PathLook } from "./layout/index.ts";
 export { PAUSE_BUTTON } from "./layout/index.ts";
-export { canvasSize, playView, shifted, viewShift } from "./layout/index.ts";
+export { shifted } from "./layout/index.ts";
 export { ROOM_SCREEN } from "./layout/index.ts";
 export {
   RUN_STAT_KEYS,

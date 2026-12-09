@@ -13,6 +13,7 @@ import {
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
+import { viewPoint } from "@andornaut/game-kit/runtime/view/renderScale";
 import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 import { Core, type GameObjects, Scale, Scene, Scenes, type Tilemaps } from "phaser";
@@ -612,10 +613,9 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     return touchLayout(sceneFit(this));
   }
 
-  // The role a touch starting at point on the canvas takes: the touch buttons sit shifted with
-  // the view (placeControls), as the pause button does.
+  // The role a touch starting at point on the canvas takes, read in the view's coordinates.
   private touchRoleOnCanvas(point: Point): HeldTouch["role"] {
-    return touchRoleAt(this.touchControls().pressAreas, shifted(sceneViewShift(this), point, -1));
+    return touchRoleAt(this.touchControls().pressAreas, viewPoint(sceneFit(this), point));
   }
 
   private createHud(): void {

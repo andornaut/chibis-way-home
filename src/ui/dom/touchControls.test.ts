@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
-import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
@@ -11,7 +11,7 @@ import {
   touchChromeLayers,
   type TouchChromePose,
 } from "../chrome/touchChrome.ts";
-import { canvasSize, shifted, viewShift } from "../layout/index.ts";
+import { shifted } from "../layout/index.ts";
 import { createTouchControls, type TouchControlsState } from "./touchControls.ts";
 
 const COLOURS = {

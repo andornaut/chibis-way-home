@@ -17,7 +17,6 @@ export {
   dialogueSpeakerLayout,
 } from "./dialogueScreen.ts";
 export {
-  capTop,
   FONT_METRICS,
   FONT_ROLES,
   FONT_SCALE,
@@ -36,7 +35,7 @@ export {
 export { MENU_PAGE_FRAME, PAGE_FRAME } from "./pageFrame.ts";
 export { PAGING_ROW } from "./pagingRow.ts";
 export { ENTRY_ORIGIN, ENTRY_WIDTH, PAUSE_BUTTON } from "./pauseCard.ts";
-export { canvasSize, playView, shifted, viewShift } from "./playView.ts";
+export { shifted } from "./playView.ts";
 export { ROOM_SCREEN } from "./roomScreen.ts";
 export {
   RUN_STAT_KEYS,

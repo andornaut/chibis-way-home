@@ -1,3 +1,4 @@
+import { capTop } from "@andornaut/game-kit/runtime/text/fontFace";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -7,13 +8,7 @@ import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { CARD_CONTENT, DEATH_CARD, STAGE_PREVIEW, STAGE_SUMMARY } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
-import {
-  capTop,
-  FONT_METRICS,
-  PAGE_FRAME,
-  type StatsMetricRow,
-  UI_FONT_FACE,
-} from "../layout/index.ts";
+import { FONT_METRICS, PAGE_FRAME, type StatsMetricRow, UI_FONT_FACE } from "../layout/index.ts";
 import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { registerLayout, rendered } from "./layout.ts";
@@ -28,7 +23,7 @@ import { createRunStats } from "./runStats.ts";
 const { body, compactMainHeading } = FONT_METRICS;
 // How far a metric's cap height starts below its line box, and its baseline sits above the box's
 // bottom: the statistics' line boxes are CARD_CONTENT.lineHeight tall.
-const STAT_CAP_TOP = capTop({ lineHeight: CARD_CONTENT.lineHeight, size: body.size });
+const STAT_CAP_TOP = capTop(UI_FONT_FACE, { lineHeight: CARD_CONTENT.lineHeight, size: body.size });
 const STAT_BELOW_BASELINE =
   CARD_CONTENT.lineHeight - STAT_CAP_TOP - UI_FONT_FACE.capHeight * body.size;
 

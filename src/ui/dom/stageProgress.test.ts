@@ -1,16 +1,18 @@
 // @vitest-environment happy-dom
 import { progressBarLayout } from "@andornaut/game-kit/runtime/progress";
 import {
+  canvasSize,
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
+  viewShift,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
 import { STAGE_PROGRESS } from "../../data/stageProgress.ts";
 import { STAGE_PROGRESS_STYLE } from "../../presentation/index.ts";
-import { canvasSize, stageProgressRect, viewShift } from "../layout/index.ts";
+import { stageProgressRect } from "../layout/index.ts";
 import { createUiLayer } from "./layer.ts";
 import { createStageProgress } from "./stageProgress.ts";
 

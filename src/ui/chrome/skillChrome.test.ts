@@ -35,5 +35,5 @@ it("refuses a layer in a colour the UI does not name", () => {
     createPaletteSvg(document, { ink: colours.ink }, { height: 1, width: 1 }, [
       { colour: 0x123456, kind: "rect", rect: { height: 1, width: 1, x: 0, y: 0 } },
     ]),
-  ).toThrow(/0x123456/u);
+  ).toThrow(/#123456/u);
 });

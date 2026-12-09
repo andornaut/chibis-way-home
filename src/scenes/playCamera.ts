@@ -1,10 +1,15 @@
 import { bindCameraViewport } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
-import { readCameraFit, type RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import {
+  canvasSize,
+  readCameraFit,
+  type RenderFit,
+  topCentredViewport,
+  viewShift,
+} from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Cameras, Input, Scene } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
 import type { Point, Rect } from "../data/types/index.ts";
-import { canvasSize, playView, viewShift } from "../ui/index.ts";
 
 // The canvas's fit, from the scale manager: its backing is the game size, in device pixels, and
 // its zoom is 1 / r (followFrameTurn's deviceResolution), so the canvas's CSS size is the game
@@ -38,9 +43,9 @@ function keepViewport(
   }));
 }
 
-// Keeps camera (scene's main camera by default) on the game's view in the canvas (playView).
+// Keeps camera (scene's main camera by default) on the game's view in the canvas (topCentredViewport).
 export function fitPlayCamera(scene: Scene, camera = scene.cameras.main): void {
-  keepViewport(scene, camera, playView);
+  keepViewport(scene, camera, topCentredViewport);
 }
 
 // Keeps camera on the whole canvas, for controls anchored to its corners.

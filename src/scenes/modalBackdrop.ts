@@ -1,10 +1,10 @@
 import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import { mountModalBackdrop } from "@andornaut/game-kit/runtime/view/phaser/modalBackdrop";
-import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
 import { Core, type GameObjects, type Scene, Scenes } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
-import { canvasSize, modalColour, viewShift } from "../ui/index.ts";
+import { modalColour } from "../ui/index.ts";
 import { modalInput } from "./modalInput.ts";
 import { canvasRect, fitCanvasCamera, sceneFit } from "./playCamera.ts";
 import { palette, paletteColour } from "./scenePalette.ts";

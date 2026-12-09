@@ -1,3 +1,4 @@
+import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +9,6 @@ import type { Point } from "../../data/types/index.ts";
 import type { HeldTouch } from "../input/intent.ts";
 import { touchLayout } from "../layout/index.ts";
 import { knobOffset, moveHintView } from "./moveHint.ts";
-import { centredAt } from "./touchControls.ts";
 
 const MOVE_HINT = touchLayout(renderFit(SCREEN, 1, SCREEN)).moveHint;
 const { knobReach } = MOVE_HINT;
@@ -26,7 +26,7 @@ const START = { x: 200, y: 250 };
 describe("the move hint at rest", () => {
   it("draws art's frame at its top-left", () => {
     const { h, w } = Object.values(hintSheet.frames)[0]?.frame ?? { h: 0, w: 0 };
-    expect(centredAt(MOVE_HINT.centre, { height: h, width: w })).toEqual({
+    expect(centredAt({ height: h, width: w }, MOVE_HINT.centre)).toEqual({
       x: MOVE_HINT.art.x,
       y: MOVE_HINT.art.y,
     });

@@ -1,4 +1,5 @@
 import { keysOf } from "@andornaut/game-kit/runtime/records";
+import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 
@@ -20,11 +21,11 @@ export type TouchControl = "jump" | "use";
 // Art's touch buttons are discs drawn in TOUCH_RING_FRAME squares, each frame's centre pixel
 // on its button's centre.
 const BUTTON_FRAME = TOUCH_RING_FRAME;
+const BUTTON_SIZE = { height: BUTTON_FRAME, width: BUTTON_FRAME };
 
 // Where a button is drawn: its frame, its centre pixel on centre.
 function buttonArt(centre: Point): Rect {
-  const half = (BUTTON_FRAME - 1) / 2;
-  return { height: BUTTON_FRAME, width: BUTTON_FRAME, x: centre.x - half, y: centre.y - half };
+  return { ...BUTTON_SIZE, ...centredAt(BUTTON_SIZE, centre) };
 }
 
 // Art draws each control CONTROL_FRAME_INSET inside its frame, so a frame's centre pixel is this

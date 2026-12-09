@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 
+import { canvasSize, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
@@ -25,7 +26,6 @@ vi.mock("./playCamera.ts", async (original) => ({
 }));
 
 import type { Size } from "../data/types/index.ts";
-import { canvasSize, viewShift } from "../ui/index.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import { canvasRect, sceneFit } from "./playCamera.ts";
