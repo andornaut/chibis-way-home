@@ -8,6 +8,7 @@ import "./loading/required.css";
 
 import { createLoadingAttempts } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { trackInputModality } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { lockGameOrientation } from "@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn";
 
@@ -96,10 +97,7 @@ if (parent !== null) {
   parent.append(failureHost);
   stopFailure = mountRequiredLoading(failureHost);
 }
-const pageHide = (event: PageTransitionEvent) => {
-  if (event.persisted) {
-    return;
-  }
+watchPageTeardown(window, () => {
   attempts.dispose();
   operation.finish();
   stopAttempt();
@@ -108,7 +106,5 @@ const pageHide = (event: PageTransitionEvent) => {
   requiredLoading.dispose();
   completeNavigation?.();
   completeNavigation = undefined;
-  window.removeEventListener("pagehide", pageHide);
-};
-window.addEventListener("pagehide", pageHide);
+});
 void attempts.start();
