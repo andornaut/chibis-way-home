@@ -25,15 +25,12 @@
  * Placement belongs to the runtime layout (DIALOGUE_LAYOUT in src/data/layout.ts) and the style guide's
  * dialogue box table.
  *
- * Touch controls (two round buttons for the right thumb, a pause button at the top left and the
- * move hint at the left)
+ * Touch controls (two round buttons for the right thumb and the move hint at the left)
  * - Positions here are the base 720x360 layout as drawn. At runtime the game keeps every control
- *   and its press area in the game's 2:1 view, anchored to its top-left, ui-pause at the view's top
- *   and Use, Jump and the move hint at its bottom, and sizes their press areas
- *   (src/ui/layout/hitAreas.ts). Each drawn edge sits at least 8px from the edge it is placed
- *   against, and the pause disc 12px in from the left, centred on y 24 (src/ui/layout/topBar.ts).
- *   Use, Jump and move hint placement belongs to the runtime layout (src/data/layout.ts) and the
- *   style guide's touch controls table.
+ *   and its press area in the game's 2:1 view, anchored to its top-left, with Use, Jump and the
+ *   move hint at its bottom, and sizes their press areas (src/ui/layout/hitAreas.ts). Each drawn
+ *   edge sits at least 8px from the edge it is placed against. Use, Jump and move hint placement
+ *   belongs to the runtime layout (src/data/layout.ts) and the style guide's touch controls table.
  * - ui-touch-use, 75x75, centre pixel 37,37.
  * - ui-touch-jump, 75x75, centre pixel 37,37, towards the bottom-right corner, with Use above and
  *   to its left.
@@ -43,15 +40,6 @@
  *   its top 5px above. No label. Tags rest (100ms); press, once (frame 0 the band and icon turn
  *   white and the ring swells 1px; frame 1 the same at rest size; 60ms each); held (as press frame
  *   1, 100ms).
- * - ui-pause, 35x35, centre pixel 17,17: top-left 11,6.5, its disc 12px in from the left and
- *   centred on y 24. A disc 33px across: an ink edge, a 2px cream ring (3px pressed) and a navy
- *   face (dslate pressed), with two pause bars (11x13, each 4 wide, 3 apart) centred on the centre;
- *   no label. Tags as for Use and Jump: rest; press, once (2 frames at 60ms, frame 0 swells 1px);
- *   held.
- * - ui-menu, 35x35, centre pixel 17,17: the same disc and states as ui-pause, with three menu bars
- *   from MENU_GLYPH. Tags rest (1 x 100ms), press (2 x 60ms, once; the first expands 1px), and held
- *   (1 x 100ms). The exported sheet is 140x35. Menu and Pause use the canonical glyph rectangles
- *   and CONTROL_DISC_FRAME from src/data/layout.ts, without shifting their native pixel centres.
  * - ui-move-hint, 75x75, centre pixel 37,37: a drawing only, with no press area. An open ring 73px
  *   across with no face, a 2px cream band between 1px ink lines, and a 2x chevron (8x10) each side,
  *   22px from the centre, fringed in ink, so it reads on any ground, sky, character or prop. At
@@ -138,7 +126,6 @@
  *   lip).
  */
 
-import { CONTROL_DISC_FRAME, MENU_GLYPH, PAUSE_GLYPH } from "../../src/data/layout.ts";
 import { run } from "./cli.ts";
 import * as pixel from "./pixel.ts";
 import { darker, Grid } from "./pixel.ts";
@@ -246,13 +233,9 @@ function nameTab(fill: string): pixel.Frame {
 
 // ---------------------------------------------------------------- touch controls
 
-type ButtonKey = "jump" | "menu" | "pause" | "use";
+type ButtonKey = "jump" | "use";
 
-// Menu and Pause leave one pixel round the 33px resting disc in their canonical frame.
-const DISC_R = (CONTROL_DISC_FRAME - 3) / 2;
-const BUTTON_R: Record<ButtonKey, number> = { use: 36, jump: 36, menu: DISC_R, pause: DISC_R };
-// The menu and pause discs' cream ring at rest; pressed, it thickens 1px.
-const RING_W = { menu: 2, pause: 2 };
+const BUTTON_R = 36;
 // 21x11, 2px strokes.
 const CARET: Points = [];
 for (let y = 0; y < 11; y++) {
@@ -269,36 +252,21 @@ for (let i = 0; i < 3; i++) {
   }
 }
 // Bitmap, top row relative to the centre.
-const ICON: Record<Exclude<ButtonKey, "menu" | "pause">, readonly [Points, number]> = {
+const ICON: Record<ButtonKey, readonly [Points, number]> = {
   use: [DOTS, -3],
   jump: [CARET, -5],
 };
 
 /**
  * frame undefined is rest; 0 and 1 the press; 2 held. Use and Jump are the move hint's open ring
- * with the icon fringed in ink and centred; ui-menu and ui-pause are discs. Pressed, the band and
- * icon turn white; frame 0 swells the ring or disc 1px. Each disc's ring thickens 1px and its face
- * lifts to dslate.
+ * with the icon fringed in ink and centred. Pressed, the band and icon turn white; frame 0 swells
+ * the ring 1px.
  */
 function touchButtonFrame(key: ButtonKey, frame?: number): pixel.Frame {
-  const r = BUTTON_R[key] + (frame === 0 ? 1 : 0);
-  const c = BUTTON_R[key] + 1;
-  const hot = frame !== undefined;
-  const band = hot ? "white" : "cream";
+  const r = BUTTON_R + (frame === 0 ? 1 : 0);
+  const c = BUTTON_R + 1;
+  const band = frame === undefined ? "cream" : "white";
   const g = new Grid(2 * c + 1, 2 * c + 1);
-  if (key === "menu" || key === "pause") {
-    // Grid.ell samples pixel centres; adapt the integer-centred disc geometry.
-    const centre = c + 0.5;
-    g.ell(centre, centre, r + 0.5, r + 0.5, "ink");
-    g.ell(centre, centre, r - 0.5, r - 0.5, band);
-    const faceRadius = r - 0.5 - RING_W[key] - (hot ? 1 : 0);
-    g.ell(centre, centre, faceRadius, faceRadius, hot ? "dslate" : "navy");
-    const glyph = key === "menu" ? MENU_GLYPH : PAUSE_GLYPH;
-    for (const { height, width, x, y } of glyph.bars) {
-      g.rect(x, y, width, height, band);
-    }
-    return g.px;
-  }
   const [pts, top] = ICON[key];
   const w = Math.max(...pts.map(([x]) => x)) + 1;
   for (let y = 0; y < g.h; y++) {
@@ -723,8 +691,6 @@ export const SLICES: Record<string, pixel.Margins> = {
 
 // Tags that play once and hold their last frame; every other tag loops.
 export const ONCE: Record<string, readonly string[]> = {
-  "ui-menu": ["press"],
-  "ui-pause": ["press"],
   "ui-touch-jump": ["press"],
   "ui-touch-use": ["press"],
 };
@@ -745,7 +711,6 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
   yield ["ui-dialogue-box", one(dialogueBox())];
   yield ["ui-focus", one(focus())];
   yield ["ui-icon-button", states(["normal", "pressed"], iconButton)];
-  yield ["ui-menu", touchButton("menu")];
   yield [
     "ui-move-hint",
     [
@@ -763,7 +728,6 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
   ];
   yield ["ui-name-tab", TAB_FILLS.map((c) => [c, [nameTab(c)], 100])];
   yield ["ui-nav-bar", one(navBar())];
-  yield ["ui-pause", touchButton("pause")];
   yield [
     "ui-play-mark",
     [

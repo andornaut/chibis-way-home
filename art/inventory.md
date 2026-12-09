@@ -105,7 +105,6 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | ui-move-knob              | sprite                                                     | 11x11  | rest, held                                                                                   |
 | ui-name-tab               | nine-slice (2,2,2,2)                                       | 12x20  | amber, green, pink, tan                                                                      |
 | ui-nav-bar                | nine-slice (1,1,1,3)                                       | 12x48  | rest                                                                                         |
-| ui-pause                  | sprite                                                     | 35x35  | rest, press (once), held                                                                     |
 | ui-play-mark              | sprite                                                     | 5x10   | rest, light                                                                                  |
 | ui-portrait-frame         | sprite                                                     | 52x52  | rest                                                                                         |
 | ui-quit                   | sprite                                                     | 20x20  | normal, pressed                                                                              |
