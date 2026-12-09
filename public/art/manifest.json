@@ -530,14 +530,6 @@
       "once": []
     },
     {
-      "key": "ui-menu",
-      "png": "sprites/ui-menu.png",
-      "json": "sprites/ui-menu.json",
-      "once": [
-        "press"
-      ]
-    },
-    {
       "key": "ui-move-hint",
       "png": "sprites/ui-move-hint.png",
       "json": "sprites/ui-move-hint.json",
@@ -572,14 +564,6 @@
         "right": 1,
         "bottom": 3
       }
-    },
-    {
-      "key": "ui-pause",
-      "png": "sprites/ui-pause.png",
-      "json": "sprites/ui-pause.json",
-      "once": [
-        "press"
-      ]
     },
     {
       "key": "ui-play-mark",
