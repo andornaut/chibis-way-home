@@ -179,9 +179,17 @@ const CARD_APPEARANCE = {
 
 // The modal card context and frame appearance of a titled, closeable card that a kit component
 // builds in host and fits (mountModalCard), such as the update offer card: family's width,
-// centred in the play view while its frame, host's first child, is rendered.
+// centred in the play view while its frame, host's first child, is rendered, with the body
+// outset and title insets of createCardFrame's cards.
 export function kitCardFrame(family: CardWidth, host: HTMLElement) {
-  const { context } = cardFramePlacement({ close: true, family, titled: true });
+  const place = (titleHeight?: number) =>
+    cardFramePlacement({
+      close: true,
+      family,
+      ...(titleHeight === undefined ? {} : { titleHeight }),
+      titled: true,
+    });
+  const { context } = place();
   return {
     appearance: CARD_APPEARANCE,
     card: {
@@ -193,6 +201,13 @@ export function kitCardFrame(family: CardWidth, host: HTMLElement) {
       family,
       frame: { ...context, close: CLOSE },
       onMiss: (error: RangeError) => console.warn("A UI layout does not fit", error),
+      parts: () => {
+        const title = host.querySelector<HTMLElement>(`.${CARD_APPEARANCE.titleClassName}`);
+        const placed = place(
+          title === null ? undefined : measuredTitleHeight(title, readUnit(title)),
+        );
+        return { bodyOutset: placed.bodyOutset!, title: placed.title! };
+      },
     },
   };
 }

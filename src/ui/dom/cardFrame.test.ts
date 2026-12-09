@@ -12,7 +12,7 @@ import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { createCard, createMessageCard } from "./card.ts";
-import { cardFramePlacement, createCardFrame } from "./cardFrame.ts";
+import { cardFramePlacement, createCardFrame, kitCardFrame } from "./cardFrame.ts";
 
 // A title's box: one heading line trimmed to its cap height, rounded up to a whole pixel.
 const TITLE = 17;
@@ -107,6 +107,19 @@ it("uses the same fractional heading height in the normal and turned game views"
   } finally {
     frame.root.remove();
   }
+});
+
+it("gives a kit-built card the body outset and title insets of a titled, closeable card", () => {
+  const host = document.createElement("div");
+  const title = document.createElement("h2");
+  title.className = "ui-card-title";
+  host.append(document.createElement("div"));
+  host.firstElementChild!.append(title);
+  const placed = cardFramePlacement({ close: true, family: "small", titled: true });
+  expect(kitCardFrame("small", host).card.parts()).toEqual({
+    bodyOutset: placed.bodyOutset,
+    title: placed.title,
+  });
 });
 
 it("starts an untitled card's content at the padding and keeps the padding below it", () => {

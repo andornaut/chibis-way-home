@@ -1,4 +1,3 @@
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
@@ -81,6 +80,7 @@ export class UpdateScene extends Scene {
       {
         actions,
         appearance: { button: TEXT_BUTTON_APPEARANCE, frame: appearance },
+        back: window,
         card: frame,
         dim: () => {
           const backdrop = showModalBackdrop(this, this.pauseDimmed());
@@ -97,16 +97,7 @@ export class UpdateScene extends Scene {
       },
       updateOffer,
     );
-    // The page's back reaches the card as its dismissal while the card takes input.
-    const back = (event: Event) => {
-      if (input.accepts(event)) {
-        event.stopImmediatePropagation();
-        updateOffer.dismiss();
-      }
-    };
-    window.addEventListener(PAGE_BACK_EVENT, back, true);
     this.events.once("shutdown", () => {
-      window.removeEventListener(PAGE_BACK_EVENT, back, true);
       card.dispose();
       actions.dispose();
     });
