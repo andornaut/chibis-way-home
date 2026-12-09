@@ -44,13 +44,13 @@ describe("native crash screen adapter", () => {
       });
       vi.stubGlobal("window", { location: { search: dev ? "?dev=1" : "" } });
       const { CRASH_SCREEN } = await import("./crashScreen.ts");
-      const { bindFactoryAction } = await import("../ui/binding/index.ts");
       expect(CRASH_SCREEN).toBe(screen);
       expect(install).toHaveBeenCalledOnce();
       const [options, page] = install.mock.calls[0]!;
       expect(page).toBe(window);
       expect(options).toMatchObject({ buildLabel: "test build", dev, words: TEXT.crash });
-      expect(options.bindHoldAction).toBe(bindFactoryAction);
+      // Reload and Copy take the kit's root-free hold.
+      expect(options).not.toHaveProperty("bindHoldAction");
       expect(options.foregroundInput).toBe(foreground);
       expect(options.colours).toEqual({
         background: palette.colours.navy,

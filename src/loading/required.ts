@@ -14,7 +14,7 @@ import {
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { SCREEN } from "../data/screen.ts";
-import { bindFactoryAction, foregroundInput } from "../ui/binding/index.ts";
+import { foregroundInput } from "../ui/binding/index.ts";
 import { loadingFailurePresentation, loadingUnit } from "./presentation.ts";
 
 // One page registry shares the kit's required-resource failure and explicit Retry lifecycle.
@@ -100,7 +100,6 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
     }
     view = mountLoadingFailure(
       {
-        bindHoldAction: bindFactoryAction,
         foregroundInput: foregroundInput(document),
         onRetry,
         presentation,

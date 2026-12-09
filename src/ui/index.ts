@@ -2,7 +2,6 @@
 // room input, touch settings, control chrome, the map's drawing and the page frame's turn.
 export {
   assertGameBound,
-  bindFactoryAction,
   bindGameAction,
   createGameActionRoot,
   declareFocusOrder,

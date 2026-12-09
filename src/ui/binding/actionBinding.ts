@@ -1,9 +1,6 @@
 import type { HoldRule } from "@andornaut/game-kit/runtime/input/hold";
 import type { ForegroundAction } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
-import type {
-  HoldAction,
-  HoldActionBinding,
-} from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
+import type { HoldAction } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import {
   type ActionRoot,
   type ActionRootContext,
@@ -297,22 +294,6 @@ export function createGameNavigationDisc(
   bindActionView(view);
   return view;
 }
-
-// A cold factory control (the crash screen's and the loading failure card's) on its own root, its
-// element's own click listener keeping its original guarded callback. readUnit supplies CSS unit 1
-// outside the game's fitted UI layer.
-export const bindFactoryAction: HoldActionBinding = (action) => {
-  const gate = {
-    accepts: action.available,
-    capture: () => {
-      const accepted = action.available();
-      return () => accepted && action.available();
-    },
-  };
-  const root = createGameActionRoot({ guard: { gate } }, action.element);
-  root.bindHoldAction(action);
-  return () => root.dispose();
-};
 
 // Foreground keyboard and secondary clicks reuse the exact guarded action of the root that owns
 // target. A native button confirms by browser activation, Enter on its keydown and Space on its

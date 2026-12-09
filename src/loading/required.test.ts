@@ -244,8 +244,8 @@ it("waits for a measured failure frame without inventing a unit or changing read
   expect(requiredLoading.state).toBe(state);
 });
 
-it("holds Retry through its guarded factory callback once and suppresses release while busy", async () => {
-  const { TOUCH } = await import("../data/touch.ts");
+it("holds Retry once at the kit's root-free hold and suppresses release while busy", async () => {
+  const { DEFAULT_HOLD_MS } = await import("@andornaut/game-kit/runtime/web/ui/dom/actionRoot");
   vi.useFakeTimers();
   let now = 0;
   vi.spyOn(window.performance, "now").mockImplementation(() => now);
@@ -266,16 +266,16 @@ it("holds Retry through its guarded factory callback once and suppresses release
     );
   pointer("pointerdown");
   expect(retry).not.toHaveBeenCalled();
-  now = TOUCH.actionHoldMilliseconds;
-  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
+  now = DEFAULT_HOLD_MS;
+  vi.advanceTimersByTime(DEFAULT_HOLD_MS);
   expect(retry).toHaveBeenCalledOnce();
   expect(button.disabled).toBe(true);
   pointer("pointerup");
   button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
   expect(retry).toHaveBeenCalledOnce();
   stopView();
-  now += TOUCH.actionHoldMilliseconds;
-  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
+  now += DEFAULT_HOLD_MS;
+  vi.advanceTimersByTime(DEFAULT_HOLD_MS);
   expect(retry).toHaveBeenCalledOnce();
   vi.useRealTimers();
 });

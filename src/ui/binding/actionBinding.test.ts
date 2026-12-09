@@ -4,7 +4,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { TOUCH } from "../../data/touch.ts";
 import {
   assertGameBound,
-  bindFactoryAction,
   bindGameAction,
   createGameActionRoot,
   createGameButton,
@@ -188,35 +187,4 @@ it("detects an unbound discrete control while inactive actions and native editor
   unregistered.remove();
   unbind!();
   expect(() => actions.assertBound()).toThrow("Discrete control has no action binding");
-});
-
-it("binds original cold factory callbacks without a game UI unit or a synthetic click", () => {
-  vi.useFakeTimers();
-  const button = document.createElement("button");
-  document.body.append(button);
-  const activate = vi.fn();
-  button.addEventListener("click", activate);
-  stops.push(bindFactoryAction({ activate, available: () => true, element: button }));
-  const touch = (type: string) =>
-    button.dispatchEvent(
-      new PointerEvent(type, {
-        bubbles: true,
-        button: 0,
-        isPrimary: false,
-        pointerId: 1,
-        pointerType: "touch",
-      }),
-    );
-  touch("pointerdown");
-  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
-  expect(activate).toHaveBeenCalledOnce();
-  touch("pointerup");
-  compatibilityClick(button);
-  expect(activate).toHaveBeenCalledOnce();
-  button.click();
-  expect(activate).toHaveBeenCalledTimes(2);
-  pointer(button, "pointerdown", 2);
-  pointer(button, "pointermove", 2, TOUCH.tapMaxDistance + 1);
-  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
-  expect(activate).toHaveBeenCalledTimes(2);
 });
