@@ -1,3 +1,5 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import { sweptContact } from "../../core/index.ts";
 import type { DeathContact, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import type { BehaviourEvent } from "./behaviour.ts";
@@ -108,7 +110,7 @@ export function stepTransients(
           continue;
         }
         const fraction = (top.y - box.y - box.height) / (end.y - box.y);
-        const x = box.x + (end.x - box.x) * fraction;
+        const x = lerp(box.x, end.x, fraction);
         if (x < top.x + top.width && x + box.width > top.x) {
           landing = Math.min(landing, fraction);
         }
@@ -122,8 +124,8 @@ export function stepTransients(
       const fraction = armedAfter / dt;
       const armedBox = {
         ...box,
-        x: box.x + (end.x - box.x) * fraction,
-        y: box.y + (end.y - box.y) * fraction,
+        x: lerp(box.x, end.x, fraction),
+        y: lerp(box.y, end.y, fraction),
       };
       const contact = contactTime(
         armedBox,

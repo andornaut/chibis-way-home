@@ -1,4 +1,4 @@
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import {
@@ -1266,16 +1266,16 @@ function futureSupportSampler(
       const fraction = clamp01((at - zone.seconds) / seconds);
       return {
         ...frame.before,
-        x: frame.before.x + (frame.after.x - frame.before.x) * fraction,
-        y: frame.before.y + (frame.after.y - frame.before.y) * fraction,
+        x: lerp(frame.before.x, frame.after.x, fraction),
+        y: lerp(frame.before.y, frame.after.y, fraction),
       };
     }
     const leg = legs.find(({ endSeconds }) => at <= endSeconds) ?? legs.at(-1)!;
     const fraction = clamp01((at - leg.startSeconds) / (leg.endSeconds - leg.startSeconds));
     return {
       ...leg.from,
-      x: leg.from.x + (leg.to.x - leg.from.x) * fraction,
-      y: leg.from.y + (leg.to.y - leg.from.y) * fraction,
+      x: lerp(leg.from.x, leg.to.x, fraction),
+      y: lerp(leg.from.y, leg.to.y, fraction),
     };
   };
   const sample = (start: number, dt: number) => {

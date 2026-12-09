@@ -1,4 +1,4 @@
-import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
+import { clampFromMinimum, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { collisionCandidates, EDGE } from "../../core/index.ts";
@@ -297,8 +297,8 @@ function sampledPlatforms(
     );
     return {
       ...leg.from,
-      x: leg.from.x + (leg.to.x - leg.from.x) * fraction,
-      y: leg.from.y + (leg.to.y - leg.from.y) * fraction,
+      x: lerp(leg.from.x, leg.to.x, fraction),
+      y: lerp(leg.from.y, leg.to.y, fraction),
     };
   };
   return frame.platforms.map((platform) => ({
