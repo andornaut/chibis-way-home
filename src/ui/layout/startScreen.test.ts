@@ -1,4 +1,4 @@
-import { containsPoint } from "@andornaut/game-kit/runtime/rect";
+import { rectContains } from "@andornaut/game-kit/runtime/rect";
 import { describe, expect, it } from "vitest";
 
 import { TEXT_BUTTON } from "../../data/layout.ts";
@@ -9,14 +9,6 @@ import { PAUSE_BUTTON } from "./pauseCard.ts";
 import { startScreenLayout } from "./startScreen.ts";
 
 const SCREEN_RECT: Rect = { ...SCREEN, x: 0, y: 0 };
-
-function inside(outer: Rect, inner: Rect): boolean {
-  return (
-    containsPoint(outer, inner.x, inner.y) &&
-    inner.x + inner.width <= outer.x + outer.width &&
-    inner.y + inner.height <= outer.y + outer.height
-  );
-}
 
 describe.each([
   ["with Exit, with no save", true, false],
@@ -40,8 +32,8 @@ describe.each([
     expect(hit).toEqual({ height: 53, width: 53, x: 667, y: 0 });
     expect(hit.width).toBe(art.width + 2 * margin);
     expect(hit.x).toBe(art.x - margin);
-    expect(inside(SCREEN_RECT, hit)).toBe(true);
-    expect(inside(hit, art)).toBe(true);
+    expect(rectContains(SCREEN_RECT, hit)).toBe(true);
+    expect(rectContains(hit, art)).toBe(true);
   });
 
   it("takes a press anywhere in Exit's target", () => {
@@ -79,6 +71,6 @@ it.each([
   expect(logo.y + logo.height).toBeLessThan(
     actionY - hitMargin({ height, width: height, x: 0, y: 0 }),
   );
-  expect(inside(SCREEN_RECT, logo)).toBe(true);
+  expect(rectContains(SCREEN_RECT, logo)).toBe(true);
   expect({ ...layout, logo: baseline.logo }).toEqual(baseline);
 });
