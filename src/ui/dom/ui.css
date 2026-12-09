@@ -131,6 +131,12 @@
   --ui-button-frame-primary-pressed-slice: var(--ui-button-primary-pressed-slice);
   --ui-button-frame-disabled-image: var(--ui-button-disabled-image);
   --ui-button-frame-disabled-slice: var(--ui-button-disabled-slice);
+  /* The face's rendered border on each side (refreshTextButtonFrames), so the focus ring draws
+     outside the frame on every side whatever skin it wears. */
+  --ui-button-frame-width-top: var(--ui-button-border-top);
+  --ui-button-frame-width-right: var(--ui-button-border-right);
+  --ui-button-frame-width-bottom: var(--ui-button-border-bottom);
+  --ui-button-frame-width-left: var(--ui-button-border-left);
 
   width: 100%;
   height: calc(var(--ui-unit) * var(--button-height) * 1px);
@@ -144,17 +150,6 @@
   font-weight: var(--ui-text-label-weight);
   line-height: calc(var(--ui-unit) * var(--ui-text-label-line-height) * 1px);
   white-space: nowrap;
-}
-
-/* CLEANUP (added 2026-12-09): remove once Game Kit's buttonFrame.css draws the focus ring outside
-   a frame with per-side widths. Its --ui-focus-ring-edge is the frame width, and a four-side width
-   leaves the ring's inset invalid, so the ring collapses; this sets each side from the face's
-   border edges. */
-#game > .ui-layer .ui-text-button:focus-visible > .ui-text-button-face::after {
-  inset: calc(var(--ui-unit) * var(--ui-button-top) * -1px)
-    calc(var(--ui-unit) * var(--ui-button-right) * -1px)
-    calc(var(--ui-unit) * var(--ui-button-bottom) * -1px)
-    calc(var(--ui-unit) * var(--ui-button-left) * -1px);
 }
 
 .ui-text-button[data-ui-pressed] .ui-text-button-label {
