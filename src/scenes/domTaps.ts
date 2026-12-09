@@ -2,6 +2,7 @@ import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/d
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 
 import {
+  assertGameBound,
   bindGameAction,
   createGameActionRoot,
   declareFocusOrder,
@@ -104,7 +105,7 @@ export function bindSceneActions<Control>(
     for (const control of route.controls) {
       unbind.push(bindGameAction(root, action(control)));
     }
-    root.assertBound();
+    assertGameBound(root);
   } catch (error) {
     dispose();
     throw error;

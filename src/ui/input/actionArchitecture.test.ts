@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { TEXT } from "../../data/text.ts";
 import {
+  assertGameBound,
   bindGameAction,
   createGameActionRoot,
   createGameFormRow,
@@ -64,12 +65,12 @@ it("presses a card's buttons and close X once each through the shared binding", 
   document.body.append(card.root);
   const controls = [card.buttons.cancel, card.buttons.restart, card.close!];
   const actions = rootOf(card.root);
-  expect(() => actions.assertBound()).toThrow();
+  expect(() => assertGameBound(actions)).toThrow();
   const presses = controls.map(() => vi.fn());
   controls.forEach((element, index) =>
     bindGameAction(actions, { activate: presses[index]!, available: () => true, element }),
   );
-  expect(() => actions.assertBound()).not.toThrow();
+  expect(() => assertGameBound(actions)).not.toThrow();
   controls.forEach(tap);
   expect(presses.map((press) => press.mock.calls.length)).toEqual([1, 1, 1]);
 });
@@ -104,7 +105,7 @@ it("presses a switch row, a HUD disc and a pager's steps through the same bindin
     { activate: opened, available: () => true, element: disc.element },
     ...pager.actions,
   ]);
-  expect(() => actions.assertBound()).not.toThrow();
+  expect(() => assertGameBound(actions)).not.toThrow();
   expect(row.element.getAttribute("role")).toBe("switch");
   pointer(row.element, "pointerdown");
   expect(row.element.getAttribute("data-ui-press-feedback")).toBe("owned");

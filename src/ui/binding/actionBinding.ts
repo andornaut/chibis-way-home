@@ -8,7 +8,7 @@ import {
   type ActionRoot,
   type ActionRootContext,
   actionRootOf,
-  type ActionView,
+  bindActionView,
   createActionRoot,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import {
@@ -71,33 +71,26 @@ export function createGameActionRoot(
   );
 }
 
-// A kit control a view built before its scene binds it, and the scene's action on it once bound.
-// A pager's steps run the pager's own action.
-interface KitControl {
-  action?: GameAction;
-  readonly own: boolean;
-  readonly view: ActionView & { dispose(): void };
-}
+// The scene actions each root binds on its kit controls. A kit control is bound at creation, root
+// free (bindActionView), so the root that owns it at a press dispatches it; its action is the one
+// that root's scene bound on it.
+const sceneActions = new WeakMap<ActionRoot, Map<HTMLElement, GameAction>>();
 
-const kitControls = new WeakMap<HTMLElement, KitControl>();
-
-function registerKitControl<View extends ActionView & { dispose(): void }>(
-  view: View,
-  own = false,
-): View {
-  kitControls.set(view.element, { own, view });
-  return view;
-}
-
-// The bound scene action of a kit control, while its root admits presses and the action is
+// A kit control's scene action, while the root that owns it admits presses and the action is
 // available.
-function boundAction(element: HTMLElement): GameAction | null {
-  const action = kitControls.get(element)?.action;
-  return action !== undefined &&
-    actionRootOf(element)?.guard.gate.accepts() === true &&
-    action.available()
-    ? action
-    : null;
+function sceneAction(element: HTMLElement): GameAction | null {
+  const root = actionRootOf(element);
+  if (root === undefined) {
+    return null;
+  }
+  const action = sceneActions.get(root)?.get(element);
+  return action !== undefined && root.guard.gate.accepts() && action.available() ? action : null;
+}
+
+// Whether element is a kit control (the kit's standard button class), which takes its binding at
+// creation.
+function isKitControl(element: HTMLElement): boolean {
+  return element.classList.contains("ui-standard-button");
 }
 
 // The rule a kit control takes at creation. Its root's rule replaces it at every press.
@@ -121,41 +114,60 @@ function elementState(element: HTMLButtonElement): ButtonState {
   };
 }
 
-// Binds action on root: a kit control takes it as its own action, any other element as a root
+// Binds action on root: a kit control takes it as its scene action, any other element as a root
 // action, which answers only clicks no nested bound control takes (the kit's root acts through the
 // nearest bound control). Returns its removal.
 export function bindGameAction(root: ActionRoot, action: GameAction): () => void {
   const { element } = action;
-  const control = kitControls.get(element);
-  const unbind =
-    control === undefined
-      ? root.bind(
-          {
-            activate: action.activate,
-            available: action.available,
-            ...(action.hold === undefined ? {} : { hold: action.hold }),
-            get identity() {
-              return action.identity;
-            },
-            ...(action.ownAriaDisabled === undefined
-              ? {}
-              : { ownAriaDisabled: action.ownAriaDisabled }),
-            ...(action.beginPressFeedback === undefined
-              ? {}
-              : { beginPressFeedback: action.beginPressFeedback }),
-          },
-          element,
-        )
-      : root.bindView(control.view);
-  if (control !== undefined && !control.own) {
-    control.action = action;
+  if (!isKitControl(element)) {
+    return root.bind(
+      {
+        activate: action.activate,
+        available: action.available,
+        ...(action.hold === undefined ? {} : { hold: action.hold }),
+        get identity() {
+          return action.identity;
+        },
+        ...(action.ownAriaDisabled === undefined
+          ? {}
+          : { ownAriaDisabled: action.ownAriaDisabled }),
+        ...(action.beginPressFeedback === undefined
+          ? {}
+          : { beginPressFeedback: action.beginPressFeedback }),
+      },
+      element,
+    );
   }
+  let actions = sceneActions.get(root);
+  if (actions === undefined) {
+    actions = new Map();
+    sceneActions.set(root, actions);
+  }
+  if (actions.has(element)) {
+    throw new Error("A control must have one action binding");
+  }
+  actions.set(element, action);
   return () => {
-    unbind();
-    if (control?.action === action) {
-      delete control.action;
+    if (actions.get(element) === action) {
+      actions.delete(element);
     }
   };
+}
+
+// Requires every discrete control under root to be bound (the kit's assertBound) and every kit
+// control there to take a scene action on root, as kit controls are bound from creation.
+export function assertGameBound(root: ActionRoot): void {
+  root.assertBound();
+  const actions = sceneActions.get(root);
+  const { element } = root;
+  for (const control of [
+    element,
+    ...element.querySelectorAll<HTMLElement>(".ui-standard-button"),
+  ]) {
+    if (isKitControl(control) && actions?.has(control) !== true) {
+      throw new Error(`Kit control has no scene action: ${control.outerHTML.slice(0, 120)}`);
+    }
+  }
 }
 
 export function createGameButton(
@@ -171,14 +183,15 @@ export function createGameButton(
   const view = createButton(document, {
     appearance: { ...appearance, layout: "caller" },
     content,
-    getAction: boundAction,
+    getAction: sceneAction,
     getState: elementState,
     ...options,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  return registerKitControl(view);
+  bindActionView(view);
+  return view;
 }
 
 // The kit's modal close button (closeButton.css) with its X glyph, named name and bound as
@@ -186,14 +199,15 @@ export function createGameButton(
 export function createGameCloseButton(document: Document, name: string): ButtonView {
   const mounted: { element?: HTMLElement } = {};
   const view = createCloseButton(document, {
-    getAction: boundAction,
+    getAction: sceneAction,
     getState: elementState,
     name,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  return registerKitControl(view);
+  bindActionView(view);
+  return view;
 }
 
 // A kit form row as a standard control: the whole row takes the action its scene binds to it.
@@ -204,12 +218,13 @@ export function createGameFormRow(
   const mounted: { element?: HTMLElement } = {};
   const view = createFormRow(document, {
     ...options,
-    getAction: boundAction,
+    getAction: sceneAction,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  return registerKitControl(view);
+  bindActionView(view);
+  return view;
 }
 
 export interface GamePager {
@@ -219,7 +234,8 @@ export interface GamePager {
 }
 
 // A pager on the kit's (pager.css): Previous, the page count and Next. Its buttons are kit
-// controls its scene binds, and each runs the pager's own step under its guard, or its refusal.
+// controls that run the pager's own step under its guard, or its refusal, whatever scene action
+// binds them.
 export function createGamePager(
   document: Document,
   options: Omit<PagerOptions, "pressFeedback" | "rule">,
@@ -232,7 +248,7 @@ export function createGamePager(
   });
   mounted.element = view.element;
   const action = (button: ButtonView): GameAction => {
-    registerKitControl(button, true);
+    bindActionView(button);
     return {
       activate: () => button.holdAction()?.activate(),
       available: () => true,
@@ -252,12 +268,13 @@ export function createGameHudDisc(
   const view = createHudDisc(document, {
     getState: elementState,
     ...disc,
-    getAction: boundAction,
+    getAction: sceneAction,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  return registerKitControl(view);
+  bindActionView(view);
+  return view;
 }
 
 // The kit's navigation entry disc, bound as createGameHudDisc binds a HUD disc.
@@ -268,20 +285,14 @@ export function createGameNavigationDisc(
   const mounted: { element?: HTMLElement } = {};
   const view = createNavigationDisc(document, {
     ...disc,
-    getAction: boundAction,
+    getAction: sceneAction,
     getState: elementState,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  return registerKitControl(view);
-}
-
-export function disposeGameButtons(root: HTMLElement): void {
-  kitControls.get(root)?.view.dispose();
-  for (const button of root.querySelectorAll<HTMLElement>(".ui-standard-button")) {
-    kitControls.get(button)?.view.dispose();
-  }
+  bindActionView(view);
+  return view;
 }
 
 // A cold factory control (the crash screen's and the loading failure card's) on its own root, its

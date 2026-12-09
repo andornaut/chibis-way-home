@@ -1,6 +1,7 @@
 // The interface: layout of screens and cards, dialogue, input intent, keyboard focus, pause and
 // room input, touch settings, control chrome, the map's drawing and the page frame's turn.
 export {
+  assertGameBound,
   bindFactoryAction,
   bindGameAction,
   createGameActionRoot,

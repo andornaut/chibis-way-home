@@ -12,7 +12,7 @@ import { createViewUnits, slice } from "@andornaut/game-kit/runtime/web/ui/dom/v
 
 import { CARD_CONTENT, DEATH_CARD, TEXT_BUTTON } from "../../data/layout.ts";
 import type { Point } from "../../data/types/index.ts";
-import { disposeGameButtons, foregroundInput, foregroundPolicy } from "../binding/index.ts";
+import { foregroundInput, foregroundPolicy } from "../binding/index.ts";
 import { registerUiFonts, UI_FONT_FAMILY, UI_FONT_RESOURCES } from "../chrome/uiFonts.ts";
 import { PAGE_SHORTCUT_KEYS } from "../input/shortcutKeys.ts";
 import { FONT_METRICS, gameArea, hitMargin } from "../layout/index.ts";
@@ -346,7 +346,6 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
       stopLayouts();
       modals.dispose();
       dim.dispose();
-      disposeGameButtons(element);
       element.remove();
     },
     element,
@@ -369,10 +368,7 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
         throw new Error("The global menu entry is already registered");
       }
       entryView.append(entry);
-      return () => {
-        disposeGameButtons(entry);
-        entry.remove();
-      };
+      return () => entry.remove();
     },
     modals,
     mount(order, view) {
@@ -384,7 +380,6 @@ export function createUiLayer(frameEdges: readonly number[], document: Document)
       element.insertBefore(view, after ?? globalEntry);
       refresh();
       return () => {
-        disposeGameButtons(view);
         view.remove();
         refresh();
       };

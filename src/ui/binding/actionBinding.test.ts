@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { TOUCH } from "../../data/touch.ts";
 import {
+  assertGameBound,
   bindFactoryAction,
   bindGameAction,
   createGameActionRoot,
@@ -96,7 +97,7 @@ it("dispatches the standard button once through the current native and delegated
     },
   };
   const { root } = bind({ gate: { ...gate, accepts } }, [action], section);
-  root.assertBound();
+  assertGameBound(root);
   button.click();
   pointer(button, "pointerdown");
   expect(button.hasAttribute("data-ui-pressed")).toBe(true);
