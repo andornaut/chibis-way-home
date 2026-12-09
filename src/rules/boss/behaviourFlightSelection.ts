@@ -1,3 +1,5 @@
+import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+
 import { EDGE } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { supportedDestinations } from "./behaviourDestinations.ts";
@@ -99,14 +101,7 @@ function selectedFlightRoute(
       y: Math.min(from.y, to.y),
     };
     if (
-      (world.hazards ?? []).some(
-        ({ owner, rect }) =>
-          owner !== object &&
-          sweep.x < rect.x + rect.width &&
-          rect.x < sweep.x + sweep.width &&
-          sweep.y < rect.y + rect.height &&
-          rect.y < sweep.y + sweep.height,
-      )
+      (world.hazards ?? []).some(({ owner, rect }) => owner !== object && rectsOverlap(sweep, rect))
     ) {
       return undefined;
     }

@@ -1,3 +1,5 @@
+import { edgeBoxesOverlap } from "@andornaut/game-kit/runtime/rect";
+
 import type {
   ChunkPlan,
   ChunkRules,
@@ -35,9 +37,6 @@ const spanOf = (rect: TileRect): Span => ({
   right: rect.col + rect.cols,
   top: rect.row,
 });
-
-const meets = (a: Span, b: Span) =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const inside = (rows: number, cols: number, rect: TileRect) =>
   rect.col >= 0 && rect.row >= 0 && rect.col + rect.cols <= cols && rect.row + rect.rows <= rows;
@@ -174,7 +173,7 @@ export function seamRuleProblems(
   }
   const above: Span = { bottom: row, left, right, top: row - headroom };
   const near: Span = { ...above, bottom: row + 1 };
-  if (chunk.solids.some((solid) => meets(spanOf(solid), above))) {
+  if (chunk.solids.some((solid) => edgeBoxesOverlap(spanOf(solid), above))) {
     problems.push(`${side}: terrain within ${headroom} rows above the seam`);
   }
   for (const instance of chunk.objects) {
@@ -184,11 +183,20 @@ export function seamRuleProblems(
       instance,
     );
     const name = `${instance.character} at col ${instance.col} row ${instance.row}`;
-    if (collision === "hazard" && meets(span, near)) {
+    if (collision === "hazard" && edgeBoxesOverlap(span, near)) {
       problems.push(`${side}: hazard ${name} at the seam`);
-    } else if (moves && collision !== "none" && collision !== "use" && meets(span, near)) {
+    } else if (
+      moves &&
+      collision !== "none" &&
+      collision !== "use" &&
+      edgeBoxesOverlap(span, near)
+    ) {
       problems.push(`${side}: ${name} moves through the seam`);
-    } else if (!moves && (collision === "solid" || collision === "ledge") && meets(span, above)) {
+    } else if (
+      !moves &&
+      (collision === "solid" || collision === "ledge") &&
+      edgeBoxesOverlap(span, above)
+    ) {
       problems.push(`${side}: ${name} within ${headroom} rows above the seam`);
     }
   }

@@ -1,3 +1,5 @@
+import { containsPoint } from "@andornaut/game-kit/runtime/rect";
+
 import { cameraScroll } from "../../camera/index.ts";
 import { CAMERA } from "../../data/camera.ts";
 import { SCREEN } from "../../data/screen.ts";
@@ -25,13 +27,7 @@ export function targetInSameChunk(world: BehaviourWorld, observer: Rect, target:
 }
 
 function insideView(view: Rect | undefined, point: Point): boolean {
-  return (
-    view !== undefined &&
-    point.x >= view.x &&
-    point.x < view.x + view.width &&
-    point.y >= view.y &&
-    point.y < view.y + view.height
-  );
+  return view !== undefined && containsPoint(view, point.x, point.y);
 }
 
 export function targetInCurrentView(world: BehaviourWorld, observer: Rect, target: Rect): boolean {
