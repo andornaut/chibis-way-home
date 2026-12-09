@@ -28,7 +28,7 @@
 // jump leg holds its actual full-jump profile, then replans from physical support if a landing
 // interrupts its witness. A walk without an edge stays on its span.
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
-import { modulo } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import { type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { type AirNodeId, airPath, locateAir } from "@andornaut/game-kit/runtime/terrain/airMap";
 import {
@@ -483,7 +483,7 @@ export function createRouteFollower(
       );
     };
     const walkInput = (edge: MapEdge<MapSupport>) =>
-      toward(Math.min(edge.land.right, Math.max(edge.land.left, goal.x - body.width / 2)));
+      toward(clamp(edge.land.left, edge.land.right, goal.x - body.width / 2));
     const walkSafe = (input: ZoneInput) => {
       const vx = ordinaryHorizontalVelocity(tuning, seconds, input.move, true, bird.vx);
       return safeStep(body.x, body.x + vx * seconds, input.move);
@@ -570,9 +570,8 @@ export function createRouteFollower(
         })
         .sort(
           (a, b) =>
-            Math.abs(Math.min(a.node.right, Math.max(a.node.left, body.x)) - body.x) -
-              Math.abs(Math.min(b.node.right, Math.max(b.node.left, body.x)) - body.x) ||
-            a.node.id - b.node.id,
+            Math.abs(clamp(a.node.left, a.node.right, body.x) - body.x) -
+              Math.abs(clamp(b.node.left, b.node.right, body.x) - body.x) || a.node.id - b.node.id,
         );
       const candidate = candidates[0];
       if (!candidate) {
@@ -698,7 +697,7 @@ export function createRouteFollower(
       }
       return finish({ jumpHeld: command.jump, move: command.move, useHeld: false });
     }
-    return finish(toward(Math.min(edge.launch.right, Math.max(edge.launch.left, body.x))));
+    return finish(toward(clamp(edge.launch.left, edge.launch.right, body.x)));
   };
   return { reset, step };
 }
@@ -711,7 +710,7 @@ export function spanGoal(
   span: { readonly left: number; readonly right: number } | undefined,
   x: number,
 ): number {
-  return span && x < areaWidth ? Math.min(span.right, Math.max(span.left, x)) : x;
+  return span && x < areaWidth ? clamp(span.left, span.right, x) : x;
 }
 
 // Where he stands for a surface point: the feet point nearest it on a span at its height, so a
@@ -721,7 +720,7 @@ export function standingPoint(map: MovementMap<MapSupport>, point: Point): Point
   let best: { dx: number; x: number } | undefined;
   for (const { left, right, y } of map.nodes) {
     if (Math.abs(y - point.y) <= EDGE) {
-      const x = Math.min(right + half, Math.max(left + half, point.x));
+      const x = clamp(left + half, right + half, point.x);
       if (!best || Math.abs(x - point.x) < best.dx) {
         best = { dx: Math.abs(x - point.x), x };
       }
