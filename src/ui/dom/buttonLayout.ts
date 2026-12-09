@@ -36,37 +36,25 @@ export function setTextButtonRole(primary: boolean, button: HTMLButtonElement): 
   );
 }
 
-// Native rounded borders remain the skin's geometry, including its existing padding compensation.
+// Native rounded borders remain the skin's geometry, including its existing padding compensation:
+// the frame takes each face's computed border widths, and skips a face whose widths are unreadable.
 export function refreshTextButtonFrames(root: HTMLElement): void {
-  const view = root.ownerDocument.defaultView;
-  if (view === null) {
-    return;
-  }
   for (const button of root.querySelectorAll<HTMLButtonElement>(".ui-text-button")) {
     const face = button.querySelector<HTMLElement>(".ui-text-button-face");
     if (face === null) {
       continue;
     }
     setTextButtonRole(button.classList.contains("ui-text-button-primary"), button);
-    const style = view.getComputedStyle(face);
-    const borderWidths = {
-      bottom: Number.parseFloat(style.borderBottomWidth),
-      left: Number.parseFloat(style.borderLeftWidth),
-      right: Number.parseFloat(style.borderRightWidth),
-      top: Number.parseFloat(style.borderTopWidth),
-    };
-    if (Object.values(borderWidths).every((value) => Number.isFinite(value) && value >= 0)) {
-      setButtonFrame(
-        {
-          borderWidths,
-          faceInsets:
-            button.disabled || button.getAttribute("aria-disabled") === "true"
-              ? { ...BUTTON_FACE_INSETS, bottom: 0 }
-              : BUTTON_FACE_INSETS,
-        },
-        face,
-      );
-    }
+    setButtonFrame(
+      {
+        borderWidths: "computed",
+        faceInsets:
+          button.disabled || button.getAttribute("aria-disabled") === "true"
+            ? { ...BUTTON_FACE_INSETS, bottom: 0 }
+            : BUTTON_FACE_INSETS,
+      },
+      face,
+    );
   }
 }
 
