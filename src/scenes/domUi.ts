@@ -1,4 +1,5 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { cutFrameSkin, type SkinFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import {
   createImageCache,
   type ImageCache,
@@ -18,9 +19,7 @@ import {
   modalColour,
   type PressedStrip,
   pressedStripCanvas,
-  remappedFrame,
   requiredUiFonts,
-  type SkinFrame,
   UI_FRAMES,
   type UiLayer,
 } from "../ui/index.ts";
@@ -129,14 +128,7 @@ export async function prepareDomUi(
         source: frame.source.image as CanvasImageSource,
       };
     });
-    const dimmed = await applySkin(document, palette(scene), frames, layer.element);
-    const values = [
-      ...Array.from(layer.element.style, (name) => layer.element.style.getPropertyValue(name)),
-      ...Object.values(dimmed),
-    ];
-    const urls = values.flatMap((value) =>
-      [...String(value).matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1]!),
-    );
+    const { dimmed, urls } = await applySkin(document, palette(scene), frames, layer.element);
     await sceneImages(scene, document).decoded(urls);
     layer.setDimmedSkin(dimmed);
   };
@@ -215,9 +207,9 @@ export function revealSceneView(
 
 // A blob: URL of art's frameName (its sheet's first where none) for an <img>, cut once per game
 // from the image the scene's loader has, filled with the palette colour fill where it is opaque
-// (as a fill tint draws it) where one is given. Its dimmed cut, through the canvas dim's palette
-// ramp, is registered with the UI layer, which shows it while a modal covers the image. A failed
-// cut is tried again on the next call.
+// (as a fill tint draws it) where one is given. Its dimmed cut (the kit's cutFrameSkin), through
+// the canvas dim's palette ramp, is registered with the UI layer, which shows it while a modal
+// covers the image. A failed cut is tried again on the next call.
 export function artFrameUrl(
   scene: Scene,
   art: string,
@@ -242,11 +234,10 @@ export function artFrameUrl(
             rect: { ...rect, x: 0, y: 0 },
             source: filledFrame(document, source, rect, paletteHex(palette(scene).colours, fill)),
           };
-    const dim = remappedFrame(document, modalColour(palette(scene)), lit.source, lit.rect);
-    const [cut, dimmed] = await Promise.all([
-      cutFrame(document, lit.source, lit.rect),
-      cutFrame(document, dim, { height: dim.height, width: dim.width, x: 0, y: 0 }),
+    const skin = await cutFrameSkin(document, { dim: modalColour(palette(scene)) }, [
+      { ...lit, name: art },
     ]);
+    const [cut, dimmed] = skin.urls as readonly [string, string];
     sceneDomUi(scene)?.dimImage(cut, dimmed);
     sceneImages(scene, document).retain([cut, dimmed]);
     return cut;

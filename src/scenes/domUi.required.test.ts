@@ -27,7 +27,6 @@ vi.mock("../ui/index.ts", () => ({
   filledFrame: vi.fn(),
   loadUiFonts: resources.optionalFonts,
   modalColour: vi.fn(),
-  remappedFrame: vi.fn(),
   requiredUiFonts: resources.fonts,
 }));
 
@@ -74,7 +73,7 @@ it("retains successful skin preparation when the failed required font is retried
     .mockRejectedValueOnce(new Error("font failed"))
     .mockResolvedValue(undefined);
   resources.fonts.mockReturnValue([{ retry, status: () => "loading" }]);
-  resources.skin.mockResolvedValue({});
+  resources.skin.mockResolvedValue({ dimmed: {}, urls: [] });
   await expect(prepareDomUi(scene)).rejects.toThrow("font failed");
   await expect(prepareDomUi(scene)).resolves.toBeUndefined();
   expect(resources.skin).toHaveBeenCalledOnce();

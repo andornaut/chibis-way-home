@@ -1,15 +1,10 @@
-import { remapRgb } from "@andornaut/game-kit/runtime/rgba";
+import { cutFrameSkin, type SkinFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import { setPageDivider } from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
-import {
-  cutFrame,
-  setNineSlice,
-  type SliceInsets,
-} from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
-import { slice } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
+import type { SliceInsets } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { DEATH_CARD } from "../../data/layout.ts";
 import type { Rect } from "../../data/types/index.ts";
@@ -70,37 +65,6 @@ export const UI_COLOURS = [
   "yellow",
 ] as const;
 export type UiColour = (typeof UI_COLOURS)[number];
-
-export interface SkinFrame {
-  readonly name: string;
-  // The frame's rect in source, in source pixels.
-  readonly rect: Rect;
-  // Undefined for a whole frame.
-  readonly slice?: SliceInsets;
-  readonly source: CanvasImageSource;
-}
-
-// rect of source with each pixel's colour (0xrrggbb) replaced by remap's, keeping its alpha, as
-// a canvas the size of rect. Each distinct colour is remapped once.
-export function remappedFrame(
-  document: Document,
-  remap: (colour: number) => number,
-  source: CanvasImageSource,
-  rect: Rect,
-): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = rect.width;
-  canvas.height = rect.height;
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    throw new Error("No 2D canvas to remap a sheet frame with");
-  }
-  context.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
-  const image = context.getImageData(0, 0, rect.width, rect.height);
-  remapRgb({ preserveTransparentRgb: true, remap }, image.data);
-  context.putImageData(image, 0, 0);
-  return canvas;
-}
 
 // A HUD disc's pressed strip (the kit's pressedStrip, hudDisc.css): its image, its frame count
 // and how long its frames play, an equal share each, before the last holds until release.
@@ -174,18 +138,19 @@ export function skinColours(palette: Palette): {
   };
 }
 
-// Sets each UI colour on layer as --colour-<name>, and each frame for .ui-frame: --<name>-image
-// and --<name>-slice (sheetFrames), its border widths as whole CSS px in --<name>-border, and
-// its edges as unitless base px in --<name>-top, -right, -bottom and -left. A whole frame sets
-// only --<name>-image. Resolves with the dimmed skin: each colour and frame image under the
-// modal dim, the palette's ramp remap the canvas's dim reads its capture through (modalColour),
-// as the same custom properties, for the layer to set on what a modal dims.
+// Sets each UI colour on layer as --colour-<name>, and each frame for .ui-frame as the kit's
+// cutFrameSkin cuts it: --<name>-image and --<name>-slice, its border widths as whole CSS px in
+// --<name>-border, and its edges as unitless base px in --<name>-top, -right, -bottom and -left.
+// A whole frame sets only --<name>-image. Resolves with the dimmed skin: each colour and frame
+// image under the modal dim, the palette's ramp remap the canvas's dim reads its capture through
+// (modalColour), as the same custom properties, for the layer to set on what a modal dims; and
+// every image URL cut, lit and dimmed. A failed cut rejects, with no image URL left.
 export async function applySkin(
   document: Document,
   palette: Palette,
   frames: readonly SkinFrame[],
   layer: HTMLElement,
-): Promise<LayoutValues> {
+): Promise<{ readonly dimmed: LayoutValues; readonly urls: readonly string[] }> {
   const dim = modalColour(palette);
   const colours = skinColours(palette);
   writeLayoutProperties(colours.lit, layer);
@@ -197,45 +162,20 @@ export async function applySkin(
     },
     layer,
   );
-  const cut = (canvas: HTMLCanvasElement) =>
-    cutFrame(document, canvas, { height: canvas.height, width: canvas.width, x: 0, y: 0 });
-  const urls = await Promise.all(
-    frames.map(({ rect, source }) =>
-      Promise.all([
-        cutFrame(document, source, rect),
-        cut(remappedFrame(document, dim, source, rect)),
-      ]),
-    ),
-  );
-  const dimmed: Record<string, string> = {
-    ...colours.dimmed,
-    ...themeColours(
-      Object.fromEntries(
-        Object.entries(palette.colours).map(([name, colour]) => [name, remappedHex(dim, colour)]),
-      ),
-    ),
-    "--ui-page-divider-colour": remappedHex(dim, palette.colours.ink!),
-  };
-  frames.forEach(({ name, slice: insets }, index) => {
-    const [url, dimmedUrl] = urls[index]!;
-    dimmed[`--${name}-image`] = `url("${dimmedUrl}")`;
-    if (insets === undefined) {
-      writeLayoutProperties({ [`--${name}-image`]: `url("${url}")` }, layer);
-      return;
-    }
-    const { bottom, left, right, top } = insets;
-    setNineSlice(name, { slice: insets, url }, layer);
-    writeLayoutProperties(
-      {
-        [`--${name}-border`]: [top, right, bottom, left].map(slice).join(" "),
-        [`--${name}-bottom`]: bottom,
-        [`--${name}-left`]: left,
-        [`--${name}-right`]: right,
-        [`--${name}-top`]: top,
-      },
-      layer,
-    );
-  });
+  const skin = await cutFrameSkin(document, { dim }, frames);
+  writeLayoutProperties(skin.lit, layer);
   refreshTextButtonFrames(layer);
-  return dimmed;
+  return {
+    dimmed: {
+      ...colours.dimmed,
+      ...themeColours(
+        Object.fromEntries(
+          Object.entries(palette.colours).map(([name, colour]) => [name, remappedHex(dim, colour)]),
+        ),
+      ),
+      "--ui-page-divider-colour": remappedHex(dim, palette.colours.ink!),
+      ...skin.dimmed,
+    },
+    urls: skin.urls,
+  };
 }

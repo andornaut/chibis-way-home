@@ -127,8 +127,6 @@ export {
   applySkin,
   type PressedStrip,
   pressedStripCanvas,
-  remappedFrame,
-  type SkinFrame,
   UI_FRAMES,
 } from "./dom/skin.ts";
 export { createStageProgress, type StageProgressView } from "./dom/stageProgress.ts";

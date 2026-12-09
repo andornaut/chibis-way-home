@@ -2,11 +2,17 @@
 import { readFileSync } from "node:fs";
 
 import { MODAL_DIM } from "@andornaut/game-kit/runtime/view/modalDim";
+import { cutFrameSkin } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
 import { createUiLayer, UI_COVERED, UI_DIMMED, type UiLayer } from "./layer.ts";
-import { remappedFrame, skinColours, UI_COLOURS } from "./skin.ts";
+import { applySkin, skinColours, UI_COLOURS } from "./skin.ts";
+
+vi.mock("@andornaut/game-kit/runtime/web/ui/dom/buttonSkin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/ui/dom/buttonSkin")>()),
+  cutFrameSkin: vi.fn(),
+}));
 
 // The modal dim of a #rrggbb palette colour, read straight from art's ramp tables: its one-step
 // darker target, as many steps as the canvas's dim takes.
@@ -32,53 +38,38 @@ describe("the dimmed skin", () => {
     }
   });
 
-  it("remaps the cropped frame in place and keeps alpha and hidden RGB byte for byte", () => {
-    const sources = [
-      ...UI_COLOURS.map((name, index) => ({ alpha: 128 + index, colour: palette.colours[name] })),
-      { alpha: 255, colour: palette.colours.ink },
-      { alpha: 0, colour: "#123456" },
+  it("cuts each frame and its dimmed copy with the kit, through the palette's ramp", async () => {
+    const cut = vi.mocked(cutFrameSkin).mockResolvedValue({
+      dimmed: { "--ui-button-image": 'url("blob:dim")' },
+      lit: { "--ui-button-image": 'url("blob:lit")', "--ui-button-slice": "3 4 5 6" },
+      urls: ["blob:lit", "blob:dim"],
+    });
+    const frames = [
+      {
+        name: "ui-button",
+        rect: { height: 20, width: 30, x: 4, y: 8 },
+        slice: { bottom: 5, left: 6, right: 4, top: 3 },
+        source: {} as CanvasImageSource,
+      },
     ];
+    const layer = document.createElement("div");
+    const skin = await applySkin(document, palette, frames, layer);
+    expect(cut).toHaveBeenCalledOnce();
+    const [, options, cutFrames] = cut.mock.calls[0]!;
+    expect(cutFrames).toBe(frames);
     const rgb = (colour: string) => Number.parseInt(colour.slice(1), 16);
-    const bytes = ({ alpha, colour }: (typeof sources)[number]) => {
-      const value = rgb(colour);
-      return [(value >> 16) & 255, (value >> 8) & 255, value & 255, alpha];
-    };
-    const image = { data: Uint8ClampedArray.from(sources.flatMap(bytes)) };
-    const context = {
-      drawImage: vi.fn(),
-      getImageData: vi.fn(() => image),
-      putImageData: vi.fn(),
-    };
-    const stub = {
-      createElement: () => ({ getContext: () => context, height: 0, width: 0 }),
-    } as unknown as Document;
-    const rect = { height: 1, width: sources.length, x: 4, y: 8 };
-    const source = {} as CanvasImageSource;
-    const remap = vi.fn((colour: number) => rgb(ramp(hex(colour))));
-    const canvas = remappedFrame(stub, remap, source, rect);
-    expect([canvas.width, canvas.height]).toEqual([rect.width, rect.height]);
-    expect(context.drawImage).toHaveBeenCalledExactlyOnceWith(
-      source,
-      rect.x,
-      rect.y,
-      rect.width,
-      rect.height,
-      0,
-      0,
-      rect.width,
-      rect.height,
-    );
-    expect(context.putImageData).toHaveBeenCalledExactlyOnceWith(image, 0, 0);
-    expect(image.data).toEqual(
-      Uint8ClampedArray.from(
-        sources.flatMap(({ alpha, colour }) =>
-          bytes({ alpha, colour: alpha === 0 ? colour : ramp(colour) }),
-        ),
-      ),
-    );
-    expect(remap.mock.calls.flat()).toEqual([
-      ...new Set(sources.filter(({ alpha }) => alpha !== 0).map(({ colour }) => rgb(colour))),
-    ]);
+    for (const name of UI_COLOURS) {
+      const colour = palette.colours[name];
+      expect(hex(options.dim!(rgb(colour)))).toBe(ramp(colour));
+    }
+    expect(
+      ["--ui-button-image", "--ui-button-slice"].map((name) => layer.style.getPropertyValue(name)),
+    ).toEqual(['url("blob:lit")', "3 4 5 6"]);
+    expect(skin.urls).toEqual(["blob:lit", "blob:dim"]);
+    expect(skin.dimmed).toMatchObject({
+      "--colour-ink": ramp(palette.colours.ink),
+      "--ui-button-image": 'url("blob:dim")',
+    });
   });
 
   it("paints SVG chrome's fills and strokes in each UI colour's custom property", () => {
