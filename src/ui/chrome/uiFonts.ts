@@ -1,3 +1,4 @@
+import { requiredFontFace } from "@andornaut/game-kit/runtime/load/dom/requiredFonts";
 import type { RequiredLoadingResource } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 
 import { FONT_ROLES } from "../layout/index.ts";
@@ -27,55 +28,30 @@ const UI_FONTS = {
 export const UI_FONT_FAMILY = UI_FONTS.family;
 export const UI_FONT_RESOURCES = UI_FONTS.faces;
 
-const registered = new WeakMap<Document, readonly RequiredLoadingResource[]>();
-
-// Native font faces avoid inline styles and start loading only when the UI requests them.
-export function registerUiFonts(document: Document): void {
-  if (registered.has(document) || document.fonts === undefined || typeof FontFace === "undefined") {
-    return;
-  }
-  const resources = UI_FONT_RESOURCES.map(({ style, url, weight }): RequiredLoadingResource => {
-    const create = () =>
-      new FontFace(UI_FONT_FAMILY, `url("${url}") format("${UI_FONTS.format}")`, {
-        display: UI_FONTS.display,
-        style,
-        weight,
-      });
-    let face = create();
-    let loading: Promise<void> | undefined;
-    document.fonts.add(face);
-    return {
-      retry() {
-        if (face.status === "loaded") {
-          return Promise.resolve();
-        }
-        if (loading !== undefined) {
-          return loading;
-        }
-        if (face.status === "error") {
-          document.fonts.delete(face);
-          face = create();
-          document.fonts.add(face);
-        }
-        loading = face
-          .load()
-          .then(() => undefined)
-          .finally(() => {
-            loading = undefined;
-          });
-        return loading;
+// Each face, registered at most once per document by the kit, which adds it to document.fonts
+// without loading it, so native font faces avoid inline styles and start loading only when the
+// UI requests them. Undefined when the document has no font set or FontFace is unavailable.
+function uiFontResources(document: Document): readonly RequiredLoadingResource[] | undefined {
+  const resources = UI_FONT_RESOURCES.map(({ style, url, weight }) =>
+    requiredFontFace(
+      { document, loading: "lazy" },
+      {
+        descriptors: { display: UI_FONTS.display, style, weight },
+        family: UI_FONT_FAMILY,
+        source: `url("${url}") format("${UI_FONTS.format}")`,
       },
-      status: () =>
-        face.status === "loaded" ? "ready" : face.status === "error" ? "failed" : "loading",
-    };
-  });
-  registered.set(document, resources);
+    ),
+  );
+  return resources.every((resource) => resource !== undefined) ? resources : undefined;
+}
+
+export function registerUiFonts(document: Document): void {
+  uiFontResources(document);
 }
 
 // Successful faces stay registered; only an errored face is replaced for an explicit retry.
 export function requiredUiFonts(document: Document): readonly RequiredLoadingResource[] {
-  registerUiFonts(document);
-  const resources = registered.get(document);
+  const resources = uiFontResources(document);
   if (resources === undefined) {
     throw new Error("Required UI fonts are unavailable");
   }

@@ -20,6 +20,7 @@ function fontsDocument() {
   vi.stubGlobal(
     "FontFace",
     class {
+      loaded = new Promise<never>(() => {});
       constructor(family: string, source: string, descriptors: FontFaceDescriptors) {
         faces.push({ descriptors, family, source });
       }
@@ -167,6 +168,7 @@ it("retains a successful required weight and recreates only the failed face on e
   vi.stubGlobal(
     "FontFace",
     class {
+      loaded = new Promise<never>(() => {});
       status = "unloaded";
       load: ReturnType<typeof vi.fn>;
       constructor(_family: string, _source: string, descriptors: FontFaceDescriptors) {
@@ -188,7 +190,7 @@ it("retains a successful required weight and recreates only the failed face on e
   const resources = requiredUiFonts(document);
   await Promise.allSettled(resources.map((resource) => resource.retry()));
   expect(resources.map((resource) => resource.status())).toEqual(["ready", "failed"]);
-  expect(requiredUiFonts(document)).toBe(resources);
+  requiredUiFonts(document).forEach((resource, index) => expect(resource).toBe(resources[index]));
   await Promise.all(resources.map((resource) => resource.retry()));
   expect(resources.map((resource) => resource.status())).toEqual(["ready", "ready"]);
   expect(created).toHaveLength(3);
