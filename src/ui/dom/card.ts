@@ -1,13 +1,12 @@
 import { createGameButton } from "../binding/index.ts";
 import type { CardWidth } from "../layout/index.ts";
-import { type ActionsView, createActions } from "./actions.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
 export { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
 // A modal card of words in the HTML UI (cardFrame.ts): its title, optional text and its actions
-// in a row or a stack, with an optional close X.
+// in a row or a stack in the frame's footer, below its scrolling body, with an optional close X.
 
 export interface CardWords<Key extends string> {
   // Each button's key and label, left to right as they show, and whether it takes art's primary
@@ -29,7 +28,6 @@ export interface CardWords<Key extends string> {
 }
 
 export interface CardView<Key extends string> {
-  readonly actions: ActionsView;
   readonly buttons: Readonly<Record<Key, HTMLButtonElement>>;
   readonly close?: HTMLButtonElement;
   // The card itself: role dialog, named by its title and described by its text.
@@ -86,17 +84,11 @@ export function createCard<Key extends string>(
   const buttons = Object.fromEntries(
     words.actions.map(({ key, label, primary }) => [key, textButton(document, label, primary)]),
   ) as Record<Key, HTMLButtonElement>;
-  const actions = createActions(
-    document,
+  frame.setFooter(
     words.actions.map(({ key }) => buttons[key]),
-    {
-      className: "ui-card-actions",
-      context: words.actionsLayout === "stack" ? { axis: "stack", stackWidth: "fill" } : {},
-    },
+    words.actionsLayout === "stack" ? { axis: "stack", stackWidth: "fill" } : {},
   );
-  frame.content.append(actions.element);
   return {
-    actions,
     buttons,
     ...(frame.close === undefined ? {} : { close: frame.close }),
     dialog: frame.dialog,

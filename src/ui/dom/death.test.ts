@@ -64,6 +64,7 @@ it("moves the focus through Back to title then Try again, both enabled, and noth
     TEXT.death.retry,
   ]);
   expect(focusable.every((button) => !button.disabled && !button.hidden)).toBe(true);
+  expect(focusable.every((button) => card.frame.frame.footerSlot.contains(button))).toBe(true);
 });
 
 it("shows Back to title left of Try again, the game's gap apart and centred as a pair", () => {

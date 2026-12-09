@@ -135,7 +135,7 @@ it("scrolls a body taller than the view less the screen margins", () => {
   expect(card.height).toBe(SCREEN.height - 2 * MODAL_FRAME.margin);
 });
 
-it("names a card by its title, describes it by its text and puts the close X last", () => {
+it("names a card by its title and text, pins its actions in the footer, the close X last", () => {
   const card = createCard(document, "restart-card", {
     actions: [
       { key: "cancel", label: TEXT.restart.cancel },
@@ -159,6 +159,8 @@ it("names a card by its title, describes it by its text and puts the close X las
     [TEXT.restart.cancel, TEXT.restart.restart, TEXT.update.close],
   );
   expect(controls.at(-1)).toBe(card.close);
+  const { footerSlot } = card.frame.frame;
+  expect(controls.slice(0, -1).every((button) => footerSlot.contains(button))).toBe(true);
   // The backdrop covers the whole viewport, letterbox bars included.
   expect(card.frame.backdrop.getAttribute("data-ui-modal-cover")).toBe("viewport");
 });

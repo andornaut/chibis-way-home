@@ -6,7 +6,6 @@ import {
 import { CARD_CONTENT, DEATH_CARD } from "../../data/layout.ts";
 import type { DeathAction } from "../input/deathInput.ts";
 import type { StatsMetricRow } from "../layout/index.ts";
-import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createRunStats } from "./runStats.ts";
@@ -14,7 +13,8 @@ import { createRunStats } from "./runStats.ts";
 // The required death card in the HTML UI (death.css, on cardFrame.ts): the zone's name as its
 // title, the stage and progress lines, the antagonist's statement, the stage's metrics and the
 // totals in two columns either side of an ink divider, and Back to title and Try again side by
-// side, centred. It has no close: only its actions leave it.
+// side, centred in the frame's footer below its scrolling body. It has no close: only its actions
+// leave it.
 
 export interface DeathCardWords {
   // Each button's key and label, in the order the keyboard's focus moves through them.
@@ -31,8 +31,6 @@ export interface DeathCardWords {
 }
 
 export interface DeathCardView {
-  // The two actions' group.
-  readonly actions: ActionsView;
   readonly buttons: Readonly<Record<DeathAction, HTMLButtonElement>>;
   // The card itself: role alertdialog, named by its label and described by its lines.
   readonly dialog: HTMLElement;
@@ -92,11 +90,7 @@ export function createDeathCard(document: Document, words: DeathCardWords): Deat
       return [key, button];
     }),
   ) as Record<DeathAction, HTMLButtonElement>;
-  const actions = createActions(
-    document,
-    words.actions.map(({ key }) => buttons[key]),
-    { className: "ui-card-actions ui-death-actions" },
-  );
-  frame.content.append(identity, ...statement, stats, actions.element);
-  return { actions, buttons, dialog: frame.dialog, frame, root: frame.root };
+  frame.content.append(identity, ...statement, stats);
+  frame.setFooter(words.actions.map(({ key }) => buttons[key]));
+  return { buttons, dialog: frame.dialog, frame, root: frame.root };
 }
