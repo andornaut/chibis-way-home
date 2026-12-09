@@ -8,6 +8,7 @@
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
 import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
 import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 import {
   type BrowserLaunchPreparation,
@@ -128,9 +129,9 @@ export function exitShown(): boolean {
   return backNavigation?.exitOffered ?? false;
 }
 
-// Closes the app's window, for Exit; it never navigates to another page.
+// Closes the app's window, for Exit; it never navigates to another page, even in a tab.
 export function closeApp(): void {
-  window.close();
+  exitApp(browserExitPage(), { tab: "close" });
 }
 
 // The page binds the checked shared native continuation for its current launch.
