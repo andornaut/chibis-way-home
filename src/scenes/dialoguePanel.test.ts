@@ -15,7 +15,7 @@ const speakerParagraph = (speaker: string) =>
     lines: [{ line: Object.keys(TEXT.lines)[0]!, speaker }],
   })[0]!;
 
-it("shows each speaker's paragraph at their side, their name tab in their colour as the heading", () => {
+it("shows each speaker's paragraph at their end, their name in their colour as the heading", () => {
   const view = createDialogueView(document, false, "dialogue", TEXT.dialogue);
   for (const speaker of Object.keys(SPEAKERS)) {
     const paragraph = speakerParagraph(speaker);
@@ -23,7 +23,7 @@ it("shows each speaker's paragraph at their side, their name tab in their colour
     expect(
       {
         colour: view.panel.tab.dataset.colour,
-        heading: [view.panel.tab.getAttribute("role"), view.panel.tab.getAttribute("aria-level")],
+        heading: view.panel.tab.tagName,
         line: view.panel.line.textContent,
         name: view.panel.tab.textContent,
         side: view.panel.element.dataset.side,
@@ -32,7 +32,7 @@ it("shows each speaker's paragraph at their side, their name tab in their colour
       speaker,
     ).toEqual({
       colour: SPEAKERS[speaker]!.colour,
-      heading: ["heading", "2"],
+      heading: "H2",
       line: paragraph.text,
       name: TEXT.dialogue.speakers[speaker],
       side: SPEAKERS[speaker]!.side,
@@ -41,20 +41,10 @@ it("shows each speaker's paragraph at their side, their name tab in their colour
   }
   expect({
     label: view.dialog.getAttribute("aria-label"),
-    // The portrait frame, name tab and words share the kit card's lead column.
-    lead: [view.panel.portrait, view.panel.tab, view.panel.line].every((part) =>
-      part.closest(".ui-dialogue-lead")?.isSameNode(view.panel.element),
-    ),
     live: view.panel.line.getAttribute("aria-live"),
     portrait: view.panel.portrait.alt,
     role: view.dialog.getAttribute("role"),
-  }).toEqual({
-    label: TEXT.dialogue.label,
-    lead: true,
-    live: "polite",
-    portrait: "",
-    role: "dialog",
-  });
+  }).toEqual({ label: TEXT.dialogue.label, live: "polite", portrait: "", role: "dialog" });
 });
 
 it("shows a heading in place of a name tab, in a polite status region", () => {

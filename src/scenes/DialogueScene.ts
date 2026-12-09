@@ -16,7 +16,6 @@ import {
   dialogueProgress,
   dialogueSkipAvailable,
   type DialogueView,
-  layoutWithin,
   pauseKey,
   showPanelParagraph,
   stepFocus,
@@ -30,7 +29,7 @@ import { modalInput } from "./modalInput.ts";
 export interface DialogueData {
   readonly scene: string;
   // The cleared stage of a zone's outgoing exchange: its actual preview fills the screen behind
-  // the card.
+  // the box, and Next sits at the bottom right.
   readonly clearedStage?: string;
   readonly linear?: boolean;
   readonly opener?: string;
@@ -44,9 +43,8 @@ export interface DialogueChoiceOpener {
   choiceSelected(selection: string): void;
 }
 
-// The keyboard's focus order, the kit dialogue panel's: Skip, then Previous when visible, then
-// Next.
-const CONTROLS: readonly DialogueControl[] = ["skip", "previous", "continue"];
+// The keyboard's focus order: Previous when visible and then Next, then Skip.
+const CONTROLS: readonly DialogueControl[] = ["previous", "continue", "skip"];
 
 // Button presses navigate or skip; a fresh panel press advances within the fitted game frame.
 // Letterbox bars take no action.
@@ -112,8 +110,8 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     // Every portrait is cut up front, so a later paragraph's shows as it does.
     this.cutPortraits();
     const view = createDialogueView(document, departure, "dialogue", words);
-    // A room conversation's card is opaque over the room's own card.
     if (this.opener === "room") {
+      view.root.setAttribute("data-room-conversation", "");
       view.root.style.setProperty("--dialogue-alpha", "1");
     }
     view.root.hidden = true;
@@ -134,13 +132,11 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     const open = () => {
       if (shown && !this.finished) {
         view.root.hidden = false;
-        layoutWithin(view.root);
         modalInput(this).open();
-        const layer = sceneDomUi(this)?.modals;
-        if (layer !== undefined) {
-          const session = view.frame.open({ layer });
-          this.closeModal = () => session.close();
-        }
+        this.closeModal = sceneDomUi(this)?.modals.open(
+          { backdrop: view.backdrop, isolation: "dialog" },
+          view.dialog,
+        );
       }
     };
     if (preview === undefined) {
@@ -199,8 +195,6 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
       view.buttons[control].hidden = !available[control];
     }
     showPanelParagraph(view.panel, paragraph);
-    // A shown or hidden Skip enters or leaves the card's header.
-    layoutWithin(view.root);
     const { portrait } = view.panel;
     const key = paragraph.portrait;
     const cut = key === null ? undefined : this.portraits.get(key);
@@ -281,7 +275,7 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
   private watchPresses(view: DialogueView): () => void {
     const input = modalInput(this);
     const live = () => !this.finished && !this.choosing;
-    const frame = view.view;
+    const frame = view.dialog.parentElement!;
     const inside = ({ clientX, clientY }: MouseEvent) =>
       containsPoint(frame.getBoundingClientRect(), clientX, clientY);
     // Capture before the delegated binding. A bar gesture cannot begin an advance or replay a

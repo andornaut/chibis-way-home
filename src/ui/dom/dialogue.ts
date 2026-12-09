@@ -1,29 +1,29 @@
 import { containsPoint } from "@andornaut/game-kit/runtime/rect";
-import type { ModalFrameLayout } from "@andornaut/game-kit/runtime/ui/modalFrame";
-import { createDialoguePanel as createKitDialoguePanel } from "@andornaut/game-kit/runtime/web/ui/dom/dialoguePanel";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
-import type { ModalFrameView } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { DIALOGUE_PANEL_ALPHA } from "../../data/dialogues.ts";
-import { DIALOGUE_LAYOUT } from "../../data/layout.ts";
+import { DIALOGUE_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
 import type { DialogueControl } from "../dialogue/conversation.ts";
-import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
-import { measuredActions } from "./actions.ts";
+import {
+  DIALOGUE_PORTRAIT_SIZE,
+  DIALOGUE_SCREEN,
+  dialogueSpeakerLayout,
+  PAGING_ROW,
+} from "../layout/index.ts";
+import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { cardFramePlacement } from "./cardFrame.ts";
-import { registerLayout, rendered } from "./layout.ts";
 
 // The dialogue panel in the HTML UI (dialogue.css, on ui.css): art's ui-dialogue-box at the
 // panel's alpha across the top of the view, the portrait in art's ui-portrait-frame at the
 // speaker's end, the speaker's name tab in art's ui-name-tab of their colour above the panel's
-// other end, and the paragraph's text column. Barks and unlock notices show it, and a gift room
-// shows it above its card (room.ts). A conversation shows the same portrait, name tab and words in
-// the lead column of the kit's dialogue panel (createDialogueView).
+// other end, and the paragraph's text column. Conversations, barks and unlock notices share it;
+// a conversation adds Previous and Next below it in a kit action group and Skip at the top right,
+// and a gift room shows it above its card (room.ts).
 
 const { box } = DIALOGUE_SCREEN;
 const { nameTab } = DIALOGUE_LAYOUT;
@@ -47,6 +47,12 @@ export const DIALOGUE_PANEL_LAYOUT: LayoutValues = {
   "--dialogue-width": box.width,
   "--dialogue-x": box.x,
   "--dialogue-y": box.y,
+};
+
+// Every dialogue action row shares the existing bottom page inset.
+export const DIALOGUE_FOOTER_LAYOUT: LayoutValues = {
+  "--dialogue-action-height": TEXT_BUTTON.height,
+  "--dialogue-footer-bottom": DIALOGUE_LAYOUT.departureInset,
 };
 
 // A paragraph as the panel shows it: its speaker's side, and their name tab, or none for a null
@@ -135,35 +141,27 @@ export interface DialogueWords {
 }
 
 export interface DialogueView {
+  // Previous and Next in the paging row.
+  readonly actions: ActionsView;
+  // The full-area backdrop under the panel, which takes presses off the navigation buttons.
+  readonly backdrop: HTMLElement;
   readonly buttons: Readonly<Record<DialogueControl, HTMLButtonElement>>;
-  // The conversation card: role dialog, named by its label, holding the lead column and the
-  // buttons.
+  // The conversation: role dialog, named by its label, holding the panel and the buttons.
   readonly dialog: HTMLElement;
-  // The kit's dialogue panel frame, which the scene opens on the modal layer.
-  readonly frame: ModalFrameView;
-  // The lead column's portrait, name tab and words, which showPanelParagraph fills.
+  // The paging row's element.
+  readonly footer: HTMLElement;
   readonly panel: DialoguePanelView;
-  // The cleared stage's preview, filling the view behind a departure's card; the caller sets its
+  // The cleared stage's preview, filling the view behind a departure's panel; the caller sets its
   // source.
   readonly preview: HTMLImageElement;
   // The scene's view, which the UI layer mounts.
   readonly root: HTMLElement;
-  // The play view the conversation fills; a press outside it is on a letterbox bar.
-  readonly view: HTMLElement;
-  // Measures and places the card; undefined while it is not rendered.
-  layout(): ModalFrameLayout | undefined;
 }
 
-// The lead column is as wide as the panel's text column, so a paragraph wraps as the dialogue copy
-// rules measure it.
-const DIALOGUE_LEAD = DIALOGUE_SCREEN.text.width;
-
-// A conversation on the kit's dialogue panel (modalFrame.css), a large card centred in the view:
-// the lead column holds the portrait in art's ui-portrait-frame at the speaker's side, the
-// speaker's name tab in art's ui-name-tab of their colour, and the paragraph; the footer beside it
-// puts Previous at its start edge and Next at its end; Skip is in the header's end slot. The focus
-// order is Skip, then Previous when visible, then Next. The card's skin is at the panel's alpha. A
-// departure fills the view with the cleared stage preview behind the card.
+// Previous and Next share the footer's paging row, Previous at its left edge and Next at its
+// right, alone or together; Skip has its own top-right group. The keyboard's focus moves
+// Previous when visible and then Next, then Skip. A departure fills the view with the cleared
+// stage preview behind the same bottom row.
 export function createDialogueView(
   document: Document,
   departure: boolean,
@@ -171,11 +169,18 @@ export function createDialogueView(
   words: DialogueWords,
 ): DialogueView {
   const root = element(document, "div", "dialogue-scene");
-  writeLayoutProperties(DIALOGUE_PANEL_LAYOUT, root);
+  writeLayoutProperties({ ...DIALOGUE_PANEL_LAYOUT, ...DIALOGUE_FOOTER_LAYOUT }, root);
+  const backdrop = element(document, "div", "ui-backdrop");
   const view = element(document, "div", "ui-view");
   const preview = element(document, "img", "dialogue-preview");
   preview.alt = "";
   preview.hidden = !departure;
+  const dialog = element(document, "section", "dialogue-region");
+  dialog.id = id;
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", words.label);
+  const panel = createDialoguePanel(document, id);
+  panel.line.setAttribute("aria-live", "polite");
   const buttons = {
     continue: textButton(document, words.continue, true),
     previous: textButton(document, words.previous),
@@ -185,74 +190,25 @@ export function createDialogueView(
   buttons.previous.dataset.control = "previous";
   buttons.previous.hidden = true;
   buttons.skip.dataset.control = "skip";
-  const kit = createKitDialoguePanel(document, {
-    backdropCover: "viewport",
-    cardClassName: "dialogue-card",
-    id,
-    label: words.label,
-    next: buttons.continue,
-    previous: buttons.previous,
-    skinClassName: "ui-frame ui-card-skin dialogue-card-skin",
-    skip: buttons.skip,
+  const actions = createActions(document, [buttons.previous, buttons.continue], {
+    className: "dialogue-footer",
+    context: PAGING_ROW.context,
+    edges: new Map([
+      [buttons.previous, PAGING_ROW.edges.previous],
+      [buttons.continue, PAGING_ROW.edges.next],
+    ]),
+    width: PAGING_ROW.width,
   });
-  const { frame } = kit;
-  kit.portrait.classList.add("dialogue-portrait-frame");
-  const portrait = element(document, "img", "dialogue-portrait");
-  portrait.alt = "";
-  kit.portrait.append(portrait);
-  // The name tab reads as the paragraph's heading, as the panel's does.
-  const tab = kit.speaker;
-  tab.classList.add("dialogue-name-tab", "ui-frame");
-  tab.setAttribute("role", "heading");
-  tab.setAttribute("aria-level", "2");
-  tab.id = `${id}-name`;
-  tab.hidden = true;
-  const heading = element(document, "p", "dialogue-heading");
-  setTextRole("dialogueHeading", heading);
-  heading.hidden = true;
-  kit.words.before(heading);
-  kit.words.id = `${id}-line`;
-  view.append(preview, frame.element);
-  root.append(view);
-  const layout = () => {
-    if (!rendered(frame.element)) {
-      return undefined;
-    }
-    const { context } = cardFramePlacement({
-      close: false,
-      family: "large",
-      titled: false,
-    });
-    // CLEANUP (added 2026-12-09): the kit's dialogue panel layout (kit.layout) gives a hidden
-    // Previous its measured zero size, which the footer arrangement refuses, so the card is never
-    // placed. These are kit.layout's parts with a hidden action's size as measuredActions gives
-    // it. Return to kit.layout once the kit leaves hidden footer actions unsized.
-    const [previous, next] = measuredActions(frame.footer, [buttons.previous, buttons.continue]);
-    return frame.layout(
-      { ...context, lead: DIALOGUE_LEAD },
-      {
-        ...(buttons.skip.hidden ? {} : { end: { content: buttons.skip } }),
-        footer: {
-          actions: [
-            { ...previous!, edge: "start" },
-            { ...next!, edge: "end" },
-          ],
-        },
-        lead: { content: kit.lead },
-      },
-    ).frame;
-  };
-  registerLayout(layout, frame.card);
-  return {
-    buttons,
-    dialog: frame.card,
-    frame,
-    layout,
-    panel: { element: kit.lead, heading, line: kit.words, portrait, tab },
-    preview,
-    root,
-    view,
-  };
+  const footer = actions.element;
+  footer.toggleAttribute("data-departure", departure);
+  const { element: topActions } = createActions(document, [buttons.skip], {
+    className: "dialogue-top-actions",
+    width: "content",
+  });
+  dialog.append(panel.element, footer, topActions);
+  view.append(preview, dialog);
+  root.append(backdrop, view);
+  return { actions, backdrop, buttons, dialog, footer, panel, preview, root };
 }
 
 export interface StatusPanelView {

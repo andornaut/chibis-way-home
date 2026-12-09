@@ -225,6 +225,10 @@ export const STAGE_PREVIEW = { height: 84, width: 168 } satisfies Size;
 // Dialogue
 
 export const DIALOGUE_LAYOUT = {
+  // The dialogue action row's drawn bottom edge in from the view's bottom.
+  departureInset: 16,
+  // The gap between the panel and the action row.
+  footer: { gap: 4 },
   // The speaker's name tab: clearance, which with HUD_EDGE and the disc's side puts its top at y 66,
   // 25.5 below the top row's centred discs (src/ui/layout/dialogueScreen.ts); its drawn edge in
   // from the panel's end opposite the portrait, its height, the name's clearance from its left

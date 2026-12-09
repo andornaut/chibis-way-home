@@ -69,6 +69,7 @@ export {
   createDialoguePanel,
   createDialogueView,
   createStatusPanel,
+  DIALOGUE_FOOTER_LAYOUT,
   DIALOGUE_PANEL_LAYOUT,
   type DialoguePanelView,
   type DialogueView,

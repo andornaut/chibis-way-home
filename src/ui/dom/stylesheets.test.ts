@@ -11,7 +11,7 @@ import {
 import { ACTION_HELP_PROPERTIES } from "./actionHelp.ts";
 import { CELEBRATION_DOM_LAYOUT } from "./celebration.ts";
 import { DEATH_LAYOUT } from "./death.ts";
-import { DIALOGUE_PANEL_LAYOUT } from "./dialogue.ts";
+import { DIALOGUE_FOOTER_LAYOUT, DIALOGUE_PANEL_LAYOUT } from "./dialogue.ts";
 import { UI_LAYOUT } from "./layer.ts";
 import { MAP_PROPERTIES } from "./map.ts";
 import { PAUSE_LAYOUT } from "./pause.ts";
@@ -68,6 +68,7 @@ const WRITTEN = new Set(
     SETTINGS_LAYOUT,
     STAGE_SELECT_LAYOUT,
     DEATH_LAYOUT,
+    DIALOGUE_FOOTER_LAYOUT,
     DIALOGUE_PANEL_LAYOUT,
     STAGE_SUMMARY_LAYOUT,
     stageSummaryGaps(() => ({ fall: 0, rise: 0 }), {
