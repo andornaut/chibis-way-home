@@ -111,7 +111,7 @@ The left-to-right order carries meaning: leaving is secondary, retrying is prima
 
 ### Update notice action
 
-The Start-only update notice places secondary Cancel on the left and primary Update now on the right, each sized to its own label plus the standard padding. The card uses the ordinary close X. Keyboard focus goes Cancel, Update now, then the X. Cancel, X, outside taps, Escape and Back defer without reloading or discarding the waiting service worker. Dismissal persists for the same Start visit and resets only when Start is created again, not when it resumes or settings closes. Keep the shared native 16px fonts at 1x, centred native card, dim backdrop, in-face focus colour, pressed feedback and full press targets. Only Update now accepts; tapping the card face does not accept. See [the update notice](style-guide.md#update-notice) for its content-fitted header.
+The Start-only update notice places secondary Cancel on the left and primary Update now on the right, each sized to its own label plus the standard padding. The card uses the ordinary close X. Keyboard focus goes Cancel, Update now, then the X. Cancel, X, outside taps, Escape, P and Back defer without reloading or discarding the waiting service worker. Dismissal persists for the same Start visit and resets only when Start is created again, not when it resumes or settings closes. Keep the shared native 16px fonts at 1x, centred native card, dim backdrop, in-face focus colour, pressed feedback and full press targets. Only Update now accepts; tapping the card face does not accept. See [the update notice](style-guide.md#update-notice) for its content-fitted header.
 
 ## Button roles and states
 
