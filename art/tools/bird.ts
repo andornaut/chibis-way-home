@@ -80,6 +80,7 @@
 
 import { frameToRgba, paste, rgbaToFrame, rotateNearest } from "@andornaut/art-kit/build/raster";
 import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
+import { easeProgress } from "@andornaut/game-kit/runtime/motion";
 
 import { run } from "./cli.ts";
 import { frameImage, writeImage } from "./imageArt.ts";
@@ -161,10 +162,7 @@ export function inBody(
   drop: number,
   flat: number,
 ): Inside {
-  const ease = (d: number, width: number) => {
-    const w = Math.max(0.0, 1 - Math.abs(d) / width);
-    return w * w * (3 - 2 * w);
-  };
+  const ease = (d: number, width: number) => easeProgress("smoothstep", 1 - Math.abs(d) / width);
   return (x, y) => {
     const px = x + 0.5;
     let yy = y;

@@ -180,11 +180,6 @@ export function round(value: number): number {
   return Math.abs(value % 1) === 0.5 ? 2 * Math.round(value / 2) : Math.round(value);
 }
 
-/** The floor-modulo remainder: it takes the divisor's sign. */
-export function mod(a: number, b: number): number {
-  return ((a % b) + b) % b;
-}
-
 function sortedKeys(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(sortedKeys);

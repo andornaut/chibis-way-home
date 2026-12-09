@@ -35,6 +35,7 @@
  */
 
 import { opaque } from "@andornaut/art-kit/build/raster";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import { TILE as T } from "../../src/data/screen.ts";
 import * as backgroundTones from "./backgroundTones.ts";
@@ -55,7 +56,6 @@ import {
 } from "./imageArt.ts";
 import * as nature from "./nature.ts";
 import * as pixel from "./pixel.ts";
-import { mod } from "./pixel.ts";
 import { drawLabel } from "./previewText.ts";
 import { THEMES } from "./zoneThemes.ts";
 
@@ -140,7 +140,7 @@ function woodlandMass(
       colour,
       colour,
       trunkWidth,
-      mod(Math.trunc(x), 11),
+      modulo(11, Math.trunc(x)),
     );
   }
 }
@@ -244,7 +244,7 @@ function conifers(middle = false): RgbaImage {
   ] as const) {
     const top = middle ? sourceTop + 62 : sourceTop;
     for (const shift of [-720, 0, 720]) {
-      nature.spruce(im, x + shift, top, width, 300, 600, colour, colour, mod(Math.trunc(x), 7));
+      nature.spruce(im, x + shift, top, width, 300, 600, colour, colour, modulo(7, Math.trunc(x)));
     }
   }
   return im;
@@ -275,7 +275,7 @@ function birches(): RgbaImage {
         "forest",
         "lgrey",
         9,
-        mod(Math.trunc(x), 11),
+        modulo(11, Math.trunc(x)),
       );
       const centre = Math.trunc(left + width * 0.52);
       for (let y = top + 160; y < 590; y += 46) {
@@ -411,15 +411,16 @@ function leaf(
   wrap = 0,
 ): void {
   const [light, shade] = LEAF_COLOURS[kind];
-  for (const [dx, dy, dark] of LEAF_POSES[mod(pose, 4)] as (readonly [number, number, boolean])[]) {
-    g.p(wrap ? mod(x + dx, wrap) : x + dx, y + dy, dark ? shade : light);
+  const marks = LEAF_POSES[modulo(4, pose)] as (readonly [number, number, boolean])[];
+  for (const [dx, dy, dark] of marks) {
+    g.p(wrap ? modulo(wrap, x + dx) : x + dx, y + dy, dark ? shade : light);
   }
 }
 
 /** A pale streak heading right: a 2px lgrey tail behind a white head of length px. */
 function streak(g: pixel.Grid, [x, y]: readonly [number, number], length: number, wrap = 0): void {
   for (let i = 0; i < length + 2; i++) {
-    g.p(wrap ? mod(x + i, wrap) : x + i, y, i < 2 ? "lgrey" : "white");
+    g.p(wrap ? modulo(wrap, x + i) : x + i, y, i < 2 ? "lgrey" : "white");
   }
 }
 
@@ -452,7 +453,7 @@ const STREAK_LENGTH = 5;
 
 /** The moving field at frame f, shifted right 12px per frame; wrap 48 tiles it seamlessly. */
 function field(g: pixel.Grid, f: number, { minX = 0, wrap = 0 } = {}): void {
-  const at = (x: number): number => mod(x + f * STREAM_STEP, STREAM_SIZE);
+  const at = (x: number): number => modulo(STREAM_SIZE, x + f * STREAM_STEP);
   for (const [x, y] of FIELD_STREAKS) {
     if (at(x) >= minX) {
       streak(g, [at(x), y], STREAK_LENGTH, wrap);
@@ -460,7 +461,7 @@ function field(g: pixel.Grid, f: number, { minX = 0, wrap = 0 } = {}): void {
   }
   for (const [x, y, kind, pose] of FIELD_LEAVES) {
     if (at(x) >= minX) {
-      leaf(g, [at(x), y + (BOB[mod(pose + f, 4)] as number)], kind, pose + f, wrap);
+      leaf(g, [at(x), y + (BOB[modulo(4, pose + f)] as number)], kind, pose + f, wrap);
     }
   }
 }
@@ -511,7 +512,7 @@ function wall(): pixel.Grid {
     g.rect(0, y, 3, h, "navy");
   }
   for (let y = 1; y < 48; y++) {
-    g.p(mod(Math.floor(y / 6), 2) ? 4 : 5, y, "brown");
+    g.p(modulo(2, Math.floor(y / 6)) ? 4 : 5, y, "brown");
   }
   return g;
 }
@@ -547,9 +548,9 @@ function emitter(
 function gust(f: number): pixel.Frame {
   const g = wall();
   IVY.forEach(([y], i) => {
-    streak(g, [4 + mod(f * 3 + i * 2, 6), y + 7], 3);
+    streak(g, [4 + modulo(6, f * 3 + i * 2), y + 7], 3);
   });
-  ivy(g, 2, mod(f, 2));
+  ivy(g, 2, modulo(2, f));
   field(g, f, { minX: 6 });
   return g.px;
 }
