@@ -1,4 +1,5 @@
 import { centredAt, type EdgeBox } from "@andornaut/game-kit/runtime/rect";
+import type { HudDiscHitArea } from "@andornaut/game-kit/runtime/ui/hudDisc";
 import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 
 import {
@@ -33,12 +34,12 @@ const HINT_RADIUS = (BUTTON_FRAME - 1) / 2;
 // Each button's press area reaches TOUCH_CIRCLE_RADIUS plus the hint's radius from its centre on
 // every side, so a drag, which starts only off the buttons, draws the hint clear of each button's
 // TOUCH_CIRCLE_RADIUS; Jump's right and bottom are the canvas's, so it reaches into the
-// bottom-right corner, where a thumb reaching for it lands. The two areas are cut along the line
-// midway between the centres, so they meet and never overlap.
+// bottom-right corner, where a thumb reaching for it lands. The kit cuts the two areas along the
+// line midway between the faces' centres (pressHitArea), so they meet and never overlap.
 const RADIUS = TOUCH_CIRCLE_RADIUS + HINT_RADIUS;
 
-// A touch button's press area: area less the part nearer awayFrom (the other button's centre)
-// than centre.
+// A touch button's press area: area less the part beyond the line midway between its face and
+// the other button's (centred on awayFrom; pressHitArea).
 export interface TouchPress {
   readonly area: Rect;
   readonly awayFrom: Point;
@@ -127,32 +128,12 @@ export function pressReach(art: Rect, press: TouchPress): EdgeBox {
   };
 }
 
-// The outline of press, from its area's top-left in base pixels: its area clipped to the side of
-// the line midway between its centre and awayFrom that holds its centre, corners in order.
-export function pressOutline(press: TouchPress): readonly Point[] {
-  const { area, awayFrom, centre } = press;
-  const normal = { x: centre.x - awayFrom.x, y: centre.y - awayFrom.y };
-  const midway = { x: (centre.x + awayFrom.x) / 2, y: (centre.y + awayFrom.y) / 2 };
-  // Positive on centre's side of the line.
-  const side = (point: Point) => (point.x - midway.x) * normal.x + (point.y - midway.y) * normal.y;
-  const corners = [
-    { x: area.x, y: area.y },
-    { x: area.x + area.width, y: area.y },
-    { x: area.x + area.width, y: area.y + area.height },
-    { x: area.x, y: area.y + area.height },
-  ];
-  const outline: Point[] = [];
-  corners.forEach((from, index) => {
-    const to = corners[(index + 1) % corners.length]!;
-    const a = side(from);
-    const b = side(to);
-    if (a >= 0) {
-      outline.push(from);
-    }
-    if (a >= 0 !== b >= 0) {
-      const t = a / (a - b);
-      outline.push({ x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) });
-    }
-  });
-  return outline.map(({ x, y }) => ({ x: x - area.x, y: y - area.y }));
+// press as the kit's HUD disc hit area of the disc drawn at art: its reach past art on each side
+// (pressReach), cut along the line midway to the other disc's face (awayFrom, from this face's
+// centre).
+export function pressHitArea(art: Rect, press: TouchPress): HudDiscHitArea {
+  return {
+    ...pressReach(art, press),
+    awayFrom: { x: press.awayFrom.x - press.centre.x, y: press.awayFrom.y - press.centre.y },
+  };
 }

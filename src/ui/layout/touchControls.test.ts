@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { TOUCH_CIRCLE_RADIUS } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
-import type { Point } from "../../data/types/index.ts";
+import type { Point, Rect } from "../../data/types/index.ts";
 import { pressRoleAt } from "../../testing/touchPress.ts";
 import { pressReach, touchLayout } from "./touchControls.ts";
 
@@ -19,7 +19,12 @@ describe("the touch buttons' press areas", () => {
   const left = (centre: Point, distance: number) => ({ x: centre.x - distance, y: centre.y });
   // A button's press radius: its clear circle and the move hint's radius beyond it.
   const reach = TOUCH_CIRCLE_RADIUS + (moveHint.art.width - 1) / 2;
-  const midway = { x: (use.centre.x + jump.centre.x) / 2, y: (use.centre.y + jump.centre.y) / 2 };
+  // The faces' centres, which the kit cuts the areas midway between.
+  const face = (art: Rect) => ({ x: art.x + art.width / 2, y: art.y + art.height / 2 });
+  const midway = {
+    x: (face(use.art).x + face(jump.art).x) / 2,
+    y: (face(use.art).y + face(jump.art).y) / 2,
+  };
   // A point distance above Jump's centre, right of Use's area.
   const aboveJump = (distance: number) => ({
     x: use.press.area.x + use.press.area.width + 1,
@@ -40,19 +45,21 @@ describe("the touch buttons' press areas", () => {
     expect(roleAt(point)).toBe(role);
   });
 
-  // Each button takes every point within reach of its centre that is nearer it than the other,
-  // and Jump every point from its centre to the corner, so no press area is smaller than those.
+  // Each button takes every point within reach of its centre that is nearer its face than the
+  // other's, and Jump every point from its centre to the corner, so no press area is smaller
+  // than those.
   it("take every point of each button's cut circle and Jump's corner", () => {
     const missed: Point[] = [];
     for (let y = 0.5; y < SCREEN.height; y += 2) {
       for (let x = 0.5; x < SCREEN.width; x += 2) {
         const point = { x, y };
         const near = (centre: Point) => Math.hypot(x - centre.x, y - centre.y);
+        const nearer = (art: Rect, other: Rect) => near(face(art)) < near(face(other));
         const expected =
-          (near(jump.centre) < reach && near(jump.centre) < near(use.centre)) ||
+          (near(jump.centre) < reach && nearer(jump.art, use.art)) ||
           (x >= jump.centre.x && y >= jump.centre.y)
             ? "jump"
-            : near(use.centre) < reach && near(use.centre) < near(jump.centre)
+            : near(use.centre) < reach && nearer(use.art, jump.art)
               ? "use"
               : undefined;
         if (expected !== undefined && roleAt(point) !== expected) {

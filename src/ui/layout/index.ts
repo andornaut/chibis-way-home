@@ -67,7 +67,7 @@ export {
 } from "./stageSelectCard.ts";
 export { type IconButtonLayout, type StartScreenLayout, startScreenLayout } from "./startScreen.ts";
 export {
-  pressOutline,
+  pressHitArea,
   pressReach,
   type TouchControl,
   type TouchLayout,

@@ -1,27 +1,22 @@
+import { hudDiscHitAreaContains } from "@andornaut/game-kit/runtime/ui/hudDisc";
+
 import type { Point } from "../data/types/index.ts";
-import { pressOutline, type TouchControl, type TouchLayout } from "../ui/layout/index.ts";
+import {
+  HUD_DISC_SIZES,
+  pressHitArea,
+  type TouchControl,
+  type TouchLayout,
+} from "../ui/layout/index.ts";
 
-// Whether point lies inside polygon, by the even-odd crossing rule.
-function inside(polygon: readonly Point[], point: Point): boolean {
-  let crossings = 0;
-  polygon.forEach((from, index) => {
-    const to = polygon[(index + 1) % polygon.length]!;
-    if (
-      from.y > point.y !== to.y > point.y &&
-      point.x < from.x + ((point.y - from.y) * (to.x - from.x)) / (to.y - from.y)
-    ) {
-      crossings++;
-    }
-  });
-  return crossings % 2 === 1;
-}
-
-// What a press at point, in the game area, takes: the touch button whose press outline holds it,
-// as the browser hit-tests the discs' press areas, or move.
+// What a press at point, in the game area, takes: the touch button whose press area holds it, as
+// the browser hit-tests the discs' press areas (hudDiscHitAreaContains), or move.
 export function pressRoleAt(buttons: TouchLayout["buttons"], point: Point): TouchControl | "move" {
   const control = (["jump", "use"] as const).find((key) => {
-    const { area } = buttons[key].press;
-    return inside(pressOutline(buttons[key].press), { x: point.x - area.x, y: point.y - area.y });
+    const { art, press } = buttons[key];
+    return hudDiscHitAreaContains(HUD_DISC_SIZES.touch, pressHitArea(art, press), {
+      x: point.x - (art.x + art.width / 2),
+      y: point.y - (art.y + art.height / 2),
+    });
   });
   return control ?? "move";
 }

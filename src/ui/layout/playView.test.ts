@@ -177,7 +177,7 @@ describe("the touch controls", () => {
   });
 
   // The press areas follow the drawn buttons: each reaches its reach from its own centre, cut at
-  // the line midway between them, and Jump's into the canvas's bottom-right corner.
+  // the line midway between their faces, and Jump's into the canvas's bottom-right corner.
   it("press where the buttons are drawn", () => {
     const { buttons, moveHint } = touchOf(PHONE);
     const { jump, use } = buttons;
@@ -188,7 +188,11 @@ describe("the touch controls", () => {
       x: use.press.area.x + use.press.area.width + 1,
       y: centre.y - distance,
     });
-    const midway = { x: (use.centre.x + jump.centre.x) / 2, y: (use.centre.y + jump.centre.y) / 2 };
+    // Midway between the faces' centres, where the kit cuts the areas.
+    const midway = {
+      x: (use.art.x + jump.art.x + jump.art.width) / 2,
+      y: (use.art.y + jump.art.y + jump.art.height) / 2,
+    };
     const roles = [
       jump.centre,
       above(jump.centre, reach - 0.1),

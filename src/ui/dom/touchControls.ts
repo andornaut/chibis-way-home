@@ -19,8 +19,7 @@ import {
 } from "../chrome/touchChrome.ts";
 import {
   HUD_DISC_SIZES,
-  pressOutline,
-  pressReach,
+  pressHitArea,
   type TouchControl,
   type TouchLayout,
 } from "../layout/index.ts";
@@ -33,7 +32,6 @@ export const TOUCH_CONTROLS_PROPERTIES: LayoutValues = {
   "--touch-control-size": TOUCH_RING_FRAME,
   "--touch-control-x": 0,
   "--touch-control-y": 0,
-  "--touch-press-outline": "none",
   "--touch-view-shift-x": 0,
   "--touch-view-shift-y": 0,
 };
@@ -100,7 +98,7 @@ function buttonArt(
 
 // The touch chrome, clipped to the whole canvas. The move hint is a drawing in the scene's
 // supplied pose; Jump and Use are the kit's HUD discs on the touch art, named names, each pressing
-// in its press area (setHudDiscHitArea) cut along the line midway between them. The scene retains
+// in its press area (setHudDiscHitArea) cut along the line midway between their faces. The scene retains
 // its animation clock, visibility policy and window input geometry.
 export function createTouchControls(
   document: Document,
@@ -148,18 +146,11 @@ export function createTouchControls(
       const { element } = discs[kind];
       element.hidden = !pressable;
       element.toggleAttribute("data-touch-unshown", !shown);
-      const outline = pressOutline(press).map(
-        ({ x, y }) => `calc(var(--ui-unit) * ${x}px) calc(var(--ui-unit) * ${y}px)`,
-      );
       writeLayoutProperties(
-        {
-          "--touch-control-x": art.x + shift.x,
-          "--touch-control-y": art.y + shift.y,
-          "--touch-press-outline": `polygon(${outline.join(", ")})`,
-        },
+        { "--touch-control-x": art.x + shift.x, "--touch-control-y": art.y + shift.y },
         element,
       );
-      setHudDiscHitArea(pressReach(art, press), discs[kind]);
+      setHudDiscHitArea(pressHitArea(art, press), discs[kind]);
     }
   };
   return {

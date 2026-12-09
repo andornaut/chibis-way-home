@@ -32,8 +32,8 @@
 }
 
 /* Jump and Use: the kit's HUD discs at their art's frame, faded as the other touch chrome, fully
-   clear while the Action buttons setting hides them, when they still press. Each press area
-   (setHudDiscHitArea) is cut along the line midway between the two (--touch-press-outline). */
+   clear while the Action buttons setting hides them, when they still press. The kit cuts each
+   press area (setHudDiscHitArea) along the line midway between the two. */
 .touch-controls-scene .touch-disc {
   --ui-hud-disc-opacity: var(--touch-control-opacity);
 
@@ -45,10 +45,6 @@
 
 .touch-controls-scene .touch-disc[data-touch-unshown] {
   --ui-hud-disc-opacity: 0;
-}
-
-.touch-disc::before {
-  clip-path: var(--touch-press-outline);
 }
 
 .touch-disc:not([data-ui-pressed]) svg[data-touch-pose="held"],

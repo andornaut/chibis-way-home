@@ -147,7 +147,8 @@ it.each(layoutViews("landscape", SCREEN).map((view) => [view.name, view] as cons
     const reach = pressReach(buttons.jump.art, buttons.jump.press);
     expect(Number(jump.style.getPropertyValue("--ui-hud-disc-hit-right"))).toBe(reach.right);
     expect(at.x + buttons.jump.art.width + reach.right).toBe(canvas.width);
-    expect(jump.style.getPropertyValue("--touch-press-outline")).toMatch(/^polygon\(/);
+    // Cut toward Use, the kit clips the press area to its outline.
+    expect(jump.style.getPropertyValue("--ui-hud-disc-hit-outline")).toMatch(/^polygon\(/);
     expect(Number(view.parts.move.style.getPropertyValue("--touch-control-y"))).toBe(
       mover.y - (TOUCH_RING_FRAME - 1) / 2,
     );
