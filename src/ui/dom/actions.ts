@@ -7,9 +7,9 @@ import type { ButtonRole, ButtonSize } from "@andornaut/game-kit/runtime/ui/butt
 import {
   type ActionGroupFitOptions,
   type ActionGroupView,
+  type ArrangeAction,
   bindActionGroupFit,
   createActionGroup,
-  type DomAction,
   type DomActionGridContext,
   type DomActionGroupContext,
   type FitAction,
@@ -42,18 +42,18 @@ export function actionRole(button: HTMLElement): ButtonRole {
   return button.classList.contains("ui-text-button-primary") ? "primary" : "secondary";
 }
 
-// Each element as an action at its measured face size, for a modal frame's footer, whose actions
-// each take a size: a hidden one takes no room.
+// Each element as an action at its measured face size, for a modal frame's footer: a hidden one
+// takes no size and no room.
 export function measuredActions(
   group: ActionGroupView,
   elements: readonly HTMLElement[],
   size?: ButtonSize,
-): DomAction[] {
+): ArrangeAction[] {
   const sizes = size === undefined ? group.measure(elements) : elements.map(() => size);
   return elements.map((element, index) => ({
     element,
     role: actionRole(element),
-    size: element.hidden ? { height: 1, width: 1 } : sizes[index]!,
+    ...(element.hidden ? {} : { size: sizes[index]! }),
   }));
 }
 

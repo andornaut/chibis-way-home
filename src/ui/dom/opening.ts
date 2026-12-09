@@ -71,7 +71,6 @@ export function createOpeningView(document: Document, words: OpeningWords): Open
     if (!rendered(frame.element)) {
       return undefined;
     }
-    // A hidden Previous measures no box; measuredActions gives it the size the footer accepts.
     const [previous, next] = measuredActions(frame.footer, [buttons.previous, buttons.continue]);
     return frame.layout(
       {
