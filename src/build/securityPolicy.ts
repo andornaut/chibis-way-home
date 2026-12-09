@@ -1,22 +1,19 @@
 // The security headers the build writes to dist/_headers, which Cloudflare serves with every
 // static asset. The kit's securityHeadersPlugin adds the hashes of each page's inline <script>
 // and <style> blocks to its rule's policy, so this module names only the sources a page loads.
-import type {
-  Directives,
-  HeaderList,
-  HtmlPage,
-  PageRule,
+import {
+  type Directives,
+  type HeaderList,
+  type HeadersRule,
+  type HtmlPage,
+  type PageRule,
+  TRANSPORT_FILE_RULES,
 } from "@andornaut/game-kit/build/securityHeaders";
-import { BUILD_POINTER_URL } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 
 // Where the build writes its content-hashed files, as a _headers path pattern.
 export const HASHED_ASSET_PATH = "/assets/*";
-// The kit's build manifests (buildContract's buildManifestUrl), as a _headers path pattern.
-const BUILD_MANIFEST_PATH = "/.game-kit/manifest-*";
-// The kit's gzip group archives (buildContract's buildGroupUrl), as a _headers path pattern.
-const BUILD_GROUP_PATH = "/.game-kit/group-*.bin";
 
-// On every response. No Cache-Control: every file FILE_RULES does not name keeps the platform
+// On every response. No Cache-Control: every file no file rule names keeps the platform
 // default (max-age=0, must-revalidate), so the router worker sees a new /sw.js on the next launch.
 export const COMMON_RULE = {
   comment:
@@ -34,8 +31,10 @@ export const COMMON_RULE = {
   path: "/*",
 } as const;
 
-// Headers for files rather than pages. Cloudflare sets a header a rule names, replacing its own.
-export const FILE_RULES = [
+// Headers for files rather than pages, ending with the kit's rules for the build pointer,
+// manifests and archives it writes under /.game-kit/. Cloudflare sets a header a rule names,
+// replacing its own.
+export const FILE_RULES: readonly HeadersRule[] = [
   {
     comment: "The playable game excludes automatic response-body analytics injection.",
     headers: [
@@ -57,29 +56,8 @@ export const FILE_RULES = [
     headers: [["Cache-Control", "public, max-age=31536000, immutable"]] satisfies HeaderList,
     path: HASHED_ASSET_PATH,
   },
-  {
-    comment:
-      "The deployed build's pointer, which every launch and resume reads, so no CDN or " +
-      "browser cache may keep it.",
-    headers: [["Cache-Control", "no-store"]] satisfies HeaderList,
-    path: BUILD_POINTER_URL,
-  },
-  {
-    comment: "Each build's manifest, named by its version, so its content never changes.",
-    headers: [["Cache-Control", "public, max-age=31536000, immutable"]] satisfies HeaderList,
-    path: BUILD_MANIFEST_PATH,
-  },
-  {
-    comment:
-      "Each gzip group archive, named by its digest. The page decodes it, so it is served as " +
-      "opaque bytes that no intermediary may recode.",
-    headers: [
-      ["Content-Type", "application/octet-stream"],
-      ["Cache-Control", "public, max-age=31536000, immutable, no-transform"],
-    ] satisfies HeaderList,
-    path: BUILD_GROUP_PATH,
-  },
-] as const;
+  ...TRANSPORT_FILE_RULES,
+];
 
 // Every page's policy before its rule's sources and hashes are added. Phaser loads images
 // through blob: URLs and its default textures as data: URIs.
