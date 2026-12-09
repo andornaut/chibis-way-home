@@ -4,7 +4,7 @@ import { type ActionsView, createActions } from "./actions.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
-export { type CardFrame, closeButton, createCardFrame } from "./cardFrame.ts";
+export { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
 // A modal card of words in the HTML UI (cardFrame.ts): its title, optional text and its actions
 // in a row or a stack, with an optional close X.

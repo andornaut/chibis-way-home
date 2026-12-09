@@ -73,8 +73,8 @@ it.each([true, false])(
   (install) => {
     const view = settingsCard(install);
     expect([view.dialog.getAttribute("role"), name(view.dialog)]).toEqual(["dialog", WORDS.title]);
-    const closeArt = view.close.querySelector(".ui-close-glyph-slot > svg");
-    expect(closeArt?.getAttribute("viewBox")).toBe("0 0 24 24");
+    const closeArt = view.close.querySelector(".ui-close-face svg");
+    expect(closeArt?.getAttribute("data-ui-control-glyph")).toBe("close");
     expect(closeArt?.getAttribute("aria-hidden")).toBe("true");
     expect(focusOrder(view.dialog)).toEqual([
       WORDS.moveControls,

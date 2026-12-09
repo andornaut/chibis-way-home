@@ -45,7 +45,6 @@ export const UI_LAYOUT: LayoutValues = {
   "--card-frame": CARD_CONTENT.frameBorder,
   "--card-gap": CARD_CONTENT.gap,
   "--card-padding": CARD_CONTENT.padding,
-  "--close-size": CARD_CONTENT.closeSize,
   "--heading-line": FONT_METRICS.mainHeading.lineHeight,
   "--heading-size": FONT_METRICS.mainHeading.size,
   "--text-line": FONT_METRICS.body.lineHeight,

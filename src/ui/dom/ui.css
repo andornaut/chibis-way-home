@@ -165,34 +165,6 @@
   padding-bottom: 0;
 }
 
-/* The close X's box is its face; the card's frame places it and gives it its
-   press target (modalFrame.css). */
-.ui-close-button {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.ui-close-face {
-  display: block;
-  width: calc(var(--ui-unit) * var(--close-size) * 1px);
-  height: calc(var(--ui-unit) * var(--close-size) * 1px);
-}
-
-.ui-close-glyph-slot,
-.ui-close-glyph {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.ui-close-glyph {
-  stroke: var(--button-state-ink, var(--close-glyph-ink, var(--colour-ink)));
-}
-
 /* Focus and press fill the face inside its frame from the theme's focus and pressed slots
    (uiTheme.css, with controls.css's focus fill): the frame drops its own fill so the slot's shows.
    --button-state-fill and --button-state-ink carry the same state to compound controls. */
@@ -221,11 +193,6 @@
   color: var(--button-state-ink);
 }
 
-.ui-close-button:not(:disabled):is(:focus-visible, [data-pressed], [data-ui-pressed])
-  .ui-close-face {
-  background: var(--button-state-fill);
-}
-
 @media (forced-colors: active) {
   #game > .ui-layer {
     --ui-button-focus-fill: Highlight;
@@ -245,16 +212,6 @@
   .ui-text-button:is(:disabled, [aria-disabled="true"]) .ui-text-button-face {
     border-color: GrayText;
     color: GrayText;
-  }
-
-  .ui-close-button .ui-close-face {
-    --close-glyph-ink: ButtonText;
-
-    forced-color-adjust: none;
-  }
-
-  .ui-close-button:not(:focus-visible, [data-pressed], [data-ui-pressed]) .ui-close-face {
-    background: transparent;
   }
 }
 

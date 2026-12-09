@@ -14,6 +14,7 @@ import {
   type ButtonView,
   createButton,
 } from "@andornaut/game-kit/runtime/web/ui/dom/button";
+import { createCloseButton } from "@andornaut/game-kit/runtime/web/ui/dom/closeButton";
 import { guardClicks, type PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import {
   createFormRow,
@@ -146,6 +147,22 @@ export function createGameButton(
     getAction: currentButtonAction,
     getState: gameButtonState,
     ...options,
+    pressFeedback: "owned",
+    rule: gameHoldRule(mounted),
+  });
+  mounted.element = view.element;
+  standardButtons.set(view.element, view);
+  return view;
+}
+
+// The kit's modal close button (closeButton.css) with its X glyph, named name and bound as
+// createGameButton binds a button.
+export function createGameCloseButton(document: Document, name: string): ButtonView {
+  const mounted: { element?: HTMLButtonElement } = {};
+  const view = createCloseButton(document, {
+    getAction: currentButtonAction,
+    getState: gameButtonState,
+    name,
     pressFeedback: "owned",
     rule: gameHoldRule(mounted),
   });

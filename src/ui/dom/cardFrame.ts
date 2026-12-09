@@ -15,10 +15,9 @@ import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { createGameButton } from "../binding/index.ts";
+import { createGameCloseButton } from "../binding/index.ts";
 import { type CardWidth, FONT_METRICS, hitMargin, UI_FONT_FACE } from "../layout/index.ts";
 import { type ActionsContext, measuredActions } from "./actions.ts";
-import { createCloseGlyph } from "./controlGlyphs.ts";
 import { registerLayout, rendered } from "./layout.ts";
 
 // A modal card in the HTML UI on the kit's modal frame (modalFrame.css): the frame's backdrop
@@ -26,10 +25,10 @@ import { registerLayout, rendered } from "./layout.ts";
 // the play view the card in
 // art's ui-settings-card frame at its width family's width, centred, as tall as its content up
 // to the view's height less the screen margin, past which its body scrolls. The card holds its
-// title, its content, an optional pinned footer and an optional close X, which is last in the
-// focus order. Every part is placed from the card's outer edge in whole base px. The card's press
-// context clamps the press areas of the groups and rows added to it, and of its footer, toward
-// each other.
+// title, its content, an optional pinned footer and an optional close X (the kit's closeButton),
+// which is last in the focus order. Every part is placed from the card's outer edge in whole base
+// px. The card's press context clamps the press areas of the groups and rows added to it, and of
+// its footer, toward each other.
 
 // The play view a card is centred in.
 const VIEW = { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 } as const;
@@ -190,20 +189,6 @@ export interface CardFrame {
   setWidth(width: CardWidth): void;
 }
 
-// The close X: its box is its face and the frame gives it its press target. Its
-// name is the accessible one; it shows no text.
-export function closeButton(document: Document, name: string): HTMLButtonElement {
-  return createGameButton(
-    document,
-    {
-      className: "ui-close-button",
-      contentClassName: "ui-close-glyph-slot",
-      face: { className: "ui-close-face" },
-    },
-    { icon: createCloseGlyph(document), kind: "icon", name },
-  ).element;
-}
-
 export function createCardFrame(document: Document, options: CardFrameOptions): CardFrame {
   const frame = createModalFrame(document, {
     cardClassName: ["ui-card", options.className].filter(Boolean).join(" "),
@@ -222,7 +207,10 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
   view.className = "ui-view";
   view.append(frame.element);
   root.append(view);
-  const close = options.close === undefined ? undefined : closeButton(document, options.close);
+  const close =
+    options.close === undefined
+      ? undefined
+      : createGameCloseButton(document, options.close).element;
   if (close !== undefined) {
     frame.card.append(close);
   }

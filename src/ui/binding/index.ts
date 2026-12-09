@@ -6,6 +6,7 @@ export {
   bindGameActions,
   bindNativeGameActions,
   createGameButton,
+  createGameCloseButton,
   createGameFormRow,
   createGameHudDisc,
   createGamePager,
