@@ -3,7 +3,7 @@ import type { CardWidth } from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 
-export { type CardFrame, createCardFrame } from "./cardFrame.ts";
+export { type CardFrame, createCardFrame, kitCardFrame } from "./cardFrame.ts";
 
 // A modal card of words in the HTML UI (cardFrame.ts): its title, optional text and its actions
 // in a row or a stack in the frame's footer, below its scrolling body, with an optional close X.

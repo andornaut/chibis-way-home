@@ -20,7 +20,7 @@ export interface CardModalOptions {
 
 // The scene's input as the frame's gate. The scene opens and closes its own scope, so the frame's
 // scope reads it, and closing the frame leaves it open.
-function frameInput(input: Pick<SceneInput, "accepts" | "capture">): ModalInputGate {
+export function frameInput(input: Pick<SceneInput, "accepts" | "capture">): ModalInputGate {
   const scope: ModalInputScope = {
     accepts: () => input.accepts(),
     capture: () => input.capture(),

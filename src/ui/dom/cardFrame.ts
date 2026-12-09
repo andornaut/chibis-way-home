@@ -169,16 +169,42 @@ export interface CardFrame {
   ): void;
 }
 
+// A card frame's appearance: art's card frame over a backdrop that covers the viewport.
+const CARD_APPEARANCE = {
+  backdropCover: "viewport",
+  cardClassName: "ui-card",
+  skinClassName: "ui-frame ui-card-skin",
+  titleClassName: "ui-card-title",
+} as const;
+
+// The modal card context and frame appearance of a titled, closeable card that a kit component
+// builds in host and fits (mountModalCard), such as the update offer card: family's width,
+// centred in the play view while its frame, host's first child, is rendered.
+export function kitCardFrame(family: CardWidth, host: HTMLElement) {
+  const { context } = cardFramePlacement({ close: true, family, titled: true });
+  return {
+    appearance: CARD_APPEARANCE,
+    card: {
+      content: () => {
+        const frame = host.firstElementChild;
+        return frame !== null && rendered(frame) ? VIEW : undefined;
+      },
+      families: CARD_WIDTH,
+      family,
+      frame: { ...context, close: CLOSE },
+      onMiss: (error: RangeError) => console.warn("A UI layout does not fit", error),
+    },
+  };
+}
+
 export function createCardFrame(document: Document, options: CardFrameOptions): CardFrame {
   const frame = createModalFrame(document, {
-    backdropCover: "viewport",
-    cardClassName: ["ui-card", options.className].filter(Boolean).join(" "),
+    ...CARD_APPEARANCE,
+    cardClassName: [CARD_APPEARANCE.cardClassName, options.className].filter(Boolean).join(" "),
     ...(options.description === undefined ? {} : { description: options.description }),
     id: options.id,
     role: options.alert === true ? "alertdialog" : "dialog",
-    skinClassName: "ui-frame ui-card-skin",
     ...(options.title === undefined ? { label: options.label! } : { title: options.title }),
-    titleClassName: "ui-card-title",
   });
   frame.content.classList.add("ui-card-content");
   frame.content.querySelector(".ui-modal-text")?.classList.add("ui-card-text");

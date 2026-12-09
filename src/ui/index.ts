@@ -48,6 +48,8 @@ export {
   type CardView,
   createCard,
   createMessageCard,
+  kitCardFrame,
+  TEXT_BUTTON_APPEARANCE,
   textButton,
 } from "./dom/card.ts";
 export {

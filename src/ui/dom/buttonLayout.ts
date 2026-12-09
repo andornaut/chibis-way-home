@@ -44,7 +44,7 @@ export function refreshTextButtonFrames(root: HTMLElement): void {
     if (face === null) {
       continue;
     }
-    setTextButtonRole(button.classList.contains("ui-text-button-primary"), button);
+    setTextButtonRole(button.getAttribute("data-ui-button-role") === "primary", button);
     setButtonFrame(
       {
         borderWidths: "computed",

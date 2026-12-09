@@ -1,12 +1,14 @@
 import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
+import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
+import { TOUCH } from "../data/touch.ts";
 import { startWakeLock, stopWakeLock, updateOffer, watchPromptShown } from "../pwa/index.ts";
-import { type CardView, createCard } from "../ui/index.ts";
-import { openCardModal } from "./cardModal.ts";
-import { bindSceneButtons } from "./domTaps.ts";
-import { mountSceneView } from "./domUi.ts";
+import { createGameActionRoot, kitCardFrame, TEXT_BUTTON_APPEARANCE } from "../ui/index.ts";
+import { frameInput } from "./cardModal.ts";
+import { mountSceneView, sceneDomUi } from "./domUi.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import type { PauseScene } from "./PauseScene.ts";
@@ -16,53 +18,31 @@ import { settleSaves } from "./save.ts";
 // earlier waits for it, so the card never shows over boot or the newer-save guard.
 const ENTERED = "pause";
 
-// Shows the Update now card over whatever the player is in, pausing every other running scene
-// and letting the screen sleep, and resumes them when the card closes.
+// Runs the update scene while the Update now prompt shows, over whatever the player is in.
 export function installUpdateModalBridge(game: Game): void {
-  let paused: string[] = [];
   let waiting: (() => void) | undefined;
-  const show = () => {
-    paused = game.scene
-      .getScenes(true)
-      .filter((scene) => scene.scene.key !== "update" && scene.scene.key !== ENTERED)
-      .map((scene) => scene.scene.key);
-    for (const key of paused) {
-      game.scene.pause(key);
-    }
-    stopWakeLock();
-    game.scene.start("update");
-  };
   const unsubscribe = watchPromptShown(updateOffer, (shown) => {
     waiting?.();
     waiting = undefined;
-    if (shown) {
-      if (game.scene.isActive(ENTERED)) {
-        show();
-        return;
-      }
-      const entered = () => {
-        if (game.scene.isActive(ENTERED)) {
-          waiting?.();
-          waiting = undefined;
-          show();
-        }
-      };
-      game.events.on("poststep", entered);
-      waiting = () => game.events.off("poststep", entered);
-    } else {
+    if (!shown) {
       if (game.scene.isActive("update")) {
         game.scene.stop("update");
       }
-      for (const key of paused) {
-        if (game.scene.isPaused(key)) {
-          game.scene.resume(key);
-        }
-      }
-      if (paused.includes("zone")) {
-        startWakeLock();
-      }
-      paused = [];
+      return;
     }
+    if (game.scene.isActive(ENTERED)) {
+      game.scene.start("update");
+      return;
+    }
+    const entered = () => {
+      if (game.scene.isActive(ENTERED)) {
+        waiting?.();
+        waiting = undefined;
+        game.scene.start("update");
+      }
+    };
+    game.events.on("poststep", entered);
+    waiting = () => game.events.off("poststep", entered);
   });
   game.events.once("destroy", () => {
     waiting?.();
@@ -70,112 +50,89 @@ export function installUpdateModalBridge(game: Game): void {
   });
 }
 
-// The card's buttons, left to right in screen and focus order; the close X follows.
-type ButtonAction = "accept" | "cancel";
-type Action = ButtonAction | "close";
-const BUTTONS: readonly ButtonAction[] = ["cancel", "accept"];
-
-// The card that offers a staged update, over every other scene: its title, Cancel, Update now in
-// art's primary button, and a close X. Update now settles the save (settleSaves), then switches to
-// the staged build; Cancel, the X, back, Escape and a tap outside the card dismiss it for this
-// session. The card is HTML in the UI layer (src/ui/dom/card.ts),
-// shown once the dim of the scenes under it is ready, and its buttons act only from then: a
-// button acts when a press lands on it and lifts on it; Tab and the arrows move the keyboard's
-// focus through Cancel, Update now and the X, starting on the card itself, and Enter and Space
-// press the focused one (the kit's modalLayer). P does nothing here.
+// The kit's update offer card (mountUpdateOfferCard) over every other scene, in this game's small
+// card frame with Chibi's words: its title, Cancel, primary Update now and a close X. Update now
+// settles the save (settleSaves), then switches to the staged build; Cancel, the X, Escape, P,
+// back and a tap outside the card dismiss it for this session. While it shows, every other
+// running scene but Pause is paused and the screen may sleep; the card shows, and takes input,
+// once this scene's dim of the scenes under it is ready (showModalBackdrop), at one modal strength
+// over an already dimmed Pause world.
 export class UpdateScene extends Scene {
-  private readyToInteract = false;
-  private closeModal: (() => void) | undefined;
-
   constructor() {
     super("update");
   }
 
   create(): void {
-    this.readyToInteract = false;
-    this.closeModal = undefined;
-    const words = TEXT.update;
-    const card: CardView<ButtonAction> = createCard(document, "update-card", {
-      actions: BUTTONS.map((key) => ({ key, label: words[key], primary: key === "accept" })),
-      alert: true,
-      close: words.close,
-      title: words.title,
-      width: "small",
-    });
-    card.root.hidden = true;
-    // P closes other cards in the modal layer, not this one: it stops here, before the layer and
-    // Phaser see it.
-    const keepP = (event: KeyboardEvent) => {
-      if (event.key === "p" || event.key === "P") {
-        event.stopPropagation();
-      }
-    };
-    card.dialog.addEventListener("keydown", keepP);
-    const input = modalInput(this);
-    const guard = { gate: input };
-    const back = (event: Event) => {
-      if (!modalInput(this).accepts(event)) {
-        return;
-      }
-      event.stopImmediatePropagation();
-      updateOffer.dismiss();
-    };
-    window.addEventListener(PAGE_BACK_EVENT, back, true);
-    const stops = [
-      bindSceneButtons(
-        input,
-        guard,
-        [
-          ...BUTTONS.map((action) => ({
-            activate: () => this.act(action),
-            element: card.buttons[action],
-          })),
-          ...(card.close === undefined
-            ? []
-            : [{ activate: () => this.act("close"), element: card.close }]),
-        ],
-        card.root,
-      ),
-      () => window.removeEventListener(PAGE_BACK_EVENT, back, true),
-    ];
-    let shown = true;
-    this.events.once("shutdown", () => {
-      shown = false;
-      this.readyToInteract = false;
-      this.closeModal?.();
-      this.closeModal = undefined;
-      stops.forEach((stop) => stop());
-    });
-    mountSceneView(this, card.root);
-    const pause =
-      this.scene.isActive("pause") || this.scene.isPaused("pause")
-        ? (this.scene.get("pause") as PauseScene)
-        : undefined;
-    const backdrop = showModalBackdrop(this, pause?.modalBackdropShown() ?? false);
-    void backdrop.ready.then(() => {
-      this.readyToInteract = shown && this.sys.isActive();
-      if (this.readyToInteract) {
-        card.root.hidden = false;
-        this.closeModal = openCardModal(this, { close: () => this.defer() }, card.frame);
-      }
-    });
-  }
-
-  // Escape defers, while the modal gate accepts.
-  private defer(): void {
-    if (modalInput(this).accepts()) {
-      updateOffer.dismiss();
-    }
-  }
-
-  private act(action: Action): void {
-    if (!this.readyToInteract) {
+    const layer = sceneDomUi(this);
+    if (layer === undefined) {
       return;
     }
-    if (action === "accept") {
-      updateOffer.accept(settleSaves);
-    } else {
-      updateOffer.dismiss();
-    }
+    const root = document.createElement("div");
+    root.className = "ui-card-scene";
+    const host = document.createElement("div");
+    host.className = "ui-view";
+    root.append(host);
+    mountSceneView(this, root);
+    const input = modalInput(this);
+    const actions = createGameActionRoot({ guard: { gate: input } }, root);
+    const { appearance, card: frame } = kitCardFrame("small", host);
+    const { accept, cancel, close, title } = TEXT.update;
+    const card = mountUpdateOfferCard(
+      {
+        actions,
+        appearance: { button: TEXT_BUTTON_APPEARANCE, frame: appearance },
+        card: frame,
+        dim: () => {
+          const backdrop = showModalBackdrop(this, this.pauseDimmed());
+          return { ready: backdrop.ready, release: backdrop.destroy };
+        },
+        host,
+        id: "update-card",
+        input: frameInput(input),
+        layer: layer.modals,
+        outsideTap: { tapMaxDistance: TOUCH.tapMaxDistance },
+        pause: () => this.pauseOthers(),
+        save: settleSaves,
+        text: { ...UPDATE_OFFER_TEXT, accept, cancel, close, title },
+      },
+      updateOffer,
+    );
+    // The page's back reaches the card as its dismissal while the card takes input.
+    const back = (event: Event) => {
+      if (input.accepts(event)) {
+        event.stopImmediatePropagation();
+        updateOffer.dismiss();
+      }
+    };
+    window.addEventListener(PAGE_BACK_EVENT, back, true);
+    this.events.once("shutdown", () => {
+      window.removeEventListener(PAGE_BACK_EVENT, back, true);
+      card.dispose();
+      actions.dispose();
+    });
+  }
+
+  // Whether Pause already dims the world under its card.
+  private pauseDimmed(): boolean {
+    const shown = this.scene.isActive(ENTERED) || this.scene.isPaused(ENTERED);
+    return shown && (this.scene.get(ENTERED) as PauseScene).modalBackdropShown();
+  }
+
+  // Pauses every other running scene but Pause and lets the screen sleep. Returns the resume of
+  // those it paused, which keeps the screen awake again over a zone.
+  private pauseOthers(): () => void {
+    const scenes = this.game.scene;
+    const paused = scenes
+      .getScenes(true)
+      .map((scene) => scene.scene.key)
+      .filter((key) => key !== this.scene.key && key !== ENTERED);
+    paused.forEach((key) => scenes.pause(key));
+    stopWakeLock();
+    return () => {
+      paused.filter((key) => scenes.isPaused(key)).forEach((key) => scenes.resume(key));
+      if (paused.includes("zone")) {
+        startWakeLock();
+      }
+    };
   }
 }

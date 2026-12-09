@@ -294,8 +294,6 @@ it("keeps Menu covered through Update and retains the existing defer route befor
   };
   installUpdateModalBridge(Object.assign(f.game, { scene: sceneManager }) as unknown as Game);
   offer.listener!(true);
-  expect(f.scenes.pause).toHaveBeenCalledWith("zone");
-  expect(f.scenes.pause).not.toHaveBeenCalledWith("pause");
   const update = f.card("update");
   tap(f.pause.pauseButton);
   await settle();

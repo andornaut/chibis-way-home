@@ -7,24 +7,35 @@ import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/do
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => {
-  // A prompt snapshot with only visibility set, which is all the bridge reads.
-  const promptSnapshot = (visible: boolean): UpdateOfferSnapshot => ({
+  // A prompt snapshot with only visibility set, which is all the bridge and the card read.
+  const snapshot = (visible: boolean): UpdateOfferSnapshot => ({
     acceptFailed: false,
     accepting: false,
     version: visible ? "b" : undefined,
     visible,
   });
-  const offer = {
+  const listeners = new Set<(snapshot: UpdateOfferSnapshot) => void>();
+  let visible = false;
+  return {
     accept: vi.fn(),
+    current: () => snapshot(visible),
     dismiss: vi.fn(),
-    listener: undefined as ((visible: boolean) => void) | undefined,
+    // Hides the prompt and forgets every subscriber, between tests.
+    reset() {
+      visible = false;
+      listeners.clear();
+    },
+    // Shows or hides the prompt for every subscriber.
+    show(next: boolean) {
+      visible = next;
+      [...listeners].forEach((listener) => listener(snapshot(visible)));
+    },
     subscribe: vi.fn((listener: (snapshot: UpdateOfferSnapshot) => void) => {
-      offer.listener = (visible) => listener(promptSnapshot(visible));
-      offer.listener(false);
-      return () => undefined;
+      listeners.add(listener);
+      listener(snapshot(visible));
+      return () => listeners.delete(listener);
     }),
   };
-  return offer;
 });
 const wake = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 const saves = vi.hoisted(() => ({ settleSaves: vi.fn(async () => {}) }));
@@ -34,7 +45,7 @@ const gate = vi.hoisted(() => ({
   subscribe: vi.fn(),
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
-const backdrop = vi.hoisted(() => ({ ready: Promise.resolve() }));
+const backdrop = vi.hoisted(() => ({ destroy: vi.fn(), ready: Promise.resolve() }));
 vi.mock("phaser", () => ({ Scene: class {} }));
 vi.mock("../pwa/index.ts", async () => ({
   startWakeLock: wake.start,
@@ -58,8 +69,8 @@ vi.mock("./domUi.ts", () => ({
 }));
 
 import { TEXT_BUTTON } from "../data/layout.ts";
+import { SCREEN } from "../data/screen.ts";
 import { TEXT } from "../data/text.ts";
-import { actionRole } from "../ui/dom/actions.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { dispatchNativeKey, releaseKey } from "./nativeKeyFixture.ts";
@@ -71,6 +82,7 @@ const opened: EventEmitter[] = [];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  offer.reset();
   gate.accepts.mockReturnValue(true);
   gate.capture.mockImplementation(() => () => gate.accepts());
   backdrop.ready = Promise.resolve();
@@ -82,14 +94,42 @@ beforeEach(() => {
 afterEach(() => {
   opened.splice(0).forEach((events) => events.emit("shutdown"));
   layer.dispose();
+  vi.restoreAllMocks();
 });
 
+// Settles the dim's readiness and the card's reveal, which waits for a painted frame.
 const settle = async () => {
   await Promise.resolve();
   await Promise.resolve();
+  await new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
 };
 
-// The update card, created; shown once its dim is ready unless ready is held.
+// Gives the card the play view's box and each button a text button's face, so the kit lays the
+// card out and places its close X.
+function measure() {
+  const bounds = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.matches(".ui-modal-frame")
+      ? new DOMRect(0, 0, SCREEN.width, SCREEN.height)
+      : bounds.call(this);
+  });
+  vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.matches("button")) {
+      this.style.width ||= "72px";
+      this.style.height ||= `${TEXT_BUTTON.height}px`;
+    }
+    return [new DOMRect()] as unknown as DOMRectList;
+  });
+}
+
+// The update card for a shown prompt, its scene created over a running zone; shown once its dim
+// is ready unless ready is held.
 async function openCard(hold = false, covered = false) {
   let release = () => {};
   if (hold) {
@@ -99,15 +139,25 @@ async function openCard(hold = false, covered = false) {
   }
   const events = new EventEmitter();
   opened.push(events);
+  const paused = new Set<string>();
+  const game = {
+    getScenes: () => ["update", "pause", "zone"].map((key) => ({ scene: { key } })),
+    isPaused: (key: string) => paused.has(key),
+    pause: vi.fn((key: string) => paused.add(key)),
+    resume: vi.fn((key: string) => paused.delete(key)),
+  };
   const scene = Object.assign(new UpdateScene(), {
     events,
+    game: { scene: game },
     scene: {
       get: () => ({ modalBackdropShown: () => covered }),
       isActive: (key: string) => key === "pause" && covered,
       isPaused: () => false,
+      key: "update",
     },
-    sys: { isActive: () => true },
   });
+  measure();
+  offer.show(true);
   scene.create();
   await settle();
   const dialog = document.querySelector<HTMLElement>("[role=alertdialog]")!;
@@ -125,7 +175,7 @@ async function openCard(hold = false, covered = false) {
     dispatchNativeKey(event, document.activeElement ?? document.body);
     return event;
   };
-  return { control, dialog, events, key, release };
+  return { control, dialog, events, game, key, release };
 }
 
 const focusedName = () =>
@@ -160,7 +210,7 @@ it("centres Cancel and primary Update now as one group, 16 px apart, each at its
     { width: room },
     [TEXT.update.accept, TEXT.update.cancel].map((name) => ({
       key: name,
-      role: actionRole(control(name)),
+      role: control(name).getAttribute("data-ui-button-role") as "primary" | "secondary",
       size: { height: TEXT_BUTTON.height, width: widths.get(name)! },
     })),
   );
@@ -212,24 +262,20 @@ it("presses only the focused control: Update now accepts, Cancel and the X defer
   expect(offer.accept).toHaveBeenCalledOnce();
 });
 
-it("defers on Escape and on back while the gate accepts, and ignores P", async () => {
+it("defers on Escape, P and back while the gate accepts", async () => {
   const { key } = await openCard();
-  const heard = vi.fn();
-  window.addEventListener("keydown", heard);
-  key("p");
-  key("P");
-  window.removeEventListener("keydown", heard);
-  expect(heard).not.toHaveBeenCalled();
-  expect(offer.dismiss).not.toHaveBeenCalled();
   key("Escape");
   expect(offer.dismiss).toHaveBeenCalledOnce();
+  key("p");
+  expect(offer.dismiss).toHaveBeenCalledTimes(2);
   gate.accepts.mockReturnValue(false);
   window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   key("Escape");
-  expect(offer.dismiss).toHaveBeenCalledOnce();
+  key("P");
+  expect(offer.dismiss).toHaveBeenCalledTimes(2);
   gate.accepts.mockReturnValue(true);
   window.dispatchEvent(new Event(PAGE_BACK_EVENT));
-  expect(offer.dismiss).toHaveBeenCalledTimes(2);
+  expect(offer.dismiss).toHaveBeenCalledTimes(3);
 });
 
 it("defers on a tap outside the card, never on one that lands on it or travels", async () => {
@@ -268,13 +314,13 @@ it.each([TEXT.update.accept, TEXT.update.cancel, TEXT.update.close])(
   "guards %s until the dim under the card is ready",
   async (name) => {
     const { control, dialog, release } = await openCard(true);
-    expect(dialog.closest("[hidden]")).not.toBeNull();
+    expect(dialog.hasAttribute("data-ui-pending")).toBe(true);
     control(name).click();
     expect(offer.accept).not.toHaveBeenCalled();
     expect(offer.dismiss).not.toHaveBeenCalled();
     release();
     await settle();
-    expect(dialog.closest("[hidden]")).toBeNull();
+    expect(dialog.hasAttribute("data-ui-pending")).toBe(false);
     control(name).click();
     expect(offer.accept).toHaveBeenCalledTimes(name === TEXT.update.accept ? 1 : 0);
     expect(offer.dismiss).toHaveBeenCalledTimes(name === TEXT.update.accept ? 0 : 1);
@@ -297,17 +343,23 @@ it("keeps an already dimmed Pause world at one modal strength", async () => {
   expect(showModalBackdrop).toHaveBeenCalledWith(expect.anything(), true);
 });
 
+it("pauses the other running scenes but Pause while the card shows and resumes them after", async () => {
+  const { control, game } = await openCard();
+  expect(game.pause.mock.calls.map(([key]) => key)).toEqual(["zone"]);
+  expect(wake.stop).toHaveBeenCalledOnce();
+  control(TEXT.update.cancel).click();
+  offer.show(false);
+  expect(game.resume.mock.calls.map(([key]) => key)).toEqual(["zone"]);
+  expect(wake.start).toHaveBeenCalledOnce();
+  expect(document.querySelector("[role=alertdialog]")?.closest("[hidden]")).not.toBeNull();
+});
+
 // A game whose running scenes are keys, with pause running once entered.
 function bridgedGame(keys: string[], entered: boolean) {
   const events = new EventEmitter();
   const running = new Set([...keys, ...(entered ? ["pause"] : [])]);
-  const paused = new Set<string>();
   const scene = {
-    getScenes: () => [...running].map((key) => ({ scene: { key } })),
-    isActive: (key: string) => running.has(key) && !paused.has(key),
-    isPaused: (key: string) => paused.has(key),
-    pause: vi.fn((key: string) => paused.add(key)),
-    resume: vi.fn((key: string) => paused.delete(key)),
+    isActive: (key: string) => running.has(key),
     start: vi.fn((key: string) => running.add(key)),
     stop: vi.fn((key: string) => running.delete(key)),
   };
@@ -317,21 +369,17 @@ function bridgedGame(keys: string[], entered: boolean) {
   return { enter: () => running.add("pause"), events, scene };
 }
 
-it("shows the card wherever the player is, pausing play, and resumes it when the card closes", () => {
+it("runs the update scene wherever the player is while the prompt shows", () => {
   const { scene } = bridgedGame(["zone", "dialogue"], true);
-  offer.listener!(true);
-  expect(scene.pause.mock.calls.map(([key]) => key)).toEqual(["zone", "dialogue"]);
+  offer.show(true);
   expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
-  expect(wake.stop).toHaveBeenCalledOnce();
-  offer.listener!(false);
-  expect(scene.stop).toHaveBeenCalledWith("update");
-  expect(scene.resume.mock.calls.map(([key]) => key)).toEqual(["zone", "dialogue"]);
-  expect(wake.start).toHaveBeenCalledOnce();
+  offer.show(false);
+  expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
 });
 
 it("holds a prompt staged during boot until the game has entered play", () => {
   const { enter, events, scene } = bridgedGame(["boot"], false);
-  offer.listener!(true);
+  offer.show(true);
   events.emit("poststep");
   expect(scene.start).not.toHaveBeenCalled();
   enter();
