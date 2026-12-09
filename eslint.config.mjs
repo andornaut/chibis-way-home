@@ -169,7 +169,7 @@ const SIZE_CEILINGS = {
   "src/sim/cli.ts": { function: 217 },
   "src/sim/navigation.ts": { file: 1342, function: 564 },
   "src/sim/playability.ts": { file: 638, function: 259 },
-  "src/sim/simulate.ts": { file: 828, function: 423 },
+  "src/sim/simulate.ts": { file: 715, function: 423 },
   "src/sim/tuning.ts": { function: 182 },
   "src/sim/zoneWalk.ts": { file: 1771, function: 408 },
   "src/testing/bossScenarios.ts": { file: 644 },
