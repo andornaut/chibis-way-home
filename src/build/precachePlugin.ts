@@ -1,9 +1,9 @@
 import { mapBounded } from "@andornaut/game-kit/build/mapBounded";
+import { deferredBundleFiles } from "@andornaut/game-kit/build/precacheList";
 import {
-  bundleDependencies,
-  staticBundleDependencies,
-} from "@andornaut/game-kit/build/precacheList";
-import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
+  bundleRoots,
+  precachePlugin as kitPrecachePlugin,
+} from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
 import type { ArtManifest } from "../assets/index.ts";
@@ -30,34 +30,17 @@ export function precachePlugin(
 ): Plugin[] {
   let urls: string[] = [];
   let boot: string[] = [];
-  const deferred = new Set<string>();
-  // Keep the static entry closure and crash resources direct. The game import runs only after
-  // the launch selects its routed build.
+  let deferred = new Set<string>();
+  // Keep the static entry closure and crash resources direct. The kit archives what only a dynamic
+  // import reaches, such as the game import that runs after the launch selects its routed build.
   const archiveOnly = (url: string) =>
-    deferred.has(url) ||
-    atlas.pageUrls().includes(url) ||
-    (url.endsWith(".json") && boot.includes(url));
+    atlas.pageUrls().includes(url) || (url.endsWith(".json") && boot.includes(url));
   const emitArt: Plugin = {
     apply: "build",
     async generateBundle(_options, bundle) {
-      const entries = Object.values(bundle).filter((file) => file.type === "chunk" && file.isEntry);
-      const game = Object.values(bundle).find(
-        (file) => file.type === "chunk" && file.facadeModuleId?.endsWith("/src/game.ts"),
+      deferred = new Set(
+        deferredBundleFiles(bundle, bundleRoots(bundle)).map((name) => `/${name}`),
       );
-      if (game === undefined) {
-        this.error("The deferred game entry is missing");
-      }
-      const direct = new Set(
-        staticBundleDependencies(
-          bundle,
-          entries.map(({ fileName }) => fileName),
-        ),
-      );
-      for (const name of bundleDependencies(bundle, [game.fileName])) {
-        if (!direct.has(name)) {
-          deferred.add(`/${name}`);
-        }
-      }
       const { publicDir } = this.environment.config;
       const read = (url: string) => this.fs.readFile(`${publicDir}${url}`);
       const manifest = JSON.parse(
@@ -81,7 +64,7 @@ export function precachePlugin(
     kitPrecachePlugin({
       boot: () => [...boot, ...atlas.pageUrls()],
       buildId,
-      groupedFirstInstall: { archiveOnly },
+      groupedFirstInstall: { archiveOnly, deferDynamicImports: true },
       hashedFiles: () => ({ sounds: SOUNDS, urls: [...urls, ...atlas.pageUrls()] }),
       pageHtmlFile,
       policy: CACHE_POLICY,

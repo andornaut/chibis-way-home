@@ -67,12 +67,9 @@ export function homePagePlugin(): Plugin {
 }
 
 // The kit's web manifest plugin, writing the home page's description into the web app manifest
-// (public/manifest.webmanifest) in place of its "%HOME_DESCRIPTION%" string, in dev and in the
-// build output. vite.config.ts lists it after the kit's hashedIconsPlugin and before
-// precachePlugin.
+// (public/manifest.webmanifest) in place of its "%HOME_DESCRIPTION%" string (the kit's default
+// token), in dev and in the build output. vite.config.ts lists it after the kit's
+// hashedIconsPlugin and before precachePlugin.
 export function webManifestPlugin(): Plugin {
-  return kitWebManifestPlugin({
-    token: '"%HOME_DESCRIPTION%"',
-    value: TEXT.homePage.description,
-  });
+  return kitWebManifestPlugin({ value: TEXT.homePage.description });
 }
