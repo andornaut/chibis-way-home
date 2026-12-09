@@ -1,4 +1,5 @@
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { chance } from "@andornaut/game-kit/runtime/random";
 
 import type { RandomStreams } from "../../ai/index.ts";
 import { EDGE } from "../../core/index.ts";
@@ -358,7 +359,7 @@ export function wanderStep(
     const random = world.decisions(`wander:${moves}`);
     const every = between(random, wander.everySeconds);
     const hold = between(random, wander.holdSeconds);
-    const side: -1 | 1 = random() < 0.5 ? -1 : 1;
+    const side: -1 | 1 = chance(random, 0.5) ? -1 : 1;
     if (wander.hop !== undefined) {
       return {
         kind: "again",

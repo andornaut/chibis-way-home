@@ -1,3 +1,5 @@
+import { randomInt } from "@andornaut/game-kit/runtime/random";
+
 import { ZONE_MAP } from "../data/map.ts";
 import type { ZonePlan } from "../data/types/index.ts";
 import { RECIPES } from "../data/zones.ts";
@@ -13,7 +15,7 @@ import { commitStageGift, prepareStageGift, recentStageChunks } from "./save.ts"
 
 // Rules stay seeded; the scene supplies entropy.
 export function newSeed(): number {
-  return Math.floor(Math.random() * SEED_LIMIT);
+  return randomInt(Math.random, 0, SEED_LIMIT);
 }
 
 export const SCENE_ENTRY: StageEntryContext = {
