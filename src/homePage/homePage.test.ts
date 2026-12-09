@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import manifest from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
-import { gameNameHtml, homePageHtml, webManifestJson } from "../build/homePageHtml.ts";
+import { gameNameHtml, homePageHtml, webManifestPlugin } from "../build/homePageHtml.ts";
 import { CHUNKS } from "../data/chunks.ts";
 import { TEXT } from "../data/text.ts";
 import { RECIPES } from "../data/zones.ts";
@@ -67,11 +67,17 @@ it("keeps Play before Install with the kit gap and omits only homepage navigatio
 });
 
 it("renders the home page's description into the web app manifest", async () => {
-  const text = { ...TEXT, homePage: { ...TEXT.homePage, description: 'A "bird" & <ferret>' } };
-  const json = await readFile(WEB_MANIFEST, "utf8");
-  expect(JSON.parse(webManifestJson(text, json))).toMatchObject({
-    description: 'A "bird" & <ferret>',
-  });
+  const file = { source: await readFile(WEB_MANIFEST, "utf8"), type: "asset" };
+  const generateBundle = webManifestPlugin().generateBundle as (
+    this: { error(message: string): never },
+    options: unknown,
+    bundle: Record<string, typeof file>,
+  ) => void;
+  const error = (message: string): never => {
+    throw new Error(message);
+  };
+  generateBundle.call({ error }, {}, { "manifest.webmanifest": file });
+  expect(JSON.parse(file.source)).toMatchObject({ description: TEXT.homePage.description });
 });
 
 describe("the logos", () => {

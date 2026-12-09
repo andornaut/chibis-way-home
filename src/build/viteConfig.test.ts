@@ -26,7 +26,7 @@ it("retains the game's ordered HTML, loading, atlas, offline and security pipeli
     "bird-atlas",
     "game-kit-phaser-build",
     "game-kit-hashed-icons",
-    "home-page-web-manifest",
+    "game-kit-web-manifest",
     "chibis-way-home-public-files",
     "chibis-way-home-precache-art",
     "game-kit-precache",
