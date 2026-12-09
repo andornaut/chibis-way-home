@@ -121,25 +121,9 @@ function elementState(element: HTMLButtonElement): ButtonState {
   };
 }
 
-// Every element bound through bindGameAction.
-const boundElements = new WeakSet<HTMLElement>();
-
-// Whether a click on target belongs to element: no other bound control lies between them.
-function nearestBound(element: HTMLElement, target: EventTarget | null): boolean {
-  for (
-    let node = target instanceof Element ? target : null;
-    node !== null && node !== element;
-    node = node.parentElement
-  ) {
-    if (node instanceof HTMLElement && boundElements.has(node)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 // Binds action on root: a kit control takes it as its own action, any other element as a root
-// action, which answers only clicks no nested bound control takes. Returns its removal.
+// action, which answers only clicks no nested bound control takes (the kit's root acts through the
+// nearest bound control). Returns its removal.
 export function bindGameAction(root: ActionRoot, action: GameAction): () => void {
   const { element } = action;
   const control = kitControls.get(element);
@@ -148,7 +132,6 @@ export function bindGameAction(root: ActionRoot, action: GameAction): () => void
       ? root.bind(
           {
             activate: action.activate,
-            admitClick: (event) => nearestBound(element, event.target),
             available: action.available,
             ...(action.hold === undefined ? {} : { hold: action.hold }),
             get identity() {
@@ -164,13 +147,11 @@ export function bindGameAction(root: ActionRoot, action: GameAction): () => void
           element,
         )
       : root.bindView(control.view);
-  boundElements.add(element);
   if (control !== undefined && !control.own) {
     control.action = action;
   }
   return () => {
     unbind();
-    boundElements.delete(element);
     if (control?.action === action) {
       delete control.action;
     }
