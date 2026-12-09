@@ -7,15 +7,20 @@
 // a fresh document already runs a complete staged build, which the router promotes silently at
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
-import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import type {
+  LaunchResult,
+  NetworkPlayNotice,
+} from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
 import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 import {
   type BrowserLaunchPreparation,
   createLaunch,
+  createReplayState,
   type LaunchContext,
   prepareBrowserLaunch,
   type PreparedBrowserLaunch,
+  type RequiredUpdateState,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import {
   createPageBackNavigation,
@@ -31,8 +36,6 @@ import { requestPersistentStorage } from "@andornaut/game-kit/runtime/web/pwa/st
 import { installationFailure, launchLoading } from "../loading/index.ts";
 import { CACHE_POLICY, SERVICE_WORKER_URL, SOUND_FORMAT } from "./cachePolicy.ts";
 import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
-import { createNetworkPlay } from "./networkPlay.ts";
-import { createRequiredUpdate } from "./requiredUpdate.ts";
 import { createUpdateOffer } from "./updateOffer.ts";
 
 export { CACHE_POLICY, SOUNDS } from "./cachePolicy.ts";
@@ -45,10 +48,12 @@ const BACK_GUARD_KEY = "birdBackGuard";
 let launch: ReturnType<typeof createLaunch> | undefined;
 // The staged update's Update now prompt, which UpdateScene shows over whatever the player is in.
 export const updateOffer = createUpdateOffer();
-// The forced update for a save a newer version wrote (requireNewer), as the kit reports it.
-export const requiredUpdate = createRequiredUpdate();
-// A device that could not install the game, which plays from the network and shows a notice.
-export const networkPlay = createNetworkPlay();
+// The forced update for a save a newer version wrote (requireNewer), as the kit reports it: each
+// report reaches every listener, and a new listener gets the latest at once.
+export const requiredUpdate = createReplayState<RequiredUpdateState>();
+// A device that could not install the game, which plays from the network: the launch reports it
+// (onNetworkPlay) before the game exists, and the notice scene takes the first report once.
+export const networkPlay = createReplayState<NetworkPlayNotice>();
 
 // The page's platform Back owner, which also holds Exit eligibility.
 let backNavigation: PageBackNavigation | undefined;

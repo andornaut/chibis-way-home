@@ -153,7 +153,7 @@ export class AchievementNoticeScene extends Scene {
       }
       this.clear();
     }
-    if (!blocked && networkPlay.take()) {
+    if (!blocked && networkPlay.take() !== undefined) {
       this.show({ kind: "networkPlay" });
       return;
     }

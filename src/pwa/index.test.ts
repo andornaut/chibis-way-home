@@ -248,7 +248,10 @@ it("plays from the network where the device cannot install, arming its notice on
   });
   const pwa = await import("./index.ts");
   expect(await pwa.setupPhoneApp(preparation, beforeLaunch)).toBe("play");
-  expect([pwa.networkPlay.take(), pwa.networkPlay.take()]).toEqual([true, false]);
+  expect([pwa.networkPlay.take(), pwa.networkPlay.take()]).toEqual([
+    { reason: "quota" },
+    undefined,
+  ]);
   expect(loading.failed).not.toHaveBeenCalled();
   expect(feedback.reportFailure).not.toHaveBeenCalled();
   // Loading failed has no unsupported or quota path: those reasons reach only onNetworkPlay.

@@ -317,7 +317,7 @@ describe("the network play notice", () => {
       });
       scene.update(0, 0);
     };
-    networkPlay.report();
+    networkPlay.report({ reason: "quota" });
     await step(0);
     expect({
       frame: frame().hidden,
@@ -340,7 +340,7 @@ describe("the network play notice", () => {
     expect([panel().dataset.notice, frame().hidden]).toEqual(["achievement", false]);
     await step(ACHIEVEMENT_NOTICE_SECONDS * 1000);
     expect(scene.showing()).toBe(false);
-    networkPlay.report();
+    networkPlay.report({ reason: "quota" });
     await step(0);
     expect(scene.showing()).toBe(false);
     scene.events.emit("shutdown");

@@ -49,8 +49,8 @@ vi.mock("phaser", async () => {
 });
 vi.mock("../save.ts", () => ({ loadProgress: startup.load, probeSaveAge: startup.probe }));
 vi.mock("../../pwa/index.ts", async () => {
-  const { createRequiredUpdate } = await import("../../pwa/requiredUpdate.ts");
-  return { requireNewer: startup.requireNewer, requiredUpdate: createRequiredUpdate() };
+  const { createReplayState } = await import("@andornaut/game-kit/runtime/web/pwa/dom/launch");
+  return { requireNewer: startup.requireNewer, requiredUpdate: createReplayState() };
 });
 vi.mock("../domUi.ts", () => ({
   mountSceneView: startup.mount,
