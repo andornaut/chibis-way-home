@@ -10,6 +10,13 @@ type ShortcutKeyOptions = ShortcutEventOptions & ShortcutTargetOptions;
 // something in them has focus.
 const OWNED_KEYS = "[role=textbox],dialog[open]";
 
+// The gameplay keys held in play: text entry and buttons, native or by role, own their keys, so a
+// button that takes the focus releases the keys held before it.
+export const GAMEPLAY_SHORTCUT_KEYS = {
+  activators: "reject",
+  keyCode229: "admit",
+} as const satisfies ShortcutKeyOptions;
+
 // The page's P key, read even after an earlier listener handled it.
 export const PAGE_SHORTCUT_KEYS = {
   contentEditable: "admit",

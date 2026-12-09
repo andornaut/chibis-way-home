@@ -13,20 +13,24 @@ const LEFT_KEYS = ["ArrowLeft", "KeyA", "KeyH"];
 const RIGHT_KEYS = ["ArrowRight", "KeyD", "KeyL"];
 const JUMP_KEYS = ["ArrowUp", "KeyK", "KeyW", "Space"];
 const USE_KEYS = ["Enter", "KeyE", "KeyF"];
-const GAMEPLAY_KEYS = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...JUMP_KEYS, ...USE_KEYS]);
+// The KeyboardEvent codes that move, jump and use in play.
+export const GAMEPLAY_KEYS: ReadonlySet<string> = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...JUMP_KEYS,
+  ...USE_KEYS,
+]);
 
-export function isGameplayKey(code: string): boolean {
-  return GAMEPLAY_KEYS.has(code);
-}
-
-// KeyboardEvent codes and eligible mouse-button controls held. Left and right together cancel.
-export function keyIntent(held: ReadonlySet<string>): Intent {
-  const left = LEFT_KEYS.some((key) => held.has(key));
-  const right = RIGHT_KEYS.some((key) => held.has(key));
+// KeyboardEvent codes and eligible mouse-button controls held, in any of the sets. Left and right
+// together cancel.
+export function keyIntent(...sets: readonly ReadonlySet<string>[]): Intent {
+  const held = (key: string) => sets.some((set) => set.has(key));
+  const left = LEFT_KEYS.some(held);
+  const right = RIGHT_KEYS.some(held);
   return {
-    jump: held.has(MOUSE_KEYS.jump) || JUMP_KEYS.some((key) => held.has(key)),
+    jump: held(MOUSE_KEYS.jump) || JUMP_KEYS.some(held),
     move: left === right ? 0 : left ? -1 : 1,
-    use: held.has(MOUSE_KEYS.use) || USE_KEYS.some((key) => held.has(key)),
+    use: held(MOUSE_KEYS.use) || USE_KEYS.some(held),
   };
 }
 

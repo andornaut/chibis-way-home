@@ -142,15 +142,19 @@ export { DEATH_ACTIONS, type DeathAction, deathKeyAction } from "./input/deathIn
 export { frameTurn } from "./input/frameTurn.ts";
 export {
   combineIntents,
+  GAMEPLAY_KEYS,
   type HeldTouch,
   keyIntent,
   touchIntent,
   touchRoleAt,
 } from "./input/intent.ts";
-export { gameplayKeyHandlers } from "./input/keyboardActions.ts";
 export { MAP_ACTIONS, type MapAction, mapKeyAction } from "./input/mapInput.ts";
 export { listenMouseActions } from "./input/mouseActions.ts";
-export { NAVIGATION_SHORTCUT_KEYS, PAGE_SHORTCUT_KEYS } from "./input/shortcutKeys.ts";
+export {
+  GAMEPLAY_SHORTCUT_KEYS,
+  NAVIGATION_SHORTCUT_KEYS,
+  PAGE_SHORTCUT_KEYS,
+} from "./input/shortcutKeys.ts";
 export { stagePickerKey } from "./input/stageSelectInput.ts";
 export { achievementsCardProperties, achievementsPerPage } from "./layout/index.ts";
 export { ACTION_HELP } from "./layout/index.ts";

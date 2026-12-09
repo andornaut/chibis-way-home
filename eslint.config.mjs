@@ -159,7 +159,7 @@ const SIZE_CEILINGS = {
   "src/scenes/MapScene.ts": { file: 585, function: 184 },
   "src/scenes/PauseScene.ts": { file: 880 },
   "src/scenes/world/zoneObjectArt.ts": { file: 764, function: 211 },
-  "src/scenes/ZoneScene.ts": { file: 1624 },
+  "src/scenes/ZoneScene.ts": { file: 1623 },
   "src/sim/bossProperties.ts": { file: 1024, function: 247 },
   "src/sim/cli.ts": { function: 217 },
   "src/sim/navigation.ts": { file: 1342, function: 564 },

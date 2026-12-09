@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
+import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
 import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -12,8 +14,9 @@ import {
   declareFocusOrder,
   type GameAction,
 } from "../ui/binding/actionBinding.ts";
-import { gameplayKeyHandlers } from "../ui/input/keyboardActions.ts";
+import { GAMEPLAY_KEYS } from "../ui/input/intent.ts";
 import { mapKeyAction } from "../ui/input/mapInput.ts";
+import { GAMEPLAY_SHORTCUT_KEYS } from "../ui/input/shortcutKeys.ts";
 import {
   mapDirectionalKey,
   registerGameplayForeground,
@@ -140,15 +143,9 @@ it("keeps bare gameplay holds separate from focused and restored HUD actions", (
   const button = document.createElement("button");
   root.append(button);
   const activate = vi.fn();
-  const held = new Set<string>();
-  const keys = gameplayKeyHandlers(() => true, canvas, held);
-  window.addEventListener("keydown", keys.down);
-  window.addEventListener("keyup", keys.up);
-  stops.push(() => {
-    keys.dispose();
-    window.removeEventListener("keydown", keys.down);
-    window.removeEventListener("keyup", keys.up);
-  });
+  const keys = createHeldKeys({ admission: GAMEPLAY_SHORTCUT_KEYS, codes: GAMEPLAY_KEYS });
+  const { held } = keys;
+  stops.push(bindHeldKeys({ view: window }, keys));
   stops.push(bindAction({ activate, available: () => true, element: button }, root));
   stops.push(registerGameplayForeground(scene, root));
   key(canvas, "w", "KeyW");

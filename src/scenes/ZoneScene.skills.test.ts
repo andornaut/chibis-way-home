@@ -90,7 +90,7 @@ it.each<SkillId | null>([null, "dash", "doubleJump", "speedy"])(
       },
       clock: frameSteps({ maxFrameMs: 100, stepMs: STEP_MS }, 0, startStepClock).clock,
       drawDeath: vi.fn(),
-      heldKeys: new Set(["MouseLeft", "MouseRight"]),
+      heldMouse: new Set(["MouseLeft", "MouseRight"]),
       layout: { areas: {} },
       loading: false,
       openProximityDialogue: () => false,
@@ -114,69 +114,56 @@ it.each<SkillId | null>([null, "dash", "doubleJump", "speedy"])(
 const PAGE_BUTTON = { closest: () => ({}) };
 
 it("keeps key aliases in active play and leaves native controls and modal input alone", () => {
-  class HudButton {}
-  vi.stubGlobal("HTMLButtonElement", HudButton);
-  const keyboard = new EventEmitter();
+  const view = Object.assign(new EventTarget(), {
+    document: Object.assign(new EventTarget(), { visibilityState: "visible" }),
+  });
+  vi.stubGlobal("window", view);
   const events = new EventEmitter();
-  const gameEvents = new EventEmitter();
-  const hud = new HudButton();
-  const bare = {};
   const state = { active: true, covered: false };
   const scene = Object.assign(new ZoneScene(), {
     events,
-    game: {
-      canvas: {
-        ownerDocument: { body: bare, documentElement: {} },
-        parentElement: {
-          addEventListener: vi.fn(),
-          contains: (target: unknown) => target === hud,
-          removeEventListener: vi.fn(),
-        },
-      },
-      events: gameEvents,
-    },
-    input: { keyboard },
     playCovered: () => state.covered,
     scene: { isActive: () => state.active },
-  }) as unknown as { heldKeys: Set<string>; watchKeys(): void };
+  }) as unknown as { heldKeys: { held: ReadonlySet<string> }; watchKeys(): void };
   routing.accepts = true;
   scene.watchKeys();
-  const send = (type: string, code: string, target = bare, repeat = false) => {
+  const bare = {};
+  const send = (type: string, code: string, target: object = bare, repeat = false) => {
     const event = new Event(type, { cancelable: true });
     Object.defineProperties(event, {
       code: { value: code },
       repeat: { value: repeat },
       target: { value: target },
     });
-    keyboard.emit(type, event);
+    view.dispatchEvent(event);
     return event;
   };
-  expect(send("keydown", "KeyH", hud).defaultPrevented).toBe(false);
-  expect(keyIntent(scene.heldKeys).move).toBe(0);
-  expect(send("keydown", "KeyH", bare).defaultPrevented).toBe(true);
-  expect(keyIntent(scene.heldKeys).move).toBe(-1);
-  expect(send("keydown", "Space", hud).defaultPrevented).toBe(false);
-  expect(send("keydown", "Enter", hud).defaultPrevented).toBe(false);
-  expect(send("keydown", "KeyK", {}).defaultPrevented).toBe(false);
+  const held = () => scene.heldKeys.held;
+  expect(send("keydown", "KeyH", PAGE_BUTTON).defaultPrevented).toBe(false);
+  expect(keyIntent(held()).move).toBe(0);
+  expect(send("keydown", "KeyH").defaultPrevented).toBe(true);
+  expect(keyIntent(held()).move).toBe(-1);
+  expect(send("keydown", "Space", PAGE_BUTTON).defaultPrevented).toBe(false);
+  expect(send("keydown", "Enter", PAGE_BUTTON).defaultPrevented).toBe(false);
   expect(send("keydown", "ArrowDown").defaultPrevented).toBe(false);
   routing.accepts = false;
   routing.clear();
   expect(send("keydown", "KeyL").defaultPrevented).toBe(false);
-  expect(scene.heldKeys.size).toBe(0);
+  expect(held().size).toBe(0);
   routing.accepts = true;
   expect(send("keydown", "KeyH", bare, true).defaultPrevented).toBe(true);
-  expect(scene.heldKeys.size).toBe(0);
+  expect(held().size).toBe(0);
   expect(send("keydown", "Enter").defaultPrevented).toBe(true);
-  expect(keyIntent(scene.heldKeys).use).toBe(true);
-  send("keyup", "Enter", hud);
-  expect(scene.heldKeys.size).toBe(0);
+  expect(keyIntent(held()).use).toBe(true);
+  send("keyup", "Enter", PAGE_BUTTON);
+  expect(held().size).toBe(0);
   send("keydown", "KeyK");
-  expect(keyIntent(scene.heldKeys).jump).toBe(true);
-  gameEvents.emit("blur");
-  expect(scene.heldKeys.size).toBe(0);
+  expect(keyIntent(held()).jump).toBe(true);
+  view.dispatchEvent(new Event("blur"));
+  expect(held().size).toBe(0);
   events.emit("shutdown");
-  expect(keyboard.listenerCount("keydown")).toBe(0);
-  expect(gameEvents.listenerCount("blur")).toBe(0);
+  expect(send("keydown", "KeyK").defaultPrevented).toBe(false);
+  expect(held().size).toBe(0);
 });
 
 // A skill target's centre from its top-left.
@@ -225,7 +212,7 @@ function touchFixture() {
     buttonTouches: Set<number>;
     actionButtonsShown: boolean;
     touchVisuals: TouchControlsState["controls"];
-    heldKeys: Set<string>;
+    heldMouse: Set<string>;
     heldTouches: Map<number, HeldTouch>;
     clearControls(): void;
     update(time: number): void;
@@ -300,7 +287,7 @@ it.each(["dash", "doubleJump", "speedy", "pause", "use", "jump", "page button"])
     const target = control === "use" || control === "jump" ? f.canvas : PAGE_BUTTON;
     f.mouse("mousedown", 0, 1, point, target);
     f.mouse("mousemove", 0, 1, { x: 250, y: 180 });
-    expect(f.scene.heldKeys.size).toBe(0);
+    expect(f.scene.heldMouse.size).toBe(0);
     expect(f.scene.heldTouches.size).toBe(0);
     f.mouse("mouseup", 0, 0, { x: 250, y: 180 });
     f.events.emit("shutdown");
@@ -314,16 +301,16 @@ it("clears actual mouse holds without reviving them and preserves a separate tou
   f.send("pointerdown", 1, point);
   f.send("pointermove", 1, { ...point, x: point.x + TOUCH.moveDeadZone + 1 });
   f.mouse("mousedown", 0, 1, point);
-  expect(keyIntent(f.scene.heldKeys)).toEqual({ jump: true, move: 0, use: false });
+  expect(keyIntent(f.scene.heldMouse)).toEqual({ jump: true, move: 0, use: false });
   expect(touchIntent(TOUCH, [...f.scene.heldTouches.values()]).move).toBe(1);
   expect(f.draw()).toBe(true);
   f.mouse("mouseup", 0, 0, point, { closest: () => ({}) });
-  expect(f.scene.heldKeys.size).toBe(0);
+  expect(f.scene.heldMouse.size).toBe(0);
   expect(f.scene.heldTouches.has(1)).toBe(true);
   f.mouse("mousedown", 2, 2, point);
   f.scene.clearControls();
   f.mouse("mousemove", 0, 2, point);
-  expect(f.scene.heldKeys.size).toBe(0);
+  expect(f.scene.heldMouse.size).toBe(0);
   f.events.emit("shutdown");
 });
 
@@ -335,11 +322,11 @@ it("suppresses the context menu only after the canvas consumed that right press"
   expect(menu().defaultPrevented).toBe(false);
   f.state.covered = true;
   f.mouse("mousedown", 2, 2, at);
-  expect(f.scene.heldKeys.size).toBe(0);
+  expect(f.scene.heldMouse.size).toBe(0);
   expect(menu().defaultPrevented).toBe(false);
   f.state.covered = false;
   f.mouse("mousedown", 2, 2, at);
-  expect(keyIntent(f.scene.heldKeys)).toEqual({ jump: false, move: 0, use: true });
+  expect(keyIntent(f.scene.heldMouse)).toEqual({ jump: false, move: 0, use: true });
   expect(menu().defaultPrevented).toBe(true);
   f.mouse("mouseup", 2, 0, at);
   f.mouse("mousedown", 2, 2, at, PAGE_BUTTON);
@@ -379,7 +366,7 @@ it("uses complete mouse clicks on the first playable step and discards cleared c
   f.mouse("mousedown", 2, 2, at);
   f.mouse("mouseup", 2, 0, at);
   expect(f.mouse("contextmenu", 2, 0, at).defaultPrevented).toBe(true);
-  expect(f.scene.heldKeys.size).toBe(0);
+  expect(f.scene.heldMouse.size).toBe(0);
   scene.update(STEP_MS / 2);
   expect(step).not.toHaveBeenCalled();
   scene.update(STEP_MS * 2);

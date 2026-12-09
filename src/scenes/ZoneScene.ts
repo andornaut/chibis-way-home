@@ -10,11 +10,13 @@ import {
   startStepClock,
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
+import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
 import { viewPoint } from "@andornaut/game-kit/runtime/view/renderScale";
 import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
+import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
 import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 import { Core, type GameObjects, Scale, Scene, Scenes, type Tilemaps } from "phaser";
 
@@ -116,7 +118,8 @@ import {
   createStageProgress,
   createTouchControls,
   frameTurn,
-  gameplayKeyHandlers,
+  GAMEPLAY_KEYS,
+  GAMEPLAY_SHORTCUT_KEYS,
   type HeldTouch,
   keyIntent,
   listenMouseActions,
@@ -227,7 +230,14 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   private restoreDeathCamera: (() => void) | undefined;
   private loading = true;
   private zone!: ZoneState;
-  private readonly heldKeys = new Set<string>();
+  // The gameplay keys held in active play (the kit's held keys).
+  private readonly heldKeys = createHeldKeys({
+    accepts: (event) =>
+      !this.playCovered() && this.scene.isActive() && modalInput(this).accepts(event),
+    admission: GAMEPLAY_SHORTCUT_KEYS,
+    codes: GAMEPLAY_KEYS,
+  });
+  private readonly heldMouse = new Set<string>();
   private readonly mousePresses = new Set<string>();
   private readonly heldTouches = new Map<number, HeldTouch>();
   private readonly buttonTouches = new Set<number>();
@@ -753,7 +763,10 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.clock = frame.clock;
     const frameStart = this.zone;
     let touches = [...this.heldTouches.values()];
-    const intent = combineIntents(keyIntent(this.heldKeys), touchIntent(TOUCH, touches));
+    const intent = combineIntents(
+      keyIntent(this.heldKeys.held, this.heldMouse),
+      touchIntent(TOUCH, touches),
+    );
     if (this.opening && doorPhase(this.opening.ms, time - this.opening.at) === "room") {
       this.openRoom();
     }
@@ -1137,6 +1150,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
 
   private clearDesktopInput(): void {
     this.heldKeys.clear();
+    this.heldMouse.clear();
     this.mousePresses.clear();
   }
 
@@ -1541,7 +1555,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
         return role === "move" || !this.actionButtonsShown;
       },
       window,
-      this.heldKeys,
+      this.heldMouse,
       this.mousePresses,
     );
     this.events.once("shutdown", stopListening);
@@ -1555,24 +1569,9 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       this.heldTouches.clear();
       this.presses.clear();
     });
-    const keyboard = this.input.keyboard;
-    const { dispose, down, up } = gameplayKeyHandlers(
-      (event) => !this.playCovered() && this.scene.isActive() && input.accepts(event),
-      this.game.canvas,
-      this.heldKeys,
-    );
-    // A key released while the page is hidden never sends keyup.
-    const clear = () => this.clearDesktopInput();
-    keyboard?.on("keydown", down);
-    keyboard?.on("keyup", up);
-    this.game.events.on("blur", clear);
-    this.events.once("shutdown", () => {
-      dispose();
-      keyboard?.off("keydown", down);
-      keyboard?.off("keyup", up);
-      this.game.events.off("blur", clear);
-      clear();
-    });
+    // The kit releases every key on blur and page hide, since a key released meanwhile never
+    // sends keyup, and when the scene shuts down.
+    this.events.once("shutdown", bindHeldKeys({ view: window }, this.heldKeys));
   }
 
   private watchTouches(): void {
