@@ -1,10 +1,8 @@
-import { createPageDivider } from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
-import { slice } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
 import { CARD_CONTENT, DEATH_CARD, STAGE_PREVIEW, STAGE_SUMMARY } from "../../data/layout.ts";
 import type { DialogueSpeaker } from "../../data/types/index.ts";
@@ -29,7 +27,6 @@ const STAT_BELOW_BASELINE =
 // The layout properties stageSummary.css reads, in base px, written on the summary's view with
 // its rows' gaps (stageSummaryGaps).
 export const STAGE_SUMMARY_LAYOUT: LayoutValues = {
-  "--run-stats-divider": slice(DEATH_CARD.dividerWidth),
   "--summary-padding": CARD_CONTENT.padding,
   "--summary-preview-height": STAGE_SUMMARY.previewHeight,
   "--summary-preview-width":
@@ -151,13 +148,9 @@ export function createStageSummary(
   preview.alt = "";
   const stats = createRunStats(
     document,
-    { columnGap: 2 * CARD_CONTENT.padding, sizing: { mode: "equal" } },
+    { columnGap: 0, divider: DEATH_CARD.dividerWidth, sizing: { mode: "equal" } },
     [words.stats, words.totals],
   );
-  const divider = createPageDivider(document);
-  divider.classList.add("ui-run-stats-divider");
-  divider.setAttribute("aria-hidden", "true");
-  stats.append(divider);
   dialog.append(
     zone,
     text("p", "stage-summary-stage ui-text-body", words.stage),

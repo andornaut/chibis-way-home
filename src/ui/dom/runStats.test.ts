@@ -25,8 +25,13 @@ const read = (stats: HTMLElement) =>
   );
 
 it("lists each column's metrics as label and value pairs, a hidden divider between columns", () => {
-  const stats = createRunStats(document, { columnGap: 16, divider: 2 }, columns);
+  const stats = createRunStats(document, { columnGap: 0, divider: 2 }, columns);
   expect(read(stats)).toEqual([pairs[0], "true", pairs[1]]);
+  const divider = stats.querySelector("hr[data-ui-page-divider-clearance]");
+  expect(divider?.getAttribute("aria-orientation")).toBe("vertical");
+  expect(stats.style.getPropertyValue("--run-stats-divider-band")).toBe(
+    "calc(var(--ui-unit) * 24px + var(--ui-slice-2))",
+  );
 });
 
 it("leaves the divider out where the layout has none", () => {
@@ -36,7 +41,7 @@ it("leaves the divider out where the layout has none", () => {
 it("keeps the same lists, and the divider, in equal bounded columns", () => {
   const sizing = { mode: "equal" } as const;
   expect(read(createRunStats(document, { columnGap: 32, sizing }, columns))).toEqual(pairs);
-  expect(read(createRunStats(document, { columnGap: 32, divider: 2, sizing }, columns))).toEqual([
+  expect(read(createRunStats(document, { columnGap: 0, divider: 2, sizing }, columns))).toEqual([
     pairs[0],
     "true",
     pairs[1],
