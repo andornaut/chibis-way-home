@@ -108,6 +108,15 @@ export const THEME_COLOURS = {
   textSecondary: "dslate",
 } as const;
 
+// The keyboard focus ring's bands from the control's edge out, each a palette colour and a width in
+// base px: an ink line, a cream band and an ink line, so the ring reads on light cards and dark
+// bars alike.
+export const FOCUS_RING = [
+  { colour: "ink", width: 1 },
+  { colour: "cream", width: 2 },
+  { colour: "ink", width: 1 },
+] as const;
+
 // The slots on the page itself, for the crash, startup failure and capability screens outside
 // the interface: plain dark slate buttons with white labels on the card's face.
 export const PAGE_THEME_COLOURS = {

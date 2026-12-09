@@ -1,11 +1,12 @@
 import { colourProperties, TEXT_ROLES } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import {
+  setFocusRing,
   setGameTextRoles,
   setTextRoles,
   setUiColours,
 } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
-import { THEME_COLOURS } from "../../data/layout.ts";
+import { FOCUS_RING, THEME_COLOURS } from "../../data/layout.ts";
 import { TEXT_ROLE_STYLES } from "../layout/index.ts";
 
 // The interface's theme on the kit's (uiTheme.css): each colour slot's palette colour
@@ -40,6 +41,23 @@ export function setThemeColours(
   root: HTMLElement,
 ): void {
   setUiColours(slotColours(colours), root);
+}
+
+// Writes the focus ring's bands (FOCUS_RING) on root in a palette's #rrggbb colours by name.
+export function setThemeFocusRing(
+  colours: Readonly<Record<string, string>>,
+  root: HTMLElement,
+): void {
+  setFocusRing(
+    FOCUS_RING.map(({ colour, width }) => {
+      const value = colours[colour];
+      if (value === undefined) {
+        throw new Error(`The palette has no ${colour}`);
+      }
+      return { colour: value, width };
+    }),
+    root,
+  );
 }
 
 // Writes every text role's size, line height and weight on root: the kit's four and this game's.

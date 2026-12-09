@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import palette from "../../public/art/palette.json" with { type: "json" };
 import { BIRD_FRAME, CRASH_BIRD_URL } from "../assets/index.ts";
-import { PAGE_THEME_COLOURS, THEME_TEXT } from "../data/layout.ts";
+import { FOCUS_RING, PAGE_THEME_COLOURS, THEME_TEXT } from "../data/layout.ts";
 import { TEXT } from "../data/text.ts";
 
 const { install, screen } = vi.hoisted(() => {
@@ -63,7 +63,7 @@ describe("native crash screen adapter", () => {
       expect(properties.get("--chibi-crash-bird-width")).toBe(`${BIRD_FRAME.width * 2}px`);
       expect(properties.get("--chibi-crash-bird-height")).toBe(`${BIRD_FRAME.height * 2}px`);
       // The page's root carries the theme the crash screen and the startup cards read: every
-      // text role and every slot in its palette colour.
+      // text role, every slot in its palette colour and each focus ring band.
       expect(attributes.has("data-ui-theme")).toBe(true);
       for (const [role, style] of Object.entries(THEME_TEXT)) {
         expect(properties.get(`--ui-text-${role}-size`)).toBe(String(style.size));
@@ -75,6 +75,10 @@ describe("native crash screen adapter", () => {
         const slot = role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
         expect(properties.get(`--ui-colour-${slot}`)).toBe(colours[name]);
       }
+      FOCUS_RING.forEach(({ colour, width }, index) => {
+        expect(properties.get(`--ui-focus-ring-${index + 1}-colour`)).toBe(colours[colour]);
+        expect(properties.get(`--ui-focus-ring-${index + 1}-width`)).toBe(String(width));
+      });
     },
   );
 });

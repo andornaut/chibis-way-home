@@ -10,7 +10,7 @@ import type { SliceInsets } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFr
 import { DEATH_CARD } from "../../data/layout.ts";
 import { modalColour, type Palette } from "../dim/index.ts";
 import { refreshTextButtonFrames } from "./buttonLayout.ts";
-import { setThemeColours, themeColours } from "./theme.ts";
+import { setThemeColours, setThemeFocusRing, themeColours } from "./theme.ts";
 
 // Art's nine-slice frames the HTML UI draws, cut from the images the game already loaded: each
 // frame's art key, the animation tag whose first frame it is (the sheet's first frame where
@@ -108,6 +108,7 @@ export async function applySkin(
   const colours = skinColours(palette);
   writeLayoutProperties(colours.lit, layer);
   setThemeColours(palette.colours, layer);
+  setThemeFocusRing(palette.colours, layer);
   setPageDivider(
     {
       colour: hexColour(palette.colours.ink!),
