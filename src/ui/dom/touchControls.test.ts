@@ -1,67 +1,73 @@
 // @vitest-environment happy-dom
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import {
   canvasSize,
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
 } from "@andornaut/game-kit/runtime/view/renderScale";
+import { HUD_DISC_HELD_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
 import { SCREEN } from "../../data/screen.ts";
+import { TEXT } from "../../data/text.ts";
 import { svgLayers } from "../../testing/chromeSvg.ts";
+import { touchChromeLayers, type TouchChromePose } from "../chrome/touchChrome.ts";
+import { areaShift, pressReach, shifted, touchLayout } from "../layout/index.ts";
 import {
-  type TouchChromeKind,
-  touchChromeLayers,
-  type TouchChromePose,
-} from "../chrome/touchChrome.ts";
-import { areaShift, shifted } from "../layout/index.ts";
-import { createTouchControls, type TouchControlsState } from "./touchControls.ts";
+  createTouchControls,
+  type TouchControlsState,
+  type TouchHintKind,
+} from "./touchControls.ts";
 
 const COLOURS = {
   cream: Number.parseInt(palette.colours.cream.slice(1), 16),
   ink: Number.parseInt(palette.colours.ink.slice(1), 16),
   white: Number.parseInt(palette.colours.white.slice(1), 16),
 };
+const CANVAS = { ...SCREEN, x: 0, y: 0 };
 
 function state(): TouchControlsState {
   const rest = { centre: { x: 100, y: 100 }, expanded: false, pose: "rest", shown: true } as const;
   return {
+    buttons: {
+      layout: touchLayout(NO_INSETS, CANVAS).buttons,
+      pressable: true,
+      shown: true,
+    },
     canvas: SCREEN,
-    controls: { jump: rest, knob: rest, move: rest, use: rest },
+    controls: { knob: rest, move: rest },
     viewShift: { x: 0, y: 0 },
   };
 }
 
-it("is decorative, initially hidden and outside the native input and focus routes", () => {
-  const view = createTouchControls(document, COLOURS);
+it("hides its drawings from screen readers and keeps Jump and Use out of the focus order", () => {
+  const view = createTouchControls(document, COLOURS, TEXT.buttons);
   expect(view.root.getAttribute("aria-hidden")).toBe("true");
-  expect(view.root.querySelector("button, input, [tabindex]")).toBeNull();
   expect(Object.values(view.parts).every((part) => part.hidden)).toBe(true);
+  expect(Object.values(view.discs).every(({ element }) => element.hidden)).toBe(true);
+  expect(view.root.querySelector("input, [tabindex]:not([tabindex='-1'])")).toBeNull();
   view.render(state());
   expect(view.root.style.getPropertyValue("--touch-control-opacity")).toBe("0.85");
   expect(view.parts.knob.style.getPropertyValue("--touch-control-size")).toBe(
     String(TOUCH_KNOB_FRAME),
   );
-  expect(view.parts.jump.style.getPropertyValue("--touch-control-size")).toBe(
-    String(TOUCH_RING_FRAME),
-  );
+  expect(view.discs.jump.element.hidden).toBe(false);
+  expect(view.discs.jump.element.getAttribute("aria-label")).toBe(TEXT.buttons.jump);
 });
 
-it.each<[TouchChromeKind, TouchChromePose, boolean]>([
-  ["jump", "rest", false],
-  ["jump", "press", true],
-  ["jump", "press", false],
-  ["use", "held", false],
+it.each<[TouchHintKind, TouchChromePose, boolean]>([
   ["move", "held-left", false],
   ["move", "held-right", false],
+  ["move", "held", true],
   ["knob", "held", false],
 ])(
-  "draws %s %s expanded=%s with the existing chrome geometry and palette",
+  "draws the move hint's %s %s expanded=%s with the existing chrome geometry and palette",
   (kind, pose, expanded) => {
-    const view = createTouchControls(document, COLOURS);
+    const view = createTouchControls(document, COLOURS, TEXT.buttons);
     const initial = state();
     view.render(initial);
     const visual = { ...initial.controls[kind], expanded, pose };
@@ -79,35 +85,73 @@ it.each<[TouchChromeKind, TouchChromePose, boolean]>([
   },
 );
 
+it.each(["jump", "use"] as const)(
+  "draws %s as a held HUD disc on the existing chrome at rest and held",
+  (kind) => {
+    const view = createTouchControls(document, COLOURS, TEXT.buttons);
+    const { element } = view.discs[kind];
+    expect(element.classList.contains("ui-hud-disc")).toBe(true);
+    expect(element.tabIndex).toBe(-1);
+    const looks = Object.fromEntries(
+      [...element.querySelectorAll<SVGSVGElement>("svg[data-touch-pose]")].map((svg) => [
+        svg.dataset.touchPose,
+        svgLayers(svg),
+      ]),
+    );
+    expect(looks).toEqual({
+      held: touchChromeLayers(COLOURS, kind, "held", false),
+      rest: touchChromeLayers(COLOURS, kind, "rest", false),
+    });
+    expect(element.hasAttribute(HUD_DISC_HELD_ATTRIBUTE)).toBe(false);
+  },
+);
+
+it("keeps Jump and Use pressable but unshown while the setting hides them", () => {
+  const view = createTouchControls(document, COLOURS, TEXT.buttons);
+  const initial = state();
+  view.render({ ...initial, buttons: { ...initial.buttons, shown: false } });
+  expect(view.discs.use.element.hidden).toBe(false);
+  expect(view.discs.use.element.hasAttribute("data-touch-unshown")).toBe(true);
+  view.render({ ...initial, buttons: { ...initial.buttons, pressable: false, shown: false } });
+  expect(view.discs.use.element.hidden).toBe(true);
+});
+
 it.each(layoutViews("landscape", SCREEN).map((view) => [view.name, view] as const))(
-  "keeps canvas coordinates and full canvas bounds in the %s view",
+  "keeps canvas coordinates, press areas and full canvas bounds in the %s view",
   (_, { css, devicePixelRatio }) => {
     const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, devicePixelRatio), css);
     const shift = areaShift(fit);
     const canvas = canvasSize(fit);
-    const view = createTouchControls(document, COLOURS);
+    const { buttons } = touchLayout(NO_INSETS, {
+      ...canvas,
+      x: -shift.x,
+      y: -shift.y,
+    });
+    const view = createTouchControls(document, COLOURS, TEXT.buttons);
     const initial = state();
-    const centre = shifted(shift, { x: 600, y: 280 });
     // A moving thumb may draw in a band, beyond the game area.
     const mover = { x: 5, y: canvas.height - 5 };
     view.render({
+      buttons: { layout: buttons, pressable: true, shown: true },
       canvas,
       controls: {
-        ...initial.controls,
-        jump: { ...initial.controls.jump, centre },
         knob: { ...initial.controls.knob, centre: mover, shown: false },
         move: { ...initial.controls.move, centre: mover },
       },
       viewShift: shift,
     });
-    expect(Number(view.parts.jump.style.getPropertyValue("--touch-control-x"))).toBe(
-      centre.x - (TOUCH_RING_FRAME - 1) / 2,
-    );
+    const jump = view.discs.jump.element;
+    const at = shifted(shift, buttons.jump.art);
+    expect(Number(jump.style.getPropertyValue("--touch-control-x"))).toBe(at.x);
+    expect(Number(jump.style.getPropertyValue("--touch-control-y"))).toBe(at.y);
+    const reach = pressReach(buttons.jump.art, buttons.jump.press);
+    expect(Number(jump.style.getPropertyValue("--ui-hud-disc-hit-right"))).toBe(reach.right);
+    expect(at.x + buttons.jump.art.width + reach.right).toBe(canvas.width);
+    expect(jump.style.getPropertyValue("--touch-press-outline")).toMatch(/^polygon\(/);
     expect(Number(view.parts.move.style.getPropertyValue("--touch-control-y"))).toBe(
       mover.y - (TOUCH_RING_FRAME - 1) / 2,
     );
     expect(Number(view.root.style.getPropertyValue("--touch-view-shift-x"))).toBe(shift.x);
-    expect(Number(view.root.style.getPropertyValue("--touch-view-shift-y"))).toBe(shift.y);
     expect(Number(view.root.style.getPropertyValue("--touch-canvas-width"))).toBe(canvas.width);
     expect(Number(view.root.style.getPropertyValue("--touch-canvas-height"))).toBe(canvas.height);
     expect(view.parts.knob.hidden).toBe(true);

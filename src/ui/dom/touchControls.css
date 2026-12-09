@@ -1,4 +1,5 @@
-/* Canvas-base chrome uses --ui-unit and removes the layer's play-view origin shift once. */
+/* Canvas-base chrome uses --ui-unit and removes the layer's play-view origin shift once. Only
+   Jump's and Use's discs take presses. */
 .touch-controls-scene,
 .touch-controls-scene * {
   pointer-events: none;
@@ -23,40 +24,65 @@
   opacity: var(--touch-control-opacity);
 }
 
-.touch-control > svg {
+.touch-control > svg,
+.touch-disc svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
+/* Jump and Use: the kit's HUD discs at their art's frame, faded as the other touch chrome, fully
+   clear while the Action buttons setting hides them, when they still press. Each press area
+   (setHudDiscHitArea) is cut along the line midway between the two (--touch-press-outline). */
+.touch-controls-scene .touch-disc {
+  --ui-hud-disc-opacity: var(--touch-control-opacity);
+
+  position: absolute;
+  left: calc(var(--ui-unit) * var(--touch-control-x) * 1px);
+  top: calc(var(--ui-unit) * var(--touch-control-y) * 1px);
+  pointer-events: auto;
+}
+
+.touch-controls-scene .touch-disc[data-touch-unshown] {
+  --ui-hud-disc-opacity: 0;
+}
+
+.touch-disc::before {
+  clip-path: var(--touch-press-outline);
+}
+
+.touch-disc:not([data-ui-pressed]) svg[data-touch-pose="held"],
+.touch-disc[data-ui-pressed] svg[data-touch-pose="rest"] {
+  display: none;
+}
+
 @media (forced-colors: active) {
-  .touch-control:is([data-touch-control="jump"], [data-touch-control="use"]) {
+  .touch-disc .ui-hud-disc-art {
+    display: block;
     forced-color-adjust: none;
   }
 
-  .touch-control:is([data-touch-control="jump"], [data-touch-control="use"])
-    [data-ui-stroke="ink"] {
+  .touch-disc [data-ui-stroke="ink"] {
     stroke: Canvas;
   }
 
-  .touch-control:is([data-touch-control="jump"], [data-touch-control="use"]) [data-ui-fill="ink"] {
+  .touch-disc [data-ui-fill="ink"] {
     fill: Canvas;
   }
 
-  .touch-control:is([data-touch-control="jump"], [data-touch-control="use"])
-    [data-ui-stroke="cream"] {
+  .touch-disc [data-ui-stroke="cream"] {
     stroke: CanvasText;
   }
 
-  .touch-control[data-touch-control="use"] [data-ui-fill="cream"] {
+  .touch-disc[data-touch-control="use"] [data-ui-fill="cream"] {
     fill: CanvasText;
   }
 
-  .touch-control[data-touch-control="jump"] [data-ui-stroke="white"] {
+  .touch-disc[data-touch-control="jump"] [data-ui-stroke="white"] {
     stroke: Highlight;
   }
 
-  .touch-control[data-touch-control="use"] [data-ui-fill="white"] {
+  .touch-disc[data-touch-control="use"] [data-ui-fill="white"] {
     fill: Highlight;
   }
 }

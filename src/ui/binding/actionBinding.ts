@@ -10,6 +10,7 @@ import {
   actionRootOf,
   bindActionView,
   createActionRoot,
+  type RootViewOptions,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import {
   type ButtonAppearance,
@@ -259,21 +260,23 @@ export function createGamePager(
 }
 
 // The kit's HUD disc, bound as createGameButton binds a button. Its state is read from its
-// element unless getState gives it.
+// element unless getState gives it. With pointer "caller", its pointer presses are the caller's
+// (such as bindHudDiscHeld's), and only keys and scripted clicks reach its scene action.
 export function createGameHudDisc(
   document: Document,
-  disc: Omit<HudDiscOptions, "getAction" | "pressFeedback" | "rule">,
+  disc: Omit<HudDiscOptions, "getAction" | "pressFeedback" | "rule"> & RootViewOptions,
 ): HudDiscView {
+  const { pointer, ...options } = disc;
   const mounted: { element?: HTMLElement } = {};
   const view = createHudDisc(document, {
     getState: elementState,
-    ...disc,
+    ...options,
     getAction: sceneAction,
     pressFeedback: "owned",
     rule: controlRule(mounted),
   });
   mounted.element = view.element;
-  bindActionView(view);
+  bindActionView(pointer === undefined ? {} : { pointer }, view);
   return view;
 }
 

@@ -3,19 +3,19 @@ import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { describe, expect, it } from "vitest";
 
 import hintSheet from "../../../public/art/sprites/ui-move-hint.json" with { type: "json" };
+import { SCREEN } from "../../data/screen.ts";
 import { TOUCH } from "../../data/touch.ts";
 import type { Point } from "../../data/types/index.ts";
 import type { HeldTouch } from "../input/intent.ts";
 import { touchLayout } from "../layout/index.ts";
 import { knobOffset, moveHintView } from "./moveHint.ts";
 
-const MOVE_HINT = touchLayout(NO_INSETS).moveHint;
+const MOVE_HINT = touchLayout(NO_INSETS, { ...SCREEN, x: 0, y: 0 }).moveHint;
 const { knobReach } = MOVE_HINT;
 const REST = MOVE_HINT.centre;
 const DEAD = TOUCH.moveDeadZone;
 
-const touch = (role: HeldTouch["role"], start: Point, at: Point): HeldTouch => ({
-  role,
+const touch = (start: Point, at: Point): HeldTouch => ({
   startX: start.x,
   startY: start.y,
   x: at.x,
@@ -37,10 +37,9 @@ describe("moveHintView", () => {
 
   it.each<[string, HeldTouch[], object]>([
     ["no touch: at rest", [], atRest],
-    ["a button held: at rest", [touch("jump", START, START)], atRest],
     [
       "a drag right: on its start, held right, the knob at its reach",
-      [touch("move", START, { x: START.x + 30, y: START.y })],
+      [touch(START, { x: START.x + 30, y: START.y })],
       {
         centre: START,
         knob: { x: START.x + knobReach, y: START.y },
@@ -50,7 +49,7 @@ describe("moveHintView", () => {
     ],
     [
       "a drag left: held left",
-      [touch("move", START, { x: START.x - 30, y: START.y })],
+      [touch(START, { x: START.x - 30, y: START.y })],
       {
         centre: START,
         knob: { x: START.x - knobReach, y: START.y },
@@ -60,15 +59,12 @@ describe("moveHintView", () => {
     ],
     [
       "a drag inside the dead zone: the ring at rest on its start, the knob followed",
-      [touch("move", START, { x: START.x + DEAD, y: START.y })],
+      [touch(START, { x: START.x + DEAD, y: START.y })],
       { centre: START, knob: { x: START.x + DEAD, y: START.y }, knobTag: "held", ringTag: "rest" },
     ],
     [
       "two drags: the later one",
-      [
-        touch("move", { x: 100, y: 200 }, { x: 70, y: 200 }),
-        touch("move", START, { x: START.x + 30, y: START.y }),
-      ],
+      [touch({ x: 100, y: 200 }, { x: 70, y: 200 }), touch(START, { x: START.x + 30, y: START.y })],
       {
         centre: START,
         knob: { x: START.x + knobReach, y: START.y },

@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SCREEN } from "../data/screen.ts";
 import type { Size } from "../data/types/index.ts";
 import { deviceScale } from "../testing/renderScale.ts";
+import { pressRoleAt } from "../testing/touchPress.ts";
 import {
   areaPoint,
   gameArea,
@@ -20,7 +21,6 @@ import {
   PAUSE_BUTTON,
   shifted,
   touchLayout,
-  touchRoleAt,
 } from "../ui/index.ts";
 import {
   canvasRect,
@@ -137,7 +137,13 @@ describe("pointer mapping at a fractional zoom", () => {
   const scene = sceneAt(PHONE, NOTCHED.devicePixelRatio);
   fitPlayCamera(scene);
   const fit = sceneFit(scene);
-  const { buttons, pressAreas } = touchLayout(hudClearance(NOTCHED.insets, fit));
+  const shift = sceneViewShift(scene);
+  const canvas = canvasRect(scene);
+  const { buttons } = touchLayout(hudClearance(NOTCHED.insets, fit), {
+    ...canvas,
+    x: canvas.x - shift.x,
+    y: canvas.y - shift.y,
+  });
 
   it("round-trips a point in the view through the camera's device pixels", () => {
     const view = scene.cameras.main;
@@ -152,12 +158,11 @@ describe("pointer mapping at a fractional zoom", () => {
   // A page touch maps to the logical canvas (pageToGame over canvasRect), and back into the view
   // the game area (areaPoint) reads the control drawn there.
   it("reads Use and Jump under a page touch where the controls camera draws them", () => {
-    const shift = sceneViewShift(scene);
     const box = { ...PHONE, x: 30, y: 12 };
     const roles = (["jump", "use"] as const).map((control) => {
       const at = shifted(shift, buttons[control].centre);
       const client = { x: box.x + (at.x * fit.zoom) / fit.r, y: box.y + (at.y * fit.zoom) / fit.r };
-      return touchRoleAt(pressAreas, areaPoint(fit, pageToGame(0, box, canvasRect(scene), client)));
+      return pressRoleAt(buttons, areaPoint(fit, pageToGame(0, box, canvasRect(scene), client)));
     });
     expect(roles).toEqual(["jump", "use"]);
   });

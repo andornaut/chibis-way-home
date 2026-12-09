@@ -1,3 +1,4 @@
+import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import {
   canvasSize,
@@ -17,7 +18,7 @@ import {
 import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
-import { touchRoleAt } from "../input/intent.ts";
+import { pressRoleAt } from "../../testing/touchPress.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
 import { areaPoint, areaShift, gameArea, hudClearance, shifted } from "./playView.ts";
 import { skillButton, skillHud } from "./skillHud.ts";
@@ -32,6 +33,16 @@ const fitOf = (view: LayoutView) =>
   renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, view.devicePixelRatio), view.css);
 
 const clearanceOf = (view: LayoutView) => hudClearance(view.insets, fitOf(view));
+
+// The whole canvas in the game area's base pixels.
+const canvasOf = (view: LayoutView) => {
+  const fit = fitOf(view);
+  const shift = areaShift(fit);
+  return { ...canvasSize(fit), x: -shift.x, y: -shift.y };
+};
+
+// The touch controls clear of view's insets.
+const touchOf = (view: LayoutView) => touchLayout(clearanceOf(view), canvasOf(view));
 
 // Positions in base pixels can be fractional; whole to a billionth is whole.
 const near = (value: number) => Math.round(value * 1e9) / 1e9;
@@ -92,7 +103,7 @@ describe("the HUD clearance", () => {
 
 describe("the touch controls", () => {
   it("place themselves from the game area's edges", () => {
-    const { buttons, moveHint } = touchLayout(NO_INSETS);
+    const { buttons, moveHint } = touchOf(BASE);
     const jump = { x: 623, y: 283 };
     expect({
       hint: moveHint.centre,
@@ -109,7 +120,7 @@ describe("the touch controls", () => {
   // area's edges, or the view's clearance where larger.
   it.each(VIEWS)("in the %s view keep their distances and the clearance", (_, view) => {
     const clearance = clearanceOf(view);
-    const { buttons, moveHint } = touchLayout(clearance);
+    const { buttons, moveHint } = touchOf(view);
     const jump = drawn(buttons.jump.art);
     const hint = drawn(moveHint.art);
     expect({
@@ -130,7 +141,7 @@ describe("the touch controls", () => {
   });
 
   it.each(VIEWS)("in the %s view are all drawn inside the game area", (_, view) => {
-    const { buttons, moveHint } = touchLayout(clearanceOf(view));
+    const { buttons, moveHint } = touchOf(view);
     const frames = [
       buttons.jump.art,
       buttons.use.art,
@@ -153,65 +164,56 @@ describe("the touch controls", () => {
   it.each(VIEWS)("in the %s view take a press on Use and Jump where drawn", (_, view) => {
     const fit = fitOf(view);
     const shift = areaShift(fit);
-    const { buttons, pressAreas } = touchLayout(clearanceOf(view));
+    const { buttons } = touchOf(view);
     const roles = (["jump", "use"] as const).map((control) => {
       const at = shifted(shift, buttons[control].centre);
       const device = { x: Math.round(at.x * fit.zoom), y: Math.round(at.y * fit.zoom) };
-      return touchRoleAt(
-        pressAreas,
+      return pressRoleAt(
+        buttons,
         areaPoint(fit, { x: device.x / fit.zoom, y: device.y / fit.zoom }),
       );
     });
     expect(roles).toEqual(["jump", "use"]);
   });
 
-  // The press areas follow the drawn buttons: each button's circle about its own centre, cut at
-  // the line midway between them, and Jump's reach into the game area's bottom-right corner.
+  // The press areas follow the drawn buttons: each reaches its reach from its own centre, cut at
+  // the line midway between them, and Jump's into the canvas's bottom-right corner.
   it("press where the buttons are drawn", () => {
-    const { buttons, moveHint, pressAreas } = touchLayout(clearanceOf(PHONE));
+    const { buttons, moveHint } = touchOf(PHONE);
     const { jump, use } = buttons;
     const reach = TOUCH_CIRCLE_RADIUS + (moveHint.art.width - 1) / 2;
     const left = (centre: Point, distance: number) => ({ x: centre.x - distance, y: centre.y });
-    // Check Jump's circle away from both Use and the corner extension.
-    const jumpArc = (distance: number) => ({
-      x: jump.centre.x + distance / 2,
-      y: jump.centre.y - (distance * Math.sqrt(3)) / 2,
+    // Probe Jump's top right of Use's area.
+    const above = (centre: Point, distance: number) => ({
+      x: use.press.area.x + use.press.area.width + 1,
+      y: centre.y - distance,
     });
     const midway = { x: (use.centre.x + jump.centre.x) / 2, y: (use.centre.y + jump.centre.y) / 2 };
     const roles = [
       jump.centre,
-      jumpArc(reach - 0.1),
-      jumpArc(reach + 0.1),
+      above(jump.centre, reach - 0.1),
+      above(jump.centre, reach + 0.1),
       use.centre,
       left(use.centre, reach - 0.1),
       left(use.centre, reach + 0.1),
       { ...midway, x: midway.x - 0.1 },
       { ...midway, x: midway.x + 0.1 },
       { x: SCREEN.width - 1, y: SCREEN.height - 1 },
-    ].map((point) => touchRoleAt(pressAreas, point));
+    ].map((point) => pressRoleAt(buttons, point));
     expect(roles).toEqual(["jump", "jump", "move", "use", "use", "move", "use", "jump", "jump"]);
   });
 
-  // Use's press circle clears Pause's and every skill's press area and the move hint at rest;
-  // Jump's circle is cut from it midway between their centres.
+  // Use's press area, the whole rect it is cut from, clears Pause's and every skill's press area
+  // and the move hint at rest; Jump's is cut from it midway between their centres.
   it.each(VIEWS)("in the %s view keep Use's press area off the other controls", (_, view) => {
-    const { buttons, moveHint } = touchLayout(clearanceOf(view));
-    const { centre, hit } = buttons.use;
-    if (!("radius" in hit)) {
-      throw new Error("Use presses in a circle");
-    }
+    const { buttons, moveHint } = touchOf(view);
+    const { area } = buttons.use.press;
     const others = [
       moveHint.art,
       PAUSE_BUTTON.hit,
       ...[...skillHud(SKILL_IDS).values()].map((at) => skillButton(at).hit),
     ];
-    // Each rect's nearest point's distance from Use's centre, less Use's reach.
-    const clearances = others.map((rect) => {
-      const dx = Math.max(rect.x - centre.x, 0, centre.x - (rect.x + rect.width));
-      const dy = Math.max(rect.y - centre.y, 0, centre.y - (rect.y + rect.height));
-      return Math.hypot(dx, dy) - hit.radius;
-    });
-    expect(Math.min(...clearances)).toBeGreaterThan(0);
+    expect(others.filter((rect) => rectsOverlap(area, rect))).toEqual([]);
   });
 });
 

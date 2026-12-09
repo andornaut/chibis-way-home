@@ -1,24 +1,18 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
 import { NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import jumpSheet from "../../public/art/sprites/ui-touch-jump.json" with { type: "json" };
-import useSheet from "../../public/art/sprites/ui-touch-use.json" with { type: "json" };
-import { TOUCH } from "../data/touch.ts";
 import type { Point } from "../data/types/index.ts";
 import {
   type HeldTouch,
   hudClearance,
   setTouchSettingShown,
-  shifted,
   STAGE_PROGRESS_RECT,
   type StageProgressView,
   type TouchControlsState,
   type TouchControlsView,
-  touchIntent,
   touchLayout,
 } from "../ui/index.ts";
 
@@ -64,21 +58,21 @@ interface HudHarness extends Omit<ZoneScene, "showTouchControls"> {
   hud: { readonly progress: StageProgressView; readonly touch: TouchControlsView } | undefined;
   loading: boolean;
   preview: object | undefined;
+  touchButtonsVisual: TouchControlsState["buttons"];
   touchVisuals: TouchControlsState["controls"];
   zone: { death?: object };
   createHud(): void;
-  drawControls(nowMs: number, touches: readonly HeldTouch[]): void;
   drawMoveHint(touches: readonly HeldTouch[]): void;
   drawProgress(): void;
   placeControls(): void;
   showTouchControls(settings: { actionButtons: boolean; moveControls: boolean }): void;
+  touchButtonsHeld(): { jump: boolean; use: boolean };
   watchTouches(): void;
 }
 
 const scenes: HudHarness[] = [];
 function fixture(): HudHarness {
   const scene = Object.assign(new ZoneScene(), {
-    cache: { json: { get: (key: string) => (key === "ui-touch-jump" ? jumpSheet : useSheet) } },
     dialogueOpen: () => false,
     loading: false,
     progressFraction: () => 0.25,
@@ -99,7 +93,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("passes shifted action centres, floating canvas centres and game-area progress exactly once", () => {
+// A press on a touch button's disc.
+const pressDisc = (type: string, element: HTMLElement) =>
+  element.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, pointerType: "touch" }),
+  );
+
+it("passes shifted action faces, floating canvas centres and game-area progress exactly once", () => {
   const scene = fixture();
   scene.createHud();
   scene.placeControls();
@@ -107,10 +107,20 @@ it("passes shifted action centres, floating canvas centres and game-area progres
   const shift = sceneViewShift(scene);
   expect(shift.x).toBeGreaterThan(0);
   const clearance = hudClearance(NOTCHED_PHONE.landscape.insets, fit);
-  expect(scene.touchVisuals.jump.centre).toEqual(
-    shifted(shift, touchLayout(clearance).buttons.jump.centre),
+  const canvas = canvasRect(scene);
+  const { jump } = touchLayout(clearance, { ...canvas, x: -shift.x, y: -shift.y }).buttons;
+  scene.showTouchControls({ actionButtons: true, moveControls: true });
+  const disc = scene.hud!.touch.discs.jump.element;
+  expect(Number(disc.style.getPropertyValue("--touch-control-x"))).toBe(jump.art.x + shift.x);
+  expect(Number(disc.style.getPropertyValue("--touch-control-y"))).toBe(jump.art.y + shift.y);
+  // Jump's press area reaches the canvas's bottom-right corner.
+  expect(Number(disc.style.getPropertyValue("--ui-hud-disc-hit-right"))).toBe(
+    canvas.width - (jump.art.x + shift.x + jump.art.width),
   );
-  const mover: HeldTouch = { role: "move", startX: 1, startY: 250, x: 100 };
+  expect(Number(disc.style.getPropertyValue("--ui-hud-disc-hit-bottom"))).toBe(
+    canvas.height - (jump.art.y + shift.y + jump.art.height),
+  );
+  const mover: HeldTouch = { startX: 1, startY: 250, x: 100 };
   scene.drawMoveHint([mover]);
   expect(scene.touchVisuals.move.centre).toEqual({ x: 1, y: 250 });
   expect(scene.touchVisuals.move.pose).toBe("held-right");
@@ -123,54 +133,42 @@ it("passes shifted action centres, floating canvas centres and game-area progres
   expect(scene.hud!.progress.element!.getAttribute("aria-valuenow")).toBe("0.25");
 });
 
-it("keeps the existing press clock through the expanded frame, press tail, hold and release", () => {
+it("holds Jump and Use while a touch holds their disc, pressed until it lifts", () => {
   const scene = fixture();
   scene.createHud();
-  const held: HeldTouch[] = [{ role: "jump", startX: 0, startY: 0, x: 0 }];
-  const press = sheetTags(jumpSheet as AsepriteSheet).get("press")!;
-  const first = press[0]!.duration;
-  const total = press.reduce((sum, frame) => sum + frame.duration, 0);
-  scene.drawControls(10, held);
-  expect(scene.touchVisuals.jump).toMatchObject({ expanded: true, pose: "press", shown: true });
-  scene.drawControls(10 + first, held);
-  expect(scene.touchVisuals.jump).toMatchObject({ expanded: false, pose: "press" });
-  scene.drawControls(10 + total, held);
-  expect(scene.touchVisuals.jump.pose).toBe("held");
-  scene.drawControls(10 + total + 1, []);
-  expect(scene.touchVisuals.jump).toMatchObject({ expanded: false, pose: "rest" });
+  scene.showTouchControls({ actionButtons: true, moveControls: true });
+  const { jump, use } = scene.hud!.touch.discs;
+  pressDisc("pointerdown", jump.element);
+  expect(scene.touchButtonsHeld()).toEqual({ jump: true, use: false });
+  expect(jump.element.hasAttribute("data-ui-pressed")).toBe(true);
+  pressDisc("pointerup", jump.element);
+  expect(scene.touchButtonsHeld()).toEqual({ jump: false, use: false });
+  expect(jump.element.hasAttribute("data-ui-pressed")).toBe(false);
+  pressDisc("pointerdown", use.element);
+  expect(scene.touchButtonsHeld()).toEqual({ jump: false, use: true });
+  scene.zone.death = {};
+  pressDisc("pointerup", use.element);
+  pressDisc("pointerdown", use.element);
+  expect(scene.touchButtonsHeld().use).toBe(false);
 });
 
-it("updates paused settings immediately while hidden touch drawings retain the same input roles", () => {
+it("updates paused settings immediately while hidden Jump and Use still press", () => {
   const scene = fixture();
   scene.createHud();
   scene.watchTouches();
   setTouchSettingShown("actionButtons", false);
   setTouchSettingShown("moveControls", false);
   scene.showTouchControls({ actionButtons: false, moveControls: false });
-  expect(scene.actionButtonsShown).toBe(false);
   expect(Object.values(scene.touchVisuals).every(({ shown }) => !shown)).toBe(true);
-  const css = NOTCHED_PHONE.landscape.css;
-  vi.spyOn(scene.game.canvas, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(0, 0, css.width, css.height),
-  );
-  const canvas = canvasRect(scene);
-  const at: Point = scene.touchVisuals.jump.centre;
-  const send = (type: string) => {
-    scene.game.canvas.dispatchEvent(
-      new PointerEvent(type, {
-        bubbles: true,
-        clientX: (at.x * css.width) / canvas.width,
-        clientY: (at.y * css.height) / canvas.height,
-        pointerId: 1,
-        pointerType: "touch",
-      }),
-    );
-  };
-  document.body.append(scene.game.canvas);
-  send("pointerdown");
-  expect(touchIntent(TOUCH, [...scene.heldTouches.values()]).jump).toBe(true);
-  send("pointerup");
+  expect(scene.touchButtonsVisual).toMatchObject({ pressable: true, shown: false });
+  const { jump } = scene.hud!.touch.discs;
+  expect(jump.element.hidden).toBe(false);
+  expect(jump.element.hasAttribute("data-touch-unshown")).toBe(true);
+  pressDisc("pointerdown", jump.element);
+  expect(scene.touchButtonsHeld().jump).toBe(true);
   expect(scene.heldTouches.size).toBe(0);
+  pressDisc("pointerup", jump.element);
+  expect(scene.touchButtonsHeld().jump).toBe(false);
 });
 
 it("tracks Room hiding, loading and death without a world update, then removes its global listener", () => {
@@ -193,6 +191,7 @@ it("tracks Room hiding, loading and death without a world update, then removes i
   expect(progress.root.hidden).toBe(false);
   expect(touch.root.hidden).toBe(false);
   expect(Object.values(scene.touchVisuals).every(({ shown }) => !shown)).toBe(true);
+  expect(scene.touchButtonsVisual.shown).toBe(false);
   scene.events.emit("shutdown");
   expect(scene.game.events.listenerCount("prerender")).toBe(0);
   expect(touch.root.isConnected).toBe(false);

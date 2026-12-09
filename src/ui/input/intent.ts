@@ -1,5 +1,5 @@
-import type { Point, TouchTuning } from "../../data/types/index.ts";
-import { type PressArea, pressedArea, type TouchControl } from "../layout/index.ts";
+import type { TouchTuning } from "../../data/types/index.ts";
+import type { TouchControl } from "../layout/index.ts";
 import { MOUSE_KEYS } from "./mouseActions.ts";
 
 // What the player is asking for, from the keyboard, mouse and touch controls together.
@@ -34,15 +34,6 @@ export function keyIntent(...sets: readonly ReadonlySet<string>[]): Intent {
   };
 }
 
-// What a touch does: hold the button it starts on, or else move him.
-type TouchRole = TouchControl | "move";
-
-// The role a touch starting at point takes among the touch buttons' press areas (touchLayout's
-// pressAreas). It keeps that role until it lifts.
-export function touchRoleAt(areas: readonly PressArea<TouchControl>[], point: Point): TouchRole {
-  return pressedArea(areas, point) ?? "move";
-}
-
 // A move touch's direction from its x offset to where it started.
 export function moveFromOffset(tuning: TouchTuning, dx: number): -1 | 0 | 1 {
   if (dx > tuning.moveDeadZone) {
@@ -51,22 +42,26 @@ export function moveFromOffset(tuning: TouchTuning, dx: number): -1 | 0 | 1 {
   return dx < -tuning.moveDeadZone ? -1 : 0;
 }
 
-// Each held touch, in the order they started: its role, the point it started at (where the move
-// hint centres on a drag) and its x now.
+// Each held move touch, in the order they started: the point it started at (where the move hint
+// centres on a drag) and its x now.
 export interface HeldTouch {
-  readonly role: TouchRole;
   readonly startX: number;
   readonly startY: number;
   readonly x: number;
 }
 
-// Of two move touches, the later one moves him.
-export function touchIntent(tuning: TouchTuning, touches: readonly HeldTouch[]): Intent {
-  const mover = touches.filter((touch) => touch.role === "move").at(-1);
+// The touch buttons held (Jump and Use) and the move touches. Of two move touches, the later one
+// moves him.
+export function touchIntent(
+  tuning: TouchTuning,
+  buttons: Readonly<Record<TouchControl, boolean>>,
+  touches: readonly HeldTouch[],
+): Intent {
+  const mover = touches.at(-1);
   return {
-    jump: touches.some((touch) => touch.role === "jump"),
+    jump: buttons.jump,
     move: mover ? moveFromOffset(tuning, mover.x - mover.startX) : 0,
-    use: touches.some((touch) => touch.role === "use"),
+    use: buttons.use,
   };
 }
 

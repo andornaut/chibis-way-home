@@ -72,8 +72,16 @@ vi.mock("./save.ts", () => ({
 import { ZoneScene } from "./ZoneScene.ts";
 
 // The touch controls clear of the notched phone's insets in fit's canvas.
-const phoneTouch = (fit: RenderFit) =>
-  touchLayout(hudClearance(NOTCHED_PHONE.landscape.insets, fit));
+const phoneTouch = (fit: RenderFit) => {
+  const shift = areaShift(fit);
+  return touchLayout(hudClearance(NOTCHED_PHONE.landscape.insets, fit), {
+    ...canvasSize(fit),
+    x: -shift.x,
+    y: -shift.y,
+  });
+};
+// No touch button held.
+const UNHELD = { jump: false, use: false };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -209,7 +217,6 @@ function touchFixture() {
   const state = { active: true, covered: false, hudShown: true };
   const events = new EventEmitter();
   const scene = Object.assign(new ZoneScene(), {
-    actionButtonsShown: false,
     events,
     game: { canvas },
     playCovered: () => state.covered,
@@ -217,7 +224,7 @@ function touchFixture() {
     scene: { isActive: () => state.active },
     skillState: () => ({ shown: state.hudShown }),
     touchVisuals: Object.fromEntries(
-      ["jump", "knob", "move", "use"].map((key) => [
+      ["knob", "move"].map((key) => [
         key,
         {
           centre: { x: 0, y: 0 },
@@ -229,7 +236,6 @@ function touchFixture() {
     ),
   }) as unknown as {
     buttonTouches: Set<number>;
-    actionButtonsShown: boolean;
     touchVisuals: TouchControlsState["controls"];
     heldMouse: Set<string>;
     heldTouches: Map<number, HeldTouch>;
@@ -289,7 +295,6 @@ it.each(["dash", "doubleJump", "speedy", "pause", "use", "jump", "page button"])
   "keeps mouse presses on shown %s out of gameplay through drag and release",
   (control) => {
     const f = touchFixture();
-    f.scene.actionButtonsShown = true;
     f.scene.watchMouse();
     const point =
       control === "use" || control === "jump"
@@ -302,9 +307,8 @@ it.each(["dash", "doubleJump", "speedy", "pause", "use", "jump", "page button"])
                 ? targetCentre(skillHud(SKILL_IDS).get(control as SkillId)!)
                 : { x: 100, y: 100 },
             );
-    // Pause, the skills and page buttons are HTML buttons over the canvas.
-    const target = control === "use" || control === "jump" ? f.canvas : PAGE_BUTTON;
-    f.mouse("mousedown", 0, 1, point, target);
+    // Pause, the skills, Jump, Use and page buttons are HTML buttons over the canvas.
+    f.mouse("mousedown", 0, 1, point, PAGE_BUTTON);
     f.mouse("mousemove", 0, 1, { x: 250, y: 180 });
     expect(f.scene.heldMouse.size).toBe(0);
     expect(f.scene.heldTouches.size).toBe(0);
@@ -321,7 +325,7 @@ it("clears actual mouse holds without reviving them and preserves a separate tou
   f.send("pointermove", 1, { ...point, x: point.x + TOUCH.moveDeadZone + 1 });
   f.mouse("mousedown", 0, 1, point);
   expect(keyIntent(f.scene.heldMouse)).toEqual({ jump: true, move: 0, use: false });
-  expect(touchIntent(TOUCH, [...f.scene.heldTouches.values()]).move).toBe(1);
+  expect(touchIntent(TOUCH, UNHELD, [...f.scene.heldTouches.values()]).move).toBe(1);
   expect(f.draw()).toBe(true);
   f.mouse("mouseup", 0, 0, point, { closest: () => ({}) });
   expect(f.scene.heldMouse.size).toBe(0);
@@ -363,13 +367,13 @@ it("uses complete mouse clicks on the first playable step and discards cleared c
     clock: frameSteps({ maxFrameMs: 100, stepMs: STEP_MS }, 0, startStepClock).clock,
     drawArea: vi.fn(),
     drawBird: vi.fn(),
-    drawControls: vi.fn(),
     drawMoveHint: vi.fn(),
     drawObjects: vi.fn(),
     drawProgress: vi.fn(),
     layout: { areas: {} },
     loading: false,
     openProximityDialogue: () => false,
+    showTouchButtons: vi.fn(),
     stageKey: () => "stage",
     zone: { area: "main", bird: startBird(BIRD, { x: 0, y: 0 }), steps: 0 },
   });
@@ -408,42 +412,39 @@ it("uses complete mouse clicks on the first playable step and discards cleared c
   f.events.emit("shutdown");
 });
 
-it.each([
-  ...SKILL_IDS.map((skill) => ({ control: skill, role: undefined })),
-  { control: "pause", role: undefined },
-  { control: "use", role: "use" },
-  { control: "jump", role: "jump" },
-  { control: "page button", role: undefined },
-])("keeps $control touches out of movement through drag and release", ({ control, role }) => {
-  const f = touchFixture();
-  const point =
-    control === "use" || control === "jump"
-      ? shifted(areaShift(f.fit), phoneTouch(f.fit).buttons[control].centre)
-      : control === "pause"
-        ? shifted(areaShift(f.fit), PAUSE_BUTTON.at)
-        : shifted(
-            areaShift(f.fit),
-            skillHud(SKILL_IDS).has(control as SkillId)
-              ? targetCentre(skillHud(SKILL_IDS).get(control as SkillId)!)
-              : { x: 100, y: 100 },
-          );
-  // Pause, the skills and page buttons are HTML buttons over the canvas.
-  const target = control === "use" || control === "jump" ? f.canvas : PAGE_BUTTON;
-  expect(f.draw()).toBe(true);
-  f.send("pointerdown", 1, point, target);
-  expect(f.scene.heldTouches.get(1)?.role).toBe(role);
-  expect(f.draw()).toBe(false);
-  f.send("pointermove", 1, { x: 250, y: 180 }, target);
-  expect(f.scene.heldTouches.get(1)?.role).toBe(role);
-  expect(f.draw()).toBe(false);
-  f.scene.showTouchControls({ actionButtons: true, moveControls: true });
-  expect(f.scene.touchVisuals.move.shown).toBe(false);
-  f.send("pointerup", 1, { x: 250, y: 180 }, target);
-  expect(f.scene.heldTouches.size).toBe(0);
-  expect(f.scene.buttonTouches.size).toBe(0);
-  expect(f.draw()).toBe(true);
-  f.events.emit("shutdown");
-});
+it.each([...SKILL_IDS, "pause", "use", "jump", "page button"])(
+  "keeps %s touches out of movement through drag and release",
+  (control) => {
+    const f = touchFixture();
+    const point =
+      control === "use" || control === "jump"
+        ? shifted(areaShift(f.fit), phoneTouch(f.fit).buttons[control].centre)
+        : control === "pause"
+          ? shifted(areaShift(f.fit), PAUSE_BUTTON.at)
+          : shifted(
+              areaShift(f.fit),
+              skillHud(SKILL_IDS).has(control as SkillId)
+                ? targetCentre(skillHud(SKILL_IDS).get(control as SkillId)!)
+                : { x: 100, y: 100 },
+            );
+    // Pause, the skills, Jump, Use and page buttons are HTML buttons over the canvas.
+    const target = PAGE_BUTTON;
+    expect(f.draw()).toBe(true);
+    f.send("pointerdown", 1, point, target);
+    expect(f.scene.heldTouches.has(1)).toBe(false);
+    expect(f.draw()).toBe(false);
+    f.send("pointermove", 1, { x: 250, y: 180 }, target);
+    expect(f.scene.heldTouches.has(1)).toBe(false);
+    expect(f.draw()).toBe(false);
+    f.scene.showTouchControls({ actionButtons: true, moveControls: true });
+    expect(f.scene.touchVisuals.move.shown).toBe(false);
+    f.send("pointerup", 1, { x: 250, y: 180 }, target);
+    expect(f.scene.heldTouches.size).toBe(0);
+    expect(f.scene.buttonTouches.size).toBe(0);
+    expect(f.draw()).toBe(true);
+    f.events.emit("shutdown");
+  },
+);
 it("retains the movement finger's joystick while another finger holds or releases buttons", () => {
   const f = touchFixture();
   const start = { x: 200, y: 180 };
@@ -451,15 +452,12 @@ it("retains the movement finger's joystick while another finger holds or release
   const use = shifted(areaShift(f.fit), phoneTouch(f.fit).buttons.use.centre);
   f.send("pointerdown", 1, start);
   f.send("pointermove", 1, { ...start, x: start.x + TOUCH.moveDeadZone + 1 });
-  f.send("pointerdown", 2, use);
+  f.send("pointerdown", 2, use, PAGE_BUTTON);
   f.send("pointerdown", 3, hud, PAGE_BUTTON);
-  expect(touchIntent(TOUCH, [...f.scene.heldTouches.values()])).toMatchObject({
-    move: 1,
-    use: true,
-  });
+  expect(touchIntent(TOUCH, UNHELD, [...f.scene.heldTouches.values()]).move).toBe(1);
   expect(f.draw()).toBe(true);
   expect(f.scene.touchVisuals.move.centre).toEqual(start);
-  f.send("pointerup", 2, use);
+  f.send("pointerup", 2, use, PAGE_BUTTON);
   expect(f.scene.heldTouches.has(1)).toBe(true);
   expect(f.draw()).toBe(true);
   f.send("pointerup", 1, start);
@@ -473,12 +471,12 @@ it("does not reserve hidden or unowned skill targets", () => {
   const point = shifted(areaShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("doubleJump")!));
   f.state.hudShown = false;
   f.send("pointerdown", 1, point);
-  expect(f.scene.heldTouches.get(1)?.role).toBe("move");
+  expect(f.scene.heldTouches.has(1)).toBe(true);
   f.send("pointerup", 1, point);
   f.state.hudShown = true;
   saved.owned = [];
   f.send("pointerdown", 2, point);
-  expect(f.scene.heldTouches.get(2)?.role).toBe("move");
+  expect(f.scene.heldTouches.has(2)).toBe(true);
   f.events.emit("shutdown");
 });
 it("reserves a touch on a skill button where the HUD packs it, and moves one on the canvas", () => {
@@ -493,7 +491,7 @@ it("reserves a touch on a skill button where the HUD packs it, and moves one on 
   expect(f.scene.buttonTouches.has(1)).toBe(true);
   f.send("pointerup", 1, packed, PAGE_BUTTON);
   f.send("pointerdown", 2, packed);
-  expect(f.scene.heldTouches.get(2)?.role).toBe("move");
+  expect(f.scene.heldTouches.has(2)).toBe(true);
   f.events.emit("shutdown");
 });
 it("keeps blocked modal and room presses out of movement and clears their lifetime on cancel or shutdown", () => {

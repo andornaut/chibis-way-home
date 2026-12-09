@@ -17,8 +17,8 @@ export function knobOffset(reach: number, dx: number): number {
   return Math.round(clamp(-reach, reach, dx));
 }
 
-// The move hint for the held touches. At rest it sits on rest. While a touch moves him (the
-// latest move touch, as touchIntent reads), its ring is centred on where that drag began, held
+// The move hint for the held move touches. At rest it sits on rest. While a touch moves him (the
+// latest, as touchIntent reads), its ring is centred on where that drag began, held
 // left or right the way he moves, and its knob is offset left or right the way the drag goes
 // (knobOffset).
 export function moveHintView(
@@ -27,7 +27,7 @@ export function moveHintView(
   rest: Point,
   touches: readonly HeldTouch[],
 ): MoveHintView {
-  const mover = touches.filter((touch) => touch.role === "move").at(-1);
+  const mover = touches.at(-1);
   if (mover === undefined) {
     return { centre: rest, knob: rest, knobTag: "rest", ringTag: "rest" };
   }

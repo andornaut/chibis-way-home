@@ -18,7 +18,6 @@ export {
   touchChromeLayers,
   type TouchChromePose,
 } from "./chrome/touchChrome.ts";
-export { buttonHeld, controlTag, trackPress } from "./chrome/touchControls.ts";
 export { requiredUiFonts, UI_FONT_RESOURCES } from "./chrome/uiFonts.ts";
 export {
   type DialogueAction,
@@ -148,7 +147,6 @@ export {
   type HeldTouch,
   keyIntent,
   touchIntent,
-  touchRoleAt,
 } from "./input/intent.ts";
 export { MAP_ACTIONS, type MapAction, mapKeyAction } from "./input/mapInput.ts";
 export { listenMouseActions } from "./input/mouseActions.ts";

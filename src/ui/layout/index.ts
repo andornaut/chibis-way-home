@@ -66,4 +66,11 @@ export {
   STAGES_PER_PAGE,
 } from "./stageSelectCard.ts";
 export { type IconButtonLayout, type StartScreenLayout, startScreenLayout } from "./startScreen.ts";
-export { type TouchControl, type TouchLayout, touchLayout } from "./touchControls.ts";
+export {
+  pressOutline,
+  pressReach,
+  type TouchControl,
+  type TouchLayout,
+  touchLayout,
+  type TouchPress,
+} from "./touchControls.ts";

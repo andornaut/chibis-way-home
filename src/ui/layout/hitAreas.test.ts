@@ -1,5 +1,4 @@
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
-import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
@@ -7,7 +6,6 @@ import type { Rect } from "../../data/types/index.ts";
 import { hitAround, hitMargin, type PressArea, pressedArea } from "./hitAreas.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
 import { startScreenLayout } from "./startScreen.ts";
-import { touchLayout } from "./touchControls.ts";
 
 const square = (side: number) => ({ height: side, width: side, x: 100, y: 100 });
 
@@ -59,11 +57,6 @@ describe("pressedArea", () => {
     ["just outside the right margin", { x: 110, y: 20 }, undefined],
   ])("takes a press %s as %s", (_, point, key) => {
     expect(pressedArea([LEFT, RIGHT], point)).toBe(key);
-  });
-
-  it("keeps the screen's bottom-right corner in Jump's area", () => {
-    const { jump } = touchLayout(NO_INSETS).buttons;
-    expect(pressedArea([{ ...jump, key: "jump" }], { x: 719, y: 359 })).toBe("jump");
   });
 });
 

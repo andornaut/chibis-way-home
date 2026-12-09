@@ -1,18 +1,29 @@
 import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import {
+  type HudDiscView,
+  setHudDiscHitArea,
+} from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
+import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import { TOUCH_LAYOUT } from "../../data/layout.ts";
 import type { Point, Size } from "../../data/types/index.ts";
+import { createGameHudDisc } from "../binding/index.ts";
 import {
   type TouchChromeColours,
-  type TouchChromeKind,
   touchChromeLayers,
   type TouchChromePose,
 } from "../chrome/touchChrome.ts";
+import {
+  HUD_DISC_SIZES,
+  pressOutline,
+  pressReach,
+  type TouchControl,
+  type TouchLayout,
+} from "../layout/index.ts";
 import { createPaletteSvg } from "./chrome.ts";
 
 export const TOUCH_CONTROLS_PROPERTIES: LayoutValues = {
@@ -22,9 +33,13 @@ export const TOUCH_CONTROLS_PROPERTIES: LayoutValues = {
   "--touch-control-size": TOUCH_RING_FRAME,
   "--touch-control-x": 0,
   "--touch-control-y": 0,
+  "--touch-press-outline": "none",
   "--touch-view-shift-x": 0,
   "--touch-view-shift-y": 0,
 };
+
+// The move hint's parts.
+export type TouchHintKind = "knob" | "move";
 
 export interface TouchControlVisual {
   // The current canvas-base centre, including the play view's shift.
@@ -35,30 +50,85 @@ export interface TouchControlVisual {
   readonly shown: boolean;
 }
 
+// Jump and Use: where they sit in the game area (touchLayout's buttons), whether they take
+// presses (on a touch screen) and whether they show. A pressable pair that does not show still
+// presses where it would show.
+export interface TouchButtonsVisual {
+  readonly layout: TouchLayout["buttons"];
+  readonly pressable: boolean;
+  readonly shown: boolean;
+}
+
 export interface TouchControlsState {
+  readonly buttons: TouchButtonsVisual;
   readonly canvas: Size;
-  readonly controls: Readonly<Record<TouchChromeKind, TouchControlVisual>>;
+  readonly controls: Readonly<Record<TouchHintKind, TouchControlVisual>>;
   // Removed from the layer's play-view origin exactly once to recover the canvas origin.
   readonly viewShift: Point;
 }
 
 export interface TouchControlsView {
-  readonly parts: Readonly<Record<TouchChromeKind, HTMLElement>>;
+  // Jump and Use as the kit's HUD discs, whose pointer presses the scene holds (bindHudDiscHeld).
+  readonly discs: Readonly<Record<TouchControl, HudDiscView>>;
+  readonly parts: Readonly<Record<TouchHintKind, HTMLElement>>;
   readonly root: HTMLElement;
   render(state: TouchControlsState): void;
 }
 
-// Decorative touch chrome only. The scene retains its animation clock, visibility policy and
-// window input geometry; this view draws its supplied pose and clips it to the whole canvas.
+const BUTTONS: readonly TouchControl[] = ["jump", "use"];
+
+// A touch button's art: its rest look, and its held look, which shows while the disc is pressed.
+function buttonArt(
+  document: Document,
+  colours: TouchChromeColours,
+  kind: TouchControl,
+): HTMLElement {
+  const art = document.createElement("span");
+  const size = { height: TOUCH_RING_FRAME, width: TOUCH_RING_FRAME };
+  for (const pose of ["rest", "held"] as const) {
+    const svg = createPaletteSvg(
+      document,
+      colours,
+      size,
+      touchChromeLayers(colours, kind, pose, false),
+    );
+    svg.dataset.touchPose = pose;
+    art.append(svg);
+  }
+  return art;
+}
+
+// The touch chrome, clipped to the whole canvas. The move hint is a drawing in the scene's
+// supplied pose; Jump and Use are the kit's HUD discs on the touch art, named names, each pressing
+// in its press area (setHudDiscHitArea) cut along the line midway between them. The scene retains
+// its animation clock, visibility policy and window input geometry.
 export function createTouchControls(
   document: Document,
   colours: TouchChromeColours,
+  names: Readonly<Record<TouchControl, string>>,
 ): TouchControlsView {
   const root = document.createElement("div");
   root.className = "touch-controls-scene";
   root.setAttribute("aria-hidden", "true");
   writeLayoutProperties(TOUCH_CONTROLS_PROPERTIES, root);
-  const kinds: readonly TouchChromeKind[] = ["jump", "use", "knob", "move"];
+  const discs = Object.fromEntries(
+    BUTTONS.map((kind) => {
+      const disc = createGameHudDisc(document, {
+        art: buttonArt(document, colours, kind),
+        className: "touch-disc ui-button-reset",
+        name: names[kind],
+        pointer: "caller",
+        size: "touch",
+        sizes: HUD_DISC_SIZES,
+      });
+      disc.element.tabIndex = -1;
+      disc.element.dataset.touchControl = kind;
+      disc.element.hidden = true;
+      root.append(disc.element);
+      return [kind, disc];
+    }),
+  ) as Record<TouchControl, HudDiscView>;
+  const kinds: readonly TouchHintKind[] = ["knob", "move"];
   const parts = Object.fromEntries(
     kinds.map((kind) => {
       const part = document.createElement("span");
@@ -70,11 +140,32 @@ export function createTouchControls(
       root.append(part);
       return [kind, part];
     }),
-  ) as Record<TouchChromeKind, HTMLElement>;
-  const looks = new Map<TouchChromeKind, string>();
+  ) as Record<TouchHintKind, HTMLElement>;
+  const looks = new Map<TouchHintKind, string>();
+  const renderButtons = ({ layout, pressable, shown }: TouchButtonsVisual, shift: Point) => {
+    for (const kind of BUTTONS) {
+      const { art, press } = layout[kind];
+      const { element } = discs[kind];
+      element.hidden = !pressable;
+      element.toggleAttribute("data-touch-unshown", !shown);
+      const outline = pressOutline(press).map(
+        ({ x, y }) => `calc(var(--ui-unit) * ${x}px) calc(var(--ui-unit) * ${y}px)`,
+      );
+      writeLayoutProperties(
+        {
+          "--touch-control-x": art.x + shift.x,
+          "--touch-control-y": art.y + shift.y,
+          "--touch-press-outline": `polygon(${outline.join(", ")})`,
+        },
+        element,
+      );
+      setHudDiscHitArea(pressReach(art, press), discs[kind]);
+    }
+  };
   return {
+    discs,
     parts,
-    render({ canvas, controls, viewShift }) {
+    render({ buttons, canvas, controls, viewShift }) {
       writeLayoutProperties(
         {
           "--touch-canvas-height": canvas.height,
@@ -84,6 +175,7 @@ export function createTouchControls(
         },
         root,
       );
+      renderButtons(buttons, viewShift);
       for (const kind of kinds) {
         const visual = controls[kind];
         const part = parts[kind];
