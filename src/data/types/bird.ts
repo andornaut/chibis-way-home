@@ -124,10 +124,6 @@ export interface BirdTuning {
 
 export type SkillId = "dash" | "doubleJump" | "speedy";
 
-export interface SkillGestureTuning {
-  readonly holdMilliseconds: number;
-}
-
 export interface SkillTuning {
   readonly speedyWalkMultiplier: number;
 }
