@@ -1,3 +1,7 @@
+/* Page text is not selectable and shows no long-press callout; text fields and editable content
+   keep both (the kit's stylesheet). */
+@import "@andornaut/game-kit/runtime/web/ui/dom/textSelection.css";
+
 /* The game fills the available viewport without reserving cutout or safe-area insets. The
    navigation column remains on the left outside the installed app. On a touch screen in
    portrait, the kit's frame turn rotates the page while retaining the full viewport. */
@@ -29,20 +33,9 @@ html .site-nav.slim ul {
 html,
 body {
   touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* Editable game controls retain text selection and the native copy/paste callout. */
-#game :is(input, textarea, [contenteditable]:not([contenteditable="false"])),
-#game :is(input, textarea, [contenteditable]:not([contenteditable="false"])) * {
-  -webkit-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
 }
 
 /* Override both the site frame and the kit's turned-frame cutout padding. */
