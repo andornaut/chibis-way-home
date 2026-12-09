@@ -10,16 +10,10 @@ import {
   startStepClock,
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
-import { clampInto } from "@andornaut/game-kit/runtime/rect";
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
-import {
-  clientPoint,
-  listenPagePresses,
-  onPageControl,
-  type PagePointerEvent,
-  type PagePress,
-} from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
+import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
 import { Core, type GameObjects, Scale, Scene, Scenes, type Tilemaps } from "phaser";
 
 import {
@@ -188,6 +182,7 @@ import type { ZoneBarkScene } from "./ZoneBarkScene.ts";
 import type { ZoneDepartureData } from "./ZoneDepartureScene.ts";
 import type { IntroductionOpener, ZoneIntroductionData } from "./ZoneIntroductionScene.ts";
 import { loadStageEntry, SCENE_ENTRY as ENTRY } from "./zoneStageEntry.ts";
+import { watchZoneTouches } from "./zoneTouches.ts";
 
 // What every zone's instances are resolved against.
 const CATALOGUE = { archetypes: ARCHETYPES, characters: CHARACTERS };
@@ -689,7 +684,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       const shift = sceneViewShift(this);
       const { buttons } = this.touchControls();
       const visuals = { ...this.touchVisuals };
-      for (const control of Object.keys(CONTROL_SPRITES) as TouchControl[]) {
+      for (const control of keysOf<TouchControl>(CONTROL_SPRITES)) {
         visuals[control] = { ...visuals[control], centre: shifted(shift, buttons[control].centre) };
       }
       this.touchVisuals = visuals;
@@ -1580,60 +1575,16 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     });
   }
 
-  // A touch takes the role it starts with and keeps it, wherever it moves, until it lifts. A new
-  // touch goes last in heldTouches, so the latest move touch is the last. Touches anywhere on the
-  // page count, the letterbox bars and safe-area margins beside the canvas included, except on
-  // the nav bar or a link or button (the HTML pause button and skill buttons among them), or while
-  // a modal covers play. A touch's role is read where it starts on the game's nearest edge pixel
-  // (clampInto), and a move touch's travel unclamped (pageToGame), so a drag within the bars still
-  // moves him. Both read through the page frame's turn (frameTurn).
   private watchTouches(): void {
-    const unclamped = (event: PagePointerEvent) =>
-      pageToGame(
-        frameTurn().turn(),
-        this.game.canvas.getBoundingClientRect(),
-        canvasRect(this),
-        clientPoint(event),
-      );
-    const onGame = (event: PagePointerEvent) => clampInto(canvasRect(this), unclamped(event));
-    const accepts = (event: PagePointerEvent) =>
-      modalInput(this).accepts() &&
-      event.pointerType === "touch" &&
-      !onPageControl(event.target) &&
-      this.scene.isActive() &&
-      !this.playCovered();
-    const release = ({ pointerId }: PagePress) => {
-      this.heldTouches.delete(pointerId);
-      this.buttonTouches.delete(pointerId);
-    };
-    const stopListening = listenPagePresses(
-      (event) => event.pointerType === "touch",
+    watchZoneTouches(
       {
-        cancel: release,
-        down: ({ pointerId }, event) => {
-          if (!accepts(event)) {
-            this.buttonTouches.add(pointerId);
-            return;
-          }
-          const { x, y } = unclamped(event);
-          const role = this.touchRoleOnCanvas(onGame(event));
-          this.heldTouches.set(pointerId, { role, startX: x, startY: y, x });
-        },
-        move: ({ pointerId }, event) => {
-          const touch = this.heldTouches.get(pointerId);
-          if (touch) {
-            this.heldTouches.set(pointerId, { ...touch, x: unclamped(event).x });
-          }
-        },
-        up: release,
+        buttonTouches: this.buttonTouches,
+        heldTouches: this.heldTouches,
+        playCovered: () => this.playCovered(),
+        roleAt: (point) => this.touchRoleOnCanvas(point),
       },
-      window,
+      this,
     );
-    this.events.once("shutdown", () => {
-      stopListening();
-      this.heldTouches.clear();
-      this.buttonTouches.clear();
-    });
   }
 
   // The buttons show only on a touch screen, with the Action buttons setting on. A pressed
@@ -1644,7 +1595,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       !this.playCovered() && coarsePointer(window) && touchSettingShown("actionButtons");
     this.actionButtonsShown = shown;
     const visuals = this.touchVisuals === undefined ? undefined : { ...this.touchVisuals };
-    for (const control of Object.keys(CONTROL_SPRITES) as TouchControl[]) {
+    for (const control of keysOf<TouchControl>(CONTROL_SPRITES)) {
       const since = trackPress(nowMs, buttonHeld(control, touches), this.presses.get(control));
       if (since === undefined) {
         this.presses.delete(control);
