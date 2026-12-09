@@ -1,5 +1,8 @@
 import { mapBounded } from "@andornaut/game-kit/build/mapBounded";
-import { bundleDependencies } from "@andornaut/game-kit/build/precacheList";
+import {
+  bundleDependencies,
+  staticBundleDependencies,
+} from "@andornaut/game-kit/build/precacheList";
 import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
@@ -44,15 +47,9 @@ export function precachePlugin(
       if (game === undefined) {
         this.error("The deferred game entry is missing");
       }
-      const staticFiles = Object.fromEntries(
-        Object.entries(bundle).map(([name, file]) => [
-          name,
-          file.type === "chunk" ? { ...file, dynamicImports: [] } : file,
-        ]),
-      );
       const direct = new Set(
-        bundleDependencies(
-          staticFiles,
+        staticBundleDependencies(
+          bundle,
           entries.map(({ fileName }) => fileName),
         ),
       );
