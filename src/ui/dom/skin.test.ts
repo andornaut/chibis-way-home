@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { pressedStripTiming } from "@andornaut/game-kit/runtime/ui/hudDisc";
 import { expect, it } from "vitest";
 
 import manifest from "../../../public/art/manifest.json" with { type: "json" };
-import { pressedStripCanvas, UI_FRAMES } from "./skin.ts";
+import { PAUSE_ENTRY_ART, PAUSE_ENTRY_PRESSED_TAGS } from "./pause.ts";
+import { UI_FRAMES } from "./skin.ts";
 
 type SheetWithGeometry = AsepriteSheet & {
   readonly frames: Readonly<
@@ -36,70 +38,22 @@ it("resolves every registered DOM skin frame against the published art tags and 
   }
 });
 
-// A document whose canvases record each frame drawn into them.
-function recordingDocument() {
-  const draws: number[][] = [];
-  const canvas = {
-    getContext: () => ({
-      drawImage: (...args: unknown[]) => draws.push(args.slice(1) as number[]),
-    }),
-    height: 0,
-    width: 0,
-  };
-  return { canvas, document: { createElement: () => canvas } as unknown as Document, draws };
-}
-
-it.each(["ui-menu", "ui-pause"])(
-  "cuts %s's press and held frames side by side, each its frame's share of the press",
+it.each(Object.values(PAUSE_ENTRY_ART))(
+  "gives %s's press and held frames one size and timing the kit's pressed strip plays evenly",
   (art) => {
     const sprite = manifest.sprites.find(({ key }) => key === art)!;
     const sheet = JSON.parse(
       readFileSync(`public/art/${sprite.json}`, "utf8"),
-    ) as SheetWithGeometry & {
-      readonly frames: Readonly<Record<string, { readonly frame: { x: number; y: number } }>>;
-    };
+    ) as SheetWithGeometry;
     const tags = sheetTags(sheet);
-    const frames = ["press", "held"].flatMap((tag) =>
-      tags.get(tag)!.map(({ duration, frame }) => {
-        const { h, w, x, y } = sheet.frames[frame]!.frame;
-        return {
-          durationMs: duration,
-          rect: { height: h, width: w, x, y },
-          source: {} as CanvasImageSource,
-        };
-      }),
-    );
-    const { canvas, document, draws } = recordingDocument();
-    const strip = pressedStripCanvas(document, frames);
-    const { height, width } = frames[0]!.rect;
-    expect({ height: canvas.height, width: canvas.width }).toEqual({ height, width: width * 3 });
-    expect(draws).toEqual(
-      frames.map(({ rect }, index) => [
-        rect.x,
-        rect.y,
-        width,
-        height,
-        index * width,
-        0,
-        width,
-        height,
-      ]),
-    );
+    const frames = PAUSE_ENTRY_PRESSED_TAGS.flatMap((tag) => tags.get(tag)!);
+    const sizes = frames.map(({ frame }) => {
+      const { h, w } = sheet.frames[frame]!.frame;
+      return `${w}x${h}`;
+    });
+    expect(new Set(sizes).size).toBe(1);
+    const durations = frames.map(({ duration }) => duration);
     // The press frames share one duration, which the strip gives each of its frames.
-    expect(strip.durationMs).toBe(frames[0]!.durationMs * 3);
+    expect(pressedStripTiming(durations)).toEqual({ durationMs: durations[0]! * 3, frames: 3 });
   },
 );
-
-it("refuses a strip the kit cannot play evenly", () => {
-  const frame = (durationMs: number, width = 35) => ({
-    durationMs,
-    rect: { height: 35, width, x: 0, y: 0 },
-    source: {} as CanvasImageSource,
-  });
-  const { document } = recordingDocument();
-  expect(() => pressedStripCanvas(document, [frame(60)])).toThrow("at least two frames");
-  expect(() => pressedStripCanvas(document, [frame(60), frame(60, 34)])).toThrow("one size");
-  expect(() => pressedStripCanvas(document, [frame(60), frame(80), frame(100)])).toThrow(
-    "one duration",
-  );
-});

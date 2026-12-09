@@ -7,7 +7,6 @@ import {
 import type { SliceInsets } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { DEATH_CARD } from "../../data/layout.ts";
-import type { Rect } from "../../data/types/index.ts";
 import { modalColour, type Palette } from "../dim/index.ts";
 import { refreshTextButtonFrames } from "./buttonLayout.ts";
 import { setThemeColours, themeColours } from "./theme.ts";
@@ -65,51 +64,6 @@ export const UI_COLOURS = [
   "yellow",
 ] as const;
 export type UiColour = (typeof UI_COLOURS)[number];
-
-// A HUD disc's pressed strip (the kit's pressedStrip, hudDisc.css): its image, its frame count
-// and how long its frames play, an equal share each, before the last holds until release.
-export interface PressedStrip {
-  readonly durationMs: number;
-  readonly frames: number;
-  readonly url: string;
-}
-
-// frames, each a rect of its source with its authored duration, side by side in order as one
-// canvas, and how long the strip plays: the kit gives each frame an equal share and holds the
-// last, so every frame but the last lasts as long as the first, and the strip plays for that
-// times the frame count. Throws on fewer than two frames, on frames of different sizes and on
-// uneven durations.
-export function pressedStripCanvas(
-  document: Document,
-  frames: readonly {
-    readonly durationMs: number;
-    readonly rect: Rect;
-    readonly source: CanvasImageSource;
-  }[],
-): { readonly canvas: HTMLCanvasElement; readonly durationMs: number } {
-  const [first] = frames;
-  if (first === undefined || frames.length < 2) {
-    throw new Error("A pressed strip needs at least two frames");
-  }
-  const { height, width } = first.rect;
-  if (frames.some(({ rect }) => rect.width !== width || rect.height !== height)) {
-    throw new Error("A pressed strip's frames must share one size");
-  }
-  if (frames.slice(0, -1).some(({ durationMs }) => durationMs !== first.durationMs)) {
-    throw new Error("A pressed strip's frames before its last must share one duration");
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = width * frames.length;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    throw new Error("No 2D canvas to cut a pressed strip with");
-  }
-  frames.forEach(({ rect, source }, index) => {
-    context.drawImage(source, rect.x, rect.y, width, height, index * width, 0, width, height);
-  });
-  return { canvas, durationMs: first.durationMs * frames.length };
-}
 
 // A #rrggbb colour through remap.
 function remappedHex(remap: (colour: number) => number, hex: string): string {

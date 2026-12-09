@@ -2,6 +2,7 @@ import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/a
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import type { HudDiscPressedStrip } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 import { Core, Scene } from "phaser";
 
@@ -24,12 +25,9 @@ import {
   PAGE_SHORTCUT_KEYS,
   PAUSE_ENTRY_ART,
   PAUSE_ENTRY_PRESSED_TAGS,
-  type PauseColours,
   type PauseView,
-  type PressedStrip,
   reducedMotion,
   setTouchSettingShown,
-  showPauseEntry,
   showPauseMenu,
   showSkillButton,
   SKILL_ART,
@@ -57,7 +55,6 @@ import {
   trackMenuActionBinding,
 } from "./modalInput.ts";
 import { activeSkill, savedSkills, selectActiveSkill } from "./save.ts";
-import { paletteColour } from "./scenePalette.ts";
 import type { SettingsData, SettingsOpener, SettingsScene } from "./SettingsScene.ts";
 import type { SkillDetailData } from "./SkillDetailScene.ts";
 import type { StartData } from "./StartScene.ts";
@@ -116,7 +113,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   private entryMode: "menu" | "pause" = "pause";
   private live = false;
   private view: PauseView | undefined;
-  private colours!: PauseColours;
   private dim: ReturnType<typeof showModalBackdrop> | undefined;
   private state: NestedMenuCard | "closed" | "open" | "opening" | "skill" = "closed";
   // The conversation scene the card opened over, which it paused in the zone's place.
@@ -128,7 +124,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   private nestedFocus: HTMLElement | undefined;
   private actionBindings: HoldActionsBinding[] = [];
   // Each entry mode's pressed strip, once cut, and what the entry last showed.
-  private strips = new Map<"menu" | "pause", PressedStrip>();
+  private strips = new Map<"menu" | "pause", HudDiscPressedStrip>();
   private shownEntry = "";
   // Each skill glyph's ready and muted sources, once cut.
   private glyphs = new Map<SkillId, { readonly muted: string; readonly ready: string }>();
@@ -151,19 +147,11 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.heldScenes = [];
     this.dim = undefined;
     this.shownSkills = new Map();
-    const colour = (name: string) => paletteColour(this, name);
-    this.colours = {
-      cream: colour("cream"),
-      dslate: colour("dslate"),
-      ink: colour("ink"),
-      navy: colour("navy"),
-      white: colour("white"),
-      yellow: colour("yellow"),
-    };
     const words = TEXT.pause;
-    const view = createPauseView(document, this.colours, "pause-card", {
+    const view = createPauseView(document, "pause-card", {
       button: words.button,
       card: { ...words, achievements: TEXT.start.achievements, cheats: DEV_TEXT.openCheats },
+      menu: TEXT.menu.button,
       ready: TEXT.skillHud.ready,
       recharging: TEXT.skillHud.recharging,
       skills: Object.fromEntries(
@@ -618,12 +606,8 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     const entryKey = [mode, entry.reducedMotion, entry.strip?.url].join();
     if (entryKey !== this.shownEntry) {
       this.shownEntry = entryKey;
-      showPauseEntry(this.colours, entry, view.pauseButton);
+      view.showEntry(entry);
     }
-    view.pauseButton.setAttribute(
-      "aria-label",
-      mode === "pause" ? TEXT.pause.button : TEXT.menu.button,
-    );
     // Whether a disc showed or hid, which leaves its group to place.
     let moved = false;
     if (view.pauseButton.hidden === pauseShown) {

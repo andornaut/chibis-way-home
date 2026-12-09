@@ -1,28 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 
-import palette from "../../../public/art/palette.json" with { type: "json" };
 import { DEV_TEXT } from "../../data/dev.ts";
 import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { TEXT } from "../../data/text.ts";
 import type { SkillId } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
-import { createPauseView, showPauseEntry, showPauseMenu, showSkillButton } from "./pause.ts";
-
-const colour = (key: keyof typeof palette.colours) => parseInt(palette.colours[key].slice(1), 16);
-const COLOURS = {
-  cream: colour("cream"),
-  dslate: colour("dslate"),
-  ink: colour("ink"),
-  navy: colour("navy"),
-  white: colour("white"),
-  yellow: colour("yellow"),
-};
+import { HUD_DISC_SIZES, PAUSE_DISC } from "../layout/index.ts";
+import { createPauseView, showPauseMenu, showSkillButton } from "./pause.ts";
 
 function mount() {
-  const view = createPauseView(document, COLOURS, "pause-card", {
+  const view = createPauseView(document, "pause-card", {
     button: TEXT.pause.button,
     card: { ...TEXT.pause, achievements: TEXT.start.achievements, cheats: DEV_TEXT.openCheats },
+    menu: TEXT.menu.button,
     ready: TEXT.skillHud.ready,
     recharging: TEXT.skillHud.recharging,
     skills: Object.fromEntries(
@@ -178,40 +169,67 @@ it("marks a skill's disc ready and changes the entry's mode without replacing ei
   expect([view.skills[skill].button, button.contains(glyph)]).toEqual([button, true]);
 
   const entry = view.pauseButton;
-  const shown = () => [...entry.querySelectorAll<SVGElement>("svg[data-shown]")];
+  const shown = () =>
+    [...entry.querySelectorAll("[data-ui-navigation-glyph]")].filter(
+      (glyph) => !glyph.hasAttribute("hidden"),
+    );
   const rest = shown();
   expect(rest).toHaveLength(1);
-  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: false }, entry);
+  view.showEntry({ mode: "menu", reducedMotion: false });
   expect(shown()).toHaveLength(1);
   expect(shown()).not.toEqual(rest);
-  showPauseEntry(COLOURS, { mode: "pause", reducedMotion: false }, entry);
-  // Each mode keeps its own art, so a mode shown again is the same element.
+  expect(entry.getAttribute("aria-label")).toBe(TEXT.menu.button);
+  view.showEntry({ mode: "pause", reducedMotion: false });
+  // Each mode keeps its own glyph, so a mode shown again is the same element.
   expect(shown()).toEqual(rest);
+  expect(entry.getAttribute("aria-label")).toBe(TEXT.pause.button);
   expect(view.entry.contains(entry)).toBe(true);
 });
 
+it("draws the entry as the kit's navigation disc with its control glyph centred on art's frame", () => {
+  const view = mount();
+  const entry = view.pauseButton;
+  expect(PAUSE_DISC).toEqual({ frame: 35, inset: 1, restDiameter: 33 });
+  expect(HUD_DISC_SIZES.entry).toEqual({ face: PAUSE_DISC.frame, icon: 21 });
+  const offset = (PAUSE_DISC.frame - HUD_DISC_SIZES.entry.icon) / 2;
+  expect(
+    [
+      "--ui-hud-disc-face",
+      "--ui-hud-disc-icon",
+      "--ui-hud-disc-icon-x",
+      "--ui-hud-disc-icon-y",
+    ].map((name) => Number(entry.style.getPropertyValue(name))),
+  ).toEqual([PAUSE_DISC.frame, HUD_DISC_SIZES.entry.icon, offset, offset]);
+  for (const mode of ["menu", "pause"] as const) {
+    view.showEntry({ mode, reducedMotion: false });
+    expect(entry.getAttribute("data-ui-navigation")).toBe(mode);
+    const glyph = entry.querySelector(`.ui-hud-disc-icon [data-ui-navigation-glyph="${mode}"]`);
+    expect(glyph?.getAttribute("data-ui-control-glyph")).toBe(mode);
+  }
+});
+
 it("presses the entry in its mode's strip once cut, its held frame at once under reduced motion", () => {
-  const entry = mount().pauseButton;
+  const view = mount();
+  const entry = view.pauseButton;
   const pressed = () => ({
-    art: entry.hasAttribute("data-pressed-art"),
+    art: entry.hasAttribute("data-ui-hud-disc-pressed-strip"),
     duration: entry.style.getPropertyValue("--ui-hud-disc-pressed-duration"),
     frames: entry.style.getPropertyValue("--ui-hud-disc-pressed-frames"),
     strip: entry.style.getPropertyValue("--ui-hud-disc-pressed-strip"),
   });
   const none = { art: false, duration: "", frames: "", strip: "" };
-  // The kit plays only a disc made with pressedStrip.
-  expect(entry.hasAttribute("data-ui-hud-disc-pressed-strip")).toBe(true);
+  // Until its strip is cut the entry presses in the theme's pressed fill.
   expect(pressed()).toEqual(none);
   const strip = { durationMs: 180, frames: 3, url: "blob:menu" };
-  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: false, strip }, entry);
+  view.showEntry({ mode: "menu", reducedMotion: false, strip });
   expect(pressed()).toEqual({
     art: true,
     duration: "180ms",
     frames: "3",
     strip: 'url("blob:menu")',
   });
-  showPauseEntry(COLOURS, { mode: "menu", reducedMotion: true, strip }, entry);
+  view.showEntry({ mode: "menu", reducedMotion: true, strip });
   expect(pressed().duration).toBe("0ms");
-  showPauseEntry(COLOURS, { mode: "pause", reducedMotion: false }, entry);
+  view.showEntry({ mode: "pause", reducedMotion: false });
   expect(pressed()).toEqual(none);
 });

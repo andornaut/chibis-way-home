@@ -1,14 +1,16 @@
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
-import { HUD_DISC_ART_CLASS } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
+import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
+import type { HudDiscPressedStrip } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
+import type { NavigationLook } from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
 
 import { HUD_EDGE } from "../../data/layout.ts";
 import type { GameText, SkillId } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
-import { createGameHudDisc } from "../binding/index.ts";
+import { createGameHudDisc, createGameNavigationDisc } from "../binding/index.ts";
 import {
   ENTRY_ORIGIN,
   ENTRY_WIDTH,
@@ -27,9 +29,7 @@ import {
 import { type CardFrame, createCardFrame, setTextButtonLabel, textButton } from "./card.ts";
 import { UI_COVERED } from "./layer.ts";
 import { registerLayout } from "./layout.ts";
-import { createNavigationDisc } from "./navigationDisc.ts";
 import type { SkillDiscLook } from "./skillDisc.ts";
-import type { PressedStrip } from "./skin.ts";
 
 // The pause scene's view in the HTML UI (pause.css, on ui.css and skillDisc.css): the pause card,
 // the entry disc at the view's top-left corner and the skill HUD along its top-right. The entry
@@ -48,27 +48,17 @@ export const PAUSE_LAYOUT: LayoutValues = {
   "--skill-hud-y": SKILL_HUD_TOP,
 };
 
-// The palette colours the pause button and the skill discs are drawn in, as 0xrrggbb.
-export interface PauseColours {
-  readonly cream: number;
-  readonly dslate: number;
-  readonly ink: number;
-  readonly navy: number;
-  readonly white: number;
-  readonly yellow: number;
-}
-
 // Each entry mode's art, whose press and held frames (PAUSE_ENTRY_PRESSED_TAGS) are its disc's
 // pressed strip.
 export const PAUSE_ENTRY_ART = { menu: "ui-menu", pause: "ui-pause" } as const;
 export const PAUSE_ENTRY_PRESSED_TAGS = ["press", "held"] as const;
 
-// How the entry shows: its mode's glyph and, once cut, its mode's pressed strip, which shows its
-// held frame at once under reduced motion.
+// How the entry shows: its mode's name and glyph and, once cut, its mode's pressed strip, which
+// shows its held frame at once under reduced motion.
 export interface PauseEntry {
   readonly mode: "menu" | "pause";
   readonly reducedMotion: boolean;
-  readonly strip?: PressedStrip | undefined;
+  readonly strip?: HudDiscPressedStrip | undefined;
 }
 
 export interface PauseWords {
@@ -81,8 +71,9 @@ export interface PauseWords {
     readonly settings: string;
     readonly title: string;
   };
-  // The pause button's accessible name.
+  // The entry's accessible name in each mode: Pause, and Menu.
   readonly button: string;
+  readonly menu: string;
   // The selected skill's readiness, which its button is described by.
   readonly ready: string;
   readonly recharging: string;
@@ -126,16 +117,16 @@ export interface PauseView {
   // Places the shown discs in their groups. The UI layer runs it when a disc shows or hides; call
   // it to place them at once.
   arrange(): void;
+  // Shows entry on the entry's disc (the kit's navigation disc): its mode's name and glyph, each
+  // mode's glyph made once and kept, so a mode change never replaces the element a press is on,
+  // and its mode's pressed strip. Until its strip is cut the entry presses in the theme's pressed
+  // fill (pause.css).
+  showEntry(entry: PauseEntry): void;
 }
 
 // The view, with the card's dialog identified by id, which its parts' ids extend. Everything
 // starts hidden.
-export function createPauseView(
-  document: Document,
-  colours: PauseColours,
-  id: string,
-  words: PauseWords,
-): PauseView {
+export function createPauseView(document: Document, id: string, words: PauseWords): PauseView {
   const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
     const created = document.createElement(tag);
     created.className = className;
@@ -173,17 +164,29 @@ export function createPauseView(
   };
   card.root.hidden = true;
   const view = element("div", "ui-view pause-hud-view");
-  const { element: pauseButton } = createGameHudDisc(document, {
-    art: element("span", "pause-disc-glyphs"),
+  // Each mode's pressed strip once cut, and whether the entry last showed under reduced motion,
+  // which the disc reads as it shows a mode.
+  const strips = new Map<PauseEntry["mode"], HudDiscPressedStrip>();
+  let motionReduced = false;
+  const look = (mode: PauseEntry["mode"], name: string): NavigationLook => ({
+    get faces() {
+      const strip = strips.get(mode);
+      return strip === undefined ? {} : { pressedStrip: strip };
+    },
+    glyph: createControlGlyph(document, mode),
+    name,
+  });
+  const entryDisc = createGameNavigationDisc(document, {
     className: "pause-button ui-button-reset",
-    name: words.button,
-    pressedStrip: true,
+    looks: { menu: look("menu", words.menu), pause: look("pause", words.button) },
+    mode: "pause",
+    reducedMotion: () => motionReduced,
     size: "entry",
     sizes: HUD_DISC_SIZES,
   });
+  const pauseButton = entryDisc.element;
   pauseButton.tabIndex = -1;
   pauseButton.hidden = true;
-  showPauseEntry(colours, { mode: "pause", reducedMotion: false }, pauseButton);
   const entry = createActionGroup(document, { className: "pause-entry" });
   writeLayoutProperties(PAUSE_LAYOUT, entry.element);
   entry.element.append(pauseButton);
@@ -245,53 +248,18 @@ export function createPauseView(
     pauseButton,
     readiness,
     root,
+    showEntry({ mode, reducedMotion, strip }) {
+      motionReduced = reducedMotion;
+      if (strip === undefined) {
+        strips.delete(mode);
+      } else {
+        strips.set(mode, strip);
+      }
+      entryDisc.setMode(mode);
+    },
     skills,
   };
 }
-
-// Shows entry on the entry's button. Each mode's glyph is its own SVG in the disc's face art,
-// drawn the first time it shows and kept, so a mode change never replaces the element a press is
-// on. Until its strip is cut the entry presses in the theme's pressed fill (pause.css).
-export function showPauseEntry(
-  colours: PauseColours,
-  entry: PauseEntry,
-  button: HTMLButtonElement,
-): void {
-  const art = button.querySelector(`.${HUD_DISC_ART_CLASS}`)!;
-  const glyphs = [...art.querySelectorAll<SVGSVGElement>(".pause-disc")];
-  let shown = glyphs.find((svg) => svg.dataset.mode === entry.mode);
-  if (shown === undefined) {
-    shown = createNavigationDisc(button.ownerDocument, colours, entry.mode);
-    shown.classList.add("pause-disc");
-    shown.dataset.mode = entry.mode;
-    art.append(shown);
-  }
-  for (const svg of [...glyphs, shown]) {
-    svg.toggleAttribute("data-shown", svg === shown);
-  }
-  const { strip } = entry;
-  button.toggleAttribute("data-pressed-art", strip !== undefined);
-  if (strip === undefined) {
-    for (const name of PRESSED_STRIP_PROPERTIES) {
-      button.style.removeProperty(name);
-    }
-    return;
-  }
-  writeLayoutProperties(
-    {
-      "--ui-hud-disc-pressed-duration": `${entry.reducedMotion ? 0 : strip.durationMs}ms`,
-      "--ui-hud-disc-pressed-frames": strip.frames,
-      "--ui-hud-disc-pressed-strip": `url("${strip.url}")`,
-    },
-    button,
-  );
-}
-
-const PRESSED_STRIP_PROPERTIES = [
-  "--ui-hud-disc-pressed-duration",
-  "--ui-hud-disc-pressed-frames",
-  "--ui-hud-disc-pressed-strip",
-] as const;
 
 // How a skill button shows: whether it has a slot in the row, its disc's look, and whether the
 // keyboard's focus may reach it.

@@ -27,6 +27,11 @@ import {
   type HudDiscView,
 } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
 import {
+  createNavigationDisc,
+  type NavigationDiscOptions,
+  type NavigationDiscView,
+} from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
+import {
   createPager,
   type PagerOptions,
   type PagerView,
@@ -230,6 +235,23 @@ export function createGameHudDisc(
 ): HudDiscView {
   const mounted: { element?: HTMLElement } = {};
   const view = createHudDisc(document, {
+    ...disc,
+    getAction: currentButtonAction,
+    getState: gameButtonState,
+    rule: gameHoldRule(mounted),
+  });
+  mounted.element = view.element;
+  standardButtons.set(view.element, view);
+  return view;
+}
+
+// The kit's navigation entry disc, bound as createGameHudDisc binds a HUD disc.
+export function createGameNavigationDisc(
+  document: Document,
+  disc: Omit<NavigationDiscOptions, "getAction" | "getState" | "rule">,
+): NavigationDiscView {
+  const mounted: { element?: HTMLElement } = {};
+  const view = createNavigationDisc(document, {
     ...disc,
     getAction: currentButtonAction,
     getState: gameButtonState,

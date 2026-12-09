@@ -1,3 +1,4 @@
+import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import {
   type LayoutValues,
   writeLayoutProperties,
@@ -5,12 +6,10 @@ import {
 
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { createGameHudDisc, declareDefaultAction } from "../binding/index.ts";
-import type { PauseChromeColours } from "../chrome/pauseChrome.ts";
+import { createGameNavigationDisc, declareDefaultAction } from "../binding/index.ts";
 import { HUD_DISC_SIZES, type StartScreenLayout } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
-import { createNavigationDisc } from "./navigationDisc.ts";
 
 export type StartControl = "exit" | "restart" | "start";
 
@@ -50,7 +49,6 @@ function box(rect: Rect, element: HTMLElement): void {
 
 export function createStart(
   document: Document,
-  colours: PauseChromeColours,
   words: StartWords,
   layout: StartScreenLayout,
 ): StartView {
@@ -88,10 +86,11 @@ export function createStart(
   view.append(nav, logo, actions.element);
   const at = layout.exit;
   if (at !== undefined) {
-    const { element: button, face } = createGameHudDisc(document, {
-      art: createNavigationDisc(document, colours, "exit"),
+    const { element: button, face } = createGameNavigationDisc(document, {
       className: "start-icon-button ui-button-reset",
-      name: words.exit,
+      looks: { exit: { glyph: createControlGlyph(document, "exit"), name: words.exit } },
+      mode: "exit",
+      reducedMotion: () => false,
       size: "entry",
       sizes: HUD_DISC_SIZES,
     });

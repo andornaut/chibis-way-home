@@ -2,7 +2,6 @@
 import { ACTION_GAPS, arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { expect, it } from "vitest";
 
-import palette from "../../../public/art/palette.json" with { type: "json" };
 import { TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
@@ -10,15 +9,6 @@ import { hitMargin, startScreenLayout } from "../layout/index.ts";
 import { actionRole } from "./actions.ts";
 import { createStart } from "./start.ts";
 
-const colour = (name: keyof typeof palette.colours) =>
-  Number.parseInt(palette.colours[name].slice(1), 16);
-const colours = {
-  cream: colour("cream"),
-  dslate: colour("dslate"),
-  ink: colour("ink"),
-  navy: colour("navy"),
-  white: colour("white"),
-};
 const LOGO = { height: 239, width: 558 };
 const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
 const MARGIN = hitMargin({ ...face(TEXT_BUTTON.height), x: 0, y: 0 });
@@ -32,7 +22,7 @@ it.each([
   "names the Start screen's controls and orders the focus Restart, Start, Exit with %o",
   ({ exit, saved }) => {
     const layout = startScreenLayout(LOGO, exit, saved);
-    const view = createStart(document, colours, TEXT.start, layout);
+    const view = createStart(document, TEXT.start, layout);
     expect(view.root.getAttribute("role")).toBe("region");
     expect(view.root.getAttribute("aria-label")).toBe(TEXT.start.name);
     expect(view.logo.alt).toBe(TEXT.start.logo);
@@ -61,7 +51,7 @@ it.each([
 
 it("places the footer row, the logo and Exit from the screen layout", () => {
   const layout = startScreenLayout(LOGO, true, true);
-  const view = createStart(document, colours, TEXT.start, layout);
+  const view = createStart(document, TEXT.start, layout);
   const number = (name: string, element: HTMLElement) =>
     Number(element.style.getPropertyValue(name));
   expect(number("--start-action-y", view.actions.element)).toBe(layout.actionY);
@@ -78,7 +68,11 @@ it("places the footer row, the logo and Exit from the screen layout", () => {
   expect(number("--start-width", face)).toBe(layout.exit!.art.width);
   expect(number("--start-x", face)).toBe(layout.exit!.art.x - layout.exit!.hit.x);
   expect(number("--start-y", face)).toBe(layout.exit!.art.y - layout.exit!.hit.y);
-  expect(face.querySelector(".ui-hud-disc-art > path")).not.toBeNull();
+  // The kit's navigation disc in its Exit mode, with the kit's exit glyph as its icon.
+  expect(exit.getAttribute("data-ui-navigation")).toBe("exit");
+  const glyph = face.querySelector(".ui-hud-disc-icon [data-ui-control-glyph]");
+  expect(glyph?.getAttribute("data-ui-control-glyph")).toBe("exit");
+  expect(glyph?.hasAttribute("hidden")).toBe(false);
 });
 
 it("centres a sole Start across the view", () => {

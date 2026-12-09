@@ -9,6 +9,7 @@ export {
   createGameCloseButton,
   createGameFormRow,
   createGameHudDisc,
+  createGameNavigationDisc,
   createGamePager,
   declareDefaultAction,
   disposeGameButtons,

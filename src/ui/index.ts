@@ -11,7 +11,6 @@ export {
 export { actionHelpParts } from "./chrome/actionHelp.ts";
 export { helpChromeLayers, helpChromeSvg } from "./chrome/helpChrome.ts";
 export { moveHintView } from "./chrome/moveHint.ts";
-export { PAUSE_CHROME_FRAME, pauseChromeLayers } from "./chrome/pauseChrome.ts";
 export { skillChromeLayers } from "./chrome/skillChrome.ts";
 export {
   type TouchChromeKind,
@@ -99,10 +98,8 @@ export {
   PAUSE_ENTRY_ART,
   PAUSE_ENTRY_PRESSED_TAGS,
   PAUSE_LAYOUT,
-  type PauseColours,
   type PauseEntry,
   type PauseView,
-  showPauseEntry,
   showPauseMenu,
   showSkillButton,
 } from "./dom/pause.ts";
@@ -123,12 +120,7 @@ export {
 } from "./dom/settings.ts";
 export { createSkillDetailsCard, type SkillDetailsView } from "./dom/skillDetails.ts";
 export { filledFrame } from "./dom/skillDisc.ts";
-export {
-  applySkin,
-  type PressedStrip,
-  pressedStripCanvas,
-  UI_FRAMES,
-} from "./dom/skin.ts";
+export { applySkin, UI_FRAMES } from "./dom/skin.ts";
 export { createStageProgress, type StageProgressView } from "./dom/stageProgress.ts";
 export { createStageSelect, type StageFace, type StageSelectView } from "./dom/stageSelect.ts";
 export {

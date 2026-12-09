@@ -28,7 +28,7 @@
   display: none;
 }
 
-/* The shared disc draws the face; the art layer supplies only its glyph. */
+/* The shared disc draws the face and the kit's control glyph, or a skill's, in its icon box. */
 button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .skill-button)
   > .ui-hud-disc-face {
   background-color: transparent;
@@ -53,39 +53,44 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
   --ui-hud-disc-ring: 2;
   --ui-hud-disc-ring-colour: var(--colour-cream);
   --ui-hud-disc-ring-inset: 2;
+  --ui-hud-disc-ink: var(--button-state-ink, var(--navigation-glyph));
+  --ui-hud-disc-focus-ink: var(--ui-hud-disc-ink);
+  --ui-hud-disc-pressed-ink: var(--ui-hud-disc-ink);
+  --ui-hud-disc-disabled-ink: var(--ui-hud-disc-ink);
 }
 
-/* Once its strip is cut (showPauseEntry), the entry's pressed face is art's press strip, which
-   draws the whole disc and glyph (the kit's pressedStrip), so the fill layer and the SVG glyph
-   step aside while it shows. Exit keeps the theme's pressed fill. */
-@media not (forced-colors: active) {
-  .pause-button[data-pressed-art]:not(:disabled, [aria-disabled="true"])[data-ui-pressed] {
-    --ui-hud-disc-pressed-fill: transparent;
-    --ui-hud-disc-pressed-ring-colour: transparent;
-    --ui-hud-disc-pressed-rim-colour: transparent;
-  }
-
-  .pause-button[data-pressed-art]:not(:disabled, [aria-disabled="true"])[data-ui-pressed]
-    .pause-disc {
-    visibility: hidden;
-  }
-}
-
-/* A glyph fills the frame at every UI scale. */
-.pause-disc {
-  position: absolute;
-  inset: 0;
+/* The kit's navigation glyphs fill the icon box, and only the current mode's shows: the hidden
+   attribute alone does not hide an SVG element. */
+:is(.pause-button, .start-icon-button) .ui-navigation-glyphs > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.pause-disc:not([data-shown]) {
+:is(.pause-button, .start-icon-button) .ui-navigation-glyphs > svg[hidden] {
   display: none;
 }
 
-.navigation-disc :is(rect, path) {
-  fill: var(--button-state-ink, var(--navigation-glyph));
+/* Once its strip is cut (PauseView showEntry), the entry's pressed face is art's press strip,
+   which draws the whole disc and glyph (the kit's data-ui-hud-disc-pressed-strip), so the fill
+   layer and the glyph step aside while it shows. Exit keeps the theme's pressed fill. */
+@media not (forced-colors: active) {
+  .pause-button[data-ui-hud-disc-pressed-strip]:not(
+      :disabled,
+      [aria-disabled="true"]
+    )[data-ui-pressed] {
+    --ui-hud-disc-pressed-fill: transparent;
+    --ui-hud-disc-pressed-ring-colour: transparent;
+    --ui-hud-disc-pressed-rim-colour: transparent;
+  }
+
+  .pause-button[data-ui-hud-disc-pressed-strip]:not(
+      :disabled,
+      [aria-disabled="true"]
+    )[data-ui-pressed]
+    .ui-hud-disc-icon {
+    visibility: hidden;
+  }
 }
 
 /* A skill takes presses only while the HUD is live. */
@@ -139,16 +144,11 @@ button.ui-standard-button.ui-hud-disc:is(.pause-button, .start-icon-button, .ski
 }
 
 @media (forced-colors: active) {
-  .navigation-disc,
   .skill-button {
     forced-color-adjust: none;
   }
 
-  /* Keep the rim's box shadows and the glyph visible in system colours. */
-  :is(.pause-button, .start-icon-button).ui-hud-disc > .ui-hud-disc-face > .ui-hud-disc-art {
-    display: block;
-  }
-
+  /* Keep the rim's box shadows visible in system colours. */
   :is(.pause-button, .start-icon-button).ui-hud-disc > .ui-hud-disc-face::before {
     display: block;
     forced-color-adjust: none;

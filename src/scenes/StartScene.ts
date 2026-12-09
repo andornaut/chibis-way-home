@@ -139,18 +139,7 @@ export class StartScene extends Scene implements RestartOpener {
     if (layer === undefined) {
       return;
     }
-    const view = createStart(
-      layer.element.ownerDocument,
-      {
-        cream: this.colour("cream"),
-        dslate: this.colour("dslate"),
-        ink: this.colour("ink"),
-        navy: this.colour("navy"),
-        white: this.colour("white"),
-      },
-      TEXT.start,
-      this.layout,
-    );
+    const view = createStart(layer.element.ownerDocument, TEXT.start, this.layout);
     this.view = view;
     const input = modalInput(this);
     const live = () => this.native && !this.starting && this.card === undefined;
