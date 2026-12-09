@@ -1,3 +1,4 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { Scene } from "phaser";
 
 import type { Palette } from "../ui/index.ts";
@@ -12,5 +13,5 @@ export function paletteColour(scene: Pick<Scene, "cache">, name: string): number
   if (hex === undefined) {
     throw new Error(`The palette has no ${name}`);
   }
-  return Number.parseInt(hex.slice(1), 16);
+  return hexColour(hex);
 }

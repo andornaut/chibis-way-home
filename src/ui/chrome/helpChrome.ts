@@ -1,3 +1,4 @@
+import { cssHex } from "@andornaut/game-kit/runtime/colour";
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
 import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
@@ -46,7 +47,7 @@ export function helpChromeSvg(
 ): string {
   const shapes = helpChromeLayers(colours, action)
     .map((layer) => {
-      const colour = `#${layer.colour.toString(16).padStart(6, "0")}`;
+      const colour = cssHex(layer.colour);
       if (layer.kind === "rect") {
         const { rect } = layer;
         return [

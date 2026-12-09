@@ -1,10 +1,10 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { ProgressBarStyle } from "@andornaut/game-kit/runtime/progress";
 
 import palette from "../../public/art/palette.json" with { type: "json" };
 import { STAGE_PROGRESS } from "../data/stageProgress.ts";
 
-const colour = (name: keyof typeof palette.colours) =>
-  Number.parseInt(palette.colours[name].slice(1), 16);
+const colour = (name: keyof typeof palette.colours) => hexColour(palette.colours[name]);
 
 export const STAGE_PROGRESS_STYLE: ProgressBarStyle = {
   border: STAGE_PROGRESS.border,

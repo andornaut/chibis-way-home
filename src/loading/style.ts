@@ -1,3 +1,4 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { ProgressBarStyle } from "@andornaut/game-kit/runtime/progress";
 import type { DomProgressTiming } from "@andornaut/game-kit/runtime/web/progress/dom/progressBar";
 
@@ -26,7 +27,7 @@ export function stageProgressStyle(stage = ZONE_MAP.start): ProgressBarStyle {
     if (!hex) {
       throw new Error(`Missing progress colour ${name}`);
     }
-    return Number.parseInt(hex.slice(1), 16);
+    return hexColour(hex);
   };
   const track = colour("dslate");
   const style = {

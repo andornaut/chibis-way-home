@@ -1,3 +1,5 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
+
 import palette from "../../public/art/palette.json" with { type: "json" };
 import type { ControlAction } from "../data/types/index.ts";
 import { ACTION_HELP, actionHelpParts, helpChromeSvg } from "../ui/index.ts";
@@ -31,10 +33,10 @@ export function actionHelpCss(): string {
 }
 
 const colours = {
-  cream: parseInt(palette.colours.cream.slice(1), 16),
-  ink: parseInt(palette.colours.ink.slice(1), 16),
-  navy: parseInt(palette.colours.navy.slice(1), 16),
-  white: parseInt(palette.colours.white.slice(1), 16),
+  cream: hexColour(palette.colours.cream),
+  ink: hexColour(palette.colours.ink),
+  navy: hexColour(palette.colours.navy),
+  white: hexColour(palette.colours.white),
 };
 
 export function actionHelpHtml(
