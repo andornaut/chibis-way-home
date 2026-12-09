@@ -2,6 +2,11 @@
 // movement data, the static terrain of one area, and the masks that disable dynamic terrain per
 // query. Ground pursuit reads `pursuitGroundMap`.
 import {
+  overlapsWithin,
+  spansOverlapWithin,
+  spansTouchWithin,
+} from "@andornaut/game-kit/runtime/rect";
+import {
   type AirArea,
   type AirBuildOptions,
   type AirMap,
@@ -19,7 +24,7 @@ import {
   type MovementProfile,
 } from "@andornaut/game-kit/runtime/terrain/movementMap";
 
-import { EDGE, spriteFrameOrigin, STEP_SECONDS } from "../../core/index.ts";
+import { EDGE, spriteFrameOrigin, STEP_SECONDS, xSpan, ySpan } from "../../core/index.ts";
 import { BEHAVIOUR_TRAVERSAL_SEARCH } from "../../data/behaviours.ts";
 import { TILE } from "../../data/screen.ts";
 import type {
@@ -163,23 +168,9 @@ export function chibiJumpScripts(tuning: BirdTuning): readonly MapJumpScript[] {
   ];
 }
 
-function overlaps(a: Rect, b: Rect): boolean {
-  return (
-    a.x < b.x + b.width - EDGE &&
-    b.x < a.x + a.width - EDGE &&
-    a.y < b.y + b.height - EDGE &&
-    b.y < a.y + a.height - EDGE
-  );
-}
-
 // Touching counts: a sweep resting on a support top depends on that support.
 function touches(a: Rect, b: Rect): boolean {
-  return (
-    a.x < b.x + b.width - EDGE &&
-    b.x < a.x + a.width - EDGE &&
-    a.y <= b.y + b.height + EDGE &&
-    b.y <= a.y + a.height + EDGE
-  );
+  return spansOverlapWithin(EDGE, xSpan(a), xSpan(b)) && spansTouchWithin(EDGE, ySpan(a), ySpan(b));
 }
 
 // A uniform grid of at most 64 by 64 cells over the finite rects. Queries widen by twice EDGE and
@@ -397,7 +388,8 @@ export function mapTerrain(options: MapTerrainOptions, area: AreaLayout): MapTer
   const nearDependencies = rectGrid(dependencies.map(({ footprint }) => footprint));
   return {
     area: {
-      blocked: (sweep) => nearHazards.some(sweep, (i) => overlaps(sweep, hazards[i]!.rect)),
+      blocked: (sweep) =>
+        nearHazards.some(sweep, (i) => overlapsWithin(EDGE, sweep, hazards[i]!.rect)),
       bounds,
       colliders,
       deps: (sweep) =>
@@ -474,7 +466,7 @@ function airArea(terrain: MapTerrain, object: ObjectLayout): AirArea<MapSupport>
   ];
   const near = rectGrid(blockers);
   return {
-    blocked: (rect) => near.some(rect, (i) => overlaps(rect, blockers[i]!)),
+    blocked: (rect) => near.some(rect, (i) => overlapsWithin(EDGE, rect, blockers[i]!)),
     bounds: terrain.bounds,
     deps: terrain.area.deps,
     perches: flightPerches(terrain, object),

@@ -1,4 +1,5 @@
 import { lerp } from "@andornaut/game-kit/runtime/numbers";
+import { insideWithin } from "@andornaut/game-kit/runtime/rect";
 import {
   findTraversal,
   type TraversalCommand,
@@ -463,12 +464,7 @@ export function advanceSupportedRecovery(
         y: physical.y + recovery.footprint.offset.y,
       }
     : { ...physical, height: object.height, width: object.width };
-  const reached =
-    physical.grounded &&
-    box.x >= goal.x - EDGE &&
-    box.x + box.width <= goal.x + goal.width + EDGE &&
-    box.y >= goal.y - EDGE &&
-    box.y + box.height <= goal.y + goal.height + EDGE;
+  const reached = physical.grounded && insideWithin(EDGE, goal, box);
   const exhausted = traversal.inputs.length === 0 && physical.grounded && !traversal.preparation;
   const finished = (reached || exhausted) && supportContact(object, world, physical);
   const status = reached

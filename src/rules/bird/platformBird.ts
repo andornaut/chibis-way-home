@@ -1,6 +1,6 @@
-import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { rectsOverlap, spansOverlapWithin } from "@andornaut/game-kit/runtime/rect";
 
-import { collisionCandidates, EDGE } from "../../core/index.ts";
+import { collisionCandidates, EDGE, xSpan } from "../../core/index.ts";
 import type { BirdTuning, ObjectLayout, Rect } from "../../data/types/index.ts";
 import { birdBox, type BirdState } from "./bird.ts";
 
@@ -21,8 +21,7 @@ interface PlatformBirdPreparation {
 export function standsOn(tuning: BirdTuning, bird: BirdState, rect: Rect): boolean {
   return (
     Math.abs(bird.y + tuning.height - rect.y) < EDGE &&
-    bird.x < rect.x + rect.width &&
-    bird.x + tuning.width > rect.x
+    spansOverlapWithin(0, { length: tuning.width, start: bird.x }, xSpan(rect))
   );
 }
 

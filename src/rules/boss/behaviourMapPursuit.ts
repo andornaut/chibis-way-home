@@ -2,6 +2,7 @@
 // fastest path to Chibi's node, or the reachable spot nearest him to pace at; the existing
 // traversal kernel executes and proves every leg.
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { overlapsWithin } from "@andornaut/game-kit/runtime/rect";
 import {
   type EdgeId,
   locate,
@@ -169,13 +170,8 @@ export function pursuitMapMask(
     "character" in dep ? platformOwners.has(dep) : solids.has(dep);
   const supportRect = (dep: MapSupport): Rect =>
     "character" in dep ? { ...dep.origin, height: dep.height, width: dep.width } : dep;
-  const overlaps = (a: Rect, b: Rect) =>
-    a.x < b.x + b.width - EDGE &&
-    b.x < a.x + a.width - EDGE &&
-    a.y < b.y + b.height - EDGE &&
-    b.y < a.y + a.height - EDGE;
   const known = (rect: Rect, until: number) =>
-    !(frame?.crumbling?.unknown(until) ?? []).some((volume) => overlaps(volume, rect));
+    !(frame?.crumbling?.unknown(until) ?? []).some((volume) => overlapsWithin(EDGE, volume, rect));
   const disabled = new Set(failed);
   // Per edge: false when no departure can take it, else its time-dependent checks in dep order.
   const edgeChecks: (readonly EdgeCheck[] | false | undefined)[] = [];
@@ -235,7 +231,7 @@ export function pursuitMapMask(
         return (
           bounds !== undefined &&
           [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) &&
-          !overlaps(bounds, edge.sweep)
+          !overlapsWithin(EDGE, bounds, edge.sweep)
         );
       });
     },

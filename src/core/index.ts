@@ -7,6 +7,6 @@ export {
   spriteFrameOrigin,
 } from "./bodyContact.ts";
 export { collisionCandidates } from "./collisionIndex.ts";
-export { EDGE, rectAt, sameRect } from "./geometry.ts";
+export { EDGE, rectAt, sameRect, xSpan, ySpan } from "./geometry.ts";
 export { PLAY_STEP_LIMITS, STEP_MS, STEP_SECONDS } from "./step.ts";
 export { sweptContact } from "./sweptContact.ts";

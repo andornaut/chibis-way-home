@@ -1,6 +1,8 @@
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+import { spansTouchWithin } from "@andornaut/game-kit/runtime/rect";
 
 import type { Rect } from "../data/types/index.ts";
+import { xSpan, ySpan } from "./geometry.ts";
 
 // Immutable terrain arrays retain one bounded horizontal broadphase index. Oversized rectangles
 // stay in every query without being duplicated across unbounded numbers of buckets.
@@ -72,9 +74,7 @@ export function collisionCandidates(rects: readonly Rect[], bounds: Rect): reado
   }
   return candidates.filter(
     (rect) =>
-      rect.x <= bounds.x + bounds.width &&
-      rect.x + rect.width >= bounds.x &&
-      rect.y <= bounds.y + bounds.height &&
-      rect.y + rect.height >= bounds.y,
+      spansTouchWithin(0, xSpan(rect), xSpan(bounds)) &&
+      spansTouchWithin(0, ySpan(rect), ySpan(bounds)),
   );
 }

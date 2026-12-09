@@ -1,6 +1,6 @@
-import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { rectsOverlap, spanInsideWithin } from "@andornaut/game-kit/runtime/rect";
 
-import { collisionCandidates, EDGE } from "../../core/index.ts";
+import { collisionCandidates, EDGE, xSpan } from "../../core/index.ts";
 import type { ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
 
@@ -102,8 +102,7 @@ export function supportContact(object: ObjectLayout, world: BehaviourWorld, at: 
 function fitsOn(object: ObjectLayout, at: Point, rect: Rect): boolean {
   return (
     Math.abs(at.y + object.height - rect.y) <= EDGE &&
-    at.x >= rect.x - EDGE &&
-    at.x + object.width <= rect.x + rect.width + EDGE
+    spanInsideWithin(EDGE, xSpan(rect), { length: object.width, start: at.x })
   );
 }
 
