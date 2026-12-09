@@ -1,6 +1,7 @@
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
 
-import type { Point, Rect } from "../../data/types/index.ts";
+import type { Point } from "../../data/types/index.ts";
 import { TOUCH_CHROME_FRAME } from "../layout/index.ts";
 
 export { TOUCH_CHROME_FRAME } from "../layout/index.ts";
@@ -13,28 +14,6 @@ export interface TouchChromeColours {
   readonly white: number;
 }
 export const TOUCH_KNOB_FRAME = 11;
-
-export type TouchChromeLayer =
-  | {
-      readonly colour: number;
-      readonly kind: "disc";
-      readonly centre: Point;
-      readonly radius: number;
-    }
-  | {
-      readonly colour: number;
-      readonly kind: "ring";
-      readonly centre: Point;
-      readonly inner: number;
-      readonly outer: number;
-    }
-  | {
-      readonly colour: number;
-      readonly kind: "stroke";
-      readonly path: readonly Point[];
-      readonly width: number;
-    }
-  | { readonly colour: number; readonly kind: "rect"; readonly rect: Rect };
 
 const CENTRE = { x: 37.5, y: 37.5 };
 const JUMP = [
@@ -54,8 +33,8 @@ export function touchChromeLayers(
   kind: TouchChromeKind,
   pose: TouchChromePose,
   expanded: boolean,
-): readonly TouchChromeLayer[] {
-  const layers: TouchChromeLayer[] = [];
+): readonly ChromeLayer[] {
+  const layers: ChromeLayer[] = [];
   const lit = pose === "press" || pose === "held";
   const core = lit ? colours.white : colours.cream;
   const disc = (centre: Point, radius: number, colour: number) => {
@@ -112,7 +91,7 @@ function coverage(scale: number, distance: number): number {
 // The texel at point, in base pixels, for a texture painted at scale texels per base pixel.
 export function touchChromePixel(
   scale: number,
-  layers: readonly TouchChromeLayer[],
+  layers: readonly ChromeLayer[],
   point: Point,
 ): readonly [number, number, number, number] {
   let alpha = 0;

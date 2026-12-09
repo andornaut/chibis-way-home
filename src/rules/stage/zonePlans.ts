@@ -1,3 +1,5 @@
+import { keysOf } from "@andornaut/game-kit/runtime/records";
+
 import { ARENAS } from "../../data/arenas/index.ts";
 import { BACKGROUND_SECTIONS } from "../../data/backgrounds.ts";
 import { CERTIFIED_LISTS } from "../../data/certified/index.ts";
@@ -34,9 +36,7 @@ const CERTIFIED = certifiedChunks(
 
 // The zone whose frame draws a stage theme, if any.
 export function zoneOfTheme(theme: string): ZoneKey | undefined {
-  return (Object.keys(ZONE_FRAMES) as ZoneKey[]).find((zone) =>
-    ZONE_FRAMES[zone].themes.includes(theme),
-  );
+  return keysOf<ZoneKey>(ZONE_FRAMES).find((zone) => ZONE_FRAMES[zone].themes.includes(theme));
 }
 
 // Each arena's chunk by id, in its stage's theme, height and zone frame, and each stage's arena

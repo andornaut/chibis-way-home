@@ -1,6 +1,8 @@
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+
 import { MENU_GLYPH, PAUSE_GLYPH } from "../../data/layout.ts";
 import { PAUSE_DISC } from "../layout/index.ts";
-import type { TouchChromeColours, TouchChromeLayer } from "./touchChrome.ts";
+import type { TouchChromeColours } from "./touchChrome.ts";
 
 export const PAUSE_CHROME_FRAME = PAUSE_DISC.frame;
 export interface PauseChromeColours extends TouchChromeColours {
@@ -13,7 +15,7 @@ export interface PauseChromeColours extends TouchChromeColours {
 export function pauseChromeLayers(
   colours: PauseChromeColours,
   mode: "exit" | "menu" | "pause" = "pause",
-): readonly TouchChromeLayer[] {
+): readonly ChromeLayer[] {
   const bars = mode === "exit" ? [] : (mode === "menu" ? MENU_GLYPH : PAUSE_GLYPH).bars;
   return bars.map((rect) => ({ colour: colours.cream, kind: "rect", rect }));
 }

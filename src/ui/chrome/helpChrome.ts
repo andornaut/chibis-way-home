@@ -1,9 +1,10 @@
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+
 import type { ControlAction } from "../../data/types/index.ts";
 import {
   TOUCH_CHROME_FRAME,
   TOUCH_KNOB_FRAME,
   type TouchChromeColours,
-  type TouchChromeLayer,
   touchChromeLayers,
 } from "./touchChrome.ts";
 
@@ -15,12 +16,12 @@ interface HelpChromeColours extends TouchChromeColours {
 export function helpChromeLayers(
   colours: HelpChromeColours,
   action: ControlAction,
-): readonly TouchChromeLayer[] {
+): readonly ChromeLayer[] {
   const [ring, ...marks] = touchChromeLayers(colours, action, "rest", false);
   if (ring?.kind !== "ring") {
     throw new Error("Missing help control ring");
   }
-  const layers: TouchChromeLayer[] = [
+  const layers: ChromeLayer[] = [
     { centre: ring.centre, colour: colours.ink, kind: "disc", radius: ring.outer },
     { centre: ring.centre, colour: colours.navy, kind: "disc", radius: ring.inner },
     ...marks,

@@ -17,7 +17,6 @@ export {
   TOUCH_CHROME_FRAME,
   TOUCH_KNOB_FRAME,
   type TouchChromeKind,
-  type TouchChromeLayer,
   touchChromeLayers,
   touchChromePixel,
   type TouchChromePose,

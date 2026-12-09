@@ -1,3 +1,5 @@
+import { keysOf } from "@andornaut/game-kit/runtime/records";
+
 import { CHUNKS } from "../data/chunks.ts";
 import type { ZoneKey } from "../data/types/index.ts";
 import { ZONE_FRAMES } from "../data/zoneFrames.ts";
@@ -31,7 +33,7 @@ export interface ConnectorCase {
 // the certified lists' proofs walk a pool entry.
 export function connectorCases(connectors: readonly string[]): ConnectorCase[] {
   return connectors.flatMap((connector) =>
-    (Object.keys(ZONE_FRAMES) as ZoneKey[])
+    keysOf<ZoneKey>(ZONE_FRAMES)
       .filter((zone) => ZONE_FRAMES[zone].connectors.includes(connector))
       .flatMap((zone) =>
         layoutOf(zone, {

@@ -1,3 +1,4 @@
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { GameObjects, Scene } from "phaser";
 
 import { HAZARD_PHASE_STYLE } from "../../data/hazardPhaseStyle.ts";
@@ -43,7 +44,7 @@ export function createPhaseTileArt(
   scene: Scene,
 ) {
   const layers = Object.fromEntries(
-    (Object.keys(tiles) as HazardPhase[]).map((phase) => [
+    keysOf<HazardPhase>(tiles).map((phase) => [
       phase,
       tiles[phase].map(({ col, index, row }) =>
         scene.add

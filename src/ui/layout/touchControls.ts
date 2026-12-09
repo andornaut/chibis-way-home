@@ -1,3 +1,4 @@
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import {
@@ -109,7 +110,7 @@ export function touchLayout(fit: RenderFit): TouchLayout {
   return {
     buttons,
     moveHint: { art: buttonArt(hintCentre), centre: hintCentre, knobReach: TOUCH_LAYOUT.knobReach },
-    pressAreas: (Object.keys(buttons) as TouchControl[]).map((key) => ({
+    pressAreas: keysOf<TouchControl>(buttons).map((key) => ({
       art: buttons[key].art,
       hit: buttons[key].hit,
       key,

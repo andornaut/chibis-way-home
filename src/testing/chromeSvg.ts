@@ -1,11 +1,11 @@
-import type { TouchChromeLayer } from "../ui/index.ts";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
 
 // Each SVG shape's geometry and paint, as the chrome layer it draws reads them.
-export function svgLayers(svg: SVGSVGElement): readonly TouchChromeLayer[] {
+export function svgLayers(svg: SVGSVGElement): readonly ChromeLayer[] {
   const number = (shape: Element, name: string) => Number(shape.getAttribute(name));
   const paint = (shape: Element, name: string) =>
     Number.parseInt(shape.getAttribute(name)!.slice(1), 16);
-  return [...svg.children].map((shape): TouchChromeLayer => {
+  return [...svg.children].map((shape): ChromeLayer => {
     if (shape.tagName === "rect") {
       return {
         colour: paint(shape, "fill"),

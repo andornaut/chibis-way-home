@@ -1,5 +1,7 @@
 // Prints the bird's measured reaches beside gameplay's targets: npm run reaches. Exits 1 when a
 // reach is off its target.
+import { keysOf } from "@andornaut/game-kit/runtime/records";
+
 import { BIRD } from "../data/bird.ts";
 import { REACH } from "../data/reach.ts";
 import { TILE } from "../data/screen.ts";
@@ -17,7 +19,7 @@ function reachCli(args: readonly string[]): number {
   }
   const measured = measureReaches(BIRD, TILE);
   let off = false;
-  for (const reach of Object.keys(REACH) as Reach[]) {
+  for (const reach of keysOf<Reach>(REACH)) {
     const verdict = measured[reach] === REACH[reach] ? "ok" : "off";
     off ||= verdict === "off";
     console.log(`${reach}: ${measured[reach]} tiles, target ${REACH[reach]} (${verdict})`);
