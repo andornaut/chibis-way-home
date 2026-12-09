@@ -1,4 +1,4 @@
-import { contentHash } from "@andornaut/game-kit/build/contentHash";
+import { generatedStylesheetLinkPlugin } from "@andornaut/game-kit/build/generatedStylesheetPlugin";
 import { progressBarLayout } from "@andornaut/game-kit/runtime/progress";
 import {
   PROGRESS_BAR_BAND_CLASS,
@@ -64,45 +64,36 @@ ${layout.fills
   )
   .join("\n")}
 `;
-const CSS_FILE = `assets/loading-${contentHash(new TextEncoder().encode(LOADING_CSS))}.css`;
+const MARKER = "%GAME_LOADING%";
 
 // Initial HTML is the kit's pending bar at the same geometry as the DOM adapter, with no script
 // or style inline.
 export function loadingHtml(html: string): string {
-  if (!html.includes("%GAME_LOADING%")) {
+  if (!html.includes(MARKER)) {
     return html;
   }
   const bands = layout.fills
     .map(() => `<div class="${PROGRESS_BAR_BAND_CLASS}"><div></div></div>`)
     .join("");
-  return html
-    .replace("</head>", `<link rel="stylesheet" href="/${CSS_FILE}" /></head>`)
-    .replace(
-      "%GAME_LOADING%",
-      [
-        `<div id="game-loading"><div class="${PROGRESS_BAR_CLASS}" data-state="pending"`,
-        'role="progressbar" aria-labelledby="game" aria-valuemin="0"',
-        `aria-valuemax="1"><div></div>${bands}</div></div>`,
-      ].join(" "),
-    );
+  return html.replace(
+    MARKER,
+    [
+      `<div id="game-loading"><div class="${PROGRESS_BAR_CLASS}" data-state="pending"`,
+      'role="progressbar" aria-labelledby="game" aria-valuemin="0"',
+      `aria-valuemax="1"><div></div>${bands}</div></div>`,
+    ].join(" "),
+  );
 }
 
-export function loadingPlugin(): Plugin {
-  return {
-    configureServer(server) {
-      server.middlewares.use((request, response, next) => {
-        if (request.url?.split("?")[0] !== `/${CSS_FILE}`) {
-          next();
-          return;
-        }
-        response.setHeader("Content-Type", "text/css");
-        response.end(LOADING_CSS);
-      });
+// The kit's generated stylesheet plugin emits LOADING_CSS as assets/loading-<hash>.css, serves it
+// in dev and links it from each page holding the marker; the second plugin then replaces the
+// marker with the markup, so it must come after the first.
+export function loadingPlugin(): Plugin[] {
+  return [
+    generatedStylesheetLinkPlugin({ css: LOADING_CSS, marker: MARKER, name: "loading" }),
+    {
+      name: "game-loading-indicator",
+      transformIndexHtml: { handler: loadingHtml, order: "post" },
     },
-    generateBundle() {
-      this.emitFile({ fileName: CSS_FILE, source: LOADING_CSS, type: "asset" });
-    },
-    name: "game-loading-indicator",
-    transformIndexHtml: { handler: loadingHtml, order: "post" },
-  };
+  ];
 }

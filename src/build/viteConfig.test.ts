@@ -22,6 +22,7 @@ it("retains the game's ordered HTML, loading, atlas, offline and security pipeli
   expect(await pluginNames(config.plugins ?? [])).toEqual([
     "chibis-way-home-certified-pools",
     "home-page-copy",
+    "game-kit-generated-stylesheet:loading",
     "game-loading-indicator",
     "bird-atlas",
     "game-kit-phaser-build",
