@@ -170,7 +170,7 @@ export class CutsceneScene extends Scene {
       const action = focusKeyAction(event.key, event.shiftKey, event.repeat);
       if (action === "next" || action === "previous") {
         event.preventDefault();
-        view.continue.focus();
+        focusTarget(view.continue);
       } else if (action === "press") {
         event.preventDefault();
         this.continue();

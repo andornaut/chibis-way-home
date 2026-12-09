@@ -79,8 +79,8 @@ export class OpeningScene extends Scene {
           this.focusedAction(),
           action,
         );
-        if (this.htmlReady && this.focus !== undefined) {
-          this.view?.buttons[this.focus].focus();
+        if (this.htmlReady && this.focus !== undefined && this.view !== undefined) {
+          focusTarget(this.view.buttons[this.focus]);
         }
       } else if (action === "press" && !event.repeat) {
         this.activate(this.focusedAction() ?? "continue");
@@ -126,7 +126,7 @@ export class OpeningScene extends Scene {
         this.htmlReady = true;
         input.ready(true);
         if (this.focus !== undefined) {
-          view.buttons[this.focus].focus();
+          focusTarget(view.buttons[this.focus]);
         }
       });
     }
@@ -247,7 +247,7 @@ export class OpeningScene extends Scene {
             (this.focus === control || root.ownerDocument.activeElement === buttons[control])
           ) {
             this.focus = "continue";
-            buttons.continue.focus();
+            focusTarget(buttons.continue);
           }
           buttons[control].hidden = !available;
         }

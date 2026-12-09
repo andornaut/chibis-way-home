@@ -11,6 +11,7 @@ import {
   createLaunchFailureState,
   type LaunchFailureSnapshot,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { SCREEN } from "../data/screen.ts";
 import { bindFactoryAction, foregroundInput } from "../ui/binding/index.ts";
@@ -131,8 +132,9 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
     state = { ...selected, attempt: ++revision };
     refit();
     view?.update(state);
-    if (restoreFocus && state.kind === "failed") {
-      view?.element.querySelector("button")?.focus({ preventScroll: true });
+    const retry = view?.element.querySelector("button");
+    if (restoreFocus && state.kind === "failed" && retry) {
+      focusTarget(retry);
     }
   };
   const observer = new ResizeObserver(refit);

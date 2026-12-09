@@ -190,7 +190,7 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     };
     for (const control of ["previous", "skip"] as const) {
       if (!available[control] && view.root.ownerDocument.activeElement === view.buttons[control]) {
-        view.buttons.continue.focus({ preventScroll: true });
+        focusTarget(view.buttons.continue);
       }
       view.buttons[control].hidden = !available[control];
     }
@@ -236,8 +236,8 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     if (action === "nextFocus" || action === "previousFocus") {
       const controls = CONTROLS.filter((control) => !this.view?.buttons[control].hidden);
       const next = stepFocus(controls, this.focus(), action === "nextFocus" ? "next" : "previous");
-      if (next !== undefined) {
-        this.view?.buttons[next].focus();
+      if (next !== undefined && this.view !== undefined) {
+        focusTarget(this.view.buttons[next]);
       }
       return;
     }

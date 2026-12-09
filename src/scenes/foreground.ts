@@ -1,6 +1,6 @@
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import { foregroundDirection, foregroundKeyAction } from "@andornaut/game-kit/runtime/ui/focusKeys";
-import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import type { Scene } from "phaser";
 
 import {
@@ -63,7 +63,7 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
     },
     targets: () => foregroundTargets(root),
   });
-  const focusDefault = () => {
+  const focusPageDefault = () => {
     if (
       !PAGE_DEFAULTS.has(key) ||
       !scene.scene.isActive() ||
@@ -84,13 +84,13 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
       );
       const target = available.find(isDefaultAction) ?? available[0];
       if (target !== undefined) {
-        focusTarget(target);
+        focusDefault(target);
       }
     }
   };
-  scene.events.on("postupdate", focusDefault);
+  scene.events.on("postupdate", focusPageDefault);
   return () => {
-    scene.events.off("postupdate", focusDefault);
+    scene.events.off("postupdate", focusPageDefault);
     stop();
   };
 }

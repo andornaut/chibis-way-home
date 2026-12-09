@@ -1,4 +1,5 @@
 import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
@@ -59,7 +60,7 @@ export class ExitScene extends Scene {
       }
       if (!accepting) {
         this.update();
-        card.dialog.focus({ preventScroll: true });
+        focusTarget(card.dialog);
       }
     };
     this.update();
