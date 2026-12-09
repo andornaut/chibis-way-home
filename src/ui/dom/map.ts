@@ -1,13 +1,17 @@
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
+import {
+  createModalFrame,
+  type ModalFrameView,
+} from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 
 import { MAP_LAYOUT } from "../../data/layout.ts";
-import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
 import { createGameButton, declareDefaultAction } from "../binding/index.ts";
 import type { MapAction } from "../input/mapInput.ts";
-import { MAP_SCREEN } from "../layout/index.ts";
-import { type ActionsView, createActions } from "./actions.ts";
+import { MAP_PAGE_FRAME, MAP_SCREEN } from "../layout/index.ts";
+import { measuredActions } from "./actions.ts";
 import { textButton } from "./card.ts";
+import { registerLayout, rendered } from "./layout.ts";
 
 export type DestinationLook = "current" | "locked" | "normal" | "unbuilt" | "visited";
 
@@ -26,18 +30,18 @@ export interface MapWords {
 }
 
 export interface MapView {
-  // The footer row: Back to title on the left and Continue on the right.
-  readonly actions: ActionsView;
   readonly buttons: Readonly<Record<MapAction, HTMLButtonElement>>;
   readonly destinations: ReadonlyMap<string, HTMLButtonElement>;
   readonly letterbox: HTMLElement;
   readonly markers: ReadonlyMap<string, HTMLImageElement>;
+  // The page: role dialog, named by its title, the map in its body and its footer row Back to
+  // title on the left and Continue on the right.
+  readonly page: ModalFrameView;
   readonly root: HTMLElement;
   readonly view: HTMLElement;
 }
 
 export const MAP_PROPERTIES = {
-  "--map-action-y": MAP_SCREEN.actionY,
   "--map-bird-height": 0,
   "--map-bird-image": "none",
   "--map-bird-width": 0,
@@ -54,13 +58,6 @@ export const MAP_PROPERTIES = {
   "--map-y": 0,
 };
 
-// The title's box, centred on the title's x; its text is centred in it.
-export const MAP_TITLE_PROPERTIES = {
-  "--map-title-width": MAP_SCREEN.title.width,
-  "--map-x": MAP_SCREEN.title.x - MAP_SCREEN.title.width / 2,
-  "--map-y": MAP_SCREEN.title.y,
-};
-
 function box(rect: Rect, element: HTMLElement): void {
   writeLayoutProperties(
     {
@@ -73,9 +70,12 @@ function box(rect: Rect, element: HTMLElement): void {
   );
 }
 
-// Marker press areas keep their canvas geometry. Names remain separate from those press areas.
+// The map on the kit's modal frame as a menu page whose body bleeds under its header and footer
+// (MAP_PAGE_FRAME): the title in the header, the destinations in the body and Back to title and
+// Continue in the footer. Marker press areas keep their canvas geometry. Names remain separate
+// from those press areas.
 export function createMap(document: Document, words: MapWords, faces: readonly MapFace[]): MapView {
-  const root = document.createElement("section");
+  const root = document.createElement("div");
   root.className = "map-scene";
   const letterbox = document.createElement("div");
   letterbox.className = "map-letterbox";
@@ -83,14 +83,13 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
   const view = document.createElement("div");
   view.className = "ui-view map-view";
   writeLayoutProperties(MAP_PROPERTIES, view);
-  root.setAttribute("aria-labelledby", "map-title");
+  const page = createModalFrame(document, {
+    cardClassName: "map-page",
+    id: "map",
+    title: words.title,
+  });
   const content = document.createElement("div");
   content.className = "map-content";
-  const title = document.createElement("h1");
-  title.className = "map-title ui-text-heading";
-  title.id = "map-title";
-  title.textContent = words.title;
-  writeLayoutProperties(MAP_TITLE_PROPERTIES, title);
   // Back to title then Continue, left to right in screen and focus order. Continue is the screen's
   // default action.
   const buttons = {
@@ -100,11 +99,8 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
   buttons.continue.dataset.control = "continue";
   buttons.home.dataset.control = "home";
   declareDefaultAction(buttons.continue);
-  const actions = createActions(document, [buttons.home, buttons.continue], {
-    className: "map-actions",
-    width: SCREEN.width,
-  });
-  content.append(title, actions.element);
+  const footer = [buttons.home, buttons.continue];
+  page.footer.element.append(...footer);
   const destinations = new Map<string, HTMLButtonElement>();
   const markers = new Map<string, HTMLImageElement>();
   for (const face of faces) {
@@ -170,7 +166,16 @@ export function createMap(document: Document, words: MapWords, faces: readonly M
     destinations.set(id, button);
     markers.set(id, marker);
   }
-  view.append(content);
+  page.content.append(content);
+  view.append(page.element);
   root.append(letterbox, view);
-  return { actions, buttons, destinations, letterbox, markers, root, view };
+  registerLayout(() => {
+    if (rendered(page.element)) {
+      page.layout(MAP_PAGE_FRAME, {
+        footer: { actions: measuredActions(page.footer, footer) },
+        scroll: "game",
+      });
+    }
+  }, page.card);
+  return { buttons, destinations, letterbox, markers, page, root, view };
 }

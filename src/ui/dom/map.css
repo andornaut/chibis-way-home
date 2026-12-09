@@ -23,8 +23,7 @@
   );
 }
 
-/* Map geometry stays in base pixels on the fitted play view. */
-.map-title,
+/* Map geometry stays in base pixels on the fitted play view, in the page's bleeding body. */
 .map-label,
 .map-destination,
 .map-marker {
@@ -32,19 +31,6 @@
   left: calc(var(--ui-unit) * var(--map-x) * 1px);
   top: calc(var(--ui-unit) * var(--map-y) * 1px);
   margin: 0;
-}
-
-.map-title {
-  width: calc(var(--ui-unit) * var(--map-title-width) * 1px);
-  text-align: center;
-}
-
-/* The footer row spans the view with its faces' top at the action row's y; the group centres
-   its faces and owns their gap and press areas. */
-.map-actions {
-  position: absolute;
-  top: calc(var(--ui-unit) * var(--map-action-y) * 1px);
-  left: 0;
 }
 
 .map-label,
@@ -162,8 +148,8 @@
   inset: 0;
 }
 
-/* Mirroring the mask and counter-mirroring its content preserves every visual and hit area. */
+/* Mirroring the mask and counter-mirroring the page preserves every visual and hit area. */
 .map-view[data-bird-flipped],
-.map-view[data-bird-flipped] > .map-content {
+.map-view[data-bird-flipped] > .ui-modal-frame {
   transform: scaleX(-1);
 }

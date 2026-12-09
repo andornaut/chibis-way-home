@@ -31,13 +31,14 @@ export {
 } from "./fontRoles.ts";
 export { hitMargin, type PressArea, pressedArea } from "./hitAreas.ts";
 export {
+  MAP_PAGE_FRAME,
   MAP_PATH_LOOKS,
   MAP_SCREEN,
   mapLabel,
   type PathLook,
   type PathStroke,
 } from "./mapScreen.ts";
-export { PAGE_TITLE } from "./pageTitle.ts";
+export { MENU_PAGE_FRAME, PAGE_FRAME } from "./pageFrame.ts";
 export { PAGING_ROW } from "./pagingRow.ts";
 export { ENTRY_ORIGIN, ENTRY_WIDTH, PAUSE_BUTTON } from "./pauseCard.ts";
 export { canvasSize, playView, shifted, viewShift } from "./playView.ts";

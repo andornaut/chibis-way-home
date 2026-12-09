@@ -1,8 +1,10 @@
-import { MAP_LAYOUT } from "../../data/layout.ts";
+import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+
+import { MAP_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import type { Point, Rect, Size } from "../../data/types/index.ts";
 import { FONT_SCALE } from "./fontRoles.ts";
 import { hitAround } from "./hitAreas.ts";
-import { PAGE_TITLE } from "./pageTitle.ts";
+import { MENU_PAGE_FRAME } from "./pageFrame.ts";
 
 // How a path is inked: squares width wide stamped every step px along it, solid, dashed (on and
 // off count the stamps' centres, in px), or as dots, one at each end and the rest spaced evenly,
@@ -15,10 +17,12 @@ export type PathStroke =
 // Art's paper map (art/README.md, Map), in base pixels (MAP_LAYOUT). Offsets are from a node's
 // centre. The paper fills the screen; each marker's centre pixel sits on its node's
 // centre; a zone's icon sits centred over its marker; the bird stands on the current marker's
-// ring. Back to title and Continue share standard-height footer buttons, centred as one group the
-// button gap apart with primary Continue on the right. Labels use shared placement and press
-// displacement without play marks; each press area grows by hitAreas.ts's rule. A tap on a zone
-// marker lands within nodeHit, the zone marker's frame (ZONE_MARKER square) grown the same way.
+// ring. The map is a menu page whose body bleeds under its header and footer (MAP_PAGE_FRAME).
+// Back to title and Continue share standard-height footer buttons, centred as one group the
+// button gap apart with primary Continue on the right; actionY is the footer's top. Labels use
+// shared placement and press displacement without play marks; each press area grows by
+// hitAreas.ts's rule. A tap on a zone marker lands within nodeHit, the zone marker's frame
+// (ZONE_MARKER square) grown the same way.
 const ZONE_MARKER = MAP_LAYOUT.zoneMarker;
 const NODE_HIT = hitAround({
   height: ZONE_MARKER,
@@ -27,15 +31,18 @@ const NODE_HIT = hitAround({
   y: 0,
 });
 
+export const MAP_PAGE_FRAME = { ...MENU_PAGE_FRAME, bleed: true } as const;
+
+const footer = placeModalFrame(MAP_PAGE_FRAME, { body: 0, footer: TEXT_BUTTON.height }).footer!;
+
 export const MAP_SCREEN = {
-  actionY: MAP_LAYOUT.actionY,
+  actionY: footer.y,
   bird: MAP_LAYOUT.bird,
   icon: MAP_LAYOUT.icon,
   marker: MAP_LAYOUT.marker,
   nodeHit: { height: NODE_HIT.height, width: NODE_HIT.width } satisfies Size,
   paper: MAP_LAYOUT.paper,
   textScale: FONT_SCALE,
-  title: PAGE_TITLE,
 } as const;
 
 // Each look a path takes, in a palette colour: unbuilt, built but not yet opened (locked, dimmed a

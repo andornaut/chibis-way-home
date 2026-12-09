@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { ACTION_GAPS, arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it } from "vitest";
 
-import { MAP_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, MAP_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { hitMargin, MAP_SCREEN } from "../layout/index.ts";
+import { hitMargin, MAP_PAGE_FRAME, MAP_SCREEN } from "../layout/index.ts";
 import { actionRole } from "./actions.ts";
 import { createMap, type DestinationLook, type MapFace } from "./map.ts";
 
@@ -27,11 +28,16 @@ const FACES: MapFace[] = LOOKS.map((state, index) => ({
 const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
 const number = (name: string, element: HTMLElement) => Number(element.style.getPropertyValue(name));
 
-it("names the Map by its title and its footer actions from the text data", () => {
+it("names the Map page by its title and its footer actions from the text data", () => {
   const view = createMap(document, WORDS, FACES);
-  const title = view.root.querySelector(`#${view.root.getAttribute("aria-labelledby")}`)!;
-  expect(title.tagName).toBe("H1");
+  const title = view.root.querySelector(`#${view.page.card.getAttribute("aria-labelledby")}`)!;
+  expect(title).toBe(view.page.title);
   expect(title.textContent).toBe(TEXT.map.title);
+  expect(view.page.card.getAttribute("role")).toBe("dialog");
+  expect([...view.page.footer.element.children]).toEqual([
+    view.buttons.home,
+    view.buttons.continue,
+  ]);
   expect(view.buttons.continue.textContent).toBe(TEXT.map.continue);
   expect(view.buttons.home.textContent).toBe(TEXT.pause.home);
   expect(actionRole(view.buttons.continue)).toBe("primary");
@@ -53,7 +59,11 @@ it("moves the Tab focus from Back to title to Continue, the default, and never t
   expect(buttons.filter((button) => button.hasAttribute("data-default-action"))).toEqual([
     view.buttons.continue,
   ]);
-  expect(buttons.slice(2)).toEqual([...view.destinations.values()]);
+  expect(buttons).toEqual([
+    ...view.destinations.values(),
+    view.buttons.home,
+    view.buttons.continue,
+  ]);
 });
 
 it("names every destination and describes its state", () => {
@@ -105,10 +115,25 @@ it("places each destination's press area and name from the map's geometry", () =
     expect(number("--map-x", label) + number("--map-width", label) / 2).toBe(centre.x);
     expect(number("--map-y", label)).toBe(centre.y + MAP_LAYOUT.label.top);
   }
-  const title = view.root.querySelector<HTMLElement>("h1")!;
-  expect(number("--map-x", title) + number("--map-title-width", title) / 2).toBe(SCREEN.width / 2);
-  expect(number("--map-y", title)).toBe(MAP_SCREEN.title.y);
-  expect(number("--map-action-y", view.view)).toBe(MAP_SCREEN.actionY);
+});
+
+it("centres the title 16 below the top between the menu clearances, the footer 16 above the bottom", () => {
+  const { body, footer, title } = placeModalFrame(MAP_PAGE_FRAME, {
+    body: 0,
+    footer: TEXT_BUTTON.height,
+    title: { height: 28 },
+  });
+  expect(body).toEqual({ height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 });
+  expect(title.y).toBe(CARD_CONTENT.padding);
+  expect(title.x).toBeGreaterThanOrEqual(MAP_PAGE_FRAME.titleClearance);
+  expect(title.x + title.width / 2).toBe(SCREEN.width / 2);
+  expect(footer).toEqual({
+    height: TEXT_BUTTON.height,
+    width: SCREEN.width - 2 * CARD_CONTENT.padding,
+    x: CARD_CONTENT.padding,
+    y: MAP_SCREEN.actionY,
+  });
+  expect(MAP_SCREEN.actionY + TEXT_BUTTON.height).toBe(SCREEN.height - CARD_CONTENT.padding);
 });
 
 it("shows Back to title on the left and Continue on the right, 16 px apart, centred as a pair", () => {

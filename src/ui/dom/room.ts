@@ -3,11 +3,12 @@ import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
+import { createModalFrame } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 
-import { SKILL_DETAILS } from "../../data/layout.ts";
+import { SKILL_DETAILS, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { PAGE_TITLE, ROOM_SCREEN, SKILL_ROOM } from "../layout/index.ts";
+import { MENU_PAGE_FRAME, SKILL_ROOM } from "../layout/index.ts";
 import { type ActionHelpWords, createActionHelp } from "./actionHelp.ts";
 import { createActions } from "./actions.ts";
 import { createCardFrame, textButton } from "./card.ts";
@@ -18,12 +19,14 @@ import {
   type PanelParagraph,
   showPanelParagraph,
 } from "./dialogue.ts";
+import { registerLayout, rendered } from "./layout.ts";
 import { createSkillDisc } from "./skillDisc.ts";
 
-// A room's text and controls in the HTML UI (room.css, on ui.css). An ordinary room shows its
-// name as the page title and a sole secondary Leave at the top right. A gift room shows the
-// helper's dialogue panel and the skill's card between the panel and the footer. The footer's
-// kit action group places optional secondary Talk before primary Continue.
+// A room's text and controls in the HTML UI (room.css, on ui.css). An ordinary room is a menu page
+// on the kit's modal frame: its name is the page's title and a sole secondary Leave is in the
+// header's end slot (ROOM_SCREEN.leave). A gift room shows the helper's dialogue panel and the
+// skill's card between the panel and the footer. The footer's kit action group places optional
+// secondary Talk before primary Continue.
 
 export interface RoomViewColours {
   readonly cream: number;
@@ -72,11 +75,6 @@ export function roomProperties(): LayoutValues {
     ...DIALOGUE_PANEL_LAYOUT,
     "--room-description-width": SKILL_DETAILS.descriptionWidth,
     "--room-gift-shift": 0,
-    "--room-leave-right": ROOM_SCREEN.leave.rightInset,
-    "--room-leave-y": ROOM_SCREEN.leave.y,
-    "--room-name-x": PAGE_TITLE.x,
-    "--room-name-y": PAGE_TITLE.y,
-    "--room-title-width": PAGE_TITLE.width,
   };
 }
 
@@ -92,24 +90,32 @@ export function createRoomView(
     return element;
   };
   const root = make("div", "room-scene");
-  root.setAttribute("role", "region");
-  root.setAttribute("aria-labelledby", "room-title");
   root.toggleAttribute("data-gift", words.gift !== undefined);
   writeLayoutProperties(roomProperties(), root);
   const view = make("div", "ui-view room-view");
   const leave = textButton(document, words.action, words.gift !== undefined);
   leave.dataset.control = "leave";
   if (words.gift === undefined) {
-    const title = make("h1", "room-name ui-text-heading");
-    title.id = "room-title";
-    title.textContent = words.name;
-    view.append(
-      title,
-      createActions(document, [leave], { className: "room-leave", width: "content" }).element,
-    );
+    const page = createModalFrame(document, {
+      cardClassName: "room-page",
+      id: "room",
+      title: words.name,
+      titleClassName: "room-name",
+    });
+    // Leave is in the end slot before the first layout, which places it there, so it always shows.
+    page.endSlot.append(leave);
+    page.header.append(page.endSlot);
+    view.append(page.element);
     root.append(view);
+    registerLayout(() => {
+      if (rendered(page.element)) {
+        page.layout(MENU_PAGE_FRAME, { end: { content: leave, height: TEXT_BUTTON.height } });
+      }
+    }, page.card);
     return { glyph: undefined, leave, panel: undefined, root, talk: undefined };
   }
+  root.setAttribute("role", "region");
+  root.setAttribute("aria-labelledby", "room-title");
   const gift = words.gift;
   const panel = createDialoguePanel(document, "room-helper");
   showPanelParagraph(panel, gift.paragraph);

@@ -29,23 +29,9 @@
   height: calc(var(--ui-unit) * var(--room-portrait-height, var(--dialogue-portrait)) * 1px);
 }
 
-/* The room's name in cream, centred in the page title's box at the top of the view. */
+/* The room's name in cream, the page's title (its frame places and centres it). */
 .room-name {
-  position: absolute;
-  top: calc(var(--ui-unit) * var(--room-name-y) * 1px);
-  left: calc(var(--ui-unit) * (var(--room-name-x) - var(--room-title-width) / 2) * 1px);
-  width: calc(var(--ui-unit) * var(--room-title-width) * 1px);
-  margin: 0;
   color: var(--colour-cream);
-  text-align: center;
-}
-
-/* Leave's action group, as wide as its face: the face's top and right edge at its navigation
-   anchor. */
-.room-view > .room-leave {
-  position: absolute;
-  top: calc(var(--ui-unit) * var(--room-leave-y) * 1px);
-  right: calc(var(--ui-unit) * var(--room-leave-right) * 1px);
 }
 
 /* The disc beside the description, a gap apart, both centred on the body's height. */

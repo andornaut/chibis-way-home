@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { MODAL_FRAME, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import { MODAL_END_CLASS } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 import { expect, it } from "vitest";
 
 import { DIALOGUES, SPEAKERS } from "../../data/dialogues.ts";
@@ -8,7 +9,7 @@ import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { dialogueParagraphs } from "../dialogue/conversation.ts";
-import { hitMargin, ROOM_SCREEN, SKILL_ROOM } from "../layout/index.ts";
+import { MENU_PAGE_FRAME, ROOM_SCREEN, SKILL_ROOM } from "../layout/index.ts";
 import { createRoomView, ROOM_GIFT_CONTENT } from "./room.ts";
 
 const COLOURS = {
@@ -19,7 +20,6 @@ const COLOURS = {
   yellow: 0xfee761,
 };
 const WORDS = { actions: TEXT.buttons, icons: TEXT.actionIcons };
-const HIT = hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 });
 
 function giftWords() {
   const skill = TEXT.skills.dash;
@@ -39,27 +39,31 @@ function giftWords() {
 const named = (root: HTMLElement, attribute: string, element: Element) =>
   root.querySelector(`#${element.getAttribute(attribute)}`)?.textContent;
 
-it("names an ordinary room by its heading, with a sole enabled secondary Leave", () => {
+it("names an ordinary room page by its heading, with a sole enabled secondary Leave at its end", () => {
   const name = TEXT.rooms.test!.name;
   const view = createRoomView(document, COLOURS, { ...WORDS, action: TEXT.room.leave, name });
+  const page = view.root.querySelector<HTMLElement>(".room-page")!;
   const buttons = [...view.root.querySelectorAll("button")];
   expect({
     buttons: buttons.map(({ textContent }) => textContent),
     disabled: view.leave.disabled,
-    heading: view.root.querySelector("h1")?.textContent,
-    name: named(view.root, "aria-labelledby", view.root),
+    end: view.leave.parentElement?.classList.contains(MODAL_END_CLASS),
+    heading: view.root.querySelector("h2")?.textContent,
+    name: named(view.root, "aria-labelledby", page),
     primary: view.leave.classList.contains("ui-text-button-primary"),
-    role: view.root.getAttribute("role"),
+    role: page.getAttribute("role"),
     sole: buttons[0] === view.leave,
   }).toEqual({
     buttons: [TEXT.room.leave],
     disabled: false,
+    end: true,
     heading: name,
     name,
     primary: false,
-    role: "region",
+    role: "dialog",
     sole: true,
   });
+  expect(page.hasAttribute("aria-modal")).toBe(false);
   expect([view.glyph, view.panel]).toEqual([undefined, undefined]);
 });
 
@@ -121,20 +125,17 @@ it("places optional secondary Talk before primary Continue and includes supplied
   ).toBeNull();
 });
 
-// Leave's group is as wide as its face, so its face's right edge is the group's.
-it("puts Leave's face at y 2 ending at x 712, its press area ending at the view's edges", () => {
-  const size = { height: TEXT_BUTTON.height, width: 81 };
-  const [leave] = arrangeActions({ axis: "row", width: size.width }, [
-    { key: "leave", role: "secondary", size },
-  ]).actions;
-  expect(leave).toMatchObject({
-    face: { ...size, x: 0, y: 0 },
-    outset: { bottom: HIT, left: HIT, right: HIT, top: HIT },
-  });
-  const { rightInset, y } = ROOM_SCREEN.leave;
-  expect([y, SCREEN.width - rightInset]).toEqual([2, 712]);
-  // The view clips the press area where the margin reaches past it.
-  expect([Math.min(HIT, y), Math.min(HIT, rightInset)]).toEqual([2, 8]);
+it("puts Leave's face at y 16 ending at x 704, the name centred clear of it and the menu entry", () => {
+  const leave = { height: TEXT_BUTTON.height, width: 81 };
+  const { end, title } = placeModalFrame(
+    { ...MENU_PAGE_FRAME, end: leave },
+    { body: 0, title: { height: 28 } },
+  );
+  expect(end).toEqual({ ...leave, x: 704 - leave.width, y: 16 });
+  expect([end!.y, end!.x + end!.width]).toEqual([ROOM_SCREEN.leave.y, ROOM_SCREEN.leave.right]);
+  expect(title.x + title.width).toBeLessThanOrEqual(end!.x - CARD_CONTENT.gap);
+  expect(title.x + title.width / 2).toBe(SCREEN.width / 2);
+  expect(title.x).toBeGreaterThanOrEqual(MENU_PAGE_FRAME.titleClearance);
 });
 
 it("centres the gift action in the footer, 16 in from the view's bottom", () => {

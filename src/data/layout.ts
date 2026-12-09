@@ -267,8 +267,6 @@ export const DIALOGUE_LAYOUT = {
 // Full screens
 
 export const MAP_LAYOUT = {
-  // The top of the Map action row.
-  actionY: 300,
   // art: the bird's top-left from a marker's centre, by node kind.
   bird: {
     fork: { x: -13, y: -36 } satisfies Point,
@@ -286,8 +284,6 @@ export const MAP_LAYOUT = {
   },
   // art: the paper map, filling the screen.
   paper: { height: 360, width: 720, x: 0, y: 0 } satisfies Rect,
-  // The title's top.
-  title: { y: 16 },
   // art: a zone marker frame's side.
   zoneMarker: 35,
 } as const;
@@ -304,8 +300,6 @@ export const ROOM_LAYOUT = {
   // PLACEHOLDER: the side and bottom inset and stroke width of a room without art.
   frameInset: 24,
   frameLine: 2,
-  // Leave's painted right edge is aligned with the navigation at the top of the view.
-  leaveRightInset: 8,
 } as const;
 
 // The cutscene's stage summary.
