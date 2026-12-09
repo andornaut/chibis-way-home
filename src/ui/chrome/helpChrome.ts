@@ -1,4 +1,4 @@
-import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
 import type { ControlAction } from "../../data/types/index.ts";
 import {

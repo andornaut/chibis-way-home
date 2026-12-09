@@ -1,5 +1,4 @@
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
-import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
 import type { Point } from "../../data/types/index.ts";
 import { TOUCH_CHROME_FRAME } from "../layout/index.ts";
@@ -73,67 +72,4 @@ export function touchChromeLayers(
     stroke(RIGHT, 4, pose === "held-right" ? colours.white : colours.cream);
   }
   return layers;
-}
-
-function segmentDistance(point: Point, from: Point, to: Point): number {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const t = clamp01(((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy));
-  return Math.hypot(point.x - from.x - t * dx, point.y - from.y - t * dy);
-}
-
-// Coverage changes only within one texel of each geometric boundary, at scale texels per base
-// pixel.
-function coverage(scale: number, distance: number): number {
-  return clamp01(0.5 - distance * scale);
-}
-
-// The texel at point, in base pixels, for a texture painted at scale texels per base pixel.
-export function touchChromePixel(
-  scale: number,
-  layers: readonly ChromeLayer[],
-  point: Point,
-): readonly [number, number, number, number] {
-  let alpha = 0;
-  let red = 0;
-  let green = 0;
-  let blue = 0;
-  for (const layer of layers) {
-    let amount: number;
-    if (layer.kind === "rect") {
-      const { rect } = layer;
-      amount =
-        coverage(scale, Math.max(rect.x - point.x, point.x - rect.x - rect.width)) *
-        coverage(scale, Math.max(rect.y - point.y, point.y - rect.y - rect.height));
-    } else if (layer.kind === "stroke") {
-      let distance = Infinity;
-      for (let index = 1; index < layer.path.length; index++) {
-        distance = Math.min(
-          distance,
-          segmentDistance(point, layer.path[index - 1]!, layer.path[index]!),
-        );
-      }
-      amount = coverage(scale, distance - layer.width / 2);
-    } else {
-      const distance = Math.hypot(point.x - layer.centre.x, point.y - layer.centre.y);
-      amount =
-        layer.kind === "disc"
-          ? coverage(scale, distance - layer.radius)
-          : coverage(scale, distance - layer.outer) - coverage(scale, distance - layer.inner);
-    }
-    const remaining = 1 - amount;
-    red = ((layer.colour >> 16) & 255) * amount + red * remaining;
-    green = ((layer.colour >> 8) & 255) * amount + green * remaining;
-    blue = (layer.colour & 255) * amount + blue * remaining;
-    alpha = amount + alpha * remaining;
-  }
-  if (alpha === 0) {
-    return [0, 0, 0, 0];
-  }
-  return [
-    Math.round(red / alpha),
-    Math.round(green / alpha),
-    Math.round(blue / alpha),
-    Math.round(alpha * 255),
-  ];
 }

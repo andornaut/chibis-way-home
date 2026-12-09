@@ -18,7 +18,6 @@ export {
   TOUCH_KNOB_FRAME,
   type TouchChromeKind,
   touchChromeLayers,
-  touchChromePixel,
   type TouchChromePose,
 } from "./chrome/touchChrome.ts";
 export { buttonHeld, centredAt, controlTag, trackPress } from "./chrome/touchControls.ts";

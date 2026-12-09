@@ -1,4 +1,4 @@
-import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
 // Each SVG shape's geometry and paint, as the chrome layer it draws reads them.
 export function svgLayers(svg: SVGSVGElement): readonly ChromeLayer[] {

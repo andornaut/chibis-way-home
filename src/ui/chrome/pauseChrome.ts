@@ -1,4 +1,4 @@
-import type { ChromeLayer } from "@andornaut/game-kit/runtime/web/ui/dom/vectorChrome";
+import type { ChromeLayer } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 
 import { MENU_GLYPH, PAUSE_GLYPH } from "../../data/layout.ts";
 import { PAUSE_DISC } from "../layout/index.ts";

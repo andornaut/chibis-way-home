@@ -1,12 +1,8 @@
+import { chromePixel } from "@andornaut/game-kit/runtime/ui/vectorChrome";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
-import {
-  type TouchChromeKind,
-  touchChromeLayers,
-  touchChromePixel,
-  type TouchChromePose,
-} from "./touchChrome.ts";
+import { type TouchChromeKind, touchChromeLayers, type TouchChromePose } from "./touchChrome.ts";
 
 const colours = {
   cream: parseInt(palette.colours.cream.slice(1), 16),
@@ -20,7 +16,7 @@ function sample(
   y: number,
   expanded = false,
 ) {
-  const [r, g, b, a] = touchChromePixel(4, touchChromeLayers(colours, kind, pose, expanded), {
+  const [r, g, b, a] = chromePixel(4, touchChromeLayers(colours, kind, pose, expanded), {
     x,
     y,
   });
