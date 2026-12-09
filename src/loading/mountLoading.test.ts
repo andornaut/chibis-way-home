@@ -57,7 +57,7 @@ function bootFiles(loading: typeof import("./progress.ts"), shares: readonly num
   return boot;
 }
 
-it("fills the waited file load, whose full hold the startup checks cut short", async () => {
+it("fills the waited file load and holds it full through the startup checks", async () => {
   const { bar, loading, unmount } = await mounted();
   expect(bar().dataset.state).toBe("pending");
   const boot = bootFiles(loading, [0.5]);
@@ -74,8 +74,9 @@ it("fills the waited file load, whose full hold the startup checks cut short", a
   boot.finish();
   expect(bar().dataset.state).toBe("complete");
   const checks = loading.beginStartupChecks();
-  expect([bar().dataset.state, bar().hidden]).toEqual(["pending", false]);
+  expect([bar().dataset.state, bar().hidden]).toEqual(["complete", false]);
   checks.finish();
+  vi.advanceTimersByTime(FADED_MS);
   expect([bar().dataset.state, bar().hidden]).toEqual(["idle", true]);
   unmount();
 });

@@ -58,14 +58,14 @@ it("shows the file load's own share without a launch", async () => {
   files.finish();
 });
 
-it("ends a failed install's bar without a full hold and resumes it at the same value on Retry", async () => {
+it("holds a failed install's bar at its value without a full hold and resumes it there on Retry", async () => {
   const { loading, shown } = await bar();
   loading.bind(vi.fn());
   loading.report(at("installing", 0.4));
   const report = vi.fn();
   const retry = vi.fn();
   loading.onFailure(report)({ reason: "verification", retry });
-  expect(shown.at(-1)).toEqual({ active: false, value: undefined });
+  expect(shown.at(-1)).toEqual({ active: true, value: 0.4 });
   expect(shown.some(({ value }) => value === 1)).toBe(false);
   const failure = report.mock.calls[0]![0] as { reason: string; retry: () => void };
   expect(failure.reason).toBe("verification");

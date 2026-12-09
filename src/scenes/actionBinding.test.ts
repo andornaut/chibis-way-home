@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { KEY_PRESS_CUE_MS } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
 import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -80,7 +81,8 @@ it("cancels an installed binding synchronously when actual scene readiness chang
   expect(activate).toHaveBeenCalledOnce();
 });
 
-it("paints guarded foreground keys immediately and clears the cue on release or readiness loss", () => {
+it("paints guarded foreground keys and keeps the cue its minimum time after release or readiness loss", () => {
+  vi.useFakeTimers();
   const root = document.createElement("section");
   const canvas = document.createElement("canvas");
   const { element } = createGameButton(document, {}, { kind: "text", label: "Continue" });
@@ -100,31 +102,35 @@ it("paints guarded foreground keys immediately and clears the cue on release or 
     return event;
   };
   // The native button confirms by browser activation, Enter on its keydown and Space on its keyup,
-  // so the game leaves their defaults and the cue shows while either is held. The kit acts on E, a
-  // press key, at once on its keydown, without a cue.
+  // so the game leaves their defaults. The kit acts on E, a press key, at once on its keydown. Each
+  // shows the cue while held and for at least KEY_PRESS_CUE_MS after it activates.
   const keys = [
-    ["Enter", "Enter", "keydown", true],
-    ["Space", " ", "keyup", true],
-    ["KeyE", "e", "keydown", false],
+    ["Enter", "Enter", "keydown"],
+    ["Space", " ", "keyup"],
+    ["KeyE", "e", "keydown"],
   ] as const;
-  for (const [index, [code, name, acts, cue]] of keys.entries()) {
+  for (const [index, [code, name, acts]] of keys.entries()) {
     const pressed = acts === "keydown" ? index + 1 : index;
     expect(key("keydown", code, name).defaultPrevented).toBe(code === "KeyE");
     expect(activate).toHaveBeenCalledTimes(pressed);
-    expect(element.hasAttribute("data-ui-pressed")).toBe(cue);
+    expect(element.hasAttribute("data-ui-pressed")).toBe(true);
     key("keydown", code, name, true);
     expect(activate).toHaveBeenCalledTimes(pressed);
     if (code === "Enter") {
       input.ready(false);
+      vi.advanceTimersByTime(KEY_PRESS_CUE_MS);
       expect(element.hasAttribute("data-ui-pressed")).toBe(false);
       input.ready(true);
     }
     key("keyup", code, name);
-    expect(element.hasAttribute("data-ui-pressed")).toBe(false);
     expect(activate).toHaveBeenCalledTimes(index + 1);
+    if (code !== "Enter") {
+      expect(element.hasAttribute("data-ui-pressed")).toBe(true);
+    }
+    vi.advanceTimersByTime(KEY_PRESS_CUE_MS);
+    expect(element.hasAttribute("data-ui-pressed")).toBe(false);
   }
-  // Enter's click runs under its cue; Space's follows its release, after the cue clears.
-  expect(cued).toEqual([true, false, false]);
+  expect(cued).toEqual([true, true, true]);
 });
 
 it("keeps release suppression when the held action opens a modal and cancels reentrantly", () => {
