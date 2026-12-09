@@ -1,8 +1,12 @@
-import type { HoldRule } from "@andornaut/game-kit/runtime/input/hold";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 
-import { assertGameActions, bindGameActions, type GameAction } from "../ui/index.ts";
+import {
+  bindGameAction,
+  createGameActionRoot,
+  declareFocusOrder,
+  type GameAction,
+} from "../ui/index.ts";
 import { type SceneInput, trackActionBinding } from "./modalInput.ts";
 
 export interface ActionRoute<Control> {
@@ -17,7 +21,6 @@ export interface ActionRoute<Control> {
   readonly land?: (control: Control) => void;
   readonly preventPointerDefault?: (control: Control, event: PointerEvent) => boolean;
   readonly show?: (control: Control | undefined) => void;
-  readonly rule?: (control: Control) => HoldRule | undefined;
   readonly hold?: (control: Control) => void;
   activate(control: Control): void;
 }
@@ -28,7 +31,8 @@ export interface ActionTarget {
   readonly view: HTMLElement;
 }
 
-// The scene maps controls and feedback; the shared binding owns both tap and hold activation.
+// The scene maps controls and feedback; the view's kit action root owns tap and hold activation
+// under the game's one hold rule.
 export function bindSceneActions<Control>(
   at: ActionTarget,
   input: SceneInput,
@@ -36,27 +40,17 @@ export function bindSceneActions<Control>(
 ): HoldActionsBinding {
   const controls = new Map(route.controls.map((control) => [route.element(control), control]));
   const action = (control: Control): GameAction => {
-    const rule = route.rule?.(control);
     const ownAriaDisabled = route.ownAriaDisabled?.(control);
     return {
       activate: () => route.activate(control),
       available: () => route.accepts?.() !== false && route.available?.(control) !== false,
       element: route.element(control),
       ...(route.hold === undefined ? {} : { hold: () => route.hold!(control) }),
-      identity: route.identity === undefined ? control : route.identity(control),
-      ...(rule === undefined ? {} : { rule }),
+      get identity() {
+        return route.identity === undefined ? control : route.identity(control);
+      },
       ...(ownAriaDisabled === undefined ? {} : { ownAriaDisabled }),
     };
-  };
-  const resolve = (target: EventTarget | null): GameAction | null => {
-    let element = target instanceof Element ? target : null;
-    while (element !== null && at.view.contains(element)) {
-      if (controls.has(element as HTMLElement)) {
-        return action(controls.get(element as HTMLElement)!);
-      }
-      element = element.parentElement;
-    }
-    return null;
   };
   // These existing root policies keep UI focus and implicit capture separate from canvas input.
   const down = (event: PointerEvent) => {
@@ -72,36 +66,45 @@ export function bindSceneActions<Control>(
     }
   };
   at.target.addEventListener("pointerdown", down as EventListener, true);
-  const binding = trackActionBinding(
-    input,
-    bindGameActions(
-      {
-        guard: route.guard ?? { gate: input },
-        onPressChange: (pressed) => {
-          const control = pressed === null ? undefined : controls.get(pressed.element);
+  const root = createGameActionRoot(
+    {
+      guard: route.guard ?? { gate: input },
+      pointerRelease: {
+        onPressChange: (element) => {
+          const control = element === null ? undefined : controls.get(element);
           if (control !== undefined) {
             route.land?.(control);
           }
           route.show?.(control);
         },
         pointerTarget: at.target,
-        resolve,
         resolvePointer: (event) => {
           const control = route.controlAt(event);
-          return control === null ? null : action(control);
+          return control === null ? null : route.element(control);
         },
-        targets: () => route.controls.map(route.element),
       },
-      at.view,
-    ),
+    },
+    at.view,
   );
+  const stopFocusOrder = declareFocusOrder(() => route.controls.map(route.element), at.view);
+  const unbind: (() => void)[] = [];
+  const release = () => {
+    stopFocusOrder();
+    unbind.splice(0).forEach((stop) => stop());
+    root.dispose();
+  };
+  release.cancel = () => root.cancel();
+  const binding = trackActionBinding(input, release);
   const dispose = () => {
     at.target.removeEventListener("pointerdown", down as EventListener, true);
     binding();
   };
   dispose.cancel = binding.cancel;
   try {
-    assertGameActions(at.view);
+    for (const control of route.controls) {
+      unbind.push(bindGameAction(root, action(control)));
+    }
+    root.assertBound();
   } catch (error) {
     dispose();
     throw error;
@@ -152,7 +155,6 @@ export function bindSceneButtons(
       action.element.isConnected &&
       action.element.closest(":disabled, [hidden], [inert], [aria-disabled='true' i]") === null &&
       action.preventTouchMouseDefault(),
-    rule: (action) => action.rule,
     show: (pressed) => {
       for (const action of actions) {
         if (action.element.getAttribute("data-ui-press-feedback") === "owned") {

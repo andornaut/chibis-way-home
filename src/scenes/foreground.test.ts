@@ -5,7 +5,13 @@ import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { TEXT } from "../data/text.ts";
-import { bindGameActions, declareDefaultAction } from "../ui/binding/actionBinding.ts";
+import {
+  bindGameAction,
+  createGameActionRoot,
+  declareDefaultAction,
+  declareFocusOrder,
+  type GameAction,
+} from "../ui/binding/actionBinding.ts";
 import { gameplayKeyHandlers } from "../ui/input/keyboardActions.ts";
 import { mapKeyAction } from "../ui/input/mapInput.ts";
 import {
@@ -50,6 +56,12 @@ function sceneFixture(name: string) {
   });
   return { canvas, events, root, scene, source };
 }
+// root's kit action root with action bound.
+function bindAction(action: GameAction, root: HTMLElement): () => void {
+  const actions = createGameActionRoot({ guard: { gate } }, root);
+  bindGameAction(actions, action);
+  return () => actions.dispose();
+}
 afterEach(() => {
   stops
     .splice(0)
@@ -67,17 +79,8 @@ it("uses Map aliases for focused UI, preserves each horizontal event once, and d
   root.append(home, primary);
   declareDefaultAction(primary);
   const activate = vi.fn();
-  stops.push(
-    bindGameActions(
-      {
-        guard: { gate },
-        resolve: (target) =>
-          target === primary ? { activate, available: () => true, element: primary } : null,
-        targets: () => [home, primary],
-      },
-      root,
-    ),
-  );
+  stops.push(bindAction({ activate, available: () => true, element: primary }, root));
+  stops.push(declareFocusOrder(() => [home, primary], root));
   stops.push(registerSceneForeground(scene, root));
   // The declared default takes focus, though Back to title leads the focus order.
   events.emit("postupdate");
@@ -145,16 +148,7 @@ it("keeps bare gameplay holds separate from focused and restored HUD actions", (
     window.removeEventListener("keydown", keys.down);
     window.removeEventListener("keyup", keys.up);
   });
-  stops.push(
-    bindGameActions(
-      {
-        guard: { gate },
-        resolve: (target) =>
-          target === button ? { activate, available: () => true, element: button } : null,
-      },
-      root,
-    ),
-  );
+  stops.push(bindAction({ activate, available: () => true, element: button }, root));
   stops.push(registerGameplayForeground(scene, root));
   key(canvas, "w", "KeyW");
   expect(held.has("KeyW")).toBe(true);

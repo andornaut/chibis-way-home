@@ -3,10 +3,12 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { TOUCH } from "../../data/touch.ts";
 import {
-  assertGameActions,
   bindFactoryAction,
-  bindGameActions,
+  bindGameAction,
+  createGameActionRoot,
   createGameButton,
+  type GameAction,
+  type GameActionRootOptions,
 } from "./actionBinding.ts";
 
 const stops: (() => void)[] = [];
@@ -26,6 +28,29 @@ const pointer = (target: HTMLElement, type: string, id = 1, x = 0) => {
 const compatibilityClick = (button: HTMLElement) =>
   button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
 
+// A pointer-release root on element with actions bound. A press takes its event target unless
+// pointerRelease maps it, as happy-dom has no hit test.
+function bind(
+  options: {
+    readonly gate?: typeof gate;
+    readonly pointerRelease?: GameActionRootOptions["pointerRelease"];
+  },
+  actions: readonly GameAction[],
+  element: HTMLElement,
+) {
+  const root = createGameActionRoot(
+    {
+      guard: { gate: options.gate ?? gate },
+      pointerRelease: options.pointerRelease ?? {
+        resolvePointer: ({ target }) => target as HTMLElement,
+      },
+    },
+    element,
+  );
+  stops.push(() => root.dispose());
+  return { root, unbind: actions.map((action) => bindGameAction(root, action)) };
+}
+
 afterEach(() => {
   stops.splice(0).forEach((stop) => stop());
   document.body.replaceChildren();
@@ -38,7 +63,7 @@ it("uses the approved default once on hold, consumes release and retains native 
   document.body.append(button);
   const activate = vi.fn();
   const action = { activate, available: () => true, element: button };
-  stops.push(bindGameActions({ guard: { gate }, resolve: () => action }, button));
+  bind({}, [action], button);
   pointer(button, "pointerdown");
   vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds - 1);
   expect(activate).not.toHaveBeenCalled();
@@ -53,26 +78,25 @@ it("uses the approved default once on hold, consumes release and retains native 
 
 it("dispatches the standard button once through the current native and delegated pointer routes", () => {
   vi.useFakeTimers();
-  const root = document.createElement("section");
+  const section = document.createElement("section");
   const { element: button } = createGameButton(document, {}, { kind: "text", label: "Continue" });
-  root.append(button);
-  document.body.append(root);
+  section.append(button);
+  document.body.append(section);
   const activate = vi.fn();
   const hold = vi.fn();
   const accepts = vi.fn(() => true);
-  const identity = {};
-  let physical = identity;
-  const action = { activate, available: () => true, element: button, hold, identity };
-  const binding = bindGameActions(
-    {
-      guard: { gate: { ...gate, accepts } },
-      resolve: (target) => (target === button ? action : null),
-      resolvePointer: () => ({ ...action, identity: physical }),
+  let identity = {};
+  const action = {
+    activate,
+    available: () => true,
+    element: button,
+    hold,
+    get identity() {
+      return identity;
     },
-    root,
-  );
-  stops.push(binding);
-  assertGameActions(root);
+  };
+  const { root } = bind({ gate: { ...gate, accepts } }, [action], section);
+  root.assertBound();
   button.click();
   pointer(button, "pointerdown");
   expect(button.hasAttribute("data-ui-pressed")).toBe(true);
@@ -88,8 +112,8 @@ it("dispatches the standard button once through the current native and delegated
   expect(hold).toHaveBeenCalledOnce();
   expect(activate).toHaveBeenCalledTimes(2);
 
-  physical = {};
   pointer(button, "pointerdown", 3);
+  identity = {};
   pointer(button, "pointerup", 3);
   accepts.mockReturnValue(false);
   button.click();
@@ -107,17 +131,23 @@ it("keeps coordinate actions observational and refuses a replaced logical identi
   canvas.addEventListener("pointerdown", underlying);
   const activate = vi.fn();
   let identity = {};
-  const action = () => ({ activate, available: () => true, element: region, identity });
-  stops.push(
-    bindGameActions(
-      {
-        guard: { gate },
+  const action = {
+    activate,
+    available: () => true,
+    element: region,
+    get identity() {
+      return identity;
+    },
+  };
+  bind(
+    {
+      pointerRelease: {
         pointerTarget: document,
-        resolve: () => action(),
-        resolvePointer: (event) => (event.clientX < 20 ? action() : null),
+        resolvePointer: (event) => (event.clientX < 20 ? region : null),
       },
-      root,
-    ),
+    },
+    [action],
+    root,
   );
   const event = pointer(canvas, "pointerdown");
   vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
@@ -135,7 +165,7 @@ it("keeps coordinate actions observational and refuses a replaced logical identi
   expect(activate).toHaveBeenCalledOnce();
 });
 
-it("detects an unregistered discrete control while inactive actions and native editors remain valid", () => {
+it("detects an unbound discrete control while inactive actions and native editors remain valid", () => {
   const root = document.createElement("section");
   const button = document.createElement("button");
   const text = document.createElement("input");
@@ -146,18 +176,17 @@ it("detects an unregistered discrete control while inactive actions and native e
   button.disabled = true;
   button.hidden = true;
   const action = { activate: vi.fn(), available: () => false, element: button };
-  const stop = bindGameActions(
-    { guard: { gate }, resolve: (target) => (target === button ? action : null) },
-    root,
-  );
-  stops.push(stop);
-  expect(() => assertGameActions(root)).not.toThrow();
+  const {
+    root: actions,
+    unbind: [unbind],
+  } = bind({}, [action], root);
+  expect(() => actions.assertBound()).not.toThrow();
   const unregistered = document.createElement("button");
   root.append(unregistered);
-  expect(() => assertGameActions(root)).toThrow("Every discrete control must register its action");
+  expect(() => actions.assertBound()).toThrow("Discrete control has no action binding");
   unregistered.remove();
-  stop();
-  expect(() => assertGameActions(root)).toThrow("Every discrete control must register its action");
+  unbind!();
+  expect(() => actions.assertBound()).toThrow("Discrete control has no action binding");
 });
 
 it("binds original cold factory callbacks without a game UI unit or a synthetic click", () => {

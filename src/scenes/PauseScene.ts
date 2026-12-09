@@ -2,14 +2,11 @@ import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/a
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
-import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 import { Core, Scene } from "phaser";
 
 import { EDGE } from "../core/index.ts";
 import { DEV_TEXT } from "../data/dev.ts";
-import { SKILL_GESTURE } from "../data/skills.ts";
 import { TEXT } from "../data/text.ts";
-import { TOUCH } from "../data/touch.ts";
 import type { SkillId } from "../data/types/index.ts";
 import { SKILL_IDS } from "../progress/index.ts";
 import { PHONE_EVENTS, startWakeLock, stopWakeLock, updateOffer } from "../pwa/index.ts";
@@ -800,10 +797,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
         element: (skill) => view.skills[skill].button,
         guard: { gate },
         hold: (skill) => this.openSkill(skill),
-        rule: () => ({
-          holdMs: SKILL_GESTURE.holdMilliseconds,
-          slopPx: TOUCH.tapMaxDistance * readUnit(view.root),
-        }),
       }),
     ];
     const keep = (event: Event) => event.preventDefault();

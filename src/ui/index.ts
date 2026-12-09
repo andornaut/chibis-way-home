@@ -1,12 +1,12 @@
 // The interface: layout of screens and cards, dialogue, input intent, keyboard focus, pause and
 // room input, touch settings, control chrome, the map's drawing and the page frame's turn.
 export {
-  assertGameActions,
   bindFactoryAction,
-  bindGameActions,
-  bindNativeGameActions,
+  bindGameAction,
+  createGameActionRoot,
+  declareFocusOrder,
   type GameAction,
-  type GameActionOptions,
+  type GameActionRootOptions,
 } from "./binding/index.ts";
 export { actionHelpParts } from "./chrome/actionHelp.ts";
 export { helpChromeLayers, helpChromeSvg } from "./chrome/helpChrome.ts";

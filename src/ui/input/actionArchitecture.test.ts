@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { pagerState } from "@andornaut/game-kit/runtime/ui/pager";
+import type { ActionRoot } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { TEXT } from "../../data/text.ts";
 import {
-  assertGameActions,
-  bindGameActions,
+  bindGameAction,
+  createGameActionRoot,
   createGameFormRow,
   createGameHudDisc,
   createGamePager,
@@ -38,17 +39,16 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function bind(root: HTMLElement, actions: readonly GameAction[]): void {
-  stops.push(
-    bindGameActions(
-      {
-        guard: { gate },
-        resolve: (target) =>
-          actions.find(({ element }) => target instanceof Node && element.contains(target)) ?? null,
-      },
-      root,
-    ),
+// root's kit action root with actions bound, and with nothing bound when actions is empty. A press
+// takes its event target, as happy-dom has no hit test.
+function rootOf(root: HTMLElement, actions: readonly GameAction[] = []): ActionRoot {
+  const actionRoot = createGameActionRoot(
+    { guard: { gate }, pointerRelease: { resolvePointer: ({ target }) => target as HTMLElement } },
+    root,
   );
+  stops.push(() => actionRoot.dispose());
+  actions.forEach((action) => bindGameAction(actionRoot, action));
+  return actionRoot;
 }
 
 it("presses a card's buttons and close X once each through the shared binding", () => {
@@ -63,17 +63,13 @@ it("presses a card's buttons and close X once each through the shared binding", 
   });
   document.body.append(card.root);
   const controls = [card.buttons.cancel, card.buttons.restart, card.close!];
-  expect(() => assertGameActions(card.root)).toThrow();
+  const actions = rootOf(card.root);
+  expect(() => actions.assertBound()).toThrow();
   const presses = controls.map(() => vi.fn());
-  bind(
-    card.root,
-    controls.map((element, index) => ({
-      activate: presses[index]!,
-      available: () => true,
-      element,
-    })),
+  controls.forEach((element, index) =>
+    bindGameAction(actions, { activate: presses[index]!, available: () => true, element }),
   );
-  expect(() => assertGameActions(card.root)).not.toThrow();
+  expect(() => actions.assertBound()).not.toThrow();
   controls.forEach(tap);
   expect(presses.map((press) => press.mock.calls.length)).toEqual([1, 1, 1]);
 });
@@ -103,12 +99,12 @@ it("presses a switch row, a HUD disc and a pager's steps through the same bindin
   document.body.append(root);
   const toggled = vi.fn();
   const opened = vi.fn();
-  bind(root, [
+  const actions = rootOf(root, [
     { activate: toggled, available: () => true, element: row.element },
     { activate: opened, available: () => true, element: disc.element },
     ...pager.actions,
   ]);
-  expect(() => assertGameActions(root)).not.toThrow();
+  expect(() => actions.assertBound()).not.toThrow();
   expect(row.element.getAttribute("role")).toBe("switch");
   pointer(row.element, "pointerdown");
   expect(row.element.getAttribute("data-ui-press-feedback")).toBe("owned");

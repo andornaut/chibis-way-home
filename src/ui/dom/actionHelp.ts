@@ -35,7 +35,7 @@ export function createActionIcon(
 ): HTMLElement {
   const icon = document.createElement("span");
   icon.className = "ui-action-help-icon";
-  icon.dataset.action = action;
+  icon.dataset.helpAction = action;
   if (name === undefined) {
     icon.setAttribute("aria-hidden", "true");
   } else {

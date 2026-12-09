@@ -5,8 +5,13 @@ import type { Scene } from "phaser";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { TOUCH } from "../data/touch.ts";
-import { createGameButton, foregroundInput, foregroundPolicy } from "../ui/binding/index.ts";
-import { bindGameActions } from "../ui/index.ts";
+import {
+  createGameButton,
+  foregroundInput,
+  foregroundPolicy,
+  type GameAction,
+} from "../ui/binding/index.ts";
+import { bindGameAction, createGameActionRoot } from "../ui/index.ts";
 import {
   globalMenuInput,
   modalInput,
@@ -28,6 +33,23 @@ const button = () => {
   return element;
 };
 
+// element's pointer-release kit action root under guard with action bound, as a scene binding.
+// A press takes its event target, as happy-dom has no hit test.
+function bindAction(
+  guard: Parameters<typeof createGameActionRoot>[0]["guard"],
+  action: GameAction,
+  element: HTMLElement,
+) {
+  const root = createGameActionRoot(
+    { guard, pointerRelease: { resolvePointer: ({ target }) => target as HTMLElement } },
+    element,
+  );
+  bindGameAction(root, action);
+  const dispose = () => root.dispose();
+  dispose.cancel = () => root.cancel();
+  return dispose;
+}
+
 afterEach(() => {
   stops.splice(0).forEach((stop) => stop());
   document.body.replaceChildren();
@@ -41,13 +63,7 @@ it("cancels an installed binding synchronously when actual scene readiness chang
   const activate = vi.fn();
   const binding = trackActionBinding(
     input,
-    bindGameActions(
-      {
-        guard: { gate: input },
-        resolve: () => ({ activate, available: () => true, element }),
-      },
-      element,
-    ),
+    bindAction({ gate: input }, { activate, available: () => true, element }, element),
   );
   stops.push(binding);
   pointer(element, "pointerdown");
@@ -72,7 +88,7 @@ it("paints guarded foreground keys immediately and clears the cue on release or 
   const input = modalInput(scene({ canvas }));
   const activate = vi.fn(() => expect(element.hasAttribute("data-ui-pressed")).toBe(true));
   const action = { activate, available: () => true, element };
-  stops.push(bindGameActions({ guard: { gate: input }, resolve: () => action }, root));
+  stops.push(bindAction({ gate: input }, action, root));
   stops.push(foregroundInput(document).register({ ...foregroundPolicy(root), root }));
   element.focus();
   const key = (type: string, code: string, key: string, repeat = false) => {
@@ -110,13 +126,7 @@ it("keeps release suppression when the held action opens a modal and cancels ree
   stops.push(
     trackActionBinding(
       input,
-      bindGameActions(
-        {
-          guard: { gate: input },
-          resolve: () => ({ activate, available: () => true, element }),
-        },
-        element,
-      ),
+      bindAction({ gate: input }, { activate, available: () => true, element }, element),
     ),
   );
   pointer(element, "pointerdown");
@@ -145,14 +155,7 @@ it("rejects an inherited release in a new modal and after returning to the world
     stops.push(
       trackActionBinding(
         input,
-        bindGameActions(
-          {
-            guard: { gate: input },
-            resolve: (target) =>
-              target === element ? { activate, available: () => true, element } : null,
-          },
-          element,
-        ),
+        bindAction({ gate: input }, { activate, available: () => true, element }, element),
       ),
     );
   }
@@ -183,13 +186,7 @@ it("cancels the persistent menu binding on another source scene's readiness tran
       pause,
       trackActionBinding(
         modalInput(pause),
-        bindGameActions(
-          {
-            guard: { gate: entry },
-            resolve: () => ({ activate, available: () => true, element }),
-          },
-          element,
-        ),
+        bindAction({ gate: entry }, { activate, available: () => true, element }, element),
       ),
     ),
   );

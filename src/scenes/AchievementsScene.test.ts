@@ -37,7 +37,13 @@ vi.mock("./domUi.ts", () => ({
 
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
-import { achievementsPerPage, bindGameActions, createUiLayer, type UiLayer } from "../ui/index.ts";
+import {
+  achievementsPerPage,
+  bindGameAction,
+  createGameActionRoot,
+  createUiLayer,
+  type UiLayer,
+} from "../ui/index.ts";
 import { AchievementsScene } from "./AchievementsScene.ts";
 
 const WORDS = TEXT.achievements;
@@ -384,10 +390,12 @@ it("consumes a closing Back hold before release reaches the newly exposed action
   const unmount = layer.mount(-1, root);
   const activate = vi.fn();
   const action = { activate, available: () => true, element: underlying };
-  const dispose = bindGameActions(
-    { guard: { gate }, resolve: (target) => (target === underlying ? action : null) },
+  const actions = createGameActionRoot(
+    { guard: { gate }, pointerRelease: { resolvePointer: ({ target }) => target as HTMLElement } },
     root,
   );
+  bindGameAction(actions, action);
+  const dispose = () => actions.dispose();
   stop.mockImplementation(() => events.emit("shutdown"));
   const pointer = (target: HTMLElement, type: string) =>
     target.dispatchEvent(

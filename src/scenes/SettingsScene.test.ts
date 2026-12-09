@@ -185,7 +185,7 @@ it("keeps switch descriptions separate from their accessible setting names", asy
       decorative: icons.every(
         (icon) => icon.closest("[aria-hidden=true]") !== null && !icon.hasAttribute("aria-label"),
       ),
-      icons: icons.map((icon) => icon.dataset.action),
+      icons: icons.map((icon) => icon.dataset.helpAction),
       note: note && button.contains(note) ? note.textContent : null,
     };
   };

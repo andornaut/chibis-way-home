@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
+import { actionRootOf } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CONTROL_REFUSAL } from "../data/feedback.ts";
@@ -19,10 +20,6 @@ const gate = vi.hoisted(() => ({
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
 vi.mock("phaser", () => ({ Scene: class {} }));
-vi.mock("../ui/binding/actionBinding.ts", async (original) => {
-  const actual = await original<typeof import("../ui/binding/actionBinding.ts")>();
-  return { ...actual, bindGameActions: vi.fn(actual.bindGameActions) };
-});
 vi.mock("./save.ts", () => ({
   mapFullyOpen: () => false,
   savedMap: () => ({ completed: COMPLETED }),
@@ -48,13 +45,7 @@ vi.mock("./domUi.ts", () => ({
 
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
-import {
-  bindGameActions,
-  createUiLayer,
-  refuseControl,
-  setReducedMotion,
-  type UiLayer,
-} from "../ui/index.ts";
+import { createUiLayer, refuseControl, setReducedMotion, type UiLayer } from "../ui/index.ts";
 import { StageSelectScene } from "./StageSelectScene.ts";
 
 let layer: UiLayer;
@@ -213,13 +204,13 @@ describe("refusals", () => {
     vi.useFakeTimers();
     const { stage, stageSelected } = await openPicker();
     const locked = stage(residential);
-    const options = vi.mocked(bindGameActions).mock.calls.at(-1)![0];
-    const action = options.resolve(locked)!;
+    const root = actionRootOf(locked)!;
+    const action = root.resolveHold(locked)!;
     expect(action.element).toBe(locked);
     expect({
       available: action.available(),
-      captured: options.guard.gate.capture()(),
-      current: options.guard.gate.accepts(),
+      captured: root.guard.gate.capture()(),
+      current: root.guard.gate.accepts(),
       inert: locked.closest("[inert]") !== null,
       inheritedDisabled: locked.parentElement!.closest('[aria-disabled="true"]') !== null,
       nativeDisabled: locked.disabled,

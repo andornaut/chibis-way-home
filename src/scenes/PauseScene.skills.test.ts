@@ -45,8 +45,8 @@ vi.mock("./domUi.ts", () => ({
 
 import { BIRD } from "../data/bird.ts";
 import { DEV_TEXT } from "../data/dev.ts";
-import { SKILL_GESTURE } from "../data/skills.ts";
 import { TEXT } from "../data/text.ts";
+import { TOUCH } from "../data/touch.ts";
 import type { SkillId } from "../data/types/index.ts";
 import { SKILL_IDS } from "../progress/index.ts";
 import { type BirdState, startBird } from "../rules/bird/bird.ts";
@@ -262,14 +262,14 @@ it.each([
 it("selects a tapped skill in play, but a hold opens its details without selecting it", () => {
   const { details, skill, update } = play();
   const tapping = press(skill("speedy"));
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds - 1);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds - 1);
   update();
   tapping.lift();
   expect(selection.select).toHaveBeenCalledExactlyOnceWith("speedy");
   expect(details()).toEqual([]);
   selection.select.mockClear();
   const holding = press(skill("speedy"), 2);
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
   update();
   expect(details().map((data) => data.skill)).toEqual(["speedy"]);
   holding.lift();
@@ -286,7 +286,7 @@ it("turns the selected skill off with a tap", () => {
 it("opens details for a hold that lifts before a frame sees it", () => {
   const { details, skill } = play();
   const holding = press(skill("speedy"));
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
   holding.lift();
   expect(details().map((data) => data.skill)).toEqual(["speedy"]);
   expect(selection.select).not.toHaveBeenCalled();
@@ -297,7 +297,7 @@ it("refuses a press that leaves its skill before it lifts, even back on the skil
   const dragging = press(skill("dash"));
   dragging.move(skill("speedy"), 60);
   dragging.move(skill("dash"), 5);
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
   update();
   dragging.lift();
   expect(selection.select).not.toHaveBeenCalled();
@@ -369,7 +369,7 @@ it("keeps selected Speedy painted and dimmed while Pause refuses direct skill ac
   tap(selected);
   selected.click();
   press(selected);
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
   update();
   selected.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
   expect(details()).toEqual([]);
@@ -429,7 +429,7 @@ it.each(["closed", "open"] as const)(
       return;
     }
     press(skill("dash"));
-    vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+    vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
     update();
 
     tap(skill("dash"));
@@ -450,7 +450,7 @@ it.each(["closed", "open"] as const)(
 it("does not resume play through another modal owner when details close", () => {
   const { details, game, scenes, skill, update } = play();
   press(skill("dash"));
-  vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+  vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
   update();
   const other = { events: new EventEmitter(), game };
   modalInput(other as never).open();
@@ -463,7 +463,7 @@ it("ignores a previous detail's close callback after a newer detail has opened",
   const { details, scenes, skill, update } = play();
   const hold = () => {
     press(skill("dash"));
-    vi.advanceTimersByTime(SKILL_GESTURE.holdMilliseconds);
+    vi.advanceTimersByTime(TOUCH.actionHoldMilliseconds);
     update();
   };
   hold();
