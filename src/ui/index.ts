@@ -177,7 +177,7 @@ export { FONT_ROLES, FONT_SCALE } from "./layout/index.ts";
 export { type PressArea, pressedArea } from "./layout/index.ts";
 export { MAP_PATH_LOOKS, MAP_SCREEN, mapLabel, type PathLook } from "./layout/index.ts";
 export { PAUSE_BUTTON } from "./layout/index.ts";
-export { shifted } from "./layout/index.ts";
+export { areaPoint, areaShift, gameArea, hudClearance, shifted } from "./layout/index.ts";
 export { ROOM_SCREEN } from "./layout/index.ts";
 export {
   RUN_STAT_KEYS,
@@ -189,7 +189,7 @@ export {
 export { SETTINGS_LAYOUT } from "./layout/index.ts";
 export { SKILL_ROOM } from "./layout/index.ts";
 export { SKILL_ART, SKILL_BUTTON, skillButton, skillHud } from "./layout/index.ts";
-export { stageProgressRect } from "./layout/index.ts";
+export { STAGE_PROGRESS_RECT } from "./layout/index.ts";
 export { stagePageOf, STAGES_PER_PAGE } from "./layout/index.ts";
 export {
   type IconButtonLayout,

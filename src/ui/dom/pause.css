@@ -8,19 +8,33 @@
   pointer-events: none;
 }
 
-/* The entry's group at the view's top-left corner, its one face the group's box. */
+/* The entry's group at the game area's top-left corner, its one face the group's box. Its drawn
+   disc, --pause-entry-inset inside the face, keeps at least the side and top safe-area
+   clearances (ui.css) from the game area's edges. */
 .ui-action-group.pause-entry {
   position: absolute;
-  top: calc(var(--ui-unit) * var(--pause-entry-y) * 1px);
-  left: calc(var(--ui-unit) * var(--pause-entry-x) * 1px);
+  top: calc(
+    max(
+        var(--ui-unit) * (var(--pause-entry-y) + var(--pause-entry-inset)) * 1px,
+        var(--hud-top-clearance)
+      ) -
+      var(--ui-unit) * var(--pause-entry-inset) * 1px
+  );
+  left: calc(
+    max(
+        var(--ui-unit) * (var(--pause-entry-x) + var(--pause-entry-inset)) * 1px,
+        var(--hud-side-clearance)
+      ) -
+      var(--ui-unit) * var(--pause-entry-inset) * 1px
+  );
 }
 
-/* The skill row, as wide as its shown discs, with its right edge held in from the view's right:
-   the discs pack against it. */
+/* The skill row, as wide as its shown discs, with its right edge held in from the game area's
+   right, or the side clearance where larger: the discs pack against it. */
 .ui-action-group.skill-hud {
   position: absolute;
-  top: calc(var(--ui-unit) * var(--skill-hud-y) * 1px);
-  right: calc(var(--ui-unit) * var(--skill-hud-right) * 1px);
+  top: max(calc(var(--ui-unit) * var(--skill-hud-y) * 1px), var(--hud-top-clearance));
+  right: max(calc(var(--ui-unit) * var(--skill-hud-right) * 1px), var(--hud-side-clearance));
 }
 
 .pause-button[hidden],

@@ -1,19 +1,10 @@
 // @vitest-environment happy-dom
 import { progressBarLayout } from "@andornaut/game-kit/runtime/progress";
-import {
-  canvasSize,
-  MAX_RENDER_SCALE,
-  renderFit,
-  renderScale,
-  viewShift,
-} from "@andornaut/game-kit/runtime/view/renderScale";
 import { expect, it } from "vitest";
 
-import { SCREEN } from "../../data/screen.ts";
 import { STAGE_PROGRESS } from "../../data/stageProgress.ts";
 import { STAGE_PROGRESS_STYLE } from "../../presentation/index.ts";
-import { stageProgressRect } from "../layout/index.ts";
-import { createUiLayer } from "./layer.ts";
+import { STAGE_PROGRESS_RECT } from "../layout/index.ts";
 import { createStageProgress } from "./stageProgress.ts";
 
 it("keeps progress determinate through backward movement and refit while naming the strip", () => {
@@ -57,47 +48,14 @@ it("binds every native bar colour to the inherited modal palette", () => {
   ).toEqual(STAGE_PROGRESS.colours.fill.map((colour) => `var(--colour-${colour})`));
 });
 
-it("uses the supplied canvas-bottom rect across wide and tall refits without adding a view shift", () => {
+it("draws the game area's rect on one plane in the game area", () => {
   const view = createStageProgress(document, STAGE_PROGRESS_STYLE, "Stage distance");
-  const layer = createUiLayer([], document);
-  const unmount = layer.mount(0, view.root);
-  for (const size of [
-    { height: 390, width: 1000 },
-    { height: 640, width: 1000 },
-  ]) {
-    const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, 1), size);
-    layer.fit({ x: 17, y: 29 }, fit);
-    const frame = stageProgressRect(fit);
-    const shift = viewShift(fit);
-    const canvas = canvasSize(fit);
-    view.placeCanvas(shift, canvas);
-    view.place(frame);
-    expect(parseFloat(view.element!.style.left)).toBeCloseTo(frame.x, 5);
-    expect(parseFloat(view.element!.style.top)).toBeCloseTo(frame.y, 5);
-    expect(parseFloat(view.element!.style.height)).toBeCloseTo(frame.height, 5);
-    expect(frame.height).toBe(4);
-    const unit = Number(layer.element.style.getPropertyValue("--ui-unit"));
-    const canvasTop =
-      parseFloat(layer.element.style.getPropertyValue("--ui-view-top")) - shift.y * unit;
-    const canvasLeft =
-      parseFloat(layer.element.style.getPropertyValue("--ui-view-left")) - shift.x * unit;
-    expect(canvasLeft).toBeCloseTo(17);
-    expect(canvasTop).toBeCloseTo(29);
-    expect(canvasTop + (frame.y + frame.height) * unit).toBeCloseTo(
-      29 + fit.backing.height / fit.r,
-    );
-    expect(view.root.style.getPropertyValue("--stage-progress-shift-x")).toBe(String(shift.x));
-    expect(view.root.style.getPropertyValue("--stage-progress-canvas-height")).toBe(
-      String(canvas.height),
-    );
-    expect(view.root.querySelector(".ui-view")).toBeNull();
-    expect(view.root.querySelector(".stage-progress-plane")!.parentElement).toBe(
-      view.root.querySelector(".stage-progress-canvas"),
-    );
-  }
-  view.placeCanvas({ x: 23.5, y: 31.25 }, { height: 450, width: 900 });
-  expect(view.root.style.getPropertyValue("--stage-progress-shift-y")).toBe("31.25");
-  expect(view.root.style.getPropertyValue("--stage-progress-canvas-width")).toBe("900");
-  unmount();
-  layer.dispose();
+  view.place(STAGE_PROGRESS_RECT);
+  const plane = view.root.querySelector(".stage-progress-plane")!;
+  expect(plane.parentElement).toBe(view.root);
+  expect(view.element!.parentElement).toBe(plane);
+  expect(parseFloat(view.element!.style.left)).toBe(STAGE_PROGRESS_RECT.x);
+  expect(parseFloat(view.element!.style.top)).toBe(STAGE_PROGRESS_RECT.y);
+  expect(parseFloat(view.element!.style.width)).toBe(STAGE_PROGRESS_RECT.width);
+  expect(parseFloat(view.element!.style.height)).toBe(STAGE_PROGRESS_RECT.height);
 });

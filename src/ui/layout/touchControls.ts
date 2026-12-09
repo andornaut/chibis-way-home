@@ -1,20 +1,17 @@
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { centredAt } from "@andornaut/game-kit/runtime/rect";
+import { centredAt, type EdgeBox } from "@andornaut/game-kit/runtime/rect";
 import { TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
-import type { RenderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import {
   CONTROL_BOTTOM,
   CONTROL_FRAME_INSET,
   CONTROL_SIDE,
-  CONTROL_VIEW_MARGIN,
   TOUCH_CIRCLE_RADIUS,
   TOUCH_LAYOUT,
 } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
 import type { PressArea, PressShape } from "./hitAreas.ts";
-import { viewBars } from "./playView.ts";
 
 export type TouchControl = "jump" | "use";
 
@@ -38,15 +35,9 @@ const HINT_RADIUS = (BUTTON_FRAME - 1) / 2;
 // Each button presses within TOUCH_CIRCLE_RADIUS plus the hint's radius of its centre, so a drag,
 // which starts only off the buttons, draws the hint clear of each button's TOUCH_CIRCLE_RADIUS;
 // the two circles are cut along the line midway between the centres, so they meet and never
-// overlap. Jump's reaches on into the view's bottom-right corner, away from Use: the rect from
+// overlap. Jump's reaches on into the game area's bottom-right corner, away from Use: the rect from
 // its centre to the corner, where a thumb reaching for it lands.
 const RADIUS = TOUCH_CIRCLE_RADIUS + HINT_RADIUS;
-
-// A drawn edge's distance in from the view's edge: edge in from the canvas's edge, less the bar
-// between them, and at least CONTROL_VIEW_MARGIN.
-function fromView(bar: number, edge: number): number {
-  return Math.max(CONTROL_VIEW_MARGIN, edge - bar);
-}
 
 // Art's touch buttons, in base pixels of the view: each button's centre, where it is drawn, and
 // the area a touch must start in to take it (hitAreas.ts).
@@ -70,24 +61,22 @@ export interface TouchLayout {
   readonly pressAreas: readonly PressArea<TouchControl>[];
 }
 
-// The touch controls in fit's canvas, in base pixels of the view (viewShift moves them into the
-// canvas). Jump's drawn right edge sits CONTROL_SIDE in from the canvas's right and its bottom
-// CONTROL_BOTTOM above the canvas's bottom, each at least CONTROL_VIEW_MARGIN inside the view;
-// Use's centre is TOUCH_LAYOUT.useFromJump from Jump's, so it moves with Jump. At rest the move
-// hint mirrors Jump: CONTROL_SIDE in from the canvas's left, at least CONTROL_VIEW_MARGIN inside
-// the view, level with Jump.
-export function touchLayout(fit: RenderFit): TouchLayout {
-  const bars = viewBars(fit);
-  const bottom = SCREEN.height - 1 - fromView(bars.bottom, CONTROL_BOTTOM) - DRAWN_HALF;
+// The touch controls, in base pixels of the game area, clear of the safe-area insets by clearance
+// (hudClearance). Jump's drawn right edge sits CONTROL_SIDE in from the game area's right and its
+// bottom CONTROL_BOTTOM above its bottom, or further in where clearance is larger; Use's centre is
+// TOUCH_LAYOUT.useFromJump from Jump's, so it moves with Jump. At rest the move hint mirrors Jump:
+// CONTROL_SIDE in from the left, or the left clearance where larger, level with Jump.
+export function touchLayout(clearance: EdgeBox): TouchLayout {
+  const bottom = SCREEN.height - 1 - Math.max(CONTROL_BOTTOM, clearance.bottom) - DRAWN_HALF;
   const jumpCentre = {
-    x: SCREEN.width - 1 - fromView(bars.right, CONTROL_SIDE) - DRAWN_HALF,
+    x: SCREEN.width - 1 - Math.max(CONTROL_SIDE, clearance.right) - DRAWN_HALF,
     y: bottom,
   };
   const useCentre = {
     x: jumpCentre.x + TOUCH_LAYOUT.useFromJump.x,
     y: jumpCentre.y + TOUCH_LAYOUT.useFromJump.y,
   };
-  const hintCentre = { x: fromView(bars.left, CONTROL_SIDE) + DRAWN_HALF, y: bottom };
+  const hintCentre = { x: Math.max(CONTROL_SIDE, clearance.left) + DRAWN_HALF, y: bottom };
   const buttons: TouchButtons = {
     jump: {
       art: buttonArt(jumpCentre),

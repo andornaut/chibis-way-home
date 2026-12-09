@@ -1,4 +1,6 @@
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import type { EdgeBox } from "@andornaut/game-kit/runtime/rect";
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { cutFrameSkin, type SkinFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import {
   createImageCache,
@@ -10,6 +12,7 @@ import {
   createFrameCuts,
   type FrameCuts,
 } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
+import { followFrameInsets } from "@andornaut/game-kit/runtime/web/view/dom/frameAxes";
 import { Core, type Game, Scale, type Scene } from "phaser";
 
 import manifestJson from "../../public/art/manifest.json" with { type: "json" };
@@ -34,6 +37,11 @@ import { palette } from "./scenePalette.ts";
 
 const MANIFEST = manifestJson as ArtManifest;
 const layers = new WeakMap<Game, UiLayer>();
+const frameInsets = new WeakMap<Game, EdgeBox>();
+
+// The game event each change of the frame's safe-area insets emits, after sceneFrameInsets reads
+// the new ones.
+const FRAME_INSETS_EVENT = "frameinsets";
 const imageCaches = new WeakMap<Game, ImageCache>();
 const preparedSkins = new WeakMap<Game, Promise<void>>();
 
@@ -85,16 +93,49 @@ export function mountDomUi(game: Game, host: HTMLElement): () => void {
   };
   game.events.once(Core.Events.READY, fit);
   game.scale.on(Scale.Events.RESIZE, fit);
+  const stopInsets = followInsets(game, host.ownerDocument);
   return () => {
+    stopInsets();
     game.scale.off(Scale.Events.RESIZE, fit);
+    frameInsets.delete(game);
     layers.delete(game);
     layer.dispose();
   };
 }
 
+// Keeps game's safe-area insets on the frame's own edges (the kit's turned-frame stylesheet's
+// --inset-*, in CSS px) current. A document without that stylesheet has none.
+function followInsets(game: Game, document: Document): () => void {
+  try {
+    return followFrameInsets(document, (insets) => {
+      frameInsets.set(game, insets);
+      game.events.emit(FRAME_INSETS_EVENT);
+    });
+  } catch {
+    return () => {};
+  }
+}
+
 // scene's game's UI layer, where the game mounted one.
 export function sceneDomUi(scene: Scene): UiLayer | undefined {
   return layers.get(scene.game);
+}
+
+// The safe-area insets on the frame's own edges, in CSS px, that scene's HUD and edge controls
+// clear (src/ui/layout/playView.ts hudClearance).
+export function sceneFrameInsets(scene: Pick<Scene, "game">): EdgeBox {
+  return frameInsets.get(scene.game) ?? NO_INSETS;
+}
+
+// Calls listener on each resize of scene's canvas and each change of the frame's safe-area insets,
+// until scene shuts down.
+export function followSceneLayout(scene: Scene, listener: () => void): void {
+  scene.scale.on(Scale.Events.RESIZE, listener);
+  scene.game.events.on(FRAME_INSETS_EVENT, listener);
+  scene.events.once("shutdown", () => {
+    scene.scale.off(Scale.Events.RESIZE, listener);
+    scene.game.events.off(FRAME_INSETS_EVENT, listener);
+  });
 }
 
 // Loads the UI fonts and cuts art's frames into the UI layer, once the scene's loader has the

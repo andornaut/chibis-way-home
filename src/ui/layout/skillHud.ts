@@ -57,8 +57,9 @@ export function skillHudWidth(count: number): number {
   return count * SIZE.face + Math.max(0, count - 1) * ACTION_GAPS[SKILL_HUD_GROUP.gap].row;
 }
 
-// The row in the base view: packed against the view's right with the rightmost disc HUD_EDGE in
-// from it. Like the entry, the row moves with the view (viewShift).
+// The row in the game area: packed against its right with the rightmost disc HUD_EDGE in from it.
+// Like the entry, the row moves in further where the side safe-area clearance is larger
+// (pause.css).
 export function arrangeSkillHud(shown: readonly SkillId[]): ActionArrangement<SkillId> {
   const items = skillHudItems(shown);
   const width = skillHudWidth(items.filter((item) => !item.hidden).length);

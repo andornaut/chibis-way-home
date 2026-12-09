@@ -21,6 +21,18 @@
   color: var(--colour-ink);
 }
 
+/* How far the safe-area insets reach into the game area (the layer's view): the kit's
+   --ui-edge-offset-* less the band between the canvas's edge and the game area's, in CSS px,
+   negative where the band is wider. Both sides take the left band, the narrower or equal one of a
+   centred game area, so they mirror; the bottom takes the top band likewise. A HUD or edge
+   control's drawn edge keeps the larger of its own distance from the game area's edge and this
+   clearance (src/ui/layout/playView.ts hudClearance is the same rule in base px). */
+#game > .ui-layer {
+  --hud-bottom-clearance: calc(var(--ui-edge-offset-bottom) - var(--ui-view-top));
+  --hud-side-clearance: calc(var(--ui-edge-offset-left) - var(--ui-view-left));
+  --hud-top-clearance: calc(var(--ui-edge-offset-top) - var(--ui-view-top));
+}
+
 .ui-scene {
   position: absolute;
   inset: 0;

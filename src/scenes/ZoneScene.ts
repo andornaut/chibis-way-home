@@ -14,11 +14,10 @@ import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
-import { viewPoint } from "@andornaut/game-kit/runtime/view/renderScale";
 import { coarsePointer } from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
 import { onPageControl } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
-import { Core, type GameObjects, Scale, Scene, Scenes, type Tilemaps } from "phaser";
+import { Core, type GameObjects, Scene, Scenes, type Tilemaps } from "phaser";
 
 import {
   ART_MANIFEST_KEY,
@@ -112,6 +111,7 @@ import {
 } from "../rules/zone/index.ts";
 import type { Tileset } from "../stage/index.ts";
 import {
+  areaPoint,
   buttonHeld,
   combineIntents,
   controlTag,
@@ -121,12 +121,13 @@ import {
   GAMEPLAY_KEYS,
   GAMEPLAY_SHORTCUT_KEYS,
   type HeldTouch,
+  hudClearance,
   keyIntent,
   listenMouseActions,
   moveHintView,
   reducedMotion,
   shifted,
-  stageProgressRect,
+  STAGE_PROGRESS_RECT,
   type StageProgressView,
   type TouchControl,
   type TouchControlsState,
@@ -146,7 +147,7 @@ import type { CutsceneData } from "./CutsceneScene.ts";
 import { frameDeathCamera } from "./deathCamera.ts";
 import type { DeathData, DeathOpener } from "./DeathScene.ts";
 import type { DialogueData, DialogueOpener } from "./DialogueScene.ts";
-import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { followSceneLayout, mountSceneView, sceneDomUi, sceneFrameInsets } from "./domUi.ts";
 import { modalInput } from "./modalInput.ts";
 import { canvasRect, fitPlayCamera, sceneFit, sceneViewShift } from "./playCamera.ts";
 import type { RoomData } from "./RoomScene.ts";
@@ -457,10 +458,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.createHud();
     this.drawMoveHint([]);
     this.placeControls();
-    this.scale.on(Scale.Events.RESIZE, this.placeControls, this);
-    this.events.once("shutdown", () =>
-      this.scale.off(Scale.Events.RESIZE, this.placeControls, this),
-    );
+    followSceneLayout(this, () => this.placeControls());
     this.barks = bindZoneBarks(
       {
         canPresent: () => this.barksCanPresent(),
@@ -618,14 +616,14 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.events.once("create", () => this.sys.pause());
   }
 
-  // The touch controls in the canvas as it is now (touchLayout), in the view's coordinates.
+  // The touch controls in the game area (touchLayout), clear of the frame's safe-area insets.
   private touchControls(): TouchLayout {
-    return touchLayout(sceneFit(this));
+    return touchLayout(hudClearance(sceneFrameInsets(this), sceneFit(this)));
   }
 
-  // The role a touch starting at point on the canvas takes, read in the view's coordinates.
+  // The role a touch starting at point on the canvas takes, read in the game area's coordinates.
   private touchRoleOnCanvas(point: Point): HeldTouch["role"] {
-    return touchRoleAt(this.touchControls().pressAreas, viewPoint(sceneFit(this), point));
+    return touchRoleAt(this.touchControls().pressAreas, areaPoint(sceneFit(this), point));
   }
 
   private createHud(): void {
@@ -971,8 +969,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   private drawProgress(): void {
     const progress = this.hud?.progress;
     if (progress !== undefined) {
-      progress.placeCanvas(sceneViewShift(this), canvasRect(this));
-      progress.place(stageProgressRect(sceneFit(this)));
+      progress.place(STAGE_PROGRESS_RECT);
       progress.update(this.progressFraction());
     }
   }

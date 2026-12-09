@@ -14,6 +14,7 @@ import {
   ENTRY_ORIGIN,
   ENTRY_WIDTH,
   HUD_DISC_SIZES,
+  PAUSE_DISC,
   SKILL_HUD_GROUP,
   SKILL_HUD_TOP,
   skillHudItems,
@@ -39,8 +40,10 @@ import type { SkillDiscLook } from "./skillDisc.ts";
 // view (a conversation, its choice or a summary) covers the HUD and entry the same way: they stay
 // painted but dim and take no presses beneath the top card.
 
-// The entry group's corner and the skill row's top and right insets, in base px.
+// The entry group's corner, its disc's inset in its face, and the skill row's top and right
+// insets, in base px. pause.css moves each in to clear the safe-area insets (ui.css).
 export const PAUSE_LAYOUT: LayoutValues = {
+  "--pause-entry-inset": PAUSE_DISC.inset,
   "--pause-entry-x": ENTRY_ORIGIN.x,
   "--pause-entry-y": ENTRY_ORIGIN.y,
   "--skill-hud-right": HUD_EDGE,
@@ -215,7 +218,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
   root.append(card.root, view);
   // A hidden disc has no place, so each group is arranged again when one shows or hides. The
   // skill row is as wide as its shown discs and their gaps, and pause.css holds its right edge
-  // HUD_EDGE in from the view's right, so the discs pack against it.
+  // HUD_EDGE in from the game area's right, or the side clearance, so the discs pack against it.
   const arrange = () => {
     entry.arrange({ axis: "row", width: ENTRY_WIDTH }, [
       { element: pauseButton, role: "navigation", size: face },

@@ -34,7 +34,7 @@ export {
 } from "./mapScreen.ts";
 export { MENU_PAGE_FRAME, PAGE_FRAME } from "./pageFrame.ts";
 export { ENTRY_ORIGIN, ENTRY_WIDTH, PAUSE_BUTTON } from "./pauseCard.ts";
-export { shifted } from "./playView.ts";
+export { areaPoint, areaShift, gameArea, hudClearance, shifted } from "./playView.ts";
 export { ROOM_SCREEN } from "./roomScreen.ts";
 export {
   RUN_STAT_KEYS,
@@ -56,7 +56,7 @@ export {
   skillHudItems,
   skillHudWidth,
 } from "./skillHud.ts";
-export { stageProgressRect } from "./stageProgress.ts";
+export { STAGE_PROGRESS_RECT } from "./stageProgress.ts";
 export {
   STAGE_FACE,
   STAGE_ROW_WIDTH,

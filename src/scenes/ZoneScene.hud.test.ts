@@ -2,6 +2,7 @@
 import { EventEmitter } from "node:events";
 
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
+import { NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import jumpSheet from "../../public/art/sprites/ui-touch-jump.json" with { type: "json" };
@@ -10,9 +11,10 @@ import { TOUCH } from "../data/touch.ts";
 import type { Point } from "../data/types/index.ts";
 import {
   type HeldTouch,
+  hudClearance,
   setTouchSettingShown,
   shifted,
-  stageProgressRect,
+  STAGE_PROGRESS_RECT,
   type StageProgressView,
   type TouchControlsState,
   type TouchControlsView,
@@ -27,7 +29,8 @@ vi.mock("phaser", () => ({
   Scene: class {
     readonly events = new EventEmitter();
     readonly game = { canvas: document.createElement("canvas"), events: new EventEmitter() };
-    readonly scale = { gameSize: { height: 1000, width: 2600 }, zoom: 0.5 };
+    // The notched phone's 874x402 canvas at two device pixels per CSS pixel.
+    readonly scale = { gameSize: { height: 804, width: 1748 }, zoom: 0.5 };
     readonly scene = { isActive: () => true, isVisible: vi.fn(() => true) };
   },
   Scenes: {},
@@ -37,13 +40,18 @@ vi.mock("./scenePalette.ts", () => ({
   paletteColour: (_scene: unknown, name: "cream" | "ink" | "white") =>
     ({ cream: 1, ink: 0, white: 2 })[name],
 }));
-vi.mock("./domUi.ts", () => ({
-  mountSceneView: (scene: { events: EventEmitter }, root: HTMLElement) => {
-    document.body.append(root);
-    scene.events.once("shutdown", () => root.remove());
-  },
-  sceneDomUi: () => ({ element: document.body }),
-}));
+vi.mock("./domUi.ts", async () => {
+  const { NOTCHED_PHONE } = await import("@andornaut/game-kit/test/layoutViews");
+  return {
+    followSceneLayout: vi.fn(),
+    mountSceneView: (scene: { events: EventEmitter }, root: HTMLElement) => {
+      document.body.append(root);
+      scene.events.once("shutdown", () => root.remove());
+    },
+    sceneDomUi: () => ({ element: document.body }),
+    sceneFrameInsets: () => NOTCHED_PHONE.landscape.insets,
+  };
+});
 vi.mock("./modalInput.ts", () => ({ modalInput: () => ({ accepts: () => true }) }));
 
 import { canvasRect, sceneFit, sceneViewShift } from "./playCamera.ts";
@@ -91,15 +99,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("passes shifted action centres, floating canvas centres and canvas-bottom progress exactly once", () => {
+it("passes shifted action centres, floating canvas centres and game-area progress exactly once", () => {
   const scene = fixture();
   scene.createHud();
   scene.placeControls();
   const fit = sceneFit(scene);
   const shift = sceneViewShift(scene);
   expect(shift.x).toBeGreaterThan(0);
+  const clearance = hudClearance(NOTCHED_PHONE.landscape.insets, fit);
   expect(scene.touchVisuals.jump.centre).toEqual(
-    shifted(shift, touchLayout(fit).buttons.jump.centre),
+    shifted(shift, touchLayout(clearance).buttons.jump.centre),
   );
   const mover: HeldTouch = { role: "move", startX: 1, startY: 250, x: 100 };
   scene.drawMoveHint([mover]);
@@ -108,7 +117,7 @@ it("passes shifted action centres, floating canvas centres and canvas-bottom pro
   expect(scene.hud!.touch.root.style.getPropertyValue("--touch-canvas-width")).toBe(
     String(canvasRect(scene).width),
   );
-  const rect = stageProgressRect(fit);
+  const rect = STAGE_PROGRESS_RECT;
   expect(scene.hud!.progress.element!.style.left).toBe(`${rect.x}px`);
   expect(scene.hud!.progress.element!.style.top).toBe(`${rect.y}px`);
   expect(scene.hud!.progress.element!.getAttribute("aria-valuenow")).toBe("0.25");
@@ -140,7 +149,7 @@ it("updates paused settings immediately while hidden touch drawings retain the s
   scene.showTouchControls({ actionButtons: false, moveControls: false });
   expect(scene.actionButtonsShown).toBe(false);
   expect(Object.values(scene.touchVisuals).every(({ shown }) => !shown)).toBe(true);
-  const css = { height: 500, width: 1300 };
+  const css = NOTCHED_PHONE.landscape.css;
   vi.spyOn(scene.game.canvas, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 0, css.width, css.height),
   );

@@ -1,5 +1,5 @@
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
-import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
@@ -62,7 +62,7 @@ describe("pressedArea", () => {
   });
 
   it("keeps the screen's bottom-right corner in Jump's area", () => {
-    const { jump } = touchLayout(renderFit(SCREEN, 1, SCREEN)).buttons;
+    const { jump } = touchLayout(NO_INSETS).buttons;
     expect(pressedArea([{ ...jump, key: "jump" }], { x: 719, y: 359 })).toBe("jump");
   });
 });

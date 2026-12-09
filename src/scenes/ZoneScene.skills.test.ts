@@ -1,7 +1,12 @@
 import { EventEmitter } from "node:events";
 
 import { frameSteps, startStepClock } from "@andornaut/game-kit/runtime/clock/fixedStep";
-import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
+import {
+  canvasSize,
+  type RenderFit,
+  renderFit,
+} from "@andornaut/game-kit/runtime/view/renderScale";
+import { NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { STEP_MS } from "../core/index.ts";
@@ -14,7 +19,9 @@ import { SKILL_IDS } from "../progress/index.ts";
 import { startBird } from "../rules/bird/bird.ts";
 import * as engine from "../rules/zone/zone.ts";
 import {
+  areaShift,
   type HeldTouch,
+  hudClearance,
   keyIntent,
   PAUSE_BUTTON,
   shifted,
@@ -43,6 +50,14 @@ vi.mock("@andornaut/game-kit/runtime/web/input/dom/coarsePointer", () => ({
 vi.mock("../ui/settings/touchControls.ts", () => ({
   touchSettingShown: () => true,
 }));
+// The notched phone's safe-area insets on the frame.
+vi.mock("./domUi.ts", async (original) => {
+  const phone = (await import("@andornaut/game-kit/test/layoutViews")).NOTCHED_PHONE.landscape;
+  return {
+    ...(await original<typeof import("./domUi.ts")>()),
+    sceneFrameInsets: () => phone.insets,
+  };
+});
 vi.mock("../dev/mode.ts", () => ({
   invulnerabilityEnabled: () => false,
 }));
@@ -55,6 +70,10 @@ vi.mock("./save.ts", () => ({
 }));
 
 import { ZoneScene } from "./ZoneScene.ts";
+
+// The touch controls clear of the notched phone's insets in fit's canvas.
+const phoneTouch = (fit: RenderFit) =>
+  touchLayout(hudClearance(NOTCHED_PHONE.landscape.insets, fit));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -180,9 +199,9 @@ function touchFixture() {
     matchMedia: () => ({ matches: true }),
   });
   vi.stubGlobal("window", host);
-  // A 2.16:1 phone at a backing of two device pixels per CSS pixel: the zoom is fractional and
-  // the view sits a fractional number of base pixels in from the canvas's left.
-  const css = { height: 390, width: 844 };
+  // The notched phone at a backing of two device pixels per CSS pixel: the zoom is fractional and
+  // the game area sits a fractional number of base pixels in from the canvas's left.
+  const { css } = NOTCHED_PHONE.landscape;
   const fit = renderFit(SCREEN, 2, css);
   const size = canvasSize(fit);
   const bounds = { ...css, x: 100, y: 50 };
@@ -274,11 +293,11 @@ it.each(["dash", "doubleJump", "speedy", "pause", "use", "jump", "page button"])
     f.scene.watchMouse();
     const point =
       control === "use" || control === "jump"
-        ? shifted(viewShift(f.fit), touchLayout(f.fit).buttons[control].centre)
+        ? shifted(areaShift(f.fit), phoneTouch(f.fit).buttons[control].centre)
         : control === "pause"
-          ? shifted(viewShift(f.fit), PAUSE_BUTTON.at)
+          ? shifted(areaShift(f.fit), PAUSE_BUTTON.at)
           : shifted(
-              viewShift(f.fit),
+              areaShift(f.fit),
               skillHud(SKILL_IDS).has(control as SkillId)
                 ? targetCentre(skillHud(SKILL_IDS).get(control as SkillId)!)
                 : { x: 100, y: 100 },
@@ -399,11 +418,11 @@ it.each([
   const f = touchFixture();
   const point =
     control === "use" || control === "jump"
-      ? shifted(viewShift(f.fit), touchLayout(f.fit).buttons[control].centre)
+      ? shifted(areaShift(f.fit), phoneTouch(f.fit).buttons[control].centre)
       : control === "pause"
-        ? shifted(viewShift(f.fit), PAUSE_BUTTON.at)
+        ? shifted(areaShift(f.fit), PAUSE_BUTTON.at)
         : shifted(
-            viewShift(f.fit),
+            areaShift(f.fit),
             skillHud(SKILL_IDS).has(control as SkillId)
               ? targetCentre(skillHud(SKILL_IDS).get(control as SkillId)!)
               : { x: 100, y: 100 },
@@ -428,8 +447,8 @@ it.each([
 it("retains the movement finger's joystick while another finger holds or releases buttons", () => {
   const f = touchFixture();
   const start = { x: 200, y: 180 };
-  const hud = shifted(viewShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("doubleJump")!));
-  const use = shifted(viewShift(f.fit), touchLayout(f.fit).buttons.use.centre);
+  const hud = shifted(areaShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("doubleJump")!));
+  const use = shifted(areaShift(f.fit), phoneTouch(f.fit).buttons.use.centre);
   f.send("pointerdown", 1, start);
   f.send("pointermove", 1, { ...start, x: start.x + TOUCH.moveDeadZone + 1 });
   f.send("pointerdown", 2, use);
@@ -451,7 +470,7 @@ it("retains the movement finger's joystick while another finger holds or release
 });
 it("does not reserve hidden or unowned skill targets", () => {
   const f = touchFixture();
-  const point = shifted(viewShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("doubleJump")!));
+  const point = shifted(areaShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("doubleJump")!));
   f.state.hudShown = false;
   f.send("pointerdown", 1, point);
   expect(f.scene.heldTouches.get(1)?.role).toBe("move");
@@ -465,9 +484,9 @@ it("does not reserve hidden or unowned skill targets", () => {
 it("reserves a touch on a skill button where the HUD packs it, and moves one on the canvas", () => {
   const f = touchFixture();
   saved.owned = ["dash"];
-  const packed = shifted(viewShift(f.fit), targetCentre(skillHud(["dash"]).get("dash")!));
+  const packed = shifted(areaShift(f.fit), targetCentre(skillHud(["dash"]).get("dash")!));
   expect(packed).toEqual(
-    shifted(viewShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("speedy")!)),
+    shifted(areaShift(f.fit), targetCentre(skillHud(SKILL_IDS).get("speedy")!)),
   );
   f.send("pointerdown", 1, packed, PAGE_BUTTON);
   expect(f.scene.heldTouches.has(1)).toBe(false);
@@ -495,10 +514,9 @@ it("keeps blocked modal and room presses out of movement and clears their lifeti
   expect(f.scene.heldTouches.size).toBe(0);
 });
 
-it("updates the DOM progress strip with the unchanged canvas-bottom rect and current fraction", () => {
+it("updates the DOM progress strip with the game area's bottom rect and current fraction", () => {
   const progress = {
     place: vi.fn(),
-    placeCanvas: vi.fn(),
     update: vi.fn(),
   };
   const scene = Object.assign(Object.create(ZoneScene.prototype), {
@@ -511,10 +529,6 @@ it("updates the DOM progress strip with the unchanged canvas-bottom rect and cur
     zone: { area: "main", bird: { x: SCREEN.width / 4 - BIRD.width / 2 }, cleared: false },
   }) as { drawProgress(): void };
   scene.drawProgress();
-  expect(progress.placeCanvas).toHaveBeenCalledExactlyOnceWith(
-    { x: 0, y: 0 },
-    { ...SCREEN, x: 0, y: 0 },
-  );
   expect(progress.place).toHaveBeenCalledExactlyOnceWith({
     height: 4,
     width: SCREEN.width,

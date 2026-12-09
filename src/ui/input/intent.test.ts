@@ -1,8 +1,7 @@
-import { renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { describe, expect, it } from "vitest";
 
 import { TOUCH_CIRCLE_RADIUS } from "../../data/layout.ts";
-import { SCREEN } from "../../data/screen.ts";
 import { TOUCH } from "../../data/touch.ts";
 import { touchLayout } from "../layout/index.ts";
 import {
@@ -49,7 +48,7 @@ describe("keyIntent", () => {
 
 describe("touchRoleAt", () => {
   // The game's own 2:1 canvas, with no bars.
-  const { buttons, moveHint, pressAreas } = touchLayout(renderFit(SCREEN, 1, SCREEN));
+  const { buttons, moveHint, pressAreas } = touchLayout(NO_INSETS);
   const { jump, use } = buttons;
   // A point at distance from centre, toward the left.
   const left = (centre: { x: number; y: number }, distance: number) => ({

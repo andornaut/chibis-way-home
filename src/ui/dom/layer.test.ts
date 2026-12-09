@@ -6,11 +6,12 @@ import {
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
-  topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
+import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
+import { gameArea } from "../layout/index.ts";
 import { createUiLayer, UI_LAYOUT } from "./layer.ts";
 import { UI_COLOURS, UI_FRAMES } from "./skin.ts";
 
@@ -32,12 +33,13 @@ describe("the UI layer", () => {
     );
   });
 
-  it.each([
-    [{ height: 390, width: 844 }, 3, { x: 0, y: 0 }],
-    [{ height: 640, width: 1280 }, 1, { x: 2, y: 0 }],
-  ])("puts the view on the play view of a %o canvas at DPR %d", (size, dpr, canvasAt) => {
-    const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, dpr), size);
-    const view = topCentredViewport(fit);
+  it.each(
+    layoutViews("landscape", SCREEN).map(
+      (view, index) => [view.name, view, { x: 2 * index, y: index }] as const,
+    ),
+  )("puts the view on the game area in the %s view", (_, { css, devicePixelRatio }, canvasAt) => {
+    const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, devicePixelRatio), css);
+    const view = gameArea(fit);
     const layer = createUiLayer([2], document);
     layer.fit(canvasAt, fit);
     expect({

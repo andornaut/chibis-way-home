@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 
-import { canvasSize, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
+import { canvasSize } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
@@ -18,14 +18,15 @@ vi.mock("./scenePalette.ts", () => ({
   palette: () => paletteData,
   paletteColour: () => 0x181425,
 }));
-// The backing at two device pixels per CSS pixel: an 844x358 play area.
-const BACKING = { height: 716, width: 1688, x: 0, y: 0 };
+// The notched phone's 874x402 play area, its backing at two device pixels per CSS pixel.
+const BACKING = { height: 804, width: 1748, x: 0, y: 0 };
 vi.mock("./playCamera.ts", async (original) => ({
   ...(await original<typeof import("./playCamera.ts")>()),
   fitCanvasCamera: vi.fn(),
 }));
 
 import type { Size } from "../data/types/index.ts";
+import { areaShift } from "../ui/index.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import { canvasRect, sceneFit } from "./playCamera.ts";
@@ -153,11 +154,11 @@ describe("Duck modal backdrop adapter", () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
-  it("keeps a capture's shape and its view over the live view when a refit reshapes the canvas", () => {
+  it("keeps a capture's shape and its game area over the live one when a refit reshapes the canvas", () => {
     const { scene } = fixture();
     showModalBackdrop(scene);
     const captured = { height: BACKING.height, width: BACKING.width };
-    const before = viewShift(sceneFit(scene));
+    const before = areaShift(sceneFit(scene));
     const size = canvasSize(sceneFit(scene));
     const image = placed("Image", captured);
     scene.events.emit("addedtoscene", image);
@@ -167,14 +168,15 @@ describe("Duck modal backdrop adapter", () => {
       size.width,
       size.height,
     ]);
-    // The play area narrows to 750x358 CSS pixels: the canvas is a different shape.
-    Object.assign(scene.scale.gameSize, { height: 716, width: 1500 });
+    // The play area becomes the 720x360 base view: the canvas is a different shape.
+    Object.assign(scene.scale.gameSize, { height: 360, width: 720 });
+    Object.assign(scene.scale, { zoom: 1 });
     scene.scale.emit("resize");
     expect(image.displayWidth / captured.width).toBeCloseTo(
       image.displayHeight / captured.height,
       9,
     );
-    const after = viewShift(sceneFit(scene));
+    const after = areaShift(sceneFit(scene));
     expect(image.x + before.x).toBeCloseTo(after.x, 9);
     expect(image.y + before.y).toBeCloseTo(after.y, 9);
   });

@@ -75,14 +75,14 @@ import {
 } from "./scenes/index.ts";
 import { frameTurn, mountFpsCounter } from "./ui/index.ts";
 
-// The page's ink background (public/site.css), which the canvas's bars match.
+// The page's ink background (public/site.css), which the canvas's bands match.
 const INK = "#181425";
 
 // The canvas fills #game with its backing in device pixels, up to MAX_RENDER_SCALE per CSS pixel
 // (followFrameTurn's deviceResolution, Scale.NONE), so where #game is wider or taller than 2:1
 // the canvas is too. Each scene's cameras zoom the game's base resolution to fit, possibly
-// fractionally, and show its view at the canvas's top, centred across (src/scenes/playCamera.ts),
-// and every control stays in that view, clear of the bars beside or below it. Every texture
+// fractionally, and show its game area centred in the canvas (src/ui/layout/playView.ts), and
+// every control stays in that game area, clear of the bands beside or above and below it. Every texture
 // samples nearest unless BootScene's filters (src/scenes/startup/textureFilters.ts) or its own code make
 // it linear, and the canvas itself is never smoothed. The HTML UI layer
 // (mountDomUi, src/ui/dom/) draws the interface over the world canvas at device resolution. The game is
@@ -112,7 +112,7 @@ function startGame(attempt: LoadingAttempt): void {
     retirement = owned === undefined ? new Promise<void>(() => {}) : retireGame(owned);
   });
   const game = new Game({
-    // The bars beside the game's view, in the page's ink.
+    // The bands beside the game area, in the page's ink.
     backgroundColor: INK,
     callbacks: {
       preBoot: (game) => {

@@ -20,9 +20,8 @@ import { runStatsProperties } from "./runStats.ts";
 import { SKILL_DETAILS_LAYOUT } from "./skillDetails.ts";
 import { SKILL_DISC_LAYOUT } from "./skillDisc.ts";
 import { UI_COLOURS, UI_FRAMES } from "./skin.ts";
-import { STAGE_PROGRESS_PROPERTIES } from "./stageProgress.ts";
 import { STAGE_SUMMARY_LAYOUT, stageSummaryGaps } from "./stageSummary.ts";
-import { startBoxProperties } from "./start.ts";
+import { exitEdges, startBoxProperties } from "./start.ts";
 import { TOUCH_CONTROLS_PROPERTIES } from "./touchControls.ts";
 
 // Vitest blanks CSS imports, so the stylesheets are read from disk.
@@ -58,13 +57,13 @@ const SET = new Set(
 const WRITTEN = new Set(
   [
     UI_LAYOUT,
-    STAGE_PROGRESS_PROPERTIES,
     TOUCH_CONTROLS_PROPERTIES,
     CELEBRATION_DOM_LAYOUT,
     MAP_PROPERTIES,
     roomProperties(),
     roomPortraitProperties({ height: 0, width: 0 }),
     startBoxProperties({ height: 0, width: 0, x: 0, y: 0 }),
+    exitEdges({ height: 0, width: 0, x: 0, y: 0 }),
     SETTINGS_LAYOUT,
     STAGE_SELECT_LAYOUT,
     DEATH_LAYOUT,

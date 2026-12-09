@@ -5,16 +5,23 @@ import {
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
-  topCentredViewport,
-  viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
+import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import { SCREEN } from "../data/screen.ts";
 import type { Size } from "../data/types/index.ts";
 import { deviceScale } from "../testing/renderScale.ts";
-import { PAUSE_BUTTON, shifted, touchLayout, touchRoleAt } from "../ui/index.ts";
+import {
+  areaPoint,
+  gameArea,
+  hudClearance,
+  PAUSE_BUTTON,
+  shifted,
+  touchLayout,
+  touchRoleAt,
+} from "../ui/index.ts";
 import {
   canvasRect,
   fitCanvasCamera,
@@ -60,15 +67,15 @@ function sceneAt(css: Size, devicePixelRatio: number) {
   };
 }
 
-const PHONE = { height: 390, width: 844 };
-const DESKTOP = { height: 640, width: 1280 };
+// The two layout views: the 720x360 base view at DPR 1 and the notched phone at DPR 3.
+const [BASE, NOTCHED] = layoutViews("landscape", SCREEN);
+const PHONE = NOTCHED.css;
 
 describe("the scene's fit", () => {
   it.each([
-    ["a desktop at DPR 1", DESKTOP, 1],
-    ["a phone at DPR 2", PHONE, 2],
-    ["a phone at DPR 3", PHONE, 3],
-  ])("on %s reads the kit's fit back from the scale manager", (_, css, dpr) => {
+    ["the base view", BASE.css, BASE.devicePixelRatio],
+    ["the notched phone", NOTCHED.css, NOTCHED.devicePixelRatio],
+  ])("in %s reads the kit's fit back from the scale manager", (_, css, dpr) => {
     const scene = sceneAt(css, dpr);
     const expected = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, dpr), css);
     const fit = sceneFit(scene);
@@ -79,7 +86,7 @@ describe("the scene's fit", () => {
   });
 
   it("keeps the play and canvas cameras at the fit's zoom, origin top-left, across a refit", () => {
-    const scene = sceneAt(PHONE, 1);
+    const scene = sceneAt(BASE.css, BASE.devicePixelRatio);
     const canvas = camera();
     fitPlayCamera(scene);
     fitCanvasCamera(scene, canvas as never);
@@ -87,7 +94,7 @@ describe("the scene's fit", () => {
     scene.scale.emit("resize");
     const fit = sceneFit(scene);
     expect(scene.cameras.main).toMatchObject({
-      ...topCentredViewport(fit),
+      ...gameArea(fit),
       originX: 0,
       originY: 0,
       zoom: fit.zoom,
@@ -99,14 +106,14 @@ describe("the scene's fit", () => {
   });
 
   it("stops resizing both cameras at shutdown and binds only the new camera on restart", () => {
-    const scene = sceneAt(PHONE, 1);
+    const scene = sceneAt(PHONE, NOTCHED.devicePixelRatio);
     const canvas = camera();
     fitPlayCamera(scene);
     fitCanvasCamera(scene, canvas as never);
     const initialZoom = scene.cameras.main.zoom;
     scene.events.emit("shutdown");
 
-    Object.assign(scene.scale, deviceScale(DESKTOP, 1));
+    Object.assign(scene.scale, deviceScale(BASE.css, 1));
     scene.scale.emit("resize");
     expect(scene.cameras.main.zoom).toBe(initialZoom);
     expect(canvas.zoom).toBe(initialZoom);
@@ -114,11 +121,11 @@ describe("the scene's fit", () => {
     const restarted = camera();
     fitPlayCamera(scene, restarted as never);
     expect(scene.scale.listenerCount("resize")).toBe(1);
-    expect(restarted).toMatchObject(topCentredViewport(sceneFit(scene)));
+    expect(restarted).toMatchObject(gameArea(sceneFit(scene)));
     Object.assign(scene.scale, deviceScale(PHONE, 2));
     scene.scale.emit("resize");
     const fit = sceneFit(scene);
-    expect(restarted).toMatchObject({ ...topCentredViewport(fit), zoom: fit.zoom });
+    expect(restarted).toMatchObject({ ...gameArea(fit), zoom: fit.zoom });
     expect(scene.cameras.main.zoom).toBe(initialZoom);
     expect(canvas.zoom).toBe(initialZoom);
     expect(restarted.setScroll).not.toHaveBeenCalled();
@@ -126,11 +133,11 @@ describe("the scene's fit", () => {
 });
 
 describe("pointer mapping at a fractional zoom", () => {
-  // A phone at DPR 3: two device pixels per CSS pixel and 390 / 180 per base pixel.
-  const scene = sceneAt(PHONE, 3);
+  // The notched phone at DPR 3: two device pixels per CSS pixel and 402 / 180 per base pixel.
+  const scene = sceneAt(PHONE, NOTCHED.devicePixelRatio);
   fitPlayCamera(scene);
   const fit = sceneFit(scene);
-  const { buttons, pressAreas } = touchLayout(fit);
+  const { buttons, pressAreas } = touchLayout(hudClearance(NOTCHED.insets, fit));
 
   it("round-trips a point in the view through the camera's device pixels", () => {
     const view = scene.cameras.main;
@@ -143,14 +150,14 @@ describe("pointer mapping at a fractional zoom", () => {
   });
 
   // A page touch maps to the logical canvas (pageToGame over canvasRect), and back into the view
-  // (viewPoint) reads the control drawn there.
+  // the game area (areaPoint) reads the control drawn there.
   it("reads Use and Jump under a page touch where the controls camera draws them", () => {
     const shift = sceneViewShift(scene);
     const box = { ...PHONE, x: 30, y: 12 };
     const roles = (["jump", "use"] as const).map((control) => {
       const at = shifted(shift, buttons[control].centre);
       const client = { x: box.x + (at.x * fit.zoom) / fit.r, y: box.y + (at.y * fit.zoom) / fit.r };
-      return touchRoleAt(pressAreas, viewPoint(fit, pageToGame(0, box, canvasRect(scene), client)));
+      return touchRoleAt(pressAreas, areaPoint(fit, pageToGame(0, box, canvasRect(scene), client)));
     });
     expect(roles).toEqual(["jump", "use"]);
   });

@@ -17,6 +17,18 @@
   left: 0;
 }
 
+/* Exit, a top-right edge control, moves in where the side or top safe-area clearance (ui.css)
+   reaches past its drawn disc's distance from the game area's edge. */
+.start-box.start-exit {
+  --start-exit-right-edge: calc(var(--ui-unit) * var(--start-exit-right) * 1px);
+  --start-exit-top-edge: calc(var(--ui-unit) * var(--start-exit-top) * 1px);
+
+  translate: calc(
+      var(--start-exit-right-edge) - max(var(--start-exit-right-edge), var(--hud-side-clearance))
+    )
+    calc(max(var(--start-exit-top-edge), var(--hud-top-clearance)) - var(--start-exit-top-edge));
+}
+
 .start-view img {
   image-rendering: pixelated;
   pointer-events: none;

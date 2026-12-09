@@ -1,21 +1,10 @@
-import {
-  canvasSize,
-  type RenderFit,
-  viewShift,
-} from "@andornaut/game-kit/runtime/view/renderScale";
-
 import { SCREEN } from "../../data/screen.ts";
 import { STAGE_PROGRESS } from "../../data/stageProgress.ts";
 import type { Rect } from "../../data/types/index.ts";
 
-// The stage progress strip, in base pixels: as wide as the view and under it across, along the
-// canvas's bottom.
-export function stageProgressRect(fit: RenderFit): Rect {
+// The stage progress strip, in base pixels of the game area: as wide as it, along its bottom. The
+// strip's view raises it clear of the bottom safe-area inset (stageProgress.css).
+export const STAGE_PROGRESS_RECT: Rect = (() => {
   const height = 2 * STAGE_PROGRESS.border + STAGE_PROGRESS.colours.fill.length;
-  return {
-    height,
-    width: SCREEN.width,
-    x: viewShift(fit).x,
-    y: canvasSize(fit).height - height,
-  };
-}
+  return { height, width: SCREEN.width, x: 0, y: SCREEN.height - height };
+})();

@@ -7,7 +7,7 @@ import {
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
 import { createGameNavigationDisc, declareDefaultAction } from "../binding/index.ts";
-import { HUD_DISC_SIZES, type StartScreenLayout } from "../layout/index.ts";
+import { HUD_DISC_SIZES, PAUSE_DISC, type StartScreenLayout } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 
@@ -39,6 +39,14 @@ export function startBoxProperties(rect: Rect): LayoutValues {
     "--start-width": rect.width,
     "--start-x": rect.x,
     "--start-y": rect.y,
+  };
+}
+
+// Exit's drawn disc, PAUSE_DISC.inset inside its art, from the game area's right and top edges.
+export function exitEdges(art: Rect): LayoutValues {
+  return {
+    "--start-exit-right": SCREEN.width - (art.x + art.width - PAUSE_DISC.inset),
+    "--start-exit-top": art.y + PAUSE_DISC.inset,
   };
 }
 
@@ -96,6 +104,10 @@ export function createStart(
     });
     button.dataset.control = "exit";
     box(at.hit, button);
+    // Its drawn disc's distances from the game area's right and top, which start.css keeps clear
+    // of the safe-area insets.
+    button.classList.add("start-exit");
+    writeLayoutProperties(exitEdges(at.art), button);
     box({ ...at.art, x: at.art.x - at.hit.x, y: at.art.y - at.hit.y }, face);
     buttons.set("exit", button);
     view.append(button);

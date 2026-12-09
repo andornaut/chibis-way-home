@@ -1,10 +1,10 @@
 import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import { mountModalBackdrop } from "@andornaut/game-kit/runtime/view/phaser/modalBackdrop";
-import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
+import { canvasSize, renderFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import { Core, type GameObjects, type Scene, Scenes } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
-import { modalColour } from "../ui/index.ts";
+import { areaShift, modalColour } from "../ui/index.ts";
 import { modalInput } from "./modalInput.ts";
 import { canvasRect, fitCanvasCamera, sceneFit } from "./playCamera.ts";
 import { palette, paletteColour } from "./scenePalette.ts";
@@ -39,8 +39,8 @@ export function showModalBackdrop(
   };
   let image: GameObjects.Image | GameObjects.Rectangle | undefined;
   // A fallback fill covers the whole canvas. A captured image is the whole backing at capture,
-  // in device pixels, so it keeps that canvas's size in base pixels and moves with the view
-  // (viewShift): its frozen view stays over the live one, unstretched, when a refit changes the
+  // in device pixels, so it keeps that canvas's size in base pixels and moves with the game area
+  // (areaShift): its frozen game area stays over the live one, unstretched, when a refit changes the
   // canvas's shape.
   const fit = () => {
     if (image?.type !== "Image") {
@@ -50,8 +50,8 @@ export function showModalBackdrop(
     }
     const captured = renderFit(SCREEN, 1, { height: image.height, width: image.width });
     const { height, width } = canvasSize(captured);
-    const from = viewShift(captured);
-    const to = viewShift(sceneFit(scene));
+    const from = areaShift(captured);
+    const to = areaShift(sceneFit(scene));
     image.setPosition(to.x - from.x, to.y - from.y).setDisplaySize(width, height);
   };
   const toBackdrop = (object: GameObjects.GameObject) => {

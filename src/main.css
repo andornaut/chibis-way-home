@@ -2,9 +2,10 @@
    keep both (the kit's stylesheet). */
 @import "@andornaut/game-kit/runtime/web/ui/dom/textSelection.css";
 
-/* The game fills the available viewport without reserving cutout or safe-area insets. The
-   navigation column remains on the left outside the installed app. On a touch screen in
-   portrait, the kit's frame turn rotates the page while retaining the full viewport. */
+/* The game fills the available viewport without reserving cutout or safe-area insets: only its HUD
+   and edge controls clear them (src/ui/dom/ui.css). The navigation column remains on the left
+   outside the installed app. On a touch screen in portrait, the kit's frame turn rotates the page
+   while retaining the full viewport. */
 
 /* In the turned frame, under the kit's turnedFrameQuery("landscape"). Its top is the game's top
    at whichever edge the turn puts it. Phaser's centring measures the turned canvas, so here CSS
@@ -38,14 +39,15 @@ body {
   text-size-adjust: 100%;
 }
 
-/* Override both the site frame and the kit's turned-frame cutout padding. */
+/* The navigation column beside the game, and no top padding, over the site frame's column and
+   notch padding (public/site.css): the canvas covers the whole screen. */
 html > body {
   flex-direction: row;
   padding-top: 0;
 }
 
-/* Phaser and the HTML UI share the full game box. The canvas sits at its top and centres
-   across, leaving only the existing aspect-ratio bars. */
+/* Phaser and the HTML UI share the full game box, which the canvas fills; the game area is
+   centred in it with bands of the canvas's own beside or above and below it. */
 #game {
   position: relative;
   flex: 1;
@@ -60,15 +62,15 @@ html > body {
 }
 
 /* The FPS counter tool (src/ui/dom/fpsCounter.ts) sits on <body>, outside the game's view: in the
-   bottom-right corner of the device viewport, inset from the safe area on the frame's own edges
-   (the kit's --inset-*), and above every layer, the letterbox bars included. Its text is the
+   bottom-right corner of the device viewport, clear of the safe-area insets (the kit's
+   --ui-edge-offset-*), and above every layer, the canvas's bands included. Its text is the
    interface's label role (its class) in the UI font, and its colours are the palette's, all
    from properties the counter sets on itself. */
 .fps-counter {
   position: fixed;
   z-index: 2147483647;
-  right: calc(var(--inset-right) + 8px);
-  bottom: calc(var(--inset-bottom) + 8px);
+  right: calc(var(--ui-edge-offset-right) + 8px);
+  bottom: calc(var(--ui-edge-offset-bottom) + 8px);
   padding: 2px 6px;
   color: var(--colour-cream);
   background: var(--colour-ink);

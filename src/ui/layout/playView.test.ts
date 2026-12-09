@@ -1,165 +1,98 @@
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import {
   canvasSize,
   MAX_RENDER_SCALE,
   renderFit,
   renderScale,
-  topCentredViewport,
-  viewPoint,
-  viewShift,
 } from "@andornaut/game-kit/runtime/view/renderScale";
+import { type LayoutView, layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import {
   CONTROL_BOTTOM,
   CONTROL_SIDE,
-  CONTROL_VIEW_MARGIN,
-  HUD_EDGE,
-  START_SCREEN,
   TOUCH_CIRCLE_RADIUS,
   TOUCH_LAYOUT,
 } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
-import type { Point, Rect, Size } from "../../data/types/index.ts";
+import type { Point, Rect } from "../../data/types/index.ts";
 import { SKILL_IDS } from "../../progress/index.ts";
 import { touchRoleAt } from "../input/intent.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
-import { shifted, viewBars } from "./playView.ts";
-import { SKILL_BUTTON, skillButton, skillHud } from "./skillHud.ts";
-import { stageProgressRect } from "./stageProgress.ts";
+import { areaPoint, areaShift, gameArea, hudClearance, shifted } from "./playView.ts";
+import { skillButton, skillHud } from "./skillHud.ts";
+import { STAGE_PROGRESS_RECT } from "./stageProgress.ts";
 import { touchLayout } from "./touchControls.ts";
 
-const fitAt = (css: Size, devicePixelRatio: number) =>
-  renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, devicePixelRatio), css);
+// The two layout views: the plain 720x360 base view and the notched phone in landscape.
+const VIEWS = layoutViews("landscape", SCREEN).map((view) => [view.name, view] as const);
+const [BASE, PHONE] = layoutViews("landscape", SCREEN);
 
-// Play areas, in CSS pixels, at their device pixel ratios: the game's own 2:1, phones wider than
-// it (2.16:1 at 844x390 and 2.22:1 at 866x390), and areas taller than it (16:10 and 4:3).
-type Viewport = [string, Size, number];
-const NATIVE: Viewport = ["2:1 at DPR 1", SCREEN, 1];
-const SIDE_BARS: Viewport = ["2.22:1 at DPR 2.625", { height: 390, width: 866 }, 2.625];
-const BOTTOM_BAR: Viewport = ["4:3 at DPR 2", { height: 768, width: 1024 }, 2];
-const FIT_CASES = [NATIVE, SIDE_BARS, BOTTOM_BAR];
-const CASES: Viewport[] = [
-  NATIVE,
-  ["2:1 desktop at DPR 1", { height: 640, width: 1280 }, 1],
-  ["2.16:1 at DPR 2", { height: 390, width: 844 }, 2],
-  ["2.16:1 at DPR 3", { height: 390, width: 844 }, 3],
-  SIDE_BARS,
-  ["16:10 at DPR 1.5", { height: 450, width: SCREEN.width }, 1.5],
-  BOTTOM_BAR,
-];
+const fitOf = (view: LayoutView) =>
+  renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, view.devicePixelRatio), view.css);
+
+const clearanceOf = (view: LayoutView) => hudClearance(view.insets, fitOf(view));
 
 // Positions in base pixels can be fractional; whole to a billionth is whole.
 const near = (value: number) => Math.round(value * 1e9) / 1e9;
 
-// The view in base pixels: SCREEN, moved with the controls.
-const logicalView = (shift: Point): Rect => ({ ...SCREEN, ...shift });
+// A frame's drawn rect: art draws each control 1px inside its frame.
+const drawn = (frame: Rect) => ({
+  bottom: frame.y + frame.height - 2,
+  left: frame.x + 1,
+  right: frame.x + frame.width - 2,
+  top: frame.y + 1,
+});
 
-describe("topCentredViewport", () => {
-  it.each(FIT_CASES)("in a %s area puts the view at the top, centred across", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const view = topCentredViewport(fit);
-    const left = view.x;
-    const right = fit.backing.width - (view.x + view.width);
+describe("the game area", () => {
+  it.each(VIEWS)("in the %s view is the base view centred on whole device pixels", (_, view) => {
+    const fit = fitOf(view);
+    const area = gameArea(fit);
+    const left = area.x;
+    const right = fit.backing.width - (area.x + area.width);
+    const top = area.y;
+    const bottom = fit.backing.height - (area.y + area.height);
     expect({
-      centred: Math.abs(left - right) <= 1,
-      size: { height: view.height, width: view.width },
-      top: view.y,
-      whole: [view.x, view.y, view.width, view.height].every(Number.isInteger),
-    }).toEqual({ centred: true, size: fit.view, top: 0, whole: true });
-  });
-
-  it.each(FIT_CASES)("in a %s area shifts the controls by whole device pixels", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const shift = viewShift(fit);
-    expect(near(shift.x * fit.zoom)).toBe(topCentredViewport(fit).x);
+      centred: [right - left, bottom - top].every((spare) => spare === 0 || spare === 1),
+      size: { height: area.height, width: area.width },
+      whole: [area.x, area.y, area.width, area.height].every(Number.isInteger),
+    }).toEqual({ centred: true, size: fit.view, whole: true });
+    expect(near(areaShift(fit).x * fit.zoom)).toBe(area.x);
     expect(near(canvasSize(fit).width * fit.zoom)).toBe(fit.backing.width);
   });
+
+  it("fills the base view and leaves the notched phone's bands at its sides", () => {
+    expect(gameArea(fitOf(BASE))).toEqual({ height: 360, width: 720, x: 0, y: 0 });
+    const fit = fitOf(PHONE);
+    expect(gameArea(fit)).toMatchObject({ y: 0 });
+    expect(gameArea(fit).x).toBeGreaterThan(0);
+  });
 });
 
-// A frame's drawn rect: art draws each control 1px inside its frame.
-const drawn = (frame: Rect, shift: Point) => ({
-  bottom: frame.y + shift.y + frame.height - 2,
-  left: frame.x + shift.x + 1,
-  right: frame.x + shift.x + frame.width - 2,
-  top: frame.y + shift.y + 1,
-});
-
-describe("the controls' edges", () => {
-  // The top controls' visible faces share the top section's centre; their horizontal edge
-  // insets stay HUD_EDGE, independently of the canvas bars.
-  it("centres top controls with their horizontal edge insets in a shifted view", () => {
-    const [, css, dpr] = SIDE_BARS;
-    const shift = viewShift(fitAt(css, dpr));
-    const view = logicalView(shift);
-    const right = view.x + view.width - 1;
-    const pause = drawn(PAUSE_BUTTON.art, shift);
-    const hud = [...skillHud(SKILL_IDS).values()].map((at) => skillButton(shifted(shift, at)).disc);
-    const last = hud[hud.length - 1]!;
-    expect({
-      hudCentres: hud.map((disc) => near(disc.y + SKILL_BUTTON.disc / 2 - view.y)),
-      hudRight: near(right - (last.x + SKILL_BUTTON.disc - 1)),
-      // drawn() returns inclusive pixel bounds, so the bottom edge includes the final pixel.
-      pauseCentre: near((pause.top + pause.bottom + 1) / 2 - view.y),
-      pauseLeft: near(pause.left - view.x),
-    }).toEqual({
-      // The odd discs sit on whole pixels, their spare pixel below the section's centre.
-      hudCentres: SKILL_IDS.map(() => START_SCREEN.navHeight / 2 - 0.5),
-      hudRight: HUD_EDGE,
-      pauseCentre: START_SCREEN.navHeight / 2 - 0.5,
-      pauseLeft: HUD_EDGE,
-    });
+describe("the HUD clearance", () => {
+  it("is nothing without insets", () => {
+    expect(clearanceOf(BASE)).toEqual(NO_INSETS);
   });
 
-  it.each(CASES)("in a %s area are all drawn inside the view", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const view = topCentredViewport(fit);
-    const shift = viewShift(fit);
-    const { buttons, moveHint } = touchLayout(fit);
-    const frames = [
-      buttons.jump.art,
-      buttons.use.art,
-      moveHint.art,
-      PAUSE_BUTTON.art,
-      ...[...skillHud(SKILL_IDS).values()].map((at) => skillButton(at).hit),
-    ];
-    // Each frame's device-pixel rect, as the controls camera draws it at the fit's zoom.
-    const outside = frames
-      .map((frame) => ({ ...frame, ...shifted(shift, frame) }))
-      .map((rect) => ({
-        bottom: near((rect.y + rect.height) * fit.zoom),
-        left: near(rect.x * fit.zoom),
-        right: near((rect.x + rect.width) * fit.zoom),
-        top: near(rect.y * fit.zoom),
-      }))
-      .filter(
-        (rect) =>
-          rect.left < view.x ||
-          rect.top < view.y ||
-          rect.right > view.x + view.width ||
-          rect.bottom > view.y + view.height,
-      );
-    expect(outside).toEqual([]);
-  });
-
-  // A press on a control's drawn centre, as a device pixel on the canvas, maps back to base pixels
-  // through the fit's zoom and the view's shift and reads that control.
-  it.each(CASES)("in a %s area take a press on Use and Jump where drawn", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const shift = viewShift(fit);
-    const { buttons, pressAreas } = touchLayout(fit);
-    const roles = (["jump", "use"] as const).map((control) => {
-      const at = shifted(shift, buttons[control].centre);
-      const device = { x: Math.round(at.x * fit.zoom), y: Math.round(at.y * fit.zoom) };
-      const back = viewPoint(fit, { x: device.x / fit.zoom, y: device.y / fit.zoom });
-      return touchRoleAt(pressAreas, back);
-    });
-    expect(roles).toEqual(["jump", "use"]);
+  // The phone's 62px side insets reach past its side bands into the game area; both sides clear
+  // the larger, on whole base pixels, and the bottom clears its 21px inset.
+  it("on the notched phone clears both sides alike and the bottom inset", () => {
+    const fit = fitOf(PHONE);
+    const clearance = clearanceOf(PHONE);
+    const band = gameArea(fit).x / fit.zoom;
+    const side = PHONE.insets.left / fit.fit - band;
+    expect(clearance.left).toBe(clearance.right);
+    expect(clearance.top).toBe(0);
+    expect(Number.isInteger(clearance.left)).toBe(true);
+    expect(clearance.left).toBeGreaterThanOrEqual(side);
+    expect(clearance.left - side).toBeLessThan(2);
+    expect(clearance.bottom).toBe(Math.ceil(PHONE.insets.bottom / fit.fit));
   });
 });
 
 describe("the touch controls", () => {
-  it("with no bars, places the controls relative to the view's edges", () => {
-    const { buttons, moveHint } = touchLayout(fitAt(SCREEN, 1));
+  it("place themselves from the game area's edges", () => {
+    const { buttons, moveHint } = touchLayout(NO_INSETS);
     const jump = { x: 623, y: 283 };
     expect({
       hint: moveHint.centre,
@@ -172,59 +105,70 @@ describe("the touch controls", () => {
     });
   });
 
-  // Each side's drawn edge sits CONTROL_SIDE (or CONTROL_BOTTOM) from the canvas's edge, unless
-  // that would leave it nearer the view's edge than CONTROL_VIEW_MARGIN, when it sits that far
-  // inside the view. Which sides clamp: the 2.16:1 phone's 29.5px side bars leave 30.5px inside
-  // the view, the 2.22:1 phone's 39.7px bars leave 20.3px, the 2.36:1 tab's 64.4px bars would
-  // leave none, and the taller areas' bands below the view are 90px and 180px.
-  it.each<[string, Size, number, { bottom: boolean; sides: boolean }]>([
-    ["2:1 at DPR 1", SCREEN, 1, { bottom: false, sides: false }],
-    ["2.16:1 at DPR 3", { height: 390, width: 844 }, 3, { bottom: false, sides: false }],
-    ["2.22:1 at DPR 2.625", { height: 390, width: 866 }, 2.625, { bottom: false, sides: false }],
-    ["2.36:1 at DPR 3", { height: 358, width: 844 }, 3, { bottom: false, sides: true }],
-    ["16:10 at DPR 1.5", { height: 450, width: SCREEN.width }, 1.5, { bottom: true, sides: false }],
-    ["4:3 at DPR 2", { height: 768, width: 1024 }, 2, { bottom: true, sides: false }],
-  ])("in a %s area sit their distances from the canvas, clamped inside the view", (...test) => {
-    const [, css, dpr, clamped] = test;
-    const fit = fitAt(css, dpr);
-    const bars = viewBars(fit);
-    const { buttons, moveHint } = touchLayout(fit);
-    const jump = drawn(buttons.jump.art, { x: 0, y: 0 });
-    const hint = drawn(moveHint.art, { x: 0, y: 0 });
-    // Each drawn edge's distance in from the view's edge.
-    const fromView = {
+  // Jump's and the move hint's drawn edges keep CONTROL_SIDE and CONTROL_BOTTOM from the game
+  // area's edges, or the view's clearance where larger.
+  it.each(VIEWS)("in the %s view keep their distances and the clearance", (_, view) => {
+    const clearance = clearanceOf(view);
+    const { buttons, moveHint } = touchLayout(clearance);
+    const jump = drawn(buttons.jump.art);
+    const hint = drawn(moveHint.art);
+    expect({
       hintBottom: SCREEN.height - 1 - hint.bottom,
       hintLeft: hint.left,
       jumpBottom: SCREEN.height - 1 - jump.bottom,
       jumpRight: SCREEN.width - 1 - jump.right,
-    };
-    const side = clamped.sides ? CONTROL_VIEW_MARGIN : CONTROL_SIDE - bars.left;
-    const bottom = clamped.bottom ? CONTROL_VIEW_MARGIN : CONTROL_BOTTOM - bars.bottom;
-    expect({
-      hintBottom: near(fromView.hintBottom),
-      hintLeft: near(fromView.hintLeft),
-      jumpBottom: near(fromView.jumpBottom),
-      jumpRight: near(fromView.jumpRight),
     }).toEqual({
-      hintBottom: near(bottom),
-      hintLeft: near(side),
-      jumpBottom: near(bottom),
-      jumpRight: near(clamped.sides ? CONTROL_VIEW_MARGIN : CONTROL_SIDE - bars.right),
+      hintBottom: Math.max(CONTROL_BOTTOM, clearance.bottom),
+      hintLeft: Math.max(CONTROL_SIDE, clearance.left),
+      jumpBottom: Math.max(CONTROL_BOTTOM, clearance.bottom),
+      jumpRight: Math.max(CONTROL_SIDE, clearance.right),
     });
-    expect(Math.min(...Object.values(fromView))).toBeGreaterThanOrEqual(CONTROL_VIEW_MARGIN);
-    // Use keeps its offset from Jump and is drawn inside the view.
     expect(buttons.use.centre).toEqual({
       x: buttons.jump.centre.x + TOUCH_LAYOUT.useFromJump.x,
       y: buttons.jump.centre.y + TOUCH_LAYOUT.useFromJump.y,
     });
   });
 
-  // Where side bars move the controls, the press areas move with the drawn buttons: each
-  // button's circle about its own centre, cut at the line midway between them, and Jump's
-  // reach into the view's bottom-right corner.
-  it("in a 2.22:1 area press where the moved buttons are drawn", () => {
-    const fit = fitAt({ height: 390, width: 866 }, 2.625);
-    const { buttons, moveHint, pressAreas } = touchLayout(fit);
+  it.each(VIEWS)("in the %s view are all drawn inside the game area", (_, view) => {
+    const { buttons, moveHint } = touchLayout(clearanceOf(view));
+    const frames = [
+      buttons.jump.art,
+      buttons.use.art,
+      moveHint.art,
+      PAUSE_BUTTON.art,
+      ...[...skillHud(SKILL_IDS).values()].map((at) => skillButton(at).hit),
+    ];
+    const outside = frames.filter(
+      (rect) =>
+        rect.x < 0 ||
+        rect.y < 0 ||
+        rect.x + rect.width > SCREEN.width ||
+        rect.y + rect.height > SCREEN.height,
+    );
+    expect(outside).toEqual([]);
+  });
+
+  // A press on a control's drawn centre, as a device pixel on the canvas, maps back to the game
+  // area through the fit's zoom and the area's shift and reads that control.
+  it.each(VIEWS)("in the %s view take a press on Use and Jump where drawn", (_, view) => {
+    const fit = fitOf(view);
+    const shift = areaShift(fit);
+    const { buttons, pressAreas } = touchLayout(clearanceOf(view));
+    const roles = (["jump", "use"] as const).map((control) => {
+      const at = shifted(shift, buttons[control].centre);
+      const device = { x: Math.round(at.x * fit.zoom), y: Math.round(at.y * fit.zoom) };
+      return touchRoleAt(
+        pressAreas,
+        areaPoint(fit, { x: device.x / fit.zoom, y: device.y / fit.zoom }),
+      );
+    });
+    expect(roles).toEqual(["jump", "use"]);
+  });
+
+  // The press areas follow the drawn buttons: each button's circle about its own centre, cut at
+  // the line midway between them, and Jump's reach into the game area's bottom-right corner.
+  it("press where the buttons are drawn", () => {
+    const { buttons, moveHint, pressAreas } = touchLayout(clearanceOf(PHONE));
     const { jump, use } = buttons;
     const reach = TOUCH_CIRCLE_RADIUS + (moveHint.art.width - 1) / 2;
     const left = (centre: Point, distance: number) => ({ x: centre.x - distance, y: centre.y });
@@ -245,46 +189,39 @@ describe("the touch controls", () => {
       { ...midway, x: midway.x + 0.1 },
       { x: SCREEN.width - 1, y: SCREEN.height - 1 },
     ].map((point) => touchRoleAt(pressAreas, point));
-    expect(jump.centre.x).toBeGreaterThan(623);
-    expect({ x: use.centre.x - jump.centre.x, y: use.centre.y - jump.centre.y }).toEqual(
-      TOUCH_LAYOUT.useFromJump,
-    );
     expect(roles).toEqual(["jump", "jump", "move", "use", "use", "move", "use", "jump", "jump"]);
   });
 
   // Use's press circle clears Pause's and every skill's press area and the move hint at rest;
   // Jump's circle is cut from it midway between their centres.
-  it.each<[string, Size, number]>([...CASES, ["2.36:1 at DPR 3", { height: 358, width: 844 }, 3]])(
-    "in a %s area keep Use's press area off the other controls",
-    (_, css, dpr) => {
-      const { buttons, moveHint } = touchLayout(fitAt(css, dpr));
-      const { centre, hit } = buttons.use;
-      if (!("radius" in hit)) {
-        throw new Error("Use presses in a circle");
-      }
-      const others = [
-        moveHint.art,
-        PAUSE_BUTTON.hit,
-        ...[...skillHud(SKILL_IDS).values()].map((at) => skillButton(at).hit),
-      ];
-      // Each rect's nearest point's distance from Use's centre, less Use's reach.
-      const clearances = others.map((rect) => {
-        const dx = Math.max(rect.x - centre.x, 0, centre.x - (rect.x + rect.width));
-        const dy = Math.max(rect.y - centre.y, 0, centre.y - (rect.y + rect.height));
-        return Math.hypot(dx, dy) - hit.radius;
-      });
-      expect(Math.min(...clearances)).toBeGreaterThan(0);
-    },
-  );
+  it.each(VIEWS)("in the %s view keep Use's press area off the other controls", (_, view) => {
+    const { buttons, moveHint } = touchLayout(clearanceOf(view));
+    const { centre, hit } = buttons.use;
+    if (!("radius" in hit)) {
+      throw new Error("Use presses in a circle");
+    }
+    const others = [
+      moveHint.art,
+      PAUSE_BUTTON.hit,
+      ...[...skillHud(SKILL_IDS).values()].map((at) => skillButton(at).hit),
+    ];
+    // Each rect's nearest point's distance from Use's centre, less Use's reach.
+    const clearances = others.map((rect) => {
+      const dx = Math.max(rect.x - centre.x, 0, centre.x - (rect.x + rect.width));
+      const dy = Math.max(rect.y - centre.y, 0, centre.y - (rect.y + rect.height));
+      return Math.hypot(dx, dy) - hit.radius;
+    });
+    expect(Math.min(...clearances)).toBeGreaterThan(0);
+  });
 });
 
 describe("the stage progress strip", () => {
-  it.each(FIT_CASES)("in a %s area follows the canvas bottom under the view", (_, css, dpr) => {
-    const fit = fitAt(css, dpr);
-    const rect = stageProgressRect(fit);
-    expect(rect.width).toBe(SCREEN.width);
-    expect(rect.x).toBe(viewShift(fit).x);
-    expect(near((rect.y + rect.height) * fit.zoom)).toBe(fit.backing.height);
-    expect(rect.height).toBe(4);
+  it("runs along the game area's bottom", () => {
+    expect(STAGE_PROGRESS_RECT).toEqual({
+      height: 4,
+      width: SCREEN.width,
+      x: 0,
+      y: SCREEN.height - 4,
+    });
   });
 });

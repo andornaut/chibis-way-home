@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
-import { canvasSize, renderFit, viewShift } from "@andornaut/game-kit/runtime/view/renderScale";
+import {
+  canvasSize,
+  MAX_RENDER_SCALE,
+  renderFit,
+  renderScale,
+} from "@andornaut/game-kit/runtime/view/renderScale";
+import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
@@ -11,7 +17,7 @@ import {
   touchChromeLayers,
   type TouchChromePose,
 } from "../chrome/touchChrome.ts";
-import { shifted } from "../layout/index.ts";
+import { areaShift, shifted } from "../layout/index.ts";
 import { createTouchControls, type TouchControlsState } from "./touchControls.ts";
 
 const COLOURS = {
@@ -73,37 +79,37 @@ it.each<[TouchChromeKind, TouchChromePose, boolean]>([
   },
 );
 
-it.each([
-  { height: 413, width: 1079 },
-  { height: 701, width: 900 },
-])("keeps canvas coordinates and full letterbox bounds for %j", (size) => {
-  const fit = renderFit(SCREEN, 1.3, size);
-  const shift = viewShift(fit);
-  const canvas = canvasSize(fit);
-  const view = createTouchControls(document, COLOURS);
-  const initial = state();
-  const centre = shifted(shift, { x: 600, y: 280 });
-  // A moving thumb may draw in a letterbox, beyond the fixed play view.
-  const mover = { x: 5, y: canvas.height - 5 };
-  view.render({
-    canvas,
-    controls: {
-      ...initial.controls,
-      jump: { ...initial.controls.jump, centre },
-      knob: { ...initial.controls.knob, centre: mover, shown: false },
-      move: { ...initial.controls.move, centre: mover },
-    },
-    viewShift: shift,
-  });
-  expect(Number(view.parts.jump.style.getPropertyValue("--touch-control-x"))).toBe(
-    centre.x - (TOUCH_RING_FRAME - 1) / 2,
-  );
-  expect(Number(view.parts.move.style.getPropertyValue("--touch-control-y"))).toBe(
-    mover.y - (TOUCH_RING_FRAME - 1) / 2,
-  );
-  expect(Number(view.root.style.getPropertyValue("--touch-view-shift-x"))).toBe(shift.x);
-  expect(Number(view.root.style.getPropertyValue("--touch-view-shift-y"))).toBe(shift.y);
-  expect(Number(view.root.style.getPropertyValue("--touch-canvas-width"))).toBe(canvas.width);
-  expect(Number(view.root.style.getPropertyValue("--touch-canvas-height"))).toBe(canvas.height);
-  expect(view.parts.knob.hidden).toBe(true);
-});
+it.each(layoutViews("landscape", SCREEN).map((view) => [view.name, view] as const))(
+  "keeps canvas coordinates and full canvas bounds in the %s view",
+  (_, { css, devicePixelRatio }) => {
+    const fit = renderFit(SCREEN, renderScale(MAX_RENDER_SCALE, devicePixelRatio), css);
+    const shift = areaShift(fit);
+    const canvas = canvasSize(fit);
+    const view = createTouchControls(document, COLOURS);
+    const initial = state();
+    const centre = shifted(shift, { x: 600, y: 280 });
+    // A moving thumb may draw in a band, beyond the game area.
+    const mover = { x: 5, y: canvas.height - 5 };
+    view.render({
+      canvas,
+      controls: {
+        ...initial.controls,
+        jump: { ...initial.controls.jump, centre },
+        knob: { ...initial.controls.knob, centre: mover, shown: false },
+        move: { ...initial.controls.move, centre: mover },
+      },
+      viewShift: shift,
+    });
+    expect(Number(view.parts.jump.style.getPropertyValue("--touch-control-x"))).toBe(
+      centre.x - (TOUCH_RING_FRAME - 1) / 2,
+    );
+    expect(Number(view.parts.move.style.getPropertyValue("--touch-control-y"))).toBe(
+      mover.y - (TOUCH_RING_FRAME - 1) / 2,
+    );
+    expect(Number(view.root.style.getPropertyValue("--touch-view-shift-x"))).toBe(shift.x);
+    expect(Number(view.root.style.getPropertyValue("--touch-view-shift-y"))).toBe(shift.y);
+    expect(Number(view.root.style.getPropertyValue("--touch-canvas-width"))).toBe(canvas.width);
+    expect(Number(view.root.style.getPropertyValue("--touch-canvas-height"))).toBe(canvas.height);
+    expect(view.parts.knob.hidden).toBe(true);
+  },
+);
