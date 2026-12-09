@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
-import { modalFrameRooms, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import {
+  MODAL_FRAME,
+  modalFrameRooms,
+  placeModalFrame,
+} from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it, vi } from "vitest";
 
-import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { createCard, createMessageCard } from "./card.ts";
@@ -29,7 +33,7 @@ it("centres every width family in the view on whole pixels inside the screen mar
     expect(card.width).toBe(CARD_WIDTH[family]);
     expect(card.x).toBe((SCREEN.width - card.width) / 2);
     expect(card.y).toBe(Math.floor((SCREEN.height - card.height) / 2));
-    expect(card.x).toBeGreaterThanOrEqual(CARD_SCREEN_MARGIN);
+    expect(card.x).toBeGreaterThanOrEqual(MODAL_FRAME.margin);
   }
 });
 
@@ -128,7 +132,7 @@ it("pins a footer the gap below the body and the padding above the card's bottom
 it("scrolls a body taller than the view less the screen margins", () => {
   const { card, scrolls } = place({ close: true, family: "large", titled: true }, 400);
   expect(scrolls).toBe(true);
-  expect(card.height).toBe(SCREEN.height - 2 * CARD_SCREEN_MARGIN);
+  expect(card.height).toBe(SCREEN.height - 2 * MODAL_FRAME.margin);
 });
 
 it("names a card by its title, describes it by its text and puts the close X last", () => {

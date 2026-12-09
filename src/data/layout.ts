@@ -3,6 +3,7 @@
 // are fixed by the art drawn at that size; change them only with the art.
 
 import { MODAL_CONTENT } from "@andornaut/game-kit/runtime/modalLayout";
+import { MODAL_FRAME } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
 
 import type { MapNode, Point, Rect, Size } from "./types/index.ts";
@@ -136,11 +137,10 @@ export const PAGE_THEME_COLOURS = {
 
 // Modal cards
 
-// Each modal card takes one width family's width, held CARD_SCREEN_MARGIN in from the view's sides
-// (src/ui/layout/contentCard.ts cardWidth); its height follows its content up to the view's height
-// less CARD_SCREEN_MARGIN above and below (ui.css .ui-card).
+// Each modal card takes one width family's width, held the kit's MODAL_FRAME.margin in from the
+// view's sides (modalFrameRooms); its height follows its content up to the view's height less that
+// margin above and below (ui.css .ui-card).
 export const CARD_WIDTH = { large: 688, medium: 500, small: 400 } as const;
-export const CARD_SCREEN_MARGIN = 16;
 
 export const CARD_CONTENT = {
   // The close X's drawn edge in from the card's top and right edges.
@@ -151,7 +151,7 @@ export const CARD_CONTENT = {
   // top gap is measured.
   frameBorder: 2,
   // The gap between content groups.
-  gap: 8,
+  gap: MODAL_FRAME.gap,
   // The least height of a single text line's slot.
   lineHeight: 16,
   // The card's inner padding on every side.

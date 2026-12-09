@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
-import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import { MODAL_FRAME, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it } from "vitest";
 
 import { DIALOGUES, SPEAKERS } from "../../data/dialogues.ts";
-import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { dialogueParagraphs } from "../dialogue/conversation.ts";
@@ -164,7 +164,7 @@ it.each([81, 100, 132])(
         families: CARD_WIDTH,
         family: "large",
         gap: CARD_CONTENT.gap,
-        margin: CARD_SCREEN_MARGIN,
+        margin: MODAL_FRAME.margin,
         padding,
       },
       { body: height - title - 3 * padding, title: { height: title } },

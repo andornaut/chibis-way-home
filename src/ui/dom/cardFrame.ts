@@ -1,5 +1,5 @@
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
-import type { ModalFrameLayout } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import { MODAL_FRAME, type ModalFrameLayout } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import {
   createPressContext,
   type PressContext,
@@ -12,7 +12,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
-import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
 import { createGameButton } from "../binding/index.ts";
@@ -107,7 +107,7 @@ export function cardFramePlacement(card: {
       families: CARD_WIDTH,
       family: card.family,
       gap: CARD_CONTENT.gap,
-      margin: CARD_SCREEN_MARGIN,
+      margin: MODAL_FRAME.margin,
       padding: CARD_CONTENT.padding,
     },
     ...(card.titled

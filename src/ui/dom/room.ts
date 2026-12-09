@@ -1,9 +1,10 @@
+import { MODAL_FRAME } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import {
   type LayoutValues,
   writeLayoutProperties,
 } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
-import { CARD_SCREEN_MARGIN, SKILL_DETAILS } from "../../data/layout.ts";
+import { SKILL_DETAILS } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
 import { PAGE_TITLE, ROOM_SCREEN, SKILL_ROOM } from "../layout/index.ts";
@@ -56,10 +57,10 @@ export interface RoomView {
 // The rect a gift card is centred in: the area between the panel and the footer, with the card
 // frame's screen margin added above and below, so the card may be as tall as the area.
 export const ROOM_GIFT_CONTENT: Rect = {
-  height: SKILL_ROOM.bounds.height + 2 * CARD_SCREEN_MARGIN,
+  height: SKILL_ROOM.bounds.height + 2 * MODAL_FRAME.margin,
   width: SCREEN.width,
   x: 0,
-  y: SKILL_ROOM.bounds.y - CARD_SCREEN_MARGIN,
+  y: SKILL_ROOM.bounds.y - MODAL_FRAME.margin,
 };
 
 export function roomPortraitProperties(size: Pick<Rect, "height" | "width">): LayoutValues {

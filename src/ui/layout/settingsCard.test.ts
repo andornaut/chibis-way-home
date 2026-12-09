@@ -9,12 +9,16 @@ import {
   formRowPresentation,
 } from "@andornaut/game-kit/runtime/ui/formRow";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
-import { modalFrameRooms, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import {
+  MODAL_FRAME,
+  modalFrameRooms,
+  placeModalFrame,
+} from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { Blob, Buffer, Face, Font, shape } from "harfbuzzjs";
 import { beforeAll, expect, it } from "vitest";
 
 import { DEV_TEXT } from "../../data/dev.ts";
-import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { FONT_METRICS, UI_FONT_FACE } from "./fontRoles.ts";
@@ -38,7 +42,7 @@ const frame = (family: keyof typeof CARD_WIDTH) =>
     families: CARD_WIDTH,
     family,
     gap: CARD_CONTENT.gap,
-    margin: CARD_SCREEN_MARGIN,
+    margin: MODAL_FRAME.margin,
     padding: CARD_CONTENT.padding,
   }) as const;
 // A text box trimmed to its cap height and baseline, in whole base px.
@@ -54,7 +58,7 @@ const parts = (body: number) => ({
   },
 });
 // The tallest card that shows without scrolling.
-const LIMIT = SCREEN.height - 2 * CARD_SCREEN_MARGIN;
+const LIMIT = SCREEN.height - 2 * MODAL_FRAME.margin;
 
 // The served Regular face sets switch text. Labeled action faces use Bold.
 interface FontMetrics {

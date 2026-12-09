@@ -1,9 +1,9 @@
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
-import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import { MODAL_FRAME, placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { arrangePager } from "@andornaut/game-kit/runtime/ui/pager";
 import { expect, it } from "vitest";
 
-import { CARD_CONTENT, CARD_SCREEN_MARGIN, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { FONT_METRICS } from "./fontRoles.ts";
 import { hitMargin } from "./hitAreas.ts";
@@ -50,7 +50,7 @@ const frame = placeModalFrame(
     families: CARD_WIDTH,
     family: STAGE_SELECT_WIDTH,
     gap,
-    margin: CARD_SCREEN_MARGIN,
+    margin: MODAL_FRAME.margin,
     padding,
   },
   {
@@ -96,7 +96,7 @@ it("keeps the page count the card gap from Previous's and Next's faces", () => {
 
 it("fits the paged card in the view less the screen margin, without scrolling", () => {
   expect({
-    fits: frame.card.height <= SCREEN.height - 2 * CARD_SCREEN_MARGIN,
+    fits: frame.card.height <= SCREEN.height - 2 * MODAL_FRAME.margin,
     scrolls: frame.scrolls,
   }).toEqual({ fits: true, scrolls: false });
 });

@@ -1,11 +1,7 @@
+import { MODAL_FRAME } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import type { LayoutValues } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
-import {
-  ACHIEVEMENTS_CARD,
-  CARD_CONTENT,
-  CARD_SCREEN_MARGIN,
-  TEXT_BUTTON,
-} from "../../data/layout.ts";
+import { ACHIEVEMENTS_CARD, CARD_CONTENT, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { CARD_CLOSE } from "./cardClose.ts";
 import { FONT_METRICS } from "./fontRoles.ts";
@@ -34,7 +30,7 @@ export function achievementsListHeight(rows: number): number {
 export function achievementsPerPage(): number {
   const { gap, padding } = CARD_CONTENT;
   const room =
-    SCREEN.height - 2 * CARD_SCREEN_MARGIN - HEADER - gap - ACHIEVEMENTS_FOOTER_HEIGHT - padding;
+    SCREEN.height - 2 * MODAL_FRAME.margin - HEADER - gap - ACHIEVEMENTS_FOOTER_HEIGHT - padding;
   const rows = Math.floor((room + gap) / (ENTRY_HEIGHT + gap));
   if (rows < 1) {
     throw new Error("No achievement row fits the view");

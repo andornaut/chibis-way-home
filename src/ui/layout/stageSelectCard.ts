@@ -1,8 +1,16 @@
+import { modalFrameRooms } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import type { LayoutValues } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
-import { CARD_CONTENT, STAGE_PREVIEW, STAGE_SELECT, TEXT_BUTTON } from "../../data/layout.ts";
+import {
+  CARD_CONTENT,
+  CARD_WIDTH,
+  STAGE_PREVIEW,
+  STAGE_SELECT,
+  TEXT_BUTTON,
+} from "../../data/layout.ts";
+import { SCREEN } from "../../data/screen.ts";
 import type { Size } from "../../data/types/index.ts";
-import { type CardWidth, cardWidth } from "./contentCard.ts";
+import type { CardWidth } from "./contentCard.ts";
 import { FONT_METRICS } from "./fontRoles.ts";
 import { hitMargin } from "./hitAreas.ts";
 
@@ -36,7 +44,11 @@ const BUTTON_HIT = hitMargin({
 // The card takes the large width family; a page holds as many faces as fit inside its padding,
 // the button gap apart.
 export const STAGE_SELECT_WIDTH: CardWidth = "large";
-export const STAGE_ROW_WIDTH = cardWidth(STAGE_SELECT_WIDTH) - 2 * CARD_CONTENT.padding;
+export const STAGE_ROW_WIDTH = modalFrameRooms({
+  content: { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 },
+  families: CARD_WIDTH,
+  family: STAGE_SELECT_WIDTH,
+}).body;
 export const STAGES_PER_PAGE = Math.max(
   1,
   Math.floor((STAGE_ROW_WIDTH + TEXT_BUTTON.gap) / (STAGE_FACE.width + TEXT_BUTTON.gap)),

@@ -1,15 +1,13 @@
 import { ACTION_GAPS, arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
-import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
+import {
+  MODAL_FRAME,
+  modalFrameRooms,
+  placeModalFrame,
+} from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { arrangePager, pagerSize } from "@andornaut/game-kit/runtime/ui/pager";
 import { expect, it } from "vitest";
 
-import {
-  ACHIEVEMENTS_CARD,
-  CARD_CONTENT,
-  CARD_SCREEN_MARGIN,
-  CARD_WIDTH,
-  TEXT_BUTTON,
-} from "../../data/layout.ts";
+import { ACHIEVEMENTS_CARD, CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { ACHIEVEMENT_IDS } from "../../progress/index.ts";
 import {
@@ -18,7 +16,6 @@ import {
   achievementsPerPage,
   achievementsRows,
 } from "./achievementsCard.ts";
-import { cardWidth } from "./contentCard.ts";
 import { FONT_METRICS } from "./fontRoles.ts";
 
 // The pager's parts as the page measures them: two text buttons and a body line of count.
@@ -28,7 +25,11 @@ const PAGER = {
   previous: { height: TEXT_BUTTON.height, width: 102 },
 };
 const BACK = { height: TEXT_BUTTON.height, width: 70 };
-const ROOM = cardWidth("large") - 2 * CARD_CONTENT.padding;
+const ROOM = modalFrameRooms({
+  content: { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 },
+  families: CARD_WIDTH,
+  family: "large",
+}).body;
 
 // The card's frame with rows rows of entries, as the card frame places a closeable, titled card.
 function frame(rows: number) {
@@ -40,7 +41,7 @@ function frame(rows: number) {
       families: CARD_WIDTH,
       family: "large",
       gap,
-      margin: CARD_SCREEN_MARGIN,
+      margin: MODAL_FRAME.margin,
       padding,
     },
     {
@@ -93,7 +94,7 @@ it("centres the pager in the one-row footer with Back at its right edge", () => 
 
 it("shows as many rows as fit the view less the screen margin, without scrolling", () => {
   const rows = achievementsRows(ACHIEVEMENT_IDS.length);
-  const most = SCREEN.height - 2 * CARD_SCREEN_MARGIN;
+  const most = SCREEN.height - 2 * MODAL_FRAME.margin;
   expect({
     fits: frame(rows).card.height <= most,
     perPage: achievementsPerPage(),
