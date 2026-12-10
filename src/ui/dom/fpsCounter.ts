@@ -1,45 +1,36 @@
-import { bindFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
-import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
-import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
+import { mountFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
+import { THEME_TEXT } from "../../data/layout.ts";
 import { UI_FONT_FAMILY } from "../chrome/uiFonts.ts";
 import { fpsCounterShown, watchFpsCounter } from "../settings/fpsCounter.ts";
-import { setThemeText } from "./theme.ts";
 
 // How often the counter shows the latest reading.
 const REFRESH_MS = 500;
 
-// The palette colours main.css paints the counter in, as the UI layer names them.
-const { cream, ink } = palette.colours;
-
-// The FPS counter: a page-level element on <body>, outside the game's view, which main.css fixes
-// in the device viewport's bottom-right corner inside the safe area, above everything including
-// the letterbox bars. It shows fps(), rounded, while the FPS counter setting is on, named by
-// label. Its text is the interface's label role in the UI font and the palette's colours; as it
-// is outside the UI layer, it carries those tokens itself and its unit is one CSS px. Returns its
-// removal.
-export function mountFpsCounter(document: Document, fps: () => number, label: string): () => void {
-  const counter = document.createElement("output");
-  counter.className = "fps-counter";
-  setTextRole("label", counter);
-  setThemeText(counter);
-  writeLayoutProperties(
+// The FPS counter: the kit's readout (mountFpsReadout), which places itself at the screen's
+// bottom-right corner 8 CSS px in from the safe-area edges, above every layer, the letterbox bars
+// included. It shows fps(), rounded, while the FPS counter setting is on, in cream on an ink panel
+// in the UI font's label role. Returns its removal.
+export function mountFpsCounter(document: Document, fps: () => number): () => void {
+  const { cream, ink } = palette.colours;
+  const readout = mountFpsReadout(
     {
-      "--colour-cream": cream,
-      "--colour-ink": ink,
-      "--ui-font-family": JSON.stringify(UI_FONT_FAMILY),
+      intervalMs: REFRESH_MS,
+      sample: fps,
+      theme: {
+        fontFamily: `${JSON.stringify(UI_FONT_FAMILY)}, sans-serif`,
+        label: THEME_TEXT.label,
+        panel: ink,
+        text: cream,
+      },
     },
-    counter,
+    document,
   );
-  counter.setAttribute("aria-label", label);
-  const readout = bindFpsReadout({ intervalMs: REFRESH_MS, sample: fps }, counter);
-  document.body.append(counter);
   readout.setVisible(fpsCounterShown());
   const unwatch = watchFpsCounter(readout.setVisible);
   return () => {
     unwatch();
     readout.dispose();
-    counter.remove();
   };
 }

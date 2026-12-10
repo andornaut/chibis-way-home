@@ -44,7 +44,6 @@ import { Core, Game, Scale, WEBGL } from "phaser";
 
 import { CRASH_SCREEN } from "./crash/index.ts";
 import { SCREEN } from "./data/screen.ts";
-import { TEXT } from "./data/text.ts";
 import {
   AchievementNoticeScene,
   AchievementsScene,
@@ -178,7 +177,7 @@ function startGame(attempt: LoadingAttempt): void {
   // The FPS counter, on the page outside the game's view.
   game.events.once(
     "destroy",
-    mountFpsCounter(document, () => game.loop.actualFps, TEXT.settings.fps),
+    mountFpsCounter(document, () => game.loop.actualFps),
   );
   // Phaser fits the canvas to #game and measures and maps pointers through the frame's turn, and
   // the page is kept to the visible area with the fit refreshed whenever it or the turn may have

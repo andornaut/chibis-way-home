@@ -1,41 +1,50 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 
-import { TEXT } from "../../data/text.ts";
+import palette from "../../../public/art/palette.json" with { type: "json" };
+import { THEME_TEXT } from "../../data/layout.ts";
 import { fpsCounterShown, setFpsCounterShown } from "../settings/fpsCounter.ts";
 import { mountFpsCounter } from "./fpsCounter.ts";
 
 afterEach(() => {
   vi.useRealTimers();
   setFpsCounterShown(false);
-  document.body.replaceChildren();
+  document.querySelector(".ui-fps-readout")?.remove();
 });
 
-it("is off by default, then shows the rounded frame rate as a label on the page outside the game", () => {
-  const game = document.createElement("div");
-  game.id = "game";
-  document.body.append(game);
-  const unmount = mountFpsCounter(document, () => 59.6, TEXT.settings.fps);
-  const counter = document.querySelector<HTMLElement>("output")!;
+it("is off by default, then shows the rounded frame rate after <body> in the palette and label role", () => {
+  const unmount = mountFpsCounter(document, () => 59.6);
+  const counter = document.querySelector<HTMLElement>(".ui-fps-readout")!;
   expect([fpsCounterShown(), counter.hidden]).toEqual([false, true]);
   setFpsCounterShown(true);
+  const property = (name: string) => counter.style.getPropertyValue(name);
   expect({
+    afterBody: counter.parentElement === document.documentElement,
     hidden: counter.hidden,
-    label: counter.getAttribute("aria-label"),
-    onPage: counter.parentElement === document.body && !game.contains(counter),
-    role: counter.classList.contains("ui-text-label"),
+    panel: property("--ui-fps-readout-panel"),
+    size: property("--ui-text-label-size"),
     text: counter.textContent,
-  }).toEqual({ hidden: false, label: TEXT.settings.fps, onPage: true, role: true, text: "60" });
+    textColour: property("--ui-fps-readout-text"),
+    weight: property("--ui-text-label-weight"),
+  }).toEqual({
+    afterBody: true,
+    hidden: false,
+    panel: palette.colours.ink,
+    size: String(THEME_TEXT.label.size),
+    text: "60",
+    textColour: palette.colours.cream,
+    weight: String(THEME_TEXT.label.weight),
+  });
   unmount();
-  expect(document.querySelector("output")).toBeNull();
+  expect(document.querySelector(".ui-fps-readout")).toBeNull();
 });
 
 it("follows the frame rate while shown and stops when turned off", () => {
   vi.useFakeTimers();
   let fps = 30.2;
   const sample = vi.fn(() => fps);
-  const unmount = mountFpsCounter(document, sample, TEXT.settings.fps);
-  const counter = document.querySelector<HTMLElement>("output")!;
+  const unmount = mountFpsCounter(document, sample);
+  const counter = document.querySelector<HTMLElement>(".ui-fps-readout")!;
   expect(sample).not.toHaveBeenCalled();
   setFpsCounterShown(true);
   expect(counter.textContent).toBe("30");

@@ -397,13 +397,13 @@ it("changes only the FPS device preference and overlay from Settings", async () 
   for (const [key, value] of saved) {
     localStorage.setItem(key, value);
   }
-  const unmount = mountFpsCounter(document, () => 59.6, WORDS.fps);
+  const unmount = mountFpsCounter(document, () => 59.6);
   try {
     const { control, key, owner } = await openCard("pause");
     const button = control(WORDS.fps);
     const help = document.getElementById(button.getAttribute("aria-describedby") ?? "");
     expect(help?.textContent).toBe(WORDS.descriptions.fps);
-    const overlay = document.querySelector<HTMLElement>(".fps-counter")!;
+    const overlay = document.querySelector<HTMLElement>(".ui-fps-readout")!;
     expect([
       button.getAttribute("aria-checked"),
       overlay.hidden,
