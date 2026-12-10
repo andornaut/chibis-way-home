@@ -408,25 +408,25 @@ it("runs the update scene wherever the player is while the prompt shows", () => 
   expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
 });
 
-it("cancels a prompt staged during boot on back, before any later back listener", () => {
-  const later = vi.fn();
+it("cancels a prompt staged during boot on back, before any game back listener", () => {
+  const earlier = vi.fn();
+  window.addEventListener(PAGE_BACK_EVENT, earlier);
   const { enter, events, scene } = bridgedGame(["boot"], false);
-  window.addEventListener(PAGE_BACK_EVENT, later);
   try {
     offer.show(true);
     routePageBack(window);
-    expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([1, 0]);
+    expect([offer.dismiss.mock.calls.length, earlier.mock.calls.length]).toEqual([1, 0]);
     offer.show(false);
     enter();
     events.emit("poststep");
     routePageBack(window);
     expect({
       dismissed: offer.dismiss.mock.calls.length,
-      later: later.mock.calls.length,
+      earlier: earlier.mock.calls.length,
       started: scene.start.mock.calls.length,
-    }).toEqual({ dismissed: 1, later: 1, started: 0 });
+    }).toEqual({ dismissed: 1, earlier: 1, started: 0 });
   } finally {
-    window.removeEventListener(PAGE_BACK_EVENT, later);
+    window.removeEventListener(PAGE_BACK_EVENT, earlier);
   }
 });
 

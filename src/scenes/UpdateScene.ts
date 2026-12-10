@@ -1,4 +1,4 @@
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { interceptPageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
@@ -18,19 +18,19 @@ import { settleSaves } from "./save.ts";
 // earlier waits for it, so the card never shows over boot or the newer-save guard.
 const ENTERED = "pause";
 
-// Runs the update scene while the Update now prompt shows, over whatever the player is in. Back
-// cancels a prompt that waits for play to begin, and goes no further; the kit's card takes Back
-// once the scene follows the prompt. The listener registers with the game, before any scene's,
-// because window runs its listeners in registration order whatever their phase.
+// Runs the update scene while the Update now prompt shows, over whatever the player is in. A
+// prompt that waits for play to begin has no card to take Back, so the bridge intercepts the
+// page's Back (interceptPageBack) and cancels it, before any game back listener sees it; the kit's
+// card takes Back once the scene follows the prompt.
 export function installUpdateModalBridge(game: Game): void {
   let waiting: (() => void) | undefined;
-  const onBack = (event: Event) => {
-    if (waiting !== undefined) {
-      event.stopImmediatePropagation();
-      updateOffer.dismiss();
+  const unintercept = interceptPageBack(window, () => {
+    if (waiting === undefined) {
+      return false;
     }
-  };
-  window.addEventListener(PAGE_BACK_EVENT, onBack, true);
+    updateOffer.dismiss();
+    return true;
+  });
   const unsubscribe = watchPromptShown(updateOffer, (shown) => {
     waiting?.();
     waiting = undefined;
@@ -55,7 +55,7 @@ export function installUpdateModalBridge(game: Game): void {
     waiting = () => game.events.off("poststep", entered);
   });
   game.events.once("destroy", () => {
-    window.removeEventListener(PAGE_BACK_EVENT, onBack, true);
+    unintercept();
     waiting?.();
     unsubscribe();
   });
