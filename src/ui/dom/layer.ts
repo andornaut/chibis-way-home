@@ -244,7 +244,8 @@ function createDim(root: HTMLElement) {
   };
 }
 
-// The kit's modal layer over root, which also dims what the top card covers.
+// The kit's modal layer over root, which also dims what the top card covers. Paint, dim and P
+// follow the kit's stack, where a card opened while a pinned card shows sits beneath it.
 function createDimmingModals(
   root: HTMLElement,
   dim: ReturnType<typeof createDim>,
@@ -254,42 +255,41 @@ function createDimmingModals(
     root,
     root.ownerDocument.defaultView === null ? undefined : foregroundInput(root.ownerDocument),
   );
-  const stack: { readonly dialog: HTMLElement }[] = [];
   const paint = createModalPaint(root, globalEntry);
   const update = () => {
-    const top = stack.at(-1);
-    paint.show(stack.map(({ dialog }) => dialog));
-    dim.apply(top === undefined ? new Set() : dimTargets(root, top.dialog));
+    const dialogs = modals.dialogs();
+    const top = dialogs.at(-1);
+    paint.show(dialogs);
+    dim.apply(top === undefined ? new Set() : dimTargets(root, top));
   };
   // P remains the game's existing modal close key; the shared owner handles Escape.
   const legacyPauseKey = (event: KeyboardEvent) => {
     if (!["p", "P"].includes(event.key) || !admitsShortcutKey(PAGE_SHORTCUT_KEYS, event)) {
       return;
     }
-    const top = stack.at(-1);
+    const top = modals.dialogs().at(-1);
     if (top === undefined) {
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat && foregroundPolicy(top.dialog).guard?.gate.accepts() !== false) {
+    if (!event.repeat && foregroundPolicy(top).guard?.gate.accepts() !== false) {
       modals.back();
     }
   };
   root.addEventListener("keydown", legacyPauseKey);
   const observer = new MutationObserver(update);
   observer.observe(root, { attributeFilter: ["inert"], attributes: true, subtree: true });
+  modals.subscribe(update);
   const layer: ModalLayer = {
     back: () => modals.back(),
     dispose() {
       root.removeEventListener("keydown", legacyPauseKey);
       observer.disconnect();
-      stack.length = 0;
-      update();
       modals.dispose();
     },
-    open(options, dialog) {
-      const close = modals.open(
+    open: (options, dialog) =>
+      modals.open(
         {
           ...options,
           foreground: {
@@ -300,19 +300,7 @@ function createDimmingModals(
           live: [],
         },
         dialog,
-      );
-      const entry = { dialog };
-      stack.push(entry);
-      update();
-      return () => {
-        close();
-        const index = stack.indexOf(entry);
-        if (index >= 0) {
-          stack.splice(index, 1);
-          update();
-        }
-      };
-    },
+      ),
   };
   return { modals: layer, refresh: update };
 }

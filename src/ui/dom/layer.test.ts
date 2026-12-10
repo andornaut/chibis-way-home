@@ -184,6 +184,37 @@ it("composites nested cards above the highest scene without reparenting or hidin
   layer.dispose();
 });
 
+it("paints, dims and closes on P by the kit's stack, under a pinned card opened first", () => {
+  const layer = createUiLayer([], document);
+  document.body.append(layer.element);
+  const pinned = document.createElement("section");
+  const later = document.createElement("section");
+  const pinnedRoot = document.createElement("div");
+  const laterRoot = document.createElement("div");
+  pinned.tabIndex = -1;
+  later.tabIndex = -1;
+  pinnedRoot.append(pinned);
+  laterRoot.append(later);
+  layer.mount(2, pinnedRoot);
+  layer.mount(1, laterRoot);
+  const closes: string[] = [];
+  const closePinned = layer.modals.open(
+    { close: () => closes.push("pinned"), pinned: true },
+    pinned,
+  );
+  const closeLater = layer.modals.open({ close: () => closes.push("later") }, later);
+  expect(Number(pinnedRoot.style.zIndex)).toBeGreaterThan(Number(laterRoot.style.zIndex));
+  expect(laterRoot.hasAttribute("data-ui-dimmed")).toBe(true);
+  expect(pinnedRoot.hasAttribute("data-ui-dimmed")).toBe(false);
+  expect(document.activeElement).toBe(pinned);
+  pinned.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "p" }));
+  expect(closes).toEqual(["pinned"]);
+  closePinned();
+  expect(laterRoot.hasAttribute("data-ui-dimmed")).toBe(false);
+  closeLater();
+  layer.dispose();
+});
+
 it("dims same-scene HUD with canonical isolation and restores its original palette and image", () => {
   const layer = createUiLayer([], document);
   document.body.append(layer.element);
