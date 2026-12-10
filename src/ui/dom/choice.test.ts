@@ -43,8 +43,9 @@ it("centres answers that share the widest measured face, in order", () => {
   document.body.append(card.root);
   const { actions } = card;
   const room = actions.element.parentElement!;
+  // The kit takes the group's room from its parent's layout width.
   room.style.padding = "0px";
-  const width = vi.spyOn(room, "clientWidth", "get").mockReturnValue(ROOM);
+  room.style.width = `${ROOM}px`;
   const bounds = vi
     .spyOn(room, "getBoundingClientRect")
     .mockReturnValue(new DOMRect(0, 0, ROOM, 1));
@@ -65,7 +66,6 @@ it("centres answers that share the widest measured face, in order", () => {
   } finally {
     measure.mockRestore();
     bounds.mockRestore();
-    width.mockRestore();
     card.root.remove();
   }
 });

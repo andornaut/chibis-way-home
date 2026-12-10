@@ -41,8 +41,9 @@ it("centres the Menu stack and fits unequal labels in the two-column Pause grid"
   root.hidden = false;
   const body = menu.element.parentElement!;
   const room = CARD_WIDTH.medium - 2 * CARD_CONTENT.padding;
+  // The kit takes the group's room from its parent's layout width.
   body.style.padding = "0px";
-  vi.spyOn(body, "clientWidth", "get").mockReturnValue(room);
+  body.style.width = `${room}px`;
   vi.spyOn(body, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, room, 1));
   let widest = 142;
   const ordinary = 96;
