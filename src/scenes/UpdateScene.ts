@@ -55,8 +55,10 @@ export function installUpdateModalBridge(game: Game): void {
 // back and a tap outside the card dismiss it for this session. While it shows, every other
 // running scene but Pause is paused and the screen may sleep; the card shows, and takes input,
 // once this scene's dim of the scenes under it is ready (showModalBackdrop), at one modal strength
-// over an already dimmed Pause world. The card opens pinned (frameInput forwards it to this scene's
-// input), so a card opened while it shows opens beneath it, without input.
+// over an already dimmed Pause world. Update now closes the card as the switch starts, releasing
+// the dim, this scene's input and the pause; the scene, and the kit's follower, run on until the
+// reload. The card opens pinned (frameInput forwards it to this scene's input), so a card opened
+// while it shows opens beneath it, without input.
 export class UpdateScene extends Scene {
   constructor() {
     super("update");
@@ -85,7 +87,15 @@ export class UpdateScene extends Scene {
         card: frame,
         dim: () => {
           const backdrop = showModalBackdrop(this, this.pauseDimmed());
-          return { ready: backdrop.ready, release: backdrop.destroy };
+          // The card's close, on a dismissal or as Update now starts the switch, also closes this
+          // scene's input, so the switch holds none.
+          return {
+            ready: backdrop.ready,
+            release: () => {
+              backdrop.destroy();
+              input.close();
+            },
+          };
         },
         host,
         id: "update-card",

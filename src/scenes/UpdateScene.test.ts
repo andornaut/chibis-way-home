@@ -8,9 +8,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => {
   // A prompt snapshot with only visibility set, which is all the bridge and the card read.
-  const snapshot = (visible: boolean): UpdateOfferSnapshot => ({
+  const snapshot = (visible: boolean, accepting = false): UpdateOfferSnapshot => ({
     acceptFailed: false,
-    accepting: false,
+    accepting,
     version: visible ? "b" : undefined,
     visible,
   });
@@ -25,10 +25,10 @@ const offer = vi.hoisted(() => {
       visible = false;
       listeners.clear();
     },
-    // Shows or hides the prompt for every subscriber.
-    show(next: boolean) {
+    // Shows or hides the prompt for every subscriber, switching builds when accepting.
+    show(next: boolean, accepting = false) {
       visible = next;
-      [...listeners].forEach((listener) => listener(snapshot(visible)));
+      [...listeners].forEach((listener) => listener(snapshot(visible, accepting)));
     },
     subscribe: vi.fn((listener: (snapshot: UpdateOfferSnapshot) => void) => {
       listeners.add(listener);
@@ -42,6 +42,7 @@ const saves = vi.hoisted(() => ({ settleSaves: vi.fn(async () => {}) }));
 const gate = vi.hoisted(() => ({
   accepts: vi.fn(() => true),
   capture: vi.fn(),
+  close: vi.fn(),
   open: vi.fn(),
   // The gate notifies at once, as the scene input does.
   subscribe: vi.fn((listener: () => void) => {
@@ -360,6 +361,17 @@ it("pauses the other running scenes but Pause while the card shows and resumes t
   expect(game.resume.mock.calls.map(([key]) => key)).toEqual(["zone"]);
   expect(wake.start).toHaveBeenCalledOnce();
   expect(document.querySelector("[role=alertdialog]")?.closest("[hidden]")).not.toBeNull();
+});
+
+it("closes on Update now, releasing the dim, the scene's input and the pause during the switch", async () => {
+  const { game } = await openCard();
+  offer.show(true, true);
+  expect({
+    dim: backdrop.destroy.mock.calls.length,
+    hidden: document.querySelector("[role=alertdialog]")?.closest("[hidden]") !== null,
+    input: gate.close.mock.calls.length,
+    resumed: game.resume.mock.calls.map(([key]) => key),
+  }).toEqual({ dim: 1, hidden: true, input: 1, resumed: ["zone"] });
 });
 
 // A game whose running scenes are keys, with pause running once entered.
