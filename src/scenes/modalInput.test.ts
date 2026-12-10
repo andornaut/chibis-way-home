@@ -34,6 +34,21 @@ describe("modal input routes", () => {
     expect(clear).toHaveBeenCalledTimes(5);
   });
 
+  it("keeps a pinned scope on top of scopes opened after it, through an invalidation", () => {
+    const game = {};
+    const update = scene(game);
+    const pause = scene(game);
+    modalInput(update).open();
+    modalInput(update).open({ pinned: true });
+    modalInput(pause).open();
+    expect([modalInput(update).accepts(), modalInput(pause).accepts()]).toEqual([true, false]);
+    modalInput(update).invalidate();
+    expect([modalInput(update).accepts(), modalInput(pause).accepts()]).toEqual([true, false]);
+    update.events.emit("shutdown");
+    expect(modalInput(pause).accepts()).toBe(true);
+    pause.events.emit("shutdown");
+  });
+
   it("marks the game element modal-open until the final close and cleans up on game destruction", () => {
     const host = { removeAttribute: vi.fn(), toggleAttribute: vi.fn() };
     const events = new EventEmitter();

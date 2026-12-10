@@ -55,7 +55,8 @@ export function installUpdateModalBridge(game: Game): void {
 // back and a tap outside the card dismiss it for this session. While it shows, every other
 // running scene but Pause is paused and the screen may sleep; the card shows, and takes input,
 // once this scene's dim of the scenes under it is ready (showModalBackdrop), at one modal strength
-// over an already dimmed Pause world.
+// over an already dimmed Pause world. The card opens pinned (frameInput forwards it to this scene's
+// input), so a card opened while it shows opens beneath it, without input.
 export class UpdateScene extends Scene {
   constructor() {
     super("update");

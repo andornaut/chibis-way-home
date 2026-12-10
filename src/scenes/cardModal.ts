@@ -19,8 +19,10 @@ export interface CardModalOptions {
 }
 
 // The scene's input as the frame's gate. The scene opens and closes its own scope, so the frame's
-// scope reads it, and closing the frame leaves it open.
-export function frameInput(input: Pick<SceneInput, "accepts" | "capture">): ModalInputGate {
+// scope reads it, and closing the frame leaves it open. A pinned frame pins the scene's scope.
+export function frameInput(
+  input: Pick<SceneInput, "accepts" | "capture" | "open">,
+): ModalInputGate {
   const scope: ModalInputScope = {
     accepts: () => input.accepts(),
     capture: () => input.capture(),
@@ -29,7 +31,12 @@ export function frameInput(input: Pick<SceneInput, "accepts" | "capture">): Moda
   return {
     accepts: scope.accepts,
     capture: scope.capture,
-    open: () => scope,
+    open(options) {
+      if (options?.pinned === true) {
+        input.open(options);
+      }
+      return scope;
+    },
     // The scene's input clears its own held controls on a stack change.
     subscribe(listener) {
       listener();

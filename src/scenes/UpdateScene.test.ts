@@ -42,6 +42,7 @@ const saves = vi.hoisted(() => ({ settleSaves: vi.fn(async () => {}) }));
 const gate = vi.hoisted(() => ({
   accepts: vi.fn(() => true),
   capture: vi.fn(),
+  open: vi.fn(),
   subscribe: vi.fn(),
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
@@ -197,6 +198,11 @@ it("shows the offer as an alert dialog named from TEXT, focused on the card", as
     modal: "true",
     name: TEXT.update.title,
   });
+});
+
+it("pins the scene's input, so a card opened while the offer shows opens beneath it", async () => {
+  await openCard();
+  expect(gate.open.mock.calls).toEqual([[{ pinned: true }]]);
 });
 
 it("centres Cancel and primary Update now as one group, 16 px apart, each at its own width", async () => {

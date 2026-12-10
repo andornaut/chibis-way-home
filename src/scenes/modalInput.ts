@@ -2,6 +2,7 @@ import {
   createModalInputGate,
   type ModalInputGate,
   type ModalInputScope,
+  type ModalScopeOptions,
 } from "@andornaut/game-kit/runtime/input/modalInput";
 import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import type { Scene } from "phaser";
@@ -61,7 +62,8 @@ export interface SceneInput {
   capture(): () => boolean;
   close(): void;
   invalidate(): void;
-  open(): void;
+  // Opens the scene's scope; a pinned open keeps it the top scope, so later scopes open beneath it.
+  open(options?: ModalScopeOptions): void;
   ready(value: boolean): void;
   subscribe(clear: () => void): void;
 }
@@ -89,6 +91,7 @@ export function modalInput(scene: Scene): SceneInput {
   }
   const gameGate = gate;
   let scope: ModalInputScope | undefined;
+  let pinned = false;
   let ready = true;
   const unsubscribers: (() => void)[] = [];
   const accepts = () => ready && (scope ? scope.accepts() : gameGate.accepts());
@@ -110,13 +113,21 @@ export function modalInput(scene: Scene): SceneInput {
     close() {
       scope?.close();
       scope = undefined;
+      pinned = false;
     },
     invalidate() {
-      input.close();
+      scope?.close();
+      scope = undefined;
       input.open();
     },
-    open() {
-      scope ??= gameGate.open();
+    open(options = {}) {
+      // An open unpinned scope reopens pinned, on top.
+      if (options.pinned === true && !pinned) {
+        scope?.close();
+        scope = undefined;
+        pinned = true;
+      }
+      scope ??= pinned ? gameGate.open({ pinned }) : gameGate.open();
     },
     ready(value) {
       const changed = ready !== value;
