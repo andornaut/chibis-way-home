@@ -159,7 +159,7 @@ it("does not reopen or dispatch a decision after shutdown while the backdrop is 
   expect(card.cancelled).not.toHaveBeenCalled();
 });
 
-it("consumes platform Back while its pending backdrop keeps input guarded", async () => {
+it("passes platform Back on while its input refuses, as under a pinned update offer", async () => {
   let ready!: () => void;
   dom.ready = new Promise<void>((resolve) => {
     ready = resolve;
@@ -170,8 +170,10 @@ it("consumes platform Back while its pending backdrop keeps input guarded", asyn
   window.addEventListener("back-pressed", openerBack);
   try {
     window.dispatchEvent(new Event("back-pressed"));
-    expect(openerBack).not.toHaveBeenCalled();
+    expect(openerBack).toHaveBeenCalledOnce();
     expect(card.cancelled).not.toHaveBeenCalled();
+    expect(card.stop).not.toHaveBeenCalled();
+    openerBack.mockClear();
     gate.accepts.mockReturnValue(true);
     ready();
     await dom.ready;

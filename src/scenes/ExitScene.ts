@@ -67,12 +67,12 @@ export class ExitScene extends Scene {
     const input = modalInput(this);
     const backdrop = showModalBackdrop(this);
     const cancel = () => this.decide(false);
+    // Back cancels only while this card takes input, so a card pinned above it, such as the update
+    // offer, receives it. While the backdrop is pending, the card's open scope already refuses
+    // Back to every scene under it.
     const onBack = (event: Event) => {
-      if (this.decided || !this.sys.isActive()) {
-        return;
-      }
-      event.stopImmediatePropagation();
-      if (input.accepts(event)) {
+      if (!this.decided && this.sys.isActive() && input.accepts(event)) {
+        event.stopImmediatePropagation();
         cancel();
       }
     };
