@@ -99,6 +99,7 @@ beforeEach(() => {
 
 afterEach(() => {
   opened.splice(0).forEach((events) => events.emit("shutdown"));
+  bridged.splice(0).forEach((events) => events.emit("destroy"));
   layer.dispose();
   vi.restoreAllMocks();
 });
@@ -374,9 +375,13 @@ it("closes on Update now, releasing the dim, the scene's input and the pause dur
   }).toEqual({ dim: 1, hidden: true, input: 1, resumed: ["zone"] });
 });
 
+// The bridged games' events, destroyed after each test.
+const bridged: EventEmitter[] = [];
+
 // A game whose running scenes are keys, with pause running once entered.
 function bridgedGame(keys: string[], entered: boolean) {
   const events = new EventEmitter();
+  bridged.push(events);
   const running = new Set([...keys, ...(entered ? ["pause"] : [])]);
   const scene = {
     isActive: (key: string) => running.has(key),
@@ -395,6 +400,41 @@ it("runs the update scene wherever the player is while the prompt shows", () => 
   expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
   offer.show(false);
   expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
+});
+
+it("cancels a prompt staged during boot on back, before any later back listener", () => {
+  const later = vi.fn();
+  const { enter, events, scene } = bridgedGame(["boot"], false);
+  window.addEventListener(PAGE_BACK_EVENT, later);
+  try {
+    offer.show(true);
+    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([1, 0]);
+    offer.show(false);
+    enter();
+    events.emit("poststep");
+    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    expect({
+      dismissed: offer.dismiss.mock.calls.length,
+      later: later.mock.calls.length,
+      started: scene.start.mock.calls.length,
+    }).toEqual({ dismissed: 1, later: 1, started: 0 });
+  } finally {
+    window.removeEventListener(PAGE_BACK_EVENT, later);
+  }
+});
+
+it("leaves back to the card once the update scene follows the prompt", () => {
+  const later = vi.fn();
+  bridgedGame(["zone"], true);
+  window.addEventListener(PAGE_BACK_EVENT, later);
+  try {
+    offer.show(true);
+    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([0, 1]);
+  } finally {
+    window.removeEventListener(PAGE_BACK_EVENT, later);
+  }
 });
 
 it("holds a prompt staged during boot until the game has entered play", () => {
