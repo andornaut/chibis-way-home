@@ -272,18 +272,16 @@ it("presses only the focused control: Update now accepts, Cancel and the X defer
   expect(offer.accept).toHaveBeenCalledOnce();
 });
 
-it("defers on Escape, P and back while the gate accepts", async () => {
+it("defers on Escape and P while the gate accepts, and on back even while it refuses", async () => {
   const { key } = await openCard();
   key("Escape");
   expect(offer.dismiss).toHaveBeenCalledOnce();
   key("p");
   expect(offer.dismiss).toHaveBeenCalledTimes(2);
   gate.accepts.mockReturnValue(false);
-  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   key("Escape");
   key("P");
   expect(offer.dismiss).toHaveBeenCalledTimes(2);
-  gate.accepts.mockReturnValue(true);
   window.dispatchEvent(new Event(PAGE_BACK_EVENT));
   expect(offer.dismiss).toHaveBeenCalledTimes(3);
 });
