@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import type { Game } from "phaser";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -446,7 +446,7 @@ it.each(["start", "map"])(
       f.pause.scene.achievementsClosed();
     });
     Object.assign(achievements.owner, { back });
-    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(window);
     expect(back).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(action);
     expect(modalInput(f.pause.scene).accepts()).toBe(true);

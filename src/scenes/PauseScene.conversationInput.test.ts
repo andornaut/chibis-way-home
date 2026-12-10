@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const turns = vi.hoisted(() => ({ change: () => {} }));
@@ -237,7 +237,7 @@ async function conversation(mode: Mode = "line") {
   const routes: Record<string, () => void> = {
     Escape: () => key("Escape"),
     P: () => key("P"),
-    back: () => window.dispatchEvent(new Event(PAGE_BACK_EVENT)),
+    back: () => routePageBack(window),
     "frame turn": () => turns.change(),
     "pause button": () => tap(pause.pauseButton),
   };

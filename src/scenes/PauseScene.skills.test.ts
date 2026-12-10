@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const selection = vi.hoisted(() => ({
@@ -501,7 +501,7 @@ it.each([
   ["the pause button", ({ pauseButton }: ReturnType<typeof play>) => tap(pauseButton)],
   ["P", ({ keyboard }: ReturnType<typeof play>) => pressKey([keyboard], "P")],
   ["Escape", ({ keyboard }: ReturnType<typeof play>) => pressKey([keyboard], "Escape")],
-  ["back", () => window.dispatchEvent(new Event(PAGE_BACK_EVENT))],
+  ["back", () => routePageBack(window)],
 ])("opens in play by %s over the paused zone", async (_, route) => {
   const fixture = play();
   route(fixture);
@@ -519,7 +519,7 @@ it.each([
   ["the close X", ({ close }: ReturnType<typeof play>) => tap(close)],
   ["P", () => pressKey([], "P")],
   ["Escape", () => pressKey([], "Escape")],
-  ["back", () => window.dispatchEvent(new Event(PAGE_BACK_EVENT))],
+  ["back", () => routePageBack(window)],
   [
     "a tap outside the card",
     ({ dialog }: ReturnType<typeof play>) =>

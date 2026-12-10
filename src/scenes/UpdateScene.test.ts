@@ -4,6 +4,7 @@ import { EventEmitter } from "node:events";
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { UpdateOfferSnapshot } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => {
@@ -284,7 +285,7 @@ it("defers on Escape and P while the gate accepts, and on back even while it ref
   key("Escape");
   key("P");
   expect(offer.dismiss).toHaveBeenCalledTimes(2);
-  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+  routePageBack(window);
   expect(offer.dismiss).toHaveBeenCalledTimes(3);
 });
 
@@ -343,7 +344,7 @@ it("removes the card and gives back the keys and back when the scene shuts down"
   expect(document.querySelector("[role=alertdialog]")).toBeNull();
   const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Tab" });
   document.body.dispatchEvent(event);
-  window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+  routePageBack(window);
   expect(event.defaultPrevented).toBe(false);
   expect(offer.dismiss).not.toHaveBeenCalled();
 });
@@ -365,8 +366,13 @@ it("pauses the other running scenes but Pause while the card shows and resumes t
 });
 
 it("closes on Update now, releasing the dim, the scene's input and the pause during the switch", async () => {
+  const earlier = vi.fn();
+  window.addEventListener(PAGE_BACK_EVENT, earlier);
   const { game } = await openCard();
   offer.show(true, true);
+  routePageBack(window);
+  window.removeEventListener(PAGE_BACK_EVENT, earlier);
+  expect(earlier).not.toHaveBeenCalled();
   expect({
     dim: backdrop.destroy.mock.calls.length,
     hidden: document.querySelector("[role=alertdialog]")?.closest("[hidden]") !== null,
@@ -408,12 +414,12 @@ it("cancels a prompt staged during boot on back, before any later back listener"
   window.addEventListener(PAGE_BACK_EVENT, later);
   try {
     offer.show(true);
-    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(window);
     expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([1, 0]);
     offer.show(false);
     enter();
     events.emit("poststep");
-    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(window);
     expect({
       dismissed: offer.dismiss.mock.calls.length,
       later: later.mock.calls.length,
@@ -430,7 +436,7 @@ it("leaves back to the card once the update scene follows the prompt", () => {
   window.addEventListener(PAGE_BACK_EVENT, later);
   try {
     offer.show(true);
-    window.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(window);
     expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([0, 1]);
   } finally {
     window.removeEventListener(PAGE_BACK_EVENT, later);
