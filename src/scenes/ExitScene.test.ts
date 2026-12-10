@@ -6,7 +6,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const gate = vi.hoisted(() => ({
   accepts: vi.fn(() => true),
   capture: vi.fn(),
-  subscribe: vi.fn(),
+  // The gate notifies at once, as the scene input does.
+  subscribe: vi.fn((listener: () => void) => {
+    listener();
+    return () => {};
+  }),
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as unknown, ready: Promise.resolve() }));
 vi.mock("phaser", () => ({ Scene: class {} }));

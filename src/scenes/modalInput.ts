@@ -1,3 +1,4 @@
+import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import {
   createModalInputGate,
   type ModalInputGate,
@@ -65,7 +66,9 @@ export interface SceneInput {
   // Opens the scene's scope; a pinned open keeps it the top scope, so later scopes open beneath it.
   open(options?: ModalScopeOptions): void;
   ready(value: boolean): void;
-  subscribe(clear: () => void): void;
+  // Calls clear at once and on each change of the modal stack, until the returned stop or the
+  // scene's shutdown.
+  subscribe(clear: () => void): () => void;
 }
 
 // The shared gate covers Phaser, forwarded keyboard, window and native-page input routes.
@@ -142,7 +145,12 @@ export function modalInput(scene: Scene): SceneInput {
       }
     },
     subscribe(clear) {
-      unsubscribers.push(gameGate.subscribe(clear));
+      const stop = gameGate.subscribe(clear);
+      unsubscribers.push(stop);
+      return () => {
+        removeItem(stop, unsubscribers);
+        stop();
+      };
     },
   };
   inputs.set(scene, input);

@@ -25,7 +25,11 @@ vi.mock("./modalInput.ts", async (original) => ({
     ready: (ready: boolean) => {
       state.ready = ready;
     },
-    subscribe: vi.fn(),
+    // The gate notifies at once, as the scene input does.
+    subscribe: vi.fn((listener: () => void) => {
+      listener();
+      return () => {};
+    }),
   }),
 }));
 vi.mock("./domUi.ts", () => ({

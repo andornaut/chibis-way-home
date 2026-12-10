@@ -49,6 +49,21 @@ describe("modal input routes", () => {
     pause.events.emit("shutdown");
   });
 
+  it("notifies a subscriber at once and on each stack change until its stop", () => {
+    const game = {};
+    const card = scene(game);
+    const above = scene(game);
+    const listener = vi.fn();
+    const stop = modalInput(card).subscribe(listener);
+    modalInput(above).open();
+    above.events.emit("shutdown");
+    stop();
+    modalInput(above).open();
+    expect(listener).toHaveBeenCalledTimes(3);
+    above.events.emit("shutdown");
+    card.events.emit("shutdown");
+  });
+
   it("marks the game element modal-open until the final close and cleans up on game destruction", () => {
     const host = { removeAttribute: vi.fn(), toggleAttribute: vi.fn() };
     const events = new EventEmitter();

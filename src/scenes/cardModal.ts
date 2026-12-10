@@ -19,9 +19,12 @@ export interface CardModalOptions {
 }
 
 // The scene's input as the frame's gate. The scene opens and closes its own scope, so the frame's
-// scope reads it, and closing the frame leaves it open. A pinned frame pins the scene's scope.
+// scope reads it, and closing the frame leaves it open. A pinned frame pins the scene's scope. The
+// frame hears when the scene's input accepts again, so a card covered when it opened takes input
+// once the card above closes; covering needs no notice, as the layer makes a covered card inert and
+// the scene clears its own held controls.
 export function frameInput(
-  input: Pick<SceneInput, "accepts" | "capture" | "open">,
+  input: Pick<SceneInput, "accepts" | "capture" | "open" | "subscribe">,
 ): ModalInputGate {
   const scope: ModalInputScope = {
     accepts: () => input.accepts(),
@@ -37,10 +40,16 @@ export function frameInput(
       }
       return scope;
     },
-    // The scene's input clears its own held controls on a stack change.
     subscribe(listener) {
+      let accepted = input.accepts();
       listener();
-      return () => {};
+      return input.subscribe(() => {
+        const accepts = input.accepts();
+        if (accepts && !accepted) {
+          listener();
+        }
+        accepted = accepts;
+      });
     },
   };
 }
