@@ -12,7 +12,7 @@
  * map-paper is a 32x32 nine-slice, margins 13,13,13,13, with a pale steel lgrey face and grey/slate
  * rules. Meaningful marks use dslate, navy or slate. Selection never uses lethal red.
  * map-zone keeps its existing tags and frame positions: normal cream disc with a dslate ring;
- * current adds an outer dslate ring; visited is navy with a cream tick badge; locked replaces the
+ * current is a solid dslate disc; visited is navy with a cream tick badge; locked replaces the
  * icon with a dslate padlock; unbuilt is a broken slate ring and question mark. Shape carries each
  * state as well as colour.
  *
@@ -30,7 +30,7 @@
  * Back to title is ui-button at 164,300,192,48; Continue is ui-button-primary at 364,300,192,48.
  *
  * map-bird remains 26x22 with idle 2x400ms, centred on the current node and standing on its top
- * ring. The six-zone V1 route has no fork markers.
+ * edge. The six-zone V1 route has no fork markers.
  *
  * The stage picker reuses ui-settings-card at the large width family's width, with a zone heading,
  * the standard 24x24 close X and 16px outer padding on all four sides; its height fits its content.
@@ -80,7 +80,7 @@ function disc(g: Grid, cx: number, cy: number, r: number, c: string): void {
   }
 }
 
-/** A ring w px thick whose outer edge is radius r; broken leaves eight gaps, one every 45 degrees. */
+/** A ring w px thick with outer radius r. A width greater than r fills the disc. */
 function ring(
   { broken = false }: { broken?: boolean },
   g: Grid,
@@ -372,7 +372,8 @@ function zone(state: string): pixel.Frame {
     return g.px;
   }
   if (state === "current") {
-    ring({}, g, c, c, 17, 2, "dslate");
+    ring({}, g, c, c, 17, 18, "dslate");
+    return g.px;
   }
   if (state === "visited") {
     disc(g, c, c, 12, "navy");
