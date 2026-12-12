@@ -22,19 +22,12 @@ const kit = vi.hoisted(() => {
     run: vi.fn<ReturnType<typeof createLaunch>["run"]>(async () => "play"),
   };
   return {
-    backGuard: {
-      canLeave: vi.fn(() => false),
-      dispose: vi.fn(),
-      leave: vi.fn(async () => false),
-      setEnabled: vi.fn(),
-    },
     context: {} as unknown,
     create: vi.fn((context: unknown, options: LaunchOptions): ReturnType<typeof createLaunch> => {
       void context;
       void options;
       return launch;
     }),
-    firefoxApp: vi.fn(() => true),
     launch,
     prepare: vi.fn(),
   };
@@ -56,18 +49,6 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal)
   createLaunch: kit.create,
   prepareBrowserLaunch: kit.prepare,
 }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/backNavigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/pwa/backNavigation")>()),
-  backCloseWatcher: vi.fn(() => () => new EventTarget()),
-  isFirefoxAndroidApp: kit.firefoxApp,
-}));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/backNavigation", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@andornaut/game-kit/runtime/web/pwa/dom/backNavigation")
-  >()),
-  browserCloseWatcher: vi.fn(),
-  createBackNavigationGuard: vi.fn(() => kit.backGuard),
-}));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/installFlow", () => ({
   pageRunsAsApp: () => false,
 }));
@@ -81,9 +62,6 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/wakeLock", () => ({
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  kit.backGuard.canLeave.mockReturnValue(false);
-  kit.backGuard.leave.mockResolvedValue(false);
-  kit.firefoxApp.mockReturnValue(true);
   vi.stubEnv("PROD", true);
   const navigator = { maxTouchPoints: 0, userAgent: "" };
   vi.stubGlobal(
@@ -110,64 +88,118 @@ const preparation: BrowserLaunchPreparation = {
 };
 const beforeLaunch = vi.fn();
 
-it("binds one shared page guard through confirmation and disposes it only when the page owner ends", async () => {
-  kit.firefoxApp.mockReturnValue(false);
-  const { createBackNavigationGuard } =
-    await import("@andornaut/game-kit/runtime/web/pwa/dom/backNavigation");
+class CloseWatcher extends EventTarget {
+  readonly destroy = vi.fn();
+}
+
+function installedWindow() {
+  const watchers: CloseWatcher[] = [];
+  const close = vi.fn();
+  Object.assign(window, {
+    CloseWatcher: class extends CloseWatcher {
+      constructor() {
+        super();
+        watchers.push(this);
+      }
+    },
+    close,
+    closed: false,
+    matchMedia: () => ({ matches: true }),
+    navigator: { maxTouchPoints: 5, userAgent: "Android Chrome/142.0" },
+  });
+  return { close, watchers };
+}
+
+function transition(type: "pagehide" | "pageshow", persisted: boolean): void {
+  window.dispatchEvent(Object.assign(new Event(type), { persisted }));
+}
+
+it("routes the shared guard, retains it after a failed close and restores it after a persisted return", async () => {
+  const { close, watchers } = installedWindow();
+  const { currentPageBackNavigation, interceptPageBack } =
+    await import("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation");
   const pwa = await import("./index.ts");
-  pwa.setupPhoneApp(preparation, beforeLaunch);
-  expect(createBackNavigationGuard).toHaveBeenCalledOnce();
-  expect(kit.backGuard.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
-  const [context, target] = vi.mocked(createBackNavigationGuard).mock.calls[0]!;
-  expect(target).toBe(window);
-  expect(context.history).toBe(window.history);
-  expect(context.timer).toBe(window);
-  const back = vi.fn();
-  window.addEventListener(PAGE_BACK_EVENT, back);
-  context.onBack();
-  expect(back).toHaveBeenCalledOnce();
-  kit.backGuard.canLeave.mockReturnValue(true);
-  expect(pwa.canLeavePlatformBack()).toBe(true);
-  expect(await pwa.leavePlatformBack()).toBe(false);
-  expect(kit.backGuard.leave).toHaveBeenCalledOnce();
-  expect(kit.backGuard.setEnabled).toHaveBeenCalledTimes(1);
-  window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
-  expect(kit.backGuard.dispose).not.toHaveBeenCalled();
-  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-  expect(kit.backGuard.setEnabled).toHaveBeenCalledTimes(2);
-  expect(createBackNavigationGuard).toHaveBeenCalledOnce();
-  window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
-  expect(kit.backGuard.dispose).toHaveBeenCalledOnce();
   expect(pwa.canLeavePlatformBack()).toBe(false);
   expect(await pwa.leavePlatformBack()).toBe(false);
-  expect(kit.backGuard.leave).toHaveBeenCalledOnce();
-  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-  expect(kit.backGuard.setEnabled).toHaveBeenCalledTimes(2);
+  pwa.setupPhoneApp(preparation, beforeLaunch);
+  const owner = currentPageBackNavigation(window);
+  expect(owner?.guarded).toBe(true);
+  expect(pwa.exitShown()).toBe(true);
+  expect(watchers).toHaveLength(1);
+
+  const back = vi.fn();
+  window.addEventListener(PAGE_BACK_EVENT, back);
+  const intercept = interceptPageBack(window, () => true);
+  watchers[0]!.dispatchEvent(new Event("close"));
+  expect(back).not.toHaveBeenCalled();
+  intercept();
+  watchers[1]!.dispatchEvent(new Event("close"));
+  expect(back).toHaveBeenCalledOnce();
+
+  expect(pwa.canLeavePlatformBack()).toBe(true);
+  expect(await pwa.leavePlatformBack()).toBe(false);
+  expect(close).toHaveBeenCalledOnce();
+  expect(pwa.canLeavePlatformBack()).toBe(true);
+  expect(watchers).toHaveLength(4);
+
+  close.mockImplementationOnce(() => Object.assign(window, { closed: true }));
+  expect(await pwa.leavePlatformBack()).toBe(true);
+  expect(watchers[3]!.destroy).toHaveBeenCalledOnce();
+  expect(pwa.canLeavePlatformBack()).toBe(false);
+  Object.assign(window, { closed: false });
+  transition("pagehide", true);
+  transition("pageshow", false);
+  expect(watchers).toHaveLength(4);
+  transition("pageshow", true);
+  expect(watchers).toHaveLength(5);
+  expect(currentPageBackNavigation(window)).toBe(owner);
+  expect(pwa.canLeavePlatformBack()).toBe(true);
+
+  transition("pagehide", false);
+  transition("pageshow", true);
+  expect(currentPageBackNavigation(window)).toBeUndefined();
+  expect(pwa.canLeavePlatformBack()).toBe(false);
+  expect(await pwa.leavePlatformBack()).toBe(false);
+  expect(pwa.exitShown()).toBe(true);
+  expect(watchers).toHaveLength(5);
+  expect(watchers[4]!.destroy).toHaveBeenCalledOnce();
+  expect(close).toHaveBeenCalledTimes(2);
 });
 
-it("keeps platform exit unavailable until bound and releases only the owning launch", async () => {
-  const { bindPlatformBackExit, canLeavePlatformBack, leavePlatformBack } =
-    await import("./index.ts");
-  expect(canLeavePlatformBack()).toBe(false);
-  expect(await leavePlatformBack()).toBe(false);
-  const first = { canLeave: () => true, leave: vi.fn(async () => true) };
-  const releaseFirst = bindPlatformBackExit(first);
-  expect(await leavePlatformBack()).toBe(true);
-  let available = false;
-  const current = { canLeave: () => available, leave: vi.fn(async () => false) };
-  const releaseCurrent = bindPlatformBackExit(current);
-  releaseFirst();
-  expect(canLeavePlatformBack()).toBe(false);
-  expect(await leavePlatformBack()).toBe(false);
-  expect(current.leave).not.toHaveBeenCalled();
-  available = true;
-  expect(canLeavePlatformBack()).toBe(true);
-  expect(await leavePlatformBack()).toBe(false);
-  expect(current.leave).toHaveBeenCalledOnce();
-  expect(first.leave).toHaveBeenCalledOnce();
-  releaseCurrent();
-  expect(await leavePlatformBack()).toBe(false);
-  expect(current.leave).toHaveBeenCalledOnce();
+it("replaces its own guard on setup and never confirms departure through a foreign owner", async () => {
+  const { close, watchers } = installedWindow();
+  const { createPageBackNavigation, currentPageBackNavigation } =
+    await import("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation");
+  const pwa = await import("./index.ts");
+  const foreign = createPageBackNavigation({ stateKey: "foreign" }, window);
+  expect(foreign.canLeave()).toBe(true);
+  expect(pwa.canLeavePlatformBack()).toBe(false);
+  expect(await pwa.leavePlatformBack()).toBe(false);
+  foreign.dispose();
+
+  pwa.setupPhoneApp(preparation, beforeLaunch);
+  const first = currentPageBackNavigation(window);
+  pwa.setupPhoneApp(preparation, beforeLaunch);
+  const current = currentPageBackNavigation(window);
+  expect(current).toBeDefined();
+  expect(current).not.toBe(first);
+  expect(watchers[1]!.destroy).toHaveBeenCalledOnce();
+  expect(pwa.canLeavePlatformBack()).toBe(true);
+
+  const later = createPageBackNavigation({ stateKey: "foreign" }, window);
+  const foreignLeave = vi.spyOn(later, "leave");
+  expect(later.canLeave()).toBe(true);
+  expect(pwa.canLeavePlatformBack()).toBe(true);
+  expect(await pwa.leavePlatformBack()).toBe(false);
+  expect(close).toHaveBeenCalledOnce();
+  expect(foreignLeave).not.toHaveBeenCalled();
+
+  current!.dispose();
+  expect(currentPageBackNavigation(window)).toBe(later);
+  expect(pwa.canLeavePlatformBack()).toBe(false);
+  expect(await pwa.leavePlatformBack()).toBe(false);
+  expect(foreignLeave).not.toHaveBeenCalled();
+  later.dispose();
 });
 
 // The options setupPhoneApp gave the kit's launch.
@@ -333,11 +365,10 @@ it.each([
   },
 ])(
   "shows Start Exit only in an app window that closes: $name",
-  async ({ app, historyLength = 1, shown, ua, watcher = true }) => {
-    const { backCloseWatcher } = await import("@andornaut/game-kit/runtime/web/pwa/backNavigation");
-    vi.mocked(backCloseWatcher).mockReturnValueOnce(watcher ? () => new EventTarget() : undefined);
+  async ({ app, historyLength = 1, name, shown, ua, watcher = true }) => {
     const appNavigator = { maxTouchPoints: 5, standalone: app && /iPhone/.test(ua), userAgent: ua };
     Object.assign(window, {
+      CloseWatcher: watcher ? CloseWatcher : undefined,
       history: { length: historyLength },
       matchMedia: () => ({ matches: app }),
       navigator: appNavigator,
@@ -346,6 +377,15 @@ it.each([
     const pwa = await import("./index.ts");
     pwa.setupPhoneApp(preparation, beforeLaunch);
     expect(pwa.exitShown()).toBe(shown);
+    const { currentPageBackNavigation } =
+      await import("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation");
+    const controller = currentPageBackNavigation(window);
+    if (name === "Firefox Android app") {
+      expect(controller?.guarded).toBe(false);
+      expect(pwa.canLeavePlatformBack()).toBe(false);
+      expect(await pwa.leavePlatformBack()).toBe(false);
+    }
+    controller?.dispose();
   },
 );
 

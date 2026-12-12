@@ -27,7 +27,6 @@ import {
 import {
   createPageBackNavigation,
   type PageBackNavigation,
-  type PlatformBackExit,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import {
   createScreenWakeLock,
@@ -58,7 +57,6 @@ export const networkPlay = createReplayState<NetworkPlayNotice>();
 // The page's platform Back owner, which also holds Exit eligibility.
 let backNavigation: PageBackNavigation | undefined;
 let screenWakeLock: ScreenWakeLock | undefined;
-let platformBackExit: { readonly controller: PlatformBackExit } | undefined;
 
 // A first install reports progress and failure to the page shell before the game loads.
 function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
@@ -101,7 +99,6 @@ export function setupPhoneApp(
   // WORKAROUND: https://bugzilla.mozilla.org/show_bug.cgi?id=2079243 (see isFirefoxAndroidApp).
   backNavigation = createPageBackNavigation(
     {
-      bindExit: bindPlatformBackExit,
       firefoxAndroidApp: "skip",
       stateKey: BACK_GUARD_KEY,
     },
@@ -130,24 +127,14 @@ export function closeApp(): void {
   exitApp(browserExitPage(), { tab: "close" });
 }
 
-// The page binds the checked shared native continuation for its current launch.
-export function bindPlatformBackExit(controller: PlatformBackExit): () => void {
-  const binding = { controller };
-  platformBackExit = binding;
-  return () => {
-    if (platformBackExit === binding) {
-      platformBackExit = undefined;
-    }
-  };
-}
-
 // A missing or unsupported native continuation leaves the confirmation available.
 export function leavePlatformBack(): Promise<boolean> {
-  return canLeavePlatformBack() ? platformBackExit!.controller.leave() : Promise.resolve(false);
+  const current = backNavigation;
+  return current?.canLeave() ? current.leave() : Promise.resolve(false);
 }
 
 export function canLeavePlatformBack(): boolean {
-  return platformBackExit?.controller.canLeave() ?? false;
+  return backNavigation?.canLeave() ?? false;
 }
 
 // Updates to a version at least as new as the one that wrote the save, by itself and with no
