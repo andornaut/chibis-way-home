@@ -11,10 +11,7 @@ const state = vi.hoisted(() => ({
   resolve: undefined as undefined | ((ready: boolean) => void),
 }));
 vi.mock("phaser", () => ({ Scene: class {} }));
-vi.mock("./playCamera.ts", () => ({
-  fitPlayCamera: vi.fn(),
-  playPoint: (_scene: unknown, pointer: object) => pointer,
-}));
+vi.mock("./playCamera.ts", () => ({ fitPlayCamera: vi.fn() }));
 vi.mock("./keyboardCapture.ts", () => ({ captureTab: vi.fn() }));
 vi.mock("./scenePalette.ts", () => ({ paletteColour: () => 0 }));
 vi.mock("./modalInput.ts", async (original) => ({

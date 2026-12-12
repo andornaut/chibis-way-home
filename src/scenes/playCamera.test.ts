@@ -14,19 +14,11 @@ import { SCREEN } from "../data/screen.ts";
 import type { Size } from "../data/types/index.ts";
 import { deviceScale } from "../testing/renderScale.ts";
 import { pressRoleAt } from "../testing/touchPress.ts";
-import {
-  areaPoint,
-  gameArea,
-  hudClearance,
-  PAUSE_BUTTON,
-  shifted,
-  touchLayout,
-} from "../ui/index.ts";
+import { areaPoint, gameArea, hudClearance, shifted, touchLayout } from "../ui/index.ts";
 import {
   canvasRect,
   fitCanvasCamera,
   fitPlayCamera,
-  playPoint,
   sceneFit,
   sceneViewShift,
 } from "./playCamera.ts";
@@ -143,16 +135,6 @@ describe("pointer mapping at a fractional zoom", () => {
     ...canvas,
     x: canvas.x - shift.x,
     y: canvas.y - shift.y,
-  });
-
-  it("round-trips a point in the view through the camera's device pixels", () => {
-    const view = scene.cameras.main;
-    for (const point of [PAUSE_BUTTON.at, buttons.jump.centre, { x: 719, y: 359 }]) {
-      const pointer = { x: view.x + point.x * view.zoom, y: view.y + point.y * view.zoom };
-      const back = playPoint(scene, pointer);
-      expect(back.x).toBeCloseTo(point.x, 9);
-      expect(back.y).toBeCloseTo(point.y, 9);
-    }
   });
 
   // A page touch maps to the logical canvas (pageToGame over canvasRect), and back into the view

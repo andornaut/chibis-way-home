@@ -95,10 +95,7 @@ vi.mock("phaser", () => {
 vi.mock("./save.ts", () => ({ saveOpeningSeen: vi.fn() }));
 vi.mock("./keyboardCapture.ts", () => ({ captureTab: vi.fn() }));
 vi.mock("./scenePalette.ts", () => ({ paletteColour: () => 0 }));
-vi.mock("./playCamera.ts", () => ({
-  fitPlayCamera: vi.fn(),
-  playPoint: (_scene: unknown, pointer: { x: number; y: number }) => pointer,
-}));
+vi.mock("./playCamera.ts", () => ({ fitPlayCamera: vi.fn() }));
 
 import { modalInput } from "./modalInput.ts";
 import { dispatchNativeKey } from "./nativeKeyFixture.ts";

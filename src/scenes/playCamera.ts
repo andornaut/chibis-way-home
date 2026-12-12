@@ -4,7 +4,7 @@ import {
   readCameraFit,
   type RenderFit,
 } from "@andornaut/game-kit/runtime/view/renderScale";
-import type { Cameras, Input, Scene } from "phaser";
+import type { Cameras, Scene } from "phaser";
 
 import { SCREEN } from "../data/screen.ts";
 import type { Point, Rect } from "../data/types/index.ts";
@@ -50,14 +50,4 @@ export function fitPlayCamera(scene: Scene, camera = scene.cameras.main): void {
 // Keeps camera on the whole canvas, for controls anchored to its corners.
 export function fitCanvasCamera(scene: Scene, camera: Cameras.Scene2D.Camera): void {
   keepViewport(scene, camera, ({ backing }) => ({ ...backing, x: 0, y: 0 }));
-}
-
-// A pointer's point, in base pixels, in camera's view (scene's main camera by default), for a
-// camera that fitPlayCamera or fitCanvasCamera keeps and that never scrolls.
-export function playPoint(
-  scene: Scene,
-  pointer: Pick<Input.Pointer, "x" | "y">,
-  camera: Pick<Cameras.Scene2D.Camera, "x" | "y" | "zoom"> = scene.cameras.main,
-): Point {
-  return { x: (pointer.x - camera.x) / camera.zoom, y: (pointer.y - camera.y) / camera.zoom };
 }
