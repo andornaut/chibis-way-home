@@ -12,9 +12,9 @@ tar --create --file "${TMPDIR:-/tmp}/chibi-gate-context.tar" \
 tests/container/admit build-image
 docker build --resource cpu-period=100000 --resource cpu-quota=400000 \
   --resource memory=4g --build-arg NODE_VERSION="$(sed 's/^v//' .nvmrc)" \
-  --target toolchain --tag chibi-check:node24.23.0-shellcheck0.11.0-toolchain \
+  --target toolchain --tag chibi-check:node24.24.0-shellcheck0.11.0-toolchain \
   --file tests/container/Dockerfile - < "${TMPDIR:-/tmp}/chibi-gate-context.tar"
-docker image inspect --format '{{.Id}}' chibi-check:node24.23.0-shellcheck0.11.0-toolchain
+docker image inspect --format '{{.Id}}' chibi-check:node24.24.0-shellcheck0.11.0-toolchain
 ```
 
 The printed ID must equal `gate.image`. Image IDs are content addressed and local: a change to the `toolchain` stage, `.nvmrc` or a base digest produces a new ID, which replaces the pin in `delivery-kit.json` once that image is verified.

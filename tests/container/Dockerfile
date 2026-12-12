@@ -1,8 +1,8 @@
-ARG NODE_VERSION=24.23.0
+ARG NODE_VERSION=24.24.0
 
 # The delivery-kit gate image. It holds no project file, so its ID changes only with this stage
 # and NODE_VERSION; the gate installs dependencies into its own work copy.
-FROM node:${NODE_VERSION}@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc AS toolchain
+FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS toolchain
 LABEL keep=true
 
 COPY --from=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \

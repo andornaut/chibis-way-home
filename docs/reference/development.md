@@ -6,7 +6,7 @@ Run commands from the repository root.
 
 ## Commands
 
-Native development commands use Node 24.23.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.11.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The check npm scripts call the same recipes directly in the current environment, so they also run inside a check container or the delivery gate.
+Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.11.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The check npm scripts call the same recipes directly in the current environment, so they also run inside a check container or the delivery gate.
 
 | Command                                     | Does                                                                                                    |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
