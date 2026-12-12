@@ -176,6 +176,7 @@ it.each([
     assembled: "city-boundary",
     connectors: BLUE_CONNECTORS,
     name: "Blue",
+    seed: 8,
     stages: ["street", "city-streets", "city-boundary"],
     surfaceReturn: "outdoor-guarded-return",
     verticalId: blueVerticalId,
@@ -185,13 +186,14 @@ it.each([
     assembled: "river-crossing",
     connectors: COUNTRYSIDE_CONNECTORS,
     name: "Countryside",
+    seed: 1,
     stages: ["farmland", "country-lanes", "river-crossing"],
     surfaceReturn: "outdoor-surface-return",
     verticalId: countrysideVerticalId,
   },
 ])(
   "connects $name vertical pools through lower space and the upper ascents without moving the opening",
-  ({ ascents, assembled, connectors, name, stages, surfaceReturn, verticalId }) => {
+  ({ ascents, assembled, connectors, name, seed, stages, surfaceReturn, verticalId }) => {
     for (const stage of stages) {
       const recipe = RECIPES[stage]!;
       if ("sections" in recipe) {
@@ -211,7 +213,7 @@ it.each([
     if ("sections" in recipe) {
       throw Error(`Expected continuous ${name} stage`);
     }
-    const plan = zonePlanFor(1, assembled);
+    const plan = zonePlanFor(seed, assembled);
     const ids = plan.areas.main!.chunks!.map(({ chunk }) => chunk);
     expect(ids[1]).toBe("outdoor-descent");
     expect(ids.at(-2)).toBe(surfaceReturn);
