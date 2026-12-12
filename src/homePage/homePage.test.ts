@@ -231,8 +231,8 @@ describe("the home page's install offer", () => {
   });
 });
 
-it("registers the same router worker as the game page", async () => {
+it("pins the home router to the shared default used by game launch", async () => {
   const kitUrl = "serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,";
   expect(await readFile(HOME_SCRIPT, "utf8")).toContain(kitUrl);
-  expect(await readFile(GAME_PWA_SCRIPT, "utf8")).toContain(kitUrl);
+  expect(await readFile(GAME_PWA_SCRIPT, "utf8")).not.toMatch(/serviceWorkerUrl:/u);
 });

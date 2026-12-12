@@ -213,7 +213,7 @@ it.each(["play", "reloading"] as const)(
     expect(await pwa.setupPhoneApp(preparation, beforeLaunch)).toBe(result);
     expect(kit.create).toHaveBeenCalledOnce();
     expect(kit.create.mock.calls[0]![0]).toBe(kit.context);
-    expect(launchOptions().serviceWorkerUrl).toBe("/sw.js");
+    expect(launchOptions()).not.toHaveProperty("serviceWorkerUrl");
     // The game has no sound, so the launch installs every listed file: no format is chosen.
     expect(Object.keys(launchOptions())).toContain("soundFormat");
     expect(launchOptions().soundFormat).toBe(SOUND_FORMAT);
@@ -289,16 +289,10 @@ it("plays from the network where the device cannot install, arming its notice on
   launchOptions().onFailure({ reason: "unsupported", retry: vi.fn() });
 });
 
-it("keeps background update states off the bar and Loading failed", async () => {
+it("keeps background update state off the bar and Loading failed", async () => {
   const pwa = await import("./index.ts");
   void pwa.setupPhoneApp(preparation, beforeLaunch);
-  for (const state of [
-    { phase: "staging", value: 0.5, version: "b" },
-    { phase: "failed", version: "b" },
-    { phase: "ready", version: "b" },
-  ] as const) {
-    launchOptions().onUpdateState(state);
-  }
+  expect(launchOptions()).not.toHaveProperty("onUpdateState");
   expect(loading.report).not.toHaveBeenCalled();
   expect(loading.failure).not.toHaveBeenCalled();
   expect(feedback.reportFailure).not.toHaveBeenCalled();

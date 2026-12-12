@@ -8,10 +8,9 @@
 // a fresh document already runs a complete staged build, which the router promotes silently at
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
-import {
-  DEFAULT_SERVICE_WORKER_URL,
-  type LaunchResult,
-  type NetworkPlayNotice,
+import type {
+  LaunchResult,
+  NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
 import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
@@ -66,8 +65,6 @@ function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
     onProgress: launchLoading.report,
     onRequireNewer: requiredUpdate.report,
     onUpdateReady: updateOffer.offer,
-    onUpdateState: () => undefined,
-    serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,
     soundFormat: SOUND_FORMAT,
   });
   launchLoading.bind(launch.bootProgress);
