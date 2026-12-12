@@ -30,7 +30,7 @@ The game’s voice, dialogue, barks and tips. Exact player-facing text is mainta
 
 ## Exact copy sources
 
-The [text data](../src/data/text.ts) owns the exact achievement titles and descriptions, dialogue and speaker names, opening lines, barks, menu labels, statistics labels and tips. [Crash text](../src/data/crashText.ts) owns the early crash screen’s wording.
+The [text data](../src/data/text.ts) owns the exact achievement titles and descriptions, dialogue and speaker names, opening lines, barks, menu labels, statistics labels and tips. [Cheats text](../src/data/dev.ts) supplies the Cheats menu entry, card title and cheat-specific labels and messages. [Crash text](../src/data/crashText.ts) owns the early crash screen’s wording.
 
 | Where copy appears                       | Reference                                      |
 | ---------------------------------------- | ---------------------------------------------- |
