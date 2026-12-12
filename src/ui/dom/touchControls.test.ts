@@ -8,7 +8,7 @@ import {
   renderScale,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { HUD_DISC_HELD_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
-import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
+import { layoutViews } from "@andornaut/game-kit/runtime/web/view/layoutViews";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };

@@ -6,7 +6,7 @@ import {
   type RenderFit,
   renderFit,
 } from "@andornaut/game-kit/runtime/view/renderScale";
-import { NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
+import { NOTCHED_PHONE } from "@andornaut/game-kit/runtime/web/view/layoutViews";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { STEP_MS } from "../core/index.ts";
@@ -53,7 +53,8 @@ vi.mock("../ui/settings/touchControls.ts", () => ({
 }));
 // The notched phone's safe-area insets on the frame.
 vi.mock("./domUi.ts", async (original) => {
-  const phone = (await import("@andornaut/game-kit/test/layoutViews")).NOTCHED_PHONE.landscape;
+  const { NOTCHED_PHONE } = await import("@andornaut/game-kit/runtime/web/view/layoutViews");
+  const phone = NOTCHED_PHONE.landscape;
   return {
     ...(await original<typeof import("./domUi.ts")>()),
     sceneFrameInsets: () => phone.insets,

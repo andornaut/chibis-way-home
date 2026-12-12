@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
+import { NOTCHED_PHONE } from "@andornaut/game-kit/runtime/web/view/layoutViews";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Point } from "../data/types/index.ts";
@@ -36,7 +36,7 @@ vi.mock("./scenePalette.ts", () => ({
     ({ cream: 1, ink: 0, white: 2 })[name],
 }));
 vi.mock("./domUi.ts", async () => {
-  const { NOTCHED_PHONE } = await import("@andornaut/game-kit/test/layoutViews");
+  const { NOTCHED_PHONE } = await import("@andornaut/game-kit/runtime/web/view/layoutViews");
   return {
     followSceneLayout: vi.fn(),
     mountSceneView: (scene: { events: EventEmitter }, root: HTMLElement) => {
