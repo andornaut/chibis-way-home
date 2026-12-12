@@ -144,7 +144,7 @@ const SIZE_CEILINGS = {
   "src/rules/bird/bird.ts": { file: 667, function: 254 },
   "src/rules/boss/behaviour.ts": { file: 2011, function: 208 },
   "src/rules/boss/behaviourInterludes.ts": { function: 156 },
-  "src/rules/boss/behaviourLayout.ts": { file: 615, function: 606 },
+  "src/rules/boss/behaviourLayout.ts": { file: 612, function: 601 },
   "src/rules/boss/behaviourMapPursuit.ts": { file: 516 },
   "src/rules/boss/behaviourPursuitAbilities.ts": { function: 164 },
   "src/rules/boss/behaviourTraversal.ts": { file: 1264, function: 333 },

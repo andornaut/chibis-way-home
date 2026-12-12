@@ -1,3 +1,5 @@
+import { isNonnegative, isPositive } from "@andornaut/game-kit/runtime/json";
+
 import type {
   BehaviourAction,
   BehaviourCondition,
@@ -8,8 +10,8 @@ import type {
 
 // Resolve a complete graph once; malformed transitions fail before a stage starts.
 export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPlan {
-  const valid = (value: number) => Number.isFinite(value) && value >= 0;
-  const validRange = ({ max, min }: SecondsRange) => valid(min) && valid(max) && min <= max;
+  const validRange = ({ max, min }: SecondsRange) =>
+    isNonnegative(min) && isNonnegative(max) && min <= max;
   if (!Number.isFinite(plan.distance) || !plan.states[plan.initial]) {
     throw new Error("Invalid behaviour extent or initial state");
   }
@@ -18,25 +20,23 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
   }
   if (
     plan.pursuit &&
-    (!valid(plan.pursuit.distance) ||
+    (!isNonnegative(plan.pursuit.distance) ||
       plan.pursuit.distance === 0 ||
       (plan.pursuit.unreachableGraceSeconds !== null &&
-        !valid(plan.pursuit.unreachableGraceSeconds)) ||
-      (plan.pursuit.escapeDistance !== undefined && !valid(plan.pursuit.escapeDistance)) ||
+        !isNonnegative(plan.pursuit.unreachableGraceSeconds)) ||
+      (plan.pursuit.escapeDistance !== undefined && !isNonnegative(plan.pursuit.escapeDistance)) ||
       (plan.pursuit.pace &&
-        (![plan.pursuit.pace.distance, plan.pursuit.pace.speed].every(
-          (value) => Number.isFinite(value) && value > 0,
-        ) ||
+        (![plan.pursuit.pace.distance, plan.pursuit.pace.speed].every(isPositive) ||
           !validRange(plan.pursuit.pace.pauseSeconds))) ||
-      (plan.pursuit.rearmSeconds !== undefined && !valid(plan.pursuit.rearmSeconds)) ||
+      (plan.pursuit.rearmSeconds !== undefined && !isNonnegative(plan.pursuit.rearmSeconds)) ||
       (plan.pursuit.screen &&
-        (!valid(plan.pursuit.screen.margin) ||
+        (!isNonnegative(plan.pursuit.screen.margin) ||
           !(plan.pursuit.screen.width > 2 * plan.pursuit.screen.margin))) ||
       (plan.pursuit.relief &&
         (!plan.scorer ||
           !validRange(plan.pursuit.relief.pause.afterSeconds) ||
           !validRange(plan.pursuit.relief.pause.seconds) ||
-          !valid(plan.pursuit.relief.pause.tellClearanceSeconds) ||
+          !isNonnegative(plan.pursuit.relief.pause.tellClearanceSeconds) ||
           !validRange(plan.pursuit.relief.giveUp.seconds))) ||
       !plan.pursuit.escaped.line ||
       !plan.pursuit.escaped.speaker)
@@ -62,7 +62,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
   ) {
     throw new Error("Invalid wander");
   }
-  if (plan.attackCooldownSeconds !== undefined && !valid(plan.attackCooldownSeconds)) {
+  if (plan.attackCooldownSeconds !== undefined && !isNonnegative(plan.attackCooldownSeconds)) {
     throw new Error("Invalid attack cooldown");
   }
   const tellPause = plan.tellCancelPause;
@@ -71,7 +71,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
     (plan.attackCooldownSeconds === undefined ||
       !Number.isSafeInteger(tellPause.cancels) ||
       tellPause.cancels <= 0 ||
-      !valid(tellPause.seconds))
+      !isNonnegative(tellPause.seconds))
   ) {
     throw new Error("Invalid tell cancel pause");
   }
@@ -79,9 +79,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
   if (
     watchdog &&
     (!plan.pursuit ||
-      ![watchdog.seconds, watchdog.minMovement, watchdog.distance].every(
-        (value) => Number.isFinite(value) && value > 0,
-      ) ||
+      ![watchdog.seconds, watchdog.minMovement, watchdog.distance].every(isPositive) ||
       !Number.isInteger(watchdog.maxAttempts) ||
       watchdog.maxAttempts <= 0 ||
       plan.states[watchdog.resume]?.motion.kind !== "pursue" ||
@@ -110,7 +108,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         scorer.decisionSeconds.min > 0 && scorer.decisionSeconds.min <= scorer.decisionSeconds.max
       ) ||
       !(scorer.due.anySeconds > 0 && scorer.due.specialSeconds > 0) ||
-      !valid(scorer.due.openingSpecialSeconds) ||
+      !isNonnegative(scorer.due.openingSpecialSeconds) ||
       ![
         scorer.due.weight,
         scorer.hysteresis.bonus,
@@ -120,14 +118,14 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         scorer.pressure.rampSeconds,
         scorer.pressure.weight,
         ...scorer.moves.map(({ base }) => base),
-      ].every(valid) ||
+      ].every(isNonnegative) ||
       !curves.every(({ curve }) => Number.isFinite(curve.from) && Number.isFinite(curve.to)) ||
       !scorer.moves.every(
         ({ move }) =>
           move.kind === "chase" ||
           (move.kind === "cut-off"
-            ? valid(move.leadSeconds) && valid(move.maxLead)
-            : valid(move.distance)),
+            ? isNonnegative(move.leadSeconds) && isNonnegative(move.maxLead)
+            : isNonnegative(move.distance)),
       )
     ) {
       throw new Error("Invalid boss scorer");
@@ -160,7 +158,8 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         (key !== scorer?.engaged ||
           !node.transitions.every(
             ({ score }) =>
-              !score || (valid(score.base) && (score.special === true || score.special === false)),
+              !score ||
+              (isNonnegative(score.base) && (score.special === true || score.special === false)),
           ))
       ) {
         throw new Error(`Scored transitions require the scorer's engaged state in ${key}`);
@@ -223,17 +222,17 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         (node.motion.kind !== "wait" &&
           node.motion.kind !== "fly" &&
           node.motion.kind !== "pursue" &&
-          (!valid(node.motion.speed) ||
+          (!isNonnegative(node.motion.speed) ||
             ![-1, 1, "facing", "target"].includes(node.motion.direction))) ||
         (node.motion.kind === "move" && (node.motion.speed === 0 || track.distance === 0)) ||
         ((node.motion.kind === "move" || node.motion.kind === "hop") &&
           node.motion.distance !== undefined &&
-          (!valid(node.motion.distance) || node.motion.distance === 0)) ||
+          (!isNonnegative(node.motion.distance) || node.motion.distance === 0)) ||
         (node.motion.kind === "hop" &&
           (track.axis !== "x" ||
-            !valid(node.motion.hopHeight) ||
+            !isNonnegative(node.motion.hopHeight) ||
             node.motion.hopHeight === 0 ||
-            !valid(node.motion.hopSeconds) ||
+            !isNonnegative(node.motion.hopSeconds) ||
             node.motion.hopSeconds === 0 ||
             (node.motion.speed > 0 && track.distance === 0)))
       ) {
@@ -243,7 +242,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         node.motion.kind === "pursue" &&
         (!plan.pursuit ||
           !["ground", "fly"].includes(node.motion.mode) ||
-          !valid(node.motion.speed) ||
+          !isNonnegative(node.motion.speed) ||
           node.motion.speed === 0)
       ) {
         throw new Error(`Invalid pursuit motion in ${key}`);
@@ -254,13 +253,13 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         node.motion.overhead &&
         (!Number.isFinite(node.motion.overhead.ahead) ||
           node.motion.overhead.ahead <= 0 ||
-          !valid(node.motion.overhead.clearance))
+          !isNonnegative(node.motion.overhead.clearance))
       ) {
         throw new Error(`Invalid overhead pursuit in ${key}`);
       }
       if (
         node.motion.kind === "fly" &&
-        (!valid(node.motion.speed) ||
+        (!isNonnegative(node.motion.speed) ||
           node.motion.speed === 0 ||
           (node.motion.to === "support"
             ? !plan.pursuit
@@ -281,9 +280,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         const selection = node.motion.selection;
         if (
           selection.kind !== "varied" ||
-          ![selection.distance, selection.minDistance, selection.clearance].every(
-            (value) => Number.isFinite(value) && value > 0,
-          ) ||
+          ![selection.distance, selection.minDistance, selection.clearance].every(isPositive) ||
           selection.minDistance > selection.distance ||
           !Number.isSafeInteger(selection.maxAttempts) ||
           selection.maxAttempts <= 0
@@ -300,7 +297,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
           node.motion.traversal.jumpSpeed,
           node.motion.traversal.maxFallSpeed,
           node.motion.traversal.speed,
-        ].every((value) => Number.isFinite(value) && value > 0) ||
+        ].every(isPositive) ||
           !Number.isFinite(node.motion.traversal.prepSeconds) ||
           node.motion.traversal.prepSeconds < 0 ||
           (node.motion.traversal.prepIntervalSeconds !== undefined &&
@@ -314,9 +311,9 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
       if (
         node.motion.kind === "fly" &&
         node.motion.to === "target-x" &&
-        (!valid(node.motion.leadSeconds) ||
-          !valid(node.motion.maxLead) ||
-          (node.motion.ahead !== undefined && !valid(node.motion.ahead)))
+        (!isNonnegative(node.motion.leadSeconds) ||
+          !isNonnegative(node.motion.maxLead) ||
+          (node.motion.ahead !== undefined && !isNonnegative(node.motion.ahead)))
       ) {
         throw new Error(`Invalid horizontal target lead in ${key}`);
       }
@@ -327,10 +324,10 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
             !action.character ||
             !finitePoint(action.offset) ||
             !finitePoint(action.velocity) ||
-            !valid(action.gravity) ||
-            !valid(action.armSeconds) ||
+            !isNonnegative(action.gravity) ||
+            !isNonnegative(action.armSeconds) ||
             (action.armingAnimation !== undefined && action.armingAnimation.length === 0) ||
-            !valid(action.lifeSeconds) ||
+            !isNonnegative(action.lifeSeconds) ||
             action.lifeSeconds === 0 ||
             !Number.isSafeInteger(action.maxAlive) ||
             action.maxAlive < 1
@@ -349,9 +346,9 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
             (!action.visual.art ||
               !action.visual.animation ||
               !finitePoint(action.visual.offset))) ||
-          !valid(action.range) ||
-          !valid(action.height) ||
-          !valid(action.seconds) ||
+          !isNonnegative(action.range) ||
+          !isNonnegative(action.height) ||
+          !isNonnegative(action.seconds) ||
           !finitePoint(action.velocity)
         ) {
           throw new Error(`Invalid force action in ${key}`);
@@ -412,7 +409,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
           if (condition.kind === "track-room") {
             if (
               (node.motion.kind !== "move" && node.motion.kind !== "hop") ||
-              !valid(condition.distance)
+              !isNonnegative(condition.distance)
             ) {
               throw new Error(`Invalid track room in ${key}`);
             }
@@ -421,7 +418,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
           if (condition.kind === "horizontal-gap" || condition.kind === "height-gap") {
             if (
               !["at-least", "below"].includes(condition.comparison) ||
-              !valid(condition.distance)
+              !isNonnegative(condition.distance)
             ) {
               const axis = condition.kind === "horizontal-gap" ? "horizontal" : "height";
               throw new Error(`Invalid ${axis} gap in ${key}`);
@@ -449,7 +446,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
               : condition.kind === "nearby"
                 ? condition.range
                 : condition.tolerance;
-          if (!valid(amount)) {
+          if (!isNonnegative(amount)) {
             throw new Error(`Invalid behaviour condition in ${key}`);
           }
           return condition.kind === "nearby"
