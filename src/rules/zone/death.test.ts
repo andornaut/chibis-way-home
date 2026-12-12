@@ -69,6 +69,12 @@ describe("attempt progress", () => {
   ])("reports current position %s, including backtracking and retry", (position, expected) => {
     expect(attemptProgress(0, 100, position)).toBe(expected);
   });
+
+  it("preserves progress when subtracting finite bounds overflows", () => {
+    const limit = Number.MAX_VALUE;
+    expect(attemptProgress(-limit, limit, 0)).toBe(0);
+    expect(attemptProgress(-limit, limit, limit)).toBeNaN();
+  });
 });
 
 it("rejects a simulated attempt that dies while settling instead of treating it as reachable", () => {

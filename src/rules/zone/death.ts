@@ -1,3 +1,4 @@
+import { progressAt } from "@andornaut/game-kit/runtime/motion";
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 
 import { EDGE, rectAt } from "../../core/index.ts";
@@ -45,7 +46,11 @@ export function attemptProgress(startX: number, endX: number, currentX: number):
   if (![startX, endX, currentX].every(Number.isFinite) || endX <= startX) {
     throw new Error("Invalid attempt progress bounds");
   }
-  return clamp01((currentX - startX) / (endX - startX));
+  const duration = endX - startX;
+  // The shared helper expects a finite duration, even when both endpoints are finite.
+  return Number.isFinite(duration)
+    ? progressAt(startX, duration, currentX)
+    : clamp01((currentX - startX) / duration);
 }
 
 // Only an actual active physics step counts. Paused scenes, dialogue, presentation and modal
