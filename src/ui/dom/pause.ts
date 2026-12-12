@@ -1,3 +1,4 @@
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import type { HudDiscView } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
@@ -160,7 +161,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
     name,
   });
   const entryDisc = createGameNavigationDisc(document, {
-    className: "pause-button ui-button-reset",
+    className: `pause-button ${BUTTON_RESET_CLASS}`,
     looks: { menu: look("menu", words.menu), pause: look("pause", words.button) },
     mode: "pause",
     reducedMotion: () => false,
@@ -193,7 +194,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
       glyph.alt = "";
       const state = { selected: false, shown: false };
       const disc = createGameHudDisc(document, {
-        className: "skill-button ui-button-reset",
+        className: `skill-button ${BUTTON_RESET_CLASS}`,
         getState: () => ({
           availability: { kind: state.shown ? "available" : "omitted" },
           toggled: state.selected,

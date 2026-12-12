@@ -1,3 +1,4 @@
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import {
   createFormRows,
   createSwitchGlyph,
@@ -192,7 +193,7 @@ export function createSettingsCard(
   const right = column();
   const views = rows.switches.map((key) => {
     const view = createGameFormRow(document, {
-      className: "ui-button-reset",
+      className: BUTTON_RESET_CLASS,
       getState: () => ({ checked: on.get(key) === true, value: stateWord(key) }),
       icon: rowIcon(key),
       label: words[key],

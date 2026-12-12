@@ -1,5 +1,6 @@
 import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { TOUCH_KNOB_FRAME, TOUCH_RING_FRAME } from "@andornaut/game-kit/runtime/ui/touchChrome";
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import {
   type HudDiscView,
   setHudDiscHitArea,
@@ -122,7 +123,7 @@ export function createTouchControls(
     BUTTONS.map((kind) => {
       const disc = createGameHudDisc(document, {
         art: buttonArt(document, colours, kind),
-        className: "touch-disc ui-button-reset",
+        className: `touch-disc ${BUTTON_RESET_CLASS}`,
         name: names[kind],
         pointer: "caller",
         size: "touch",

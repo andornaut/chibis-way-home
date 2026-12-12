@@ -1,4 +1,9 @@
 import type { PagerState } from "@andornaut/game-kit/runtime/ui/pager";
+import {
+  BUTTON_FRAME_CLASS,
+  BUTTON_FRAME_CONTENT_CLASS,
+  BUTTON_RESET_CLASS,
+} from "@andornaut/game-kit/runtime/ui/uiTheme";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import type { PagerView } from "@andornaut/game-kit/runtime/web/ui/dom/pager";
 import { setTextRole } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
@@ -183,26 +188,26 @@ function stageButton(
     created.className = className;
     return created;
   };
-  const number = element("span", "stage-select-number ui-button-frame-content");
+  const number = element("span", `stage-select-number ${BUTTON_FRAME_CONTENT_CLASS}`);
   setTextRole("stageNumber", number);
   number.dataset.uiRefusalLabel = "";
   number.textContent = stage.number;
-  const preview = element("span", "stage-select-preview ui-button-frame-content");
+  const preview = element("span", `stage-select-preview ${BUTTON_FRAME_CONTENT_CLASS}`);
   const image = element("img", "");
   image.alt = "";
   image.draggable = false;
   preview.append(image);
-  const name = element("span", "stage-select-name ui-button-frame-content ui-text-label");
+  const name = element("span", `stage-select-name ${BUTTON_FRAME_CONTENT_CLASS} ui-text-label`);
   const text = element("span", "stage-select-name-text");
   text.dataset.uiRefusalLabel = "";
   text.textContent = stage.name;
   name.append(text);
-  const frame = element("span", "stage-select-frame ui-button-frame");
+  const frame = element("span", `stage-select-frame ${BUTTON_FRAME_CLASS}`);
   const available = stage.look !== "locked";
   const { element: button } = createGameButton(
     document,
     {
-      className: "stage-select-stage ui-button-reset",
+      className: `stage-select-stage ${BUTTON_RESET_CLASS}`,
       contentClassName: "stage-select-face",
       role: stage.look === "primary" ? "primary" : "secondary",
     },

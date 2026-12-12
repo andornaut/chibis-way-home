@@ -1,3 +1,8 @@
+import {
+  BUTTON_FRAME_CLASS,
+  BUTTON_FRAME_CONTENT_CLASS,
+} from "@andornaut/game-kit/runtime/ui/uiTheme";
+
 import { createGameButton } from "../binding/index.ts";
 import type { CardWidth } from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
@@ -43,8 +48,8 @@ export interface CardView<Key extends string> {
 // takes art's frame for its state through the kit's button frame (buttonFrame.css).
 export const TEXT_BUTTON_APPEARANCE = {
   className: "ui-text-button",
-  contentClassName: "ui-text-button-label ui-button-frame-content",
-  face: { className: "ui-text-button-face ui-button-frame ui-control-button" },
+  contentClassName: `ui-text-button-label ${BUTTON_FRAME_CONTENT_CLASS}`,
+  face: { className: `ui-text-button-face ${BUTTON_FRAME_CLASS} ui-control-button` },
   layout: "caller",
 } as const;
 

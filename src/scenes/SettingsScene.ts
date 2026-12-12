@@ -1,3 +1,4 @@
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import {
   type InstallStepsKind,
   offersInstall,
@@ -155,7 +156,7 @@ export class SettingsScene extends Scene {
         createCopyAction: ({ activate, label }) => {
           const control = createGameButton(
             document,
-            { className: "ui-button-reset settings-copy-diagnostics" },
+            { className: `${BUTTON_RESET_CLASS} settings-copy-diagnostics` },
             { kind: "text", label },
           );
           graphicsActions.push({

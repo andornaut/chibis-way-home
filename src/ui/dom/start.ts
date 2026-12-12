@@ -1,3 +1,4 @@
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import {
   type LayoutValues,
@@ -97,7 +98,7 @@ export function createStart(
   const at = layout.exit;
   if (at !== undefined) {
     const { element: button, face } = createGameNavigationDisc(document, {
-      className: "start-icon-button ui-button-reset",
+      className: `start-icon-button ${BUTTON_RESET_CLASS}`,
       looks: { exit: { glyph: createControlGlyph(document, "exit"), name: words.exit } },
       mode: "exit",
       reducedMotion: () => false,

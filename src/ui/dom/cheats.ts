@@ -1,3 +1,4 @@
+import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import { createFormRows, createSwitchGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import { createGameFormRow } from "../binding/index.ts";
@@ -61,7 +62,7 @@ export function createCheatsCard(
   let enabled = false;
   const rows = createFormRows(document, SWITCH_ROWS, { className: "switch-rows cheats-rows" });
   const invincibility = createGameFormRow(document, {
-    className: "ui-button-reset",
+    className: BUTTON_RESET_CLASS,
     getState: () => ({ checked: enabled, value: words.state[enabled ? "on" : "off"] }),
     label: words.invulnerable,
     note: words.invulnerableNote,
