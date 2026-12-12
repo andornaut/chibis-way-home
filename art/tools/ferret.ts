@@ -298,7 +298,7 @@ function draw({
   }
   bowTie(g, ex + 2, ey + ry + 2);
   hat(g, ex - 1, pixel.round(ey - ry + 2));
-  return outline(g).map((row) => [...row].reverse()); // mirror to face left
+  return pixel.flipped(outline(g)); // mirror to face left
 }
 
 function ferretTags(): pixel.Tags {

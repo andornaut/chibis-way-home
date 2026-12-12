@@ -86,7 +86,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 import { hex } from "@andornaut/art-kit/build/colour";
 import { encodeRgbPng } from "@andornaut/art-kit/build/png";
-import { opaque, resizeNearest } from "@andornaut/art-kit/build/raster";
+import { composeSheet, opaque, resizeNearest } from "@andornaut/art-kit/build/raster";
 
 import * as backgroundTones from "./backgroundTones.ts";
 import { commands, run } from "./cli.ts";
@@ -659,10 +659,10 @@ function* sprites(): Generator<pixel.SpriteEntry> {
 // ---------------------------------------------------------------- build
 
 function tilesetImage(items: readonly Tile[]): RgbaImage {
-  const rows = Math.ceil(items.length / COLUMNS);
-  const im = image(COLUMNS * T, rows * T);
-  items.forEach(([, t], i) => over([(i % COLUMNS) * T, Math.floor(i / COLUMNS) * T], t, im));
-  return im;
+  return composeSheet(
+    { cellHeight: T, cellWidth: T, columns: COLUMNS },
+    items.map(([, tile]) => tile),
+  );
 }
 
 export async function build(): Promise<void> {

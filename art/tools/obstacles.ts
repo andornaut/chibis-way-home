@@ -32,6 +32,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
+import { point } from "@andornaut/art-kit/build/draw";
 import { decodePng, encodeRgbPng } from "@andornaut/art-kit/build/png";
 import {
   composite,
@@ -113,7 +114,7 @@ function crumblingLedge(state: string, side: string): RgbaImage {
     const y = i + 1;
     [...(side === "right" ? [...row].reverse().join("") : row)].forEach((code, x) => {
       if (code !== ".") {
-        im.data.set(rgba(MARK_COLOURS[code] as string), (y * im.width + x) * 4);
+        point(rgba(MARK_COLOURS[code] as string), [{ x, y }], im);
       }
     });
   });

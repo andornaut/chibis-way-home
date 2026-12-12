@@ -141,6 +141,7 @@ import { writeFileSync } from "node:fs";
 
 import { encodeRgbPng } from "@andornaut/art-kit/build/png";
 import {
+  composeSheet,
   composite,
   crop,
   filledImage,
@@ -732,12 +733,10 @@ const TILESET_DEFS: readonly (readonly [key: string, fn: () => [Tile[], Pieces]]
 ];
 
 function tilesetImage(tiles: readonly Tile[]): RgbaImage {
-  const rows = Math.ceil(tiles.length / COLUMNS);
-  const im = filledImage([0, 0, 0, 0], COLUMNS * T, rows * T);
-  tiles.forEach(([, g], i) =>
-    composite({ x: (i % COLUMNS) * T, y: Math.floor(i / COLUMNS) * T }, frameImage(g.px), im),
+  return composeSheet(
+    { cellHeight: T, cellWidth: T, columns: COLUMNS },
+    tiles.map(([, grid]) => frameImage(grid.px)),
   );
-  return im;
 }
 
 // ---------------------------------------------------------------- crosswalk
