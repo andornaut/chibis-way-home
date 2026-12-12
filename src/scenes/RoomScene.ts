@@ -9,7 +9,6 @@ import {
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import { type Cameras, type GameObjects, Scene, Scenes } from "phaser";
@@ -64,8 +63,8 @@ export interface RoomData {
 
 // The room behind a door, over the whole canvas in place of the zone, which ZoneScene pauses
 // while it shows: the room's backdrop (or a placeholder ink fill with a frame), its animations
-// and cast, its name, and Leave at the top right. Leave, back and Escape each close it and resume
-// the zone, which returns him to the door (ZoneScene). Tab and arrows focus room actions; Enter
+// and cast, its name, and Leave at the top right. Leave or gift Continue resumes the zone at
+// the door (ZoneScene). PauseScene handles Back, Escape and P. Tab and arrows focus room actions; Enter
 // and Space press the focused action. Time in the room is active play: it counts toward the stage's
 // attempt and totals on the zone's step clock, and time while the room is paused does not.
 export class RoomScene extends Scene implements DialogueOpener {
@@ -360,16 +359,7 @@ export class RoomScene extends Scene implements DialogueOpener {
         this.act({ key: event.key, kind: "key", repeat: event.repeat, shift: event.shiftKey });
       });
     }
-    const onBack = (event: Event) => {
-      if (modalInput(this).accepts(event)) {
-        this.act({ kind: "back" });
-      }
-    };
-    window.addEventListener(PAGE_BACK_EVENT, onBack);
-    this.events.once("shutdown", () => {
-      window.removeEventListener(PAGE_BACK_EVENT, onBack);
-      captureTab(this, false);
-    });
+    this.events.once("shutdown", () => captureTab(this, false));
   }
 
   private act(event: RoomActionEvent): void {

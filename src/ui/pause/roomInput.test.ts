@@ -11,13 +11,11 @@ const key = (name: string, repeat = false, shift = false): RoomEvent => ({
 
 describe("roomEvent", () => {
   it.each<[string, boolean, RoomEvent, RoomOutcome]>([
-    ["back leaves", false, { kind: "back" }, { focused: false, leaves: true }],
-    ["Escape leaves", false, key("Escape"), { focused: false, leaves: true }],
     [
-      "a held Escape's repeat does not",
-      false,
-      key("Escape", true),
-      { focused: false, leaves: false },
+      "Escape leaves the focused action alone",
+      true,
+      key("Escape"),
+      { focused: true, leaves: false },
     ],
     [
       "a press down and up on Leave leaves",

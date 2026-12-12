@@ -2,47 +2,69 @@
 import { EventEmitter } from "node:events";
 
 import { type AsepriteSheet, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
-import { afterEach, expect, it, vi } from "vitest";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import pug from "../../public/art/sprites/dog-pug.json" with { type: "json" };
 import dash from "../../public/art/sprites/icon-skill-dash.json" with { type: "json" };
 import { GIFT_CONVERSATIONS } from "../data/dialogues.ts";
 import { ZONE_MAP } from "../data/map.ts";
 import { TEXT } from "../data/text.ts";
-import type { RoomView } from "../ui/index.ts";
+import { foregroundInput } from "../ui/binding/index.ts";
+import { createUiLayer, type RoomView, type UiLayer } from "../ui/index.ts";
 
 vi.mock("phaser", () => ({
+  Core: { Events: { POST_RENDER: "postrender" } },
   Input: {},
   Scale: {},
   Scene: class {},
   Scenes: { Events: { PRE_RENDER: "prerender" } },
 }));
-vi.mock("./save.ts", () => ({ grantSkill: vi.fn() }));
-vi.mock("./modalInput.ts", async (original) => ({
-  ...(await original<typeof import("./modalInput.ts")>()),
-  modalInput: () => ({
-    accepts: () => true,
-    capture: () => () => true,
-    ready: vi.fn(),
-    subscribe: () => {},
-  }),
+vi.mock("./save.ts", () => ({
+  activeSkill: () => undefined,
+  grantSkill: vi.fn(),
+  savedSkills: () => [],
+}));
+vi.mock("../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({ onChange: () => () => {} }) }));
+vi.mock("../pwa/index.ts", () => ({
+  startWakeLock: vi.fn(),
+  stopWakeLock: vi.fn(),
+  updateOffer: { dismiss: vi.fn() },
+}));
+vi.mock("./modalBackdrop.ts", () => ({
+  showModalBackdrop: () => ({ destroy: vi.fn(), ready: Promise.resolve(), setVisible: vi.fn() }),
 }));
 vi.mock("./domUi.ts", () => ({
   artFrameUrl: vi.fn(async (_scene, art, frame) => `blob:${art}:${frame}`),
   mountSceneView: vi.fn((scene: RoomScene, root: HTMLElement) => {
-    document.body.append(root);
+    scene.events.once("shutdown", layer.mount(0, root));
     mountFixtureForeground(scene, "room", root);
   }),
   revealSceneView: vi.fn(),
-  sceneDomUi: () => ({ element: document.createElement("div") }),
+  sceneDomUi: () => layer,
 }));
 vi.mock("./scenePalette.ts", () => ({ paletteColour: () => 0 }));
 
 import { artFrameUrl, revealSceneView } from "./domUi.ts";
+import { mountFixtureForeground } from "./foregroundFixture.ts";
+import { modalInput } from "./modalInput.ts";
+import { releaseKey } from "./nativeKeyFixture.ts";
+import { createPauseScene, pressKey, settle, tap } from "./pauseFixture.ts";
 import { type RoomData, RoomScene } from "./RoomScene.ts";
 import { grantSkill } from "./save.ts";
 
+let layer: UiLayer;
+const shutdowns: (() => void)[] = [];
+beforeEach(() => {
+  layer = createUiLayer([], document);
+  document.body.append(layer.element);
+});
 afterEach(() => {
+  shutdowns
+    .splice(0)
+    .reverse()
+    .forEach((stop) => stop());
+  layer.dispose();
   document.body.replaceChildren();
   vi.clearAllMocks();
 });
@@ -58,11 +80,24 @@ function fixture(data: RoomData = { room: "dash-gift", stage: "street" }) {
     return { cancel, revealed };
   });
   const events = new EventEmitter();
+  const game = { canvas: document.createElement("canvas"), events: new EventEmitter() };
+  const active = new Set(["room"]);
+  const paused = new Set(["zone"]);
+  const zone = { playCovered: () => false, skillState: () => undefined };
   const controller = {
-    isActive: () => true,
+    get: (key: string) => (key === "room" ? room : zone),
+    isActive: (key: string) => active.has(key),
+    isPaused: (key: string) => paused.has(key),
+    key: "room",
     launch: vi.fn(),
-    pause: vi.fn(),
-    resume: vi.fn(),
+    pause: vi.fn((key?: string) => {
+      active.delete(key ?? "room");
+      paused.add(key ?? "room");
+    }),
+    resume: vi.fn((key?: string) => {
+      paused.delete(key ?? "room");
+      active.add(key ?? "room");
+    }),
     setVisible: vi.fn(),
     stop: vi.fn(),
   };
@@ -73,16 +108,31 @@ function fixture(data: RoomData = { room: "dash-gift", stage: "street" }) {
   Object.assign(room, {
     cache: { json: { get: (key: string) => (key === "dog-pug" ? pug : dash) } },
     events,
+    game,
+    input: {},
     portrait,
     scene: controller,
+    sys: { isActive: () => active.has("room") },
   });
-  const scene = room as unknown as { createDomView(): void; view: RoomView };
+  const scene = room as unknown as {
+    createDomView(): void;
+    view: RoomView;
+    watchInput(): void;
+  };
+  modalInput(room).ready(false);
+  scene.watchInput();
   scene.createDomView();
+  shutdowns.push(() => {
+    events.emit("shutdown");
+    game.events.emit("destroy");
+  });
   return {
     cancel,
     controller,
     events,
+    game,
     idle,
+    paused,
     portrait,
     resolve(shown: boolean) {
       if (shown && !cancel.mock.calls.length) {
@@ -196,4 +246,87 @@ it("cancels a pending room handoff on shutdown without enabling stale controls",
   expect(controller.resume).not.toHaveBeenCalled();
   expect(events.listenerCount("prerender")).toBe(0);
 });
-import { mountFixtureForeground } from "./foregroundFixture.ts";
+
+it.each([
+  { action: TEXT.room.leave, room: "test" },
+  { action: TEXT.room.continue, room: "dash-gift" },
+])("opens Pause from the $room room and keeps $action explicit", async ({ action, room }) => {
+  const { controller, game, paused, resolve, scene } = fixture({ room, stage: "street" });
+  const pause = createPauseScene(game, { ...controller, key: "pause" });
+  shutdowns.push(() => pause.events.emit("shutdown"));
+  const { leave, root } = scene.view;
+  const escape = () => {
+    pressKey([pause.keyboard], "Escape");
+    releaseKey("Escape");
+  };
+  const back = () => window.dispatchEvent(new Event(PAGE_BACK_EVENT, { cancelable: true }));
+  const pauseKey = () => {
+    pressKey([pause.keyboard], "P");
+    releaseKey("P");
+  };
+  const shortcuts = [escape, back, pauseKey];
+
+  shortcuts.forEach((shortcut) => shortcut());
+  expect(controller.pause).not.toHaveBeenCalled();
+  expect(controller.resume).not.toHaveBeenCalled();
+
+  resolve(true);
+  await settle();
+  expect(leave.textContent).toBe(action);
+  leave.focus();
+
+  const modal = document.createElement("div");
+  const close = document.createElement("button");
+  modal.append(close);
+  const unmount = layer.mount(1, modal);
+  const modalEvents = new EventEmitter();
+  const gate = modalInput({ events: modalEvents, game } as never);
+  gate.open();
+  const dismiss = vi.fn();
+  const unregister = foregroundInput(document).register({
+    dismiss: () => ({ activate: dismiss, available: () => true, element: close }),
+    guard: { gate },
+    layer: "modal",
+    root: modal,
+  });
+  try {
+    close.focus();
+    shortcuts.forEach((shortcut) => shortcut());
+    expect(dismiss).toHaveBeenCalledOnce();
+    expect(controller.pause).not.toHaveBeenCalled();
+    leave.click();
+    expect(controller.resume).not.toHaveBeenCalled();
+    expect(controller.stop).not.toHaveBeenCalled();
+  } finally {
+    unregister();
+    modalEvents.emit("shutdown");
+    unmount();
+  }
+
+  const opensAndResumes = async (shortcut: () => void) => {
+    controller.pause.mockClear();
+    controller.resume.mockClear();
+    leave.focus();
+    shortcut();
+    await settle();
+    expect(controller.pause).toHaveBeenCalledExactlyOnceWith("room");
+    expect(pause.dialog.querySelector(".ui-card-title")?.textContent).toBe(TEXT.pause.title);
+    expect(controller.resume).not.toHaveBeenCalled();
+    expect(controller.stop).not.toHaveBeenCalled();
+    tap(pause.button(TEXT.pause.resume));
+    game.events.emit("postrender");
+    expect(controller.resume).toHaveBeenCalledExactlyOnceWith("room");
+    expect(paused.has("zone")).toBe(true);
+  };
+  await opensAndResumes(escape);
+  await opensAndResumes(back);
+  await opensAndResumes(pauseKey);
+
+  controller.resume.mockClear();
+  tap(root);
+  expect(controller.resume).not.toHaveBeenCalled();
+  tap(leave);
+  leave.click();
+  expect(controller.resume).toHaveBeenCalledExactlyOnceWith("zone");
+  expect(controller.stop).toHaveBeenCalledOnce();
+});

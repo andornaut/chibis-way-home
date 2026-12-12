@@ -20,6 +20,7 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
   if (["zone", "zoneBark", "achievementNotice"].includes(key)) {
     return () => {};
   }
+  const usesMenuEscape = key === "start" || key === "room";
   const input = modalInput(scene);
   const ready = () => menuSourceReady(scene) && input.accepts();
   const surfaceRoot = root.closest<HTMLElement>(".ui-layer") ?? root;
@@ -27,19 +28,15 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
   const stop = foregroundInput(root.ownerDocument).register({
     active: () => scene.scene.isActive() && root.isConnected && !root.hidden,
     dismiss: () => {
-      if (key === "start") {
+      if (usesMenuEscape) {
         return null;
       }
       const close = root.querySelector<HTMLElement>(
-        key === "room"
-          ? '[data-control="leave"]'
-          : key === "map"
-            ? '[data-control="home"]'
-            : '[data-control="exit"]',
+        key === "map" ? '[data-control="home"]' : '[data-control="exit"]',
       );
       return close === null ? null : foregroundAction(close);
     },
-    ...(key === "start" ? { escape: "pass-through" as const } : {}),
+    ...(usesMenuEscape ? { escape: "pass-through" as const } : {}),
     guard: { gate: input },
     preserveKey: (event) =>
       key === "map" &&
