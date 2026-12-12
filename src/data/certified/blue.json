@@ -1,7 +1,7 @@
 {
   "arenas": [
     {
-      "hash": "170b3c5d8f990147",
+      "hash": "336cebdff9d6b733",
       "id": "arena-dog-city-boundary",
       "stage": "city-boundary"
     }
@@ -710,7 +710,7 @@
   ],
   "inputs": {
     "data": "34ca8cc56135d25c",
-    "proofs": "cced8b83ded6f2f6"
+    "proofs": "4a7888db687b2483"
   },
   "version": 1,
   "zone": "blue",
@@ -727,7 +727,7 @@
       },
       "inputs": {
         "data": "34ca8cc56135d25c",
-        "proofs": "cced8b83ded6f2f6"
+        "proofs": "4a7888db687b2483"
       },
       "predecessors": ["outdoor-deep-ascent"],
       "profile": "cold-encounter-v1",

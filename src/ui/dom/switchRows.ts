@@ -12,6 +12,7 @@ import {
   type PlacedFormRowEntry,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 import {
+  balanceFormRowLeading,
   type FormRowInkContext,
   measureFormRowPaint,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRowInk";
@@ -78,7 +79,11 @@ function placeList(axes: FrameAxes, ink: FormRowInkContext, group: SwitchList) {
     return list.place(context, entries);
   };
   place(rows.map(({ element }) => ({ element })));
-  rows.forEach((row) => row.setInkSpacing(measureFormRowPaint(ink, row).ink));
+  const spacing = rows.map((row) => {
+    const { ink: pairInsets } = measureFormRowPaint(ink, row);
+    row.setInkSpacing(pairInsets);
+    return pairInsets;
+  });
   const boxHeight = (element: Element | null) =>
     element === null ? 0 : frameBox(axes, element).height / unit;
   const sized = rows.map((row) => {
@@ -107,6 +112,16 @@ function placeList(axes: FrameAxes, ink: FormRowInkContext, group: SwitchList) {
   });
   const { units } = place(entries);
   return {
+    balanceLeading(rowGap: number) {
+      const result = balanceFormRowLeading(ink, rowGap, rows);
+      rows.forEach((row, index) => {
+        const { leadingOffsetPx } = result.paints[index]!.ink;
+        row.setInkSpacing({
+          ...spacing[index],
+          ...(leadingOffsetPx === undefined ? {} : { leadingOffsetPx }),
+        });
+      });
+    },
     extent: units.list.height,
     rows: entries,
     setGap(rowGap: number) {
@@ -140,19 +155,20 @@ export function watchSwitchRows(frame: CardFrame, groups: readonly SwitchList[])
       return;
     }
     const placed = lists.flatMap((list) => list ?? []);
-    if (frame.layout()?.scrolls !== true) {
-      return;
+    let rowGap: number = FORM_ROW_SPACING.rowGap;
+    if (frame.layout()?.scrolls === true) {
+      const body = frame.frame.body;
+      const overflow = Math.ceil((body.scrollHeight - body.clientHeight) / unit);
+      const room = Math.max(0, ...placed.map(({ extent }) => extent)) - overflow;
+      rowGap = fitFormRowGap(
+        { room: Math.max(0, room) },
+        placed.map(({ rows }) => rows),
+      );
+      if (rowGap < FORM_ROW_SPACING.rowGap) {
+        placed.forEach((list) => list.setGap(rowGap));
+        frame.layout();
+      }
     }
-    const body = frame.frame.body;
-    const overflow = Math.ceil((body.scrollHeight - body.clientHeight) / unit);
-    const room = Math.max(0, ...placed.map(({ extent }) => extent)) - overflow;
-    const gap = fitFormRowGap(
-      { room: Math.max(0, room) },
-      placed.map(({ rows }) => rows),
-    );
-    if (gap < FORM_ROW_SPACING.rowGap) {
-      placed.forEach((list) => list.setGap(gap));
-      frame.layout();
-    }
+    placed.forEach((list) => list.balanceLeading(rowGap));
   }, frame.content);
 }
