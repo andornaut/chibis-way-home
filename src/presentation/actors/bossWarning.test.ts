@@ -75,7 +75,7 @@ it("only outlines active tells and keys cached geometry by the pixel widths", ()
   expect(() => bossWarning(tuning, tell, contact, "missing")).toThrow("Missing warning silhouette");
 });
 
-it("shows the same actual-alpha warning during traversal takeoff preparation without an active attack", () => {
+it("leaves traversal takeoff unoutlined and still outlines an attack tell", () => {
   const state = {
     active: true,
     traversal: {
@@ -87,8 +87,8 @@ it("shows the same actual-alpha warning during traversal takeoff preparation wit
       target: { height: 10, width: 10, x: 20, y: 0 },
     },
   };
-  expect(bossWarning(tuning, state, contact, "first")).toBe(
+  expect(bossWarning(tuning, state, contact, "first")).toBeUndefined();
+  expect(bossWarning(tuning, { ...state, activeAttack: tell.activeAttack }, contact, "first")).toBe(
     bossWarning(tuning, tell, contact, "first"),
   );
-  expect(bossWarning(tuning, { ...state, active: false }, contact, "first")).toBeUndefined();
 });
