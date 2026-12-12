@@ -91,8 +91,9 @@
   max-width: 100%;
 }
 
+/* Leave one CSS pixel between independently rounded hit edges. */
 .settings-meta {
-  padding-block-end: calc(var(--settings-footer-clearance) * var(--ui-unit) * 1px);
+  padding-block-end: calc(var(--settings-footer-clearance) * var(--ui-unit) * 1px + 1px);
 }
 
 .settings-graphics {
