@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { PNG } from "pngjs";
+import { decodePng } from "@andornaut/art-kit/build/png";
 import { expect, it } from "vitest";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
@@ -13,7 +13,7 @@ it("uses the actual native face pixels for primary, secondary and flat disabled 
     ["ui-button", secondary, "grey"],
     ["ui-button-primary", primary, "dslate"],
   ] as const) {
-    const png = PNG.sync.read(
+    const png = decodePng(
       readFileSync(new URL(`../../../public/art/sprites/${name}.png`, import.meta.url)),
     );
     for (const state of ["normal", "pressed", "disabled"] as const) {
