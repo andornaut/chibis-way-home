@@ -4,7 +4,7 @@
 
 Run commands from the repository root with the [documented prerequisites](../reference/development.md#commands).
 
-Use `make test TEST_ARGS=src/rules` to focus tests, replacing the test path for the change.
+Use `make test TEST_ARGS=src/rules` to focus Vitest on a path. The certified-list sample still runs.
 Use `make check` for isolated lint, tests and builds, or `make build` to build and
 check art reproduction, then export the ignored `.cloudflare/output/` Build Output.
 

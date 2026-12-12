@@ -32,7 +32,7 @@ decided or delivered, and why, in a line or two each.
 - A backfilled item whose user approval date was inferred from handoff history reads
   `user, <date> (inferred from handoff history)`. One with no traceable approval reads
   `unrecorded (<role>-shipped, <date>)`, dated by its first implementing commit.
-- Docs-only changes run only the attribution and lint checks ([cwh-0026](cwh-0026.md)).
+- Changes confined to `docs/` skip the hosted Test job ([cwh-0026](cwh-0026.md)).
 - The game never serves or deploys `docs/`: the build reads `pages/` and `public/`, and
   deployment uploads only the Build Output.
 

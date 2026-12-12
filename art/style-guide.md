@@ -448,7 +448,7 @@ Every ordinary modal uses the [shared content-fitting rule](controls.md#modal-co
 
 ### Update notice
 
-The update notice is a modal titled Update available. It can appear over any scene once the persistent Pause scene starts. [Update notice action](controls.md#update-notice-action) owns its actions, acceptance and dismissal. The game supplies the words and behaviour.
+The update notice is a modal titled Update available. It can appear over the active scene after the game enters play. [Update notice action](controls.md#update-notice-action) owns its actions, acceptance and dismissal. The game supplies the words and behaviour.
 
 - Assets: existing `ui-settings-card`, secondary `ui-button`, primary `ui-button-primary` and shared SVG Close, with the shared [typography roles](#typography-scale) and their current implementation status. Preserve the canonical three-step dim backdrop, exclusive modal input and ordinary focus, press and dismissal guards, without new art or palette colours.
 - Fit: apply the [shared modal sizing rule](controls.md#modal-content-fitting), centred on both axes, at the small width family, with 16px ordinary body padding and the close face's separate 6px top-right inset. Height remains content-fitted. The header accounts for the entire positioned 48px close press target, not only its face. Keep at least an 8px gap between the close target's bottom and each action's own expanded press target, not merely its 48px drawn face. Centre the title across the card, reserving the full target and its clearance symmetrically.

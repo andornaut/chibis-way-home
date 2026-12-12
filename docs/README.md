@@ -16,10 +16,6 @@
 
 ## Design and work
 
-`design/` groups architecture, art, bosses, controls and interface, level design,
-loading and offline behaviour, movement and skills, progression, story and cast,
-and tooling. Its pages summarize each area and point to its detailed topic docs.
-
 `work/` holds numbered request files, including proposed, approved, completed and
 superseded work. Each records its scope, criteria and any recorded decisions or
 outcome. Its README defines the convention and retains the historical index.
