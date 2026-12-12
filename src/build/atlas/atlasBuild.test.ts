@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
-import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { crop } from "@andornaut/art-kit/build/raster";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { describe, expect, it } from "vitest";
 
@@ -35,15 +35,6 @@ const topLeft = (frames: readonly { x: number; y: number }[]) => ({
   y: Math.min(...frames.map(({ y }) => y)),
 });
 
-// The RGBA bytes of a rect of image, row by row.
-function pixels(image: RgbaImage, x: number, y: number, width: number, height: number): number[] {
-  const rows = Array.from({ length: height }, (_, row) => {
-    const start = ((y + row) * image.width + x) * 4;
-    return [...image.data.subarray(start, start + width * 4)];
-  });
-  return rows.flat();
-}
-
 describe("buildAtlas", () => {
   it("ends a page immediately after the rightmost extrusion", async () => {
     const backdrop = ART.backdrops.find(({ key }) => key === "street-city-far")!;
@@ -75,8 +66,12 @@ describe("buildAtlas", () => {
       const source = decodePng(await readArt(png));
       const { image: page } = itemAt(ATLAS.pages, texture.page);
       const { x, y } = topLeft(texture.frames);
-      expect(pixels(page, x, y, source.width, source.height)).toEqual(
-        pixels(source, 0, 0, source.width, source.height),
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + source.width).toBeLessThanOrEqual(page.width);
+      expect(y + source.height).toBeLessThanOrEqual(page.height);
+      expect(crop({ height: source.height, width: source.width, x, y }, page).data).toEqual(
+        source.data,
       );
     },
   );
