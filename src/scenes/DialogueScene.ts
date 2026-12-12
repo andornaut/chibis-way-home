@@ -1,5 +1,6 @@
 import { containsPoint } from "@andornaut/game-kit/runtime/rect";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { decodeImage } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { Scene } from "phaser";
 
 import { DIALOGUES, SPEAKERS } from "../data/dialogues.ts";
@@ -145,10 +146,7 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     }
     // A departure shows once its preview can paint, so the paused zone never shows through.
     void artFrameUrl(this, preview)
-      .then(async (url) => {
-        view.preview.src = url;
-        await view.preview.decode();
-      })
+      .then((url) => decodeImage({ image: view.preview }, url))
       .catch((error: unknown) => console.warn("The stage preview failed to load", error))
       .finally(open);
   }
