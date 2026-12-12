@@ -1,3 +1,4 @@
+import { interceptPageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
@@ -16,16 +17,49 @@ import { settleSaves } from "./save.ts";
 
 const PAUSE = "pause";
 
-// Runs the update scene while an offer is staged. The kit holds its card through required loading.
+// The game has entered play once BootScene launches the persistent pause scene; a prompt staged
+// earlier waits for it, so the card never shows over boot or the newer-save guard.
+// Runs the update scene while the Update now prompt shows, over whatever the player is in. A
+// prompt that waits for play to begin has no card to take Back, so the bridge intercepts the
+// page's Back (interceptPageBack) and cancels it, before any game back listener sees it; the kit's
+// card takes Back once the scene follows the prompt.
 export function installUpdateModalBridge(game: Game): void {
-  const unsubscribe = watchPromptShown(updateOffer, (shown) => {
-    if (shown) {
-      game.scene.start("update");
-    } else if (game.scene.isActive("update")) {
-      game.scene.stop("update");
+  let waiting: (() => void) | undefined;
+  const unintercept = interceptPageBack(window, () => {
+    if (waiting === undefined) {
+      return false;
     }
+    updateOffer.dismiss();
+    return true;
   });
-  game.events.once("destroy", unsubscribe);
+  const unsubscribe = watchPromptShown(updateOffer, (shown) => {
+    waiting?.();
+    waiting = undefined;
+    if (!shown) {
+      if (game.scene.isActive("update")) {
+        game.scene.stop("update");
+      }
+      return;
+    }
+    if (game.scene.isActive(PAUSE)) {
+      game.scene.start("update");
+      return;
+    }
+    const entered = () => {
+      if (game.scene.isActive(PAUSE)) {
+        waiting?.();
+        waiting = undefined;
+        game.scene.start("update");
+      }
+    };
+    game.events.on("poststep", entered);
+    waiting = () => game.events.off("poststep", entered);
+  });
+  game.events.once("destroy", () => {
+    unintercept();
+    waiting?.();
+    unsubscribe();
+  });
 }
 
 // The kit's update offer card (mountUpdateOfferCard) over every other scene, in this game's small

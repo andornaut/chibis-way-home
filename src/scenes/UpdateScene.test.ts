@@ -385,11 +385,11 @@ it("closes on Update now, releasing the dim, the scene's input and the pause dur
 // The bridged games' events, destroyed after each test.
 const bridged: EventEmitter[] = [];
 
-// A game whose running scenes are keys.
-function bridgedGame(keys: string[]) {
+// A game whose running scenes are keys, with pause running once entered.
+function bridgedGame(keys: string[], entered: boolean) {
   const events = new EventEmitter();
   bridged.push(events);
-  const running = new Set(keys);
+  const running = new Set([...keys, ...(entered ? ["pause"] : [])]);
   const scene = {
     isActive: (key: string) => running.has(key),
     start: vi.fn((key: string) => running.add(key)),
@@ -398,27 +398,72 @@ function bridgedGame(keys: string[]) {
   installUpdateModalBridge({ events, scene } as unknown as Parameters<
     typeof installUpdateModalBridge
   >[0]);
-  return scene;
+  return { enter: () => running.add("pause"), events, scene };
 }
 
 it("runs the update scene wherever the player is while the prompt shows", () => {
-  const scene = bridgedGame(["zone", "dialogue"]);
+  const { scene } = bridgedGame(["zone", "dialogue"], true);
   offer.show(true);
   expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
   offer.show(false);
   expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
 });
 
+it("cancels a prompt staged during boot on back, before any game back listener", () => {
+  const earlier = vi.fn();
+  window.addEventListener(PAGE_BACK_EVENT, earlier);
+  const { enter, events, scene } = bridgedGame(["boot"], false);
+  try {
+    offer.show(true);
+    routePageBack(window);
+    expect([offer.dismiss.mock.calls.length, earlier.mock.calls.length]).toEqual([1, 0]);
+    offer.show(false);
+    enter();
+    events.emit("poststep");
+    routePageBack(window);
+    expect({
+      dismissed: offer.dismiss.mock.calls.length,
+      earlier: earlier.mock.calls.length,
+      started: scene.start.mock.calls.length,
+    }).toEqual({ dismissed: 1, earlier: 1, started: 0 });
+  } finally {
+    window.removeEventListener(PAGE_BACK_EVENT, earlier);
+  }
+});
+
+it("leaves back to the card once the update scene follows the prompt", () => {
+  const later = vi.fn();
+  bridgedGame(["zone"], true);
+  window.addEventListener(PAGE_BACK_EVENT, later);
+  try {
+    offer.show(true);
+    routePageBack(window);
+    expect([offer.dismiss.mock.calls.length, later.mock.calls.length]).toEqual([0, 1]);
+  } finally {
+    window.removeEventListener(PAGE_BACK_EVENT, later);
+  }
+});
+
+it("holds a prompt staged during boot until the game has entered play", () => {
+  const { enter, events, scene } = bridgedGame(["boot"], false);
+  offer.show(true);
+  events.emit("poststep");
+  expect(scene.start).not.toHaveBeenCalled();
+  enter();
+  scene.stop("boot");
+  events.emit("poststep");
+  events.emit("poststep");
+  expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
+});
+
 it.each([false, true])(
-  "passes Back through while loading and opens only a still-staged offer (withdrawn: %s)",
+  "holds a mounted card and reveals only a still-staged offer (withdrawn: %s)",
   async (withdrawn) => {
     const back = vi.fn();
     window.addEventListener(PAGE_BACK_EVENT, back);
     const ready = requiredLoading.observe({ retry: vi.fn(), status: () => "loading" });
     try {
-      const scenes = bridgedGame(["boot"]);
       const { dialog, game } = await openCard();
-      expect(scenes.start).toHaveBeenCalledExactlyOnceWith("update");
       expect(dialog.closest("[hidden]")).not.toBeNull();
       expect(game.pause).not.toHaveBeenCalled();
       expect(showModalBackdrop).not.toHaveBeenCalled();
