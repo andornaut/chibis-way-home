@@ -1,6 +1,9 @@
 import type { AsepriteSheet } from "@andornaut/game-kit/runtime/art/aseprite";
 import { createSheetAnimations } from "@andornaut/game-kit/runtime/art/phaser/sheetAnimations";
-import { createLoadingAttempts } from "@andornaut/game-kit/runtime/load/loadingAttempts";
+import {
+  createLoadingAttempts,
+  requiredAttempt,
+} from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import {
   type LoaderWatch,
   type LoadFailure,
@@ -24,7 +27,6 @@ import {
   beginRequiredUpdate,
   beginStartupChecks,
   launchLoading,
-  observeRequiredAttempt,
   requiredLoading,
   startupLoading,
 } from "../../loading/index.ts";
@@ -228,10 +230,8 @@ export class BootScene extends Scene {
       },
     });
 
-    const stopAttempt = observeRequiredAttempt(
-      () => attempts.retry(),
-      attempts,
-      () => false,
+    const stopAttempt = requiredLoading.observe(
+      requiredAttempt({ disposed: "ready", ready: () => false }, attempts),
     );
     // Register the boot resource before releasing the page resource, so the offer stays held.
     this.handOffEntry();

@@ -6,7 +6,10 @@ import "@andornaut/game-kit/runtime/web/view/frameTurnLandscapeGame.css";
 import "./main.css";
 import "./loading/required.css";
 
-import { createLoadingAttempts } from "@andornaut/game-kit/runtime/load/loadingAttempts";
+import {
+  createLoadingAttempts,
+  requiredAttempt,
+} from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { trackInputModality } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
@@ -17,7 +20,6 @@ import {
   loadingFailurePresentation,
   mountLoading,
   mountRequiredLoading,
-  observeRequiredAttempt,
   requiredLoading,
   startupLoading,
 } from "./loading/index.ts";
@@ -82,25 +84,30 @@ const attempts = createLoadingAttempts({
     requiredLoading.invalidate();
   },
 });
-const stopAttempt = observeRequiredAttempt(
-  () => {
-    operation = beginStartupChecks();
-    const navigation = new Promise<void>((resolve) => {
-      completeNavigation = resolve;
-    });
-    try {
-      window.location.reload();
-    } catch (error) {
-      operation.finish();
-      completeNavigation?.();
-      completeNavigation = undefined;
-      throw error;
-    }
-    // Fresh-document startup owns completion; this page must not report entry as ready.
-    return navigation;
-  },
-  attempts,
-  () => bootOwnsEntry,
+const stopAttempt = requiredLoading.observe(
+  requiredAttempt(
+    {
+      disposed: "ready",
+      ready: () => bootOwnsEntry,
+      retry: () => {
+        operation = beginStartupChecks();
+        const navigation = new Promise<void>((resolve) => {
+          completeNavigation = resolve;
+        });
+        try {
+          window.location.reload();
+        } catch (error) {
+          operation.finish();
+          completeNavigation?.();
+          completeNavigation = undefined;
+          throw error;
+        }
+        // Fresh-document startup owns completion, so this page waits for teardown.
+        return navigation;
+      },
+    },
+    attempts,
+  ),
 );
 let stopFailure = () => {};
 if (parent !== null) {

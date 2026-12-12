@@ -3,6 +3,7 @@ import {
   createLoadingAttempts,
   LOADING_FAILURE_TEXT,
   type LoadingAttempt,
+  requiredAttempt,
 } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle, ProgressSnapshot } from "@andornaut/game-kit/runtime/progressState";
 import {
@@ -225,13 +226,13 @@ it("retries a failed font in place after committed entry without reloading or re
   const element = host(progress);
   await import("../play.ts");
   await settle();
-  const { observeRequiredAttempt, requiredLoading } = await import("./required.ts");
+  const { requiredLoading } = await import("./required.ts");
   const load = vi
     .fn()
     .mockRejectedValueOnce(new Error("Font failed"))
     .mockResolvedValueOnce(undefined);
   const fonts = createLoadingAttempts({ load, onState: () => requiredLoading.invalidate() });
-  const stopFonts = observeRequiredAttempt(() => fonts.retry(), fonts);
+  const stopFonts = requiredLoading.observe(requiredAttempt({ disposed: "ready" }, fonts));
   await fonts.start();
   const failure = element.querySelector<HTMLElement>(".loading-failure")!;
   expect(failure.hidden).toBe(false);

@@ -1,6 +1,5 @@
 import {
   createRequiredLoading,
-  type LoadingAttempts,
   type LoadingAttemptState,
 } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import {
@@ -25,25 +24,6 @@ export const requiredLoading = createRequiredLoading();
 // resumes the install once. Background updates report nothing here; they never show Loading
 // failed.
 export const installationFailure = createLaunchFailureState();
-
-// The caller chooses recovery; the registry owns failed-only singleflight Retry.
-export function observeRequiredAttempt(
-  retry: () => void | PromiseLike<void>,
-  attempt: LoadingAttempts,
-  ready = () => true,
-): () => void {
-  return requiredLoading.observe({
-    retry,
-    status: () => {
-      const kind = attempt.state.kind;
-      return kind === "failed"
-        ? "failed"
-        : kind === "disposed" || (kind === "ready" && ready())
-          ? "ready"
-          : "loading";
-    },
-  });
-}
 
 // The parent is outside the game's font/art reveal gates and modal inert ownership.
 export function mountRequiredLoading(parent: HTMLElement): () => void {
