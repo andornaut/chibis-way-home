@@ -153,7 +153,7 @@ const SIZE_CEILINGS = {
   "src/rules/boss/transients.ts": { function: 155 },
   "src/rules/stage/assemble.ts": { file: 1480, function: 253 },
   "src/rules/stage/chunk.ts": { function: 175 },
-  "src/rules/stage/tiles.ts": { file: 504, function: 276 },
+  "src/rules/stage/tiles.ts": { function: 272 },
   "src/rules/zone/zone.ts": { file: 1822, function: 227 },
   "src/save/pageSave.ts": { file: 659 },
   "src/scenes/MapScene.ts": { file: 584, function: 184 },

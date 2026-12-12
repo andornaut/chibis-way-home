@@ -1,4 +1,4 @@
-import { isPositive } from "@andornaut/game-kit/runtime/json";
+import { isFraction, isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { sameRect } from "../../core/index.ts";
 import { REACH } from "../../data/reach.ts";
@@ -142,11 +142,7 @@ export function objectLayout(
   }
   const parallax = instance.parallax;
   if (parallax) {
-    if (
-      [parallax.x, parallax.y].some(
-        (factor) => !Number.isFinite(factor) || factor < 0 || factor > 1,
-      )
-    ) {
+    if (![parallax.x, parallax.y].every(isFraction)) {
       throw new Error(`Invalid parallax for ${instance.character}: factors must be from 0 to 1`);
     }
     if (

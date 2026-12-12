@@ -1,3 +1,4 @@
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 
 import type { ObjectLayout, Point, Rect, Size, SpriteContact } from "../data/types/index.ts";
@@ -12,7 +13,7 @@ export function contactFrameAt(
   tag: string,
   seconds: number,
 ): { readonly frame: string; readonly remaining: number } {
-  if (!Number.isFinite(seconds) || seconds < 0) {
+  if (!isNonnegative(seconds)) {
     throw new Error("Invalid sprite animation clock");
   }
   const timelines = getOrInsertComputed(

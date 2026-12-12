@@ -1,3 +1,5 @@
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
+
 import type { ObjectLayout, Point, Rect } from "../data/types/index.ts";
 import {
   type BehaviourWorld,
@@ -43,7 +45,7 @@ export function projectileGravityModels(
           if (previous?.kind === "unknown") {
             continue;
           }
-          if (!Number.isFinite(action.gravity) || action.gravity < 0) {
+          if (!isNonnegative(action.gravity)) {
             models.set(action.character, {
               kind: "unknown",
               problem: `Emitter ${emitter} has an invalid public gravity for ${action.character}`,

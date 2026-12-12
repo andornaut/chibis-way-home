@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { BirdTuning, ZoneLayout } from "../../data/types/index.ts";
@@ -41,7 +42,7 @@ export function stageProgress(
       }
       const origin = area.entries.start?.x ?? area.backX;
       const width = area.exitX - origin;
-      if (!Number.isFinite(origin) || !Number.isFinite(width) || width <= 0) {
+      if (!Number.isFinite(origin) || !isPositive(width)) {
         throw new Error(`Invalid progress bounds for ${id}`);
       }
       sections.set(id, { offset: total, origin, width });

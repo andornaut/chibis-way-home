@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { rectAt } from "../../core/index.ts";
@@ -21,7 +22,7 @@ export function stepSceneryPlayback(
   previous: SceneryPlaybackState = { elapsedSeconds: 0, status: "waiting" },
 ): SceneryPlaybackFrame {
   const duration = context.track.durationSeconds;
-  if (duration === undefined || !Number.isFinite(duration) || duration <= 0) {
+  if (!isPositive(duration)) {
     throw new Error("Missing finite scenery track duration");
   }
   const visible =
