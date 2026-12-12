@@ -91,6 +91,10 @@
   max-width: 100%;
 }
 
+.settings-meta {
+  padding-block-end: calc(var(--settings-footer-clearance) * var(--ui-unit) * 1px);
+}
+
 .settings-graphics {
   min-width: 0;
 }

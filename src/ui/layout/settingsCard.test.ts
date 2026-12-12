@@ -22,7 +22,7 @@ import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { FONT_METRICS, UI_FONT_FACE } from "./fontRoles.ts";
-import { SETTINGS_ROWS, SWITCH_ROWS } from "./settingsCard.ts";
+import { SETTINGS_LAYOUT, SETTINGS_ROWS, SWITCH_ROWS } from "./settingsCard.ts";
 
 const WORDS = TEXT.settings;
 const BODY = FONT_METRICS.body;
@@ -163,10 +163,31 @@ it("fits Settings with Install even when the full painted gap is reserved betwee
     rowHeight(SETTINGS_ROWS, column, WORDS.reducedMotion, WORDS.descriptions.reducedMotion),
   ]);
   const metadata = BODY.lineHeight + CARD_CONTENT.gap / 2;
-  const body = Math.max(left, right) + CARD_CONTENT.gap + metadata;
+  const clearance = SETTINGS_LAYOUT["--settings-footer-clearance"];
+  const body = Math.max(left, right) + CARD_CONTENT.gap + metadata + clearance;
   const placed = placeModalFrame(context, parts(body));
   expect(placed.scrolls).toBe(false);
   expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
+});
+
+it("keeps the projected Settings footer press area below the diagnostics action", () => {
+  const edge = (value: number) => Math.round((value * 640) / SCREEN.width);
+  const project = { x: edge, y: edge };
+  // The narrow Settings capture's metadata ends at the bottom of the body before clearance.
+  const body = 158;
+  const clearance = SETTINGS_LAYOUT["--settings-footer-clearance"];
+  const context = frame("large");
+  const units = placeModalFrame(context, parts(body + clearance));
+  const footer = units.footer!;
+  const back = arrangeActions(
+    { origin: { x: footer.x, y: footer.y }, project, width: footer.width },
+    [{ key: "back", role: "primary", size: { height: TEXT_BUTTON.height, width: 72 } }],
+  ).actions[0]!;
+  expect(back.hidden).toBe(false);
+  if (!back.hidden) {
+    const diagnosticsBottom = edge(units.body.y + body);
+    expect(back.press.y).toBeGreaterThanOrEqual(diagnosticsBottom);
+  }
 });
 
 it("fits both Cheats unlock buttons in a centred row in the medium card", () => {
