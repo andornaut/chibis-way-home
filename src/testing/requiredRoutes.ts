@@ -285,6 +285,10 @@ register(
   ["apartment-floor-finish"],
 );
 register(() => [point(30, 45), point(58, 40)], ["guarded-valley"]);
+contracts.set("vent-gap", [
+  { at: { col: 27, row: 50 }, xRange: { max: 29, min: 24 } },
+  { at: { col: 39, row: 50 }, xRange: { max: 42, min: 37 } },
+]);
 
 const fixtures = new Set([
   "fixture test-down-50",

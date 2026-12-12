@@ -57,6 +57,7 @@ const APARTMENT_CHALLENGE_CHUNKS: ChunkPool = [
   "compound-return-high",
   "compound-return-shuttle",
   "horizontal-platform-orbit",
+  "vent-gap",
   "vertical-platform-orbit",
   "vertical-red-gate",
 ];

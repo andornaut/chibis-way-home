@@ -435,6 +435,18 @@
     },
     {
       "encounters": 0,
+      "grade": 5,
+      "id": "apartment-tall-vent-gap",
+      "kind": "single",
+      "layout": "cd679a5f8abf5708",
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "a13e47f95f556b5f",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "b3b2a7a3668856e3:678",
+      "work": 678
+    },
+    {
+      "encounters": 0,
       "grade": 4,
       "id": "apartment-tall-vertical-platform-orbit",
       "kind": "single",
@@ -470,7 +482,7 @@
       "work": 408
     }
   ],
-  "inputs": { "data": "1c98e4a176cc2854", "proofs": "490ba537454f50ba" },
+  "inputs": { "data": "15088e52b25cfd0e", "proofs": "490ba537454f50ba" },
   "version": 1,
   "zone": "apartment"
 }

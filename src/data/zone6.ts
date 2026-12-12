@@ -219,11 +219,31 @@ export const APARTMENT_CHUNKS: Readonly<Record<string, ChunkPlan>> = Object.from
 
 export const apartmentChunkId = (id: string): string => `apartment-tall-${id}`;
 
+const VENT_GAP: ChunkPlan = {
+  cols: CHUNK_COLS,
+  difficulty: 5,
+  encounters: 0,
+  entry: { row: 50 },
+  exit: { row: 50 },
+  objects: [
+    { character: "red-edge-top", col: 15, cols: 8, role: "edge-top", row: 57 },
+    { character: "warned-vent", col: 32, row: 44 },
+  ],
+  rows: APARTMENT_ROWS,
+  solids: [
+    { col: 0, cols: 15, look: "ground", row: 50, rows: APARTMENT_ROWS - 50 },
+    { col: 15, cols: 8, look: "ground", row: 58, rows: APARTMENT_ROWS - 58 },
+    { col: 23, cols: 37, look: "ground", row: 50, rows: APARTMENT_ROWS - 50 },
+    shelf(28, 18, 42),
+  ],
+  theme: APARTMENT_THEMES,
+};
+
 export function createApartmentMiddleChunks(
   shared: Readonly<Record<string, ChunkPlan>>,
 ): Readonly<Record<string, ChunkPlan>> {
   return Object.fromEntries(
-    Object.entries(shared)
+    Object.entries({ ...shared, "vent-gap": VENT_GAP })
       .filter(([id, chunk]) => {
         const themes = typeof chunk.theme === "string" ? [chunk.theme] : chunk.theme;
         return (
