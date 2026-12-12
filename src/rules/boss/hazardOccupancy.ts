@@ -1,3 +1,4 @@
+import { isNonnegative, isPositive } from "@andornaut/game-kit/runtime/json";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 
 import { EDGE } from "../../core/index.ts";
@@ -105,9 +106,7 @@ function graphMetadata(plan: BehaviourPlan) {
   const transitionFacts = (node: BehaviourNode) =>
     node.transitions.map((transition) => ({
       invalid: transition.when.some(
-        (condition) =>
-          condition.kind === "elapsed" &&
-          (!Number.isFinite(condition.seconds) || condition.seconds < 0),
+        (condition) => condition.kind === "elapsed" && !isNonnegative(condition.seconds),
       ),
       pursuitEnded: transition.when.some(({ kind }) => kind === "pursuit-ended"),
       threshold: Math.max(
@@ -271,8 +270,7 @@ export function hazardBoundsAt(
       snapshot.elapsed < 0 ||
       snapshot.idleSeconds < 0 ||
       (plan.idleWatchdog &&
-        (!Number.isFinite(plan.idleWatchdog.seconds) ||
-          plan.idleWatchdog.seconds <= 0 ||
+        (!isPositive(plan.idleWatchdog.seconds) ||
           horizon + snapshot.idleSeconds + EDGE >= plan.idleWatchdog.seconds)) ||
       metadata.flying
     ) {

@@ -1,3 +1,4 @@
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { Point, Size, ZonePlan } from "../../data/types/index.ts";
@@ -36,7 +37,7 @@ export function askedStagePreview(
     !keys.includes(key) ||
     assemblySeed === undefined ||
     motionSeed === undefined ||
-    ![x, y].every((value) => Number.isFinite(value) && value >= 0) ||
+    ![x, y].every(isNonnegative) ||
     area === ""
   ) {
     throw new Error("Invalid stage preview request");

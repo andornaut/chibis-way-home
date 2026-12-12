@@ -1,3 +1,5 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
+
 import { sameRect } from "../../core/index.ts";
 import { REACH } from "../../data/reach.ts";
 import type {
@@ -85,11 +87,9 @@ function alignedHitbox(art: ArtHitbox, width: number, height: number): Rect {
   };
 }
 
-// An instance resolved into one flat object, in pixels: its instance's overrides over its
-// character's tuning over its archetype, and the character's art, animations (a state left out
-// plays idle's, and open the tag named "open"), words and quirks, which an instance's own lines
-// replace. Its hit box is its sprite's, from hitboxes, or for art drawn from its area's tileset,
-// its tiles'. A door without a room, or a room on anything but a door, is refused.
+// Resolves a flat pixel object. Instance overrides beat character tuning, then the archetype.
+// Character art, quirks and copy apply. Instance lines replace copy. Omitted animation states use idle.
+// Doors default to the "open" tag and require rooms. Other objects forbid rooms. Hitboxes come from sprites or tiles.
 export function objectLayout(
   tile: number,
   catalogue: Catalogue,
@@ -193,7 +193,7 @@ export function objectLayout(
       !instance.groundAnchor ||
       instance.cols === undefined ||
       instance.rows === undefined ||
-      ![instance.cols, instance.rows].every((value) => Number.isFinite(value) && value > 0))
+      ![instance.cols, instance.rows].every(isPositive))
   ) {
     throw new Error(
       `Interior backdrop on ${instance.character} requires an explicit rectangle and ground anchor`,

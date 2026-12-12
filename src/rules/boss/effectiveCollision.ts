@@ -1,3 +1,5 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
+
 import type {
   BehaviourNode,
   Collision,
@@ -68,8 +70,7 @@ function validateClockCycle(
       node.transitions.length !== 1 ||
       node.transitions[0]!.when.length !== 1 ||
       condition?.kind !== "elapsed" ||
-      !Number.isFinite(condition.seconds) ||
-      condition.seconds <= 0
+      !isPositive(condition.seconds)
     ) {
       invalid();
     }

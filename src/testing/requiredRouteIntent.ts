@@ -1,3 +1,4 @@
+import { isNonnegative, isPositive } from "@andornaut/game-kit/runtime/json";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { EDGE, STEP_SECONDS } from "../core/index.ts";
@@ -126,7 +127,7 @@ export function currentHazardNode(
 ): CurrentHazardNode | undefined {
   const object = layout.areas[zone.area]?.objects[index];
   const state = zone.behaviours[index];
-  if (!object || !state?.active || !Number.isFinite(state.elapsed) || state.elapsed < 0) {
+  if (!object || !state?.active || !isNonnegative(state.elapsed)) {
     return undefined;
   }
   try {
@@ -148,8 +149,7 @@ export function currentHazardNode(
     transition?.score !== undefined ||
     transition?.when.length !== 1 ||
     condition?.kind !== "elapsed" ||
-    !Number.isFinite(condition.seconds) ||
-    condition.seconds <= 0
+    !isPositive(condition.seconds)
   ) {
     return undefined;
   }

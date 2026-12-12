@@ -1,4 +1,4 @@
-import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
+import { hasFiniteFields, isPositive } from "@andornaut/game-kit/runtime/json";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import type {
   CrumblingDefinition,
@@ -10,7 +10,7 @@ import { rectAt } from "../../core/index.ts";
 import type { AreaLayout, CrumblingSupportId, Rect } from "../../data/types/index.ts";
 
 export function validateCrumblingProfile(profile: CrumblingProfile): void {
-  if (![profile.warningSeconds, profile.absentSeconds].every((n) => Number.isFinite(n) && n > 0)) {
+  if (![profile.warningSeconds, profile.absentSeconds].every(isPositive)) {
     throw new Error("Crumbling durations must be finite positive seconds");
   }
 }

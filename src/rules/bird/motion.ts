@@ -1,4 +1,5 @@
 import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { easeProgress, progressAt } from "@andornaut/game-kit/runtime/motion";
 import { clamp, clamp01, lerp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
@@ -84,7 +85,7 @@ export function motionTrack(motion: Motion, phase: number, random: Random): Trac
   }
   if (motion.playback === "once-visible") {
     const leg = nextLeg(motion, random, 0, 0);
-    if (!Number.isFinite(leg.travel) || leg.travel <= 0) {
+    if (!isPositive(leg.travel)) {
       throw new Error("Finite scenery playback requires a positive travel duration");
     }
     return {
