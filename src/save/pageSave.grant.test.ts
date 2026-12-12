@@ -10,16 +10,38 @@ import {
   ACHIEVEMENT_KEYS,
   ACHIEVEMENTS_FORMAT,
   BEGINNING,
+  type Progress,
   PROGRESS_KEYS,
   progressFormat,
 } from "../progress/index.ts";
 import { createPageSave } from "./pageSave.ts";
+import { withGrantedSkill } from "./skillGrant.ts";
 
 // A page save of its own over the stubbed localStorage.
 const openPageSave = () => createPageSave(localSaveStorage(), () => false);
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+it.each(["skills", "journeyGiftSkills"] as const)(
+  "grants independently when %s already holds the skill",
+  (present) => {
+    const missing = present === "skills" ? "journeyGiftSkills" : "skills";
+    const owned = ["dash", "speedy", "dash"] as const;
+    const others = ["speedy", "speedy"] as const;
+    const progress: Progress = {
+      ...BEGINNING,
+      activeSkill: "speedy",
+      journeyGiftSkills: present === "journeyGiftSkills" ? owned : others,
+      skills: present === "skills" ? owned : others,
+    };
+    const granted = withGrantedSkill(progress, "dash");
+    expect(granted[present]).toBe(progress[present]);
+    expect(granted[missing]).toEqual(["speedy", "speedy", "dash"]);
+    expect(granted.activeSkill).toBe(progress.activeSkill);
+    expect(withGrantedSkill(granted, "dash")).toBe(granted);
+  },
+);
 
 it("keeps an owned but unselected save unselected when a later gift arrives", async () => {
   const raw = encodeSave(progressFormat(ZONE_MAP, RECIPES, new Set(Object.keys(CHUNKS))), {

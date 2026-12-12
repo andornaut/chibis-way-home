@@ -1,4 +1,4 @@
-import { CelebrationQueue } from "@andornaut/game-kit/runtime/achievements";
+import { award, CelebrationQueue } from "@andornaut/game-kit/runtime/achievements";
 import {
   type SaveStore,
   saveStore,
@@ -422,14 +422,15 @@ function seenZoneIntros(page: PageState): readonly string[] {
 
 function saveZoneIntro(page: PageState, zone: string): void {
   const seen = seenZoneIntros(page);
-  if (seen.includes(zone)) {
+  const next = award([zone], seen);
+  if (next === seen) {
     return;
   }
   write(page, {
     ...mapProgressBase(page.progress),
     ...savedMap(page),
     ...savedRecent(page),
-    seenZoneIntros: [...seen, zone],
+    seenZoneIntros: next,
   });
 }
 
@@ -465,12 +466,11 @@ function completeRunLinkStage(page: PageState, stage: string): void {
   }
 }
 
-// He has completed the zone at node: it opens the map past it, and he stands on it.
 function saveCompleted(page: PageState, node: string): void {
   const { completed } = savedMap(page);
   write(page, {
     ...mapProgressBase(page.progress),
-    completed: completed.includes(node) ? completed : [...completed, node],
+    completed: award([node], completed),
     ...savedRecent(page),
     seenZoneIntros: seenZoneIntros(page),
     stand: node,

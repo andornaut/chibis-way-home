@@ -1,16 +1,14 @@
+import { award } from "@andornaut/game-kit/runtime/achievements";
+
 import type { AchievementId, SkillId } from "../data/types/index.ts";
 import { earnedAt, type Progress } from "../progress/index.ts";
 // The progress owning skill. A grant never selects its skill and keeps the current selection.
 export function withGrantedSkill(progress: Progress, skill: SkillId): Progress {
-  return progress.skills.includes(skill) && progress.journeyGiftSkills.includes(skill)
+  const skills = award([skill], progress.skills);
+  const journeyGiftSkills = award([skill], progress.journeyGiftSkills);
+  return skills === progress.skills && journeyGiftSkills === progress.journeyGiftSkills
     ? progress
-    : {
-        ...progress,
-        journeyGiftSkills: progress.journeyGiftSkills.includes(skill)
-          ? progress.journeyGiftSkills
-          : [...progress.journeyGiftSkills, skill],
-        skills: progress.skills.includes(skill) ? progress.skills : [...progress.skills, skill],
-      };
+    : { ...progress, journeyGiftSkills, skills };
 }
 export function skillGrantEffects(
   earned: readonly AchievementId[],
