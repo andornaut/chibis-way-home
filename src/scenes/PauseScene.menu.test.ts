@@ -9,8 +9,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const captures = vi.hoisted(() => ({ pending: [] as Promise<void>[] }));
 const dom = vi.hoisted(() => ({ layer: undefined as unknown }));
 const offer = vi.hoisted(() => ({
+  accept: vi.fn(),
   dismiss: vi.fn(),
   listener: undefined as ((shown: boolean) => void) | undefined,
+  visible: false,
 }));
 vi.mock("phaser", () => ({ Core: { Events: { POST_RENDER: "postrender" } }, Scene: class {} }));
 vi.mock("../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({ onChange: () => () => {} }) }));
@@ -22,23 +24,39 @@ vi.mock("../pwa/index.ts", async () => {
     version: visible ? "b" : undefined,
     visible,
   });
+  const subscribers = new Set<(snapshot: UpdateOfferSnapshot) => void>();
   return {
     startWakeLock: vi.fn(),
     stopWakeLock: vi.fn(),
     updateOffer: {
+      accept: offer.accept,
+      current: () => promptSnapshot(offer.visible),
       dismiss: offer.dismiss,
       subscribe: (listener: (snapshot: UpdateOfferSnapshot) => void) => {
-        offer.listener = (visible) => listener(promptSnapshot(visible));
-        offer.listener(false);
+        subscribers.add(listener);
+        offer.listener = (visible) => {
+          offer.visible = visible;
+          [...subscribers].forEach((subscriber) => subscriber(promptSnapshot(visible)));
+        };
+        listener(promptSnapshot(offer.visible));
         return () => {
-          offer.listener = undefined;
+          subscribers.delete(listener);
+          if (subscribers.size === 0) {
+            offer.listener = undefined;
+          }
         };
       },
     },
     watchPromptShown: (await import("../pwa/updateOffer.ts")).watchPromptShown,
   };
 });
-vi.mock("./save.ts", () => ({ activeSkill: () => undefined, savedSkills: () => [] }));
+vi.mock("./save.ts", () => ({
+  activeSkill: () => undefined,
+  savedSkills: () => [],
+  settleSaves: vi.fn(),
+  unlockAllPowerUps: vi.fn(),
+  unlockAllZones: vi.fn(),
+}));
 vi.mock("./modalBackdrop.ts", () => ({
   showModalBackdrop: () => ({
     destroy: vi.fn(),
@@ -48,20 +66,26 @@ vi.mock("./modalBackdrop.ts", () => ({
 }));
 vi.mock("./domUi.ts", () => ({
   artFrameUrl: () => Promise.resolve("blob:glyph"),
+  mountSceneView: (scene: { events: EventEmitter }, view: HTMLElement) => {
+    const unmount = (dom.layer as UiLayer).mount(10, view);
+    scene.events.once("shutdown", unmount);
+  },
   sceneDomUi: () => dom.layer,
 }));
 
 import { DEV_TEXT } from "../data/dev.ts";
 import { TEXT } from "../data/text.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
+import { CheatsScene } from "./CheatsScene.ts";
 import { modalInput } from "./modalInput.ts";
 import { createPauseScene, press, pressKey, settle, tap } from "./pauseFixture.ts";
-import { installUpdateModalBridge } from "./UpdateScene.ts";
+import { installUpdateModalBridge, UpdateScene } from "./UpdateScene.ts";
 
 let layer: UiLayer;
 const stop: (() => void)[] = [];
 beforeEach(() => {
   captures.pending = [];
+  offer.visible = false;
   offer.dismiss.mockReset().mockImplementation(() => offer.listener?.(false));
   layer = createUiLayer([], document);
   dom.layer = layer;
@@ -268,6 +292,82 @@ it("opens the same Cheats from Pause and restores its invoker before resuming", 
   tap(resume);
   f.game.events.emit("postrender");
   expect(f.active.has("zone")).toBe(true);
+});
+
+it("restores Cheats and then Pause after deferring Update over both", async () => {
+  const f = menu("zone");
+  const cheats = Object.assign(new CheatsScene(), f.scenes.get("cheats"), {
+    scene: { get: () => f.pause.scene, stop: () => f.scenes.stop("cheats") },
+    sys: { isActive: () => f.active.has("cheats") },
+  });
+  const update = Object.assign(new UpdateScene(), f.scenes.get("update"), {
+    scene: { ...f.scenes, get: () => f.pause.scene, key: "update" },
+  });
+  f.scenes.launch.mockImplementationOnce((key) => {
+    cheats.init({ opener: "pause" });
+    f.active.add(key);
+    cheats.create();
+    return f.active;
+  });
+  const sceneManager = {
+    ...f.scenes,
+    getScenes: () => [...f.active].map((key) => ({ scene: { key } })),
+    start: (key: string) => {
+      f.active.add(key);
+      update.create();
+    },
+  };
+  installUpdateModalBridge(Object.assign(f.game, { scene: sceneManager }) as unknown as Game);
+
+  tap(f.pause.pauseButton);
+  await settle();
+  const invoker = f.pause.button(DEV_TEXT.openCheats);
+  invoker.focus();
+  tap(invoker);
+  expect(f.scenes.launch).toHaveBeenCalledExactlyOnceWith("cheats", { opener: "pause" });
+  const back = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent === TEXT.achievements.back,
+  )!;
+  const cheatsDialog = back.closest("[role=dialog]")!;
+  back.focus();
+  expect(document.activeElement).toBe(back);
+  expect(f.paused).toEqual(new Set(["zone"]));
+
+  offer.listener!(true);
+  await settle();
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+  const updateDialog = document.querySelector("[role=alertdialog]")!;
+  expect(updateDialog.contains(document.activeElement)).toBe(true);
+  expect(cheatsDialog.closest("[inert]")).not.toBeNull();
+  expect(f.paused).toEqual(new Set(["zone", "cheats"]));
+  expect(modalInput(cheats).accepts()).toBe(false);
+  expect(modalInput(f.pause.scene).accepts()).toBe(false);
+  tap(back);
+  expect(f.scenes.stop).not.toHaveBeenCalled();
+
+  routePageBack(window);
+  expect(offer.dismiss).toHaveBeenCalledOnce();
+  expect(updateDialog.isConnected).toBe(false);
+  expect(cheatsDialog.closest("[inert]")).toBeNull();
+  expect(document.activeElement).toBe(back);
+  expect(modalInput(cheats).accepts()).toBe(true);
+  expect(modalInput(f.pause.scene).accepts()).toBe(false);
+  expect(f.paused).toEqual(new Set(["zone"]));
+  expect(f.scenes.resume).toHaveBeenCalledExactlyOnceWith("cheats");
+
+  tap(back);
+  expect(cheatsDialog.isConnected).toBe(false);
+  expect(document.activeElement).toBe(invoker);
+  expect(modalInput(f.pause.scene).accepts()).toBe(true);
+  expect(f.paused).toEqual(new Set(["zone"]));
+  tap(f.pause.button(TEXT.pause.resume));
+  expect(f.paused).toEqual(new Set(["zone"]));
+  f.game.events.emit("postrender");
+  expect(f.paused.size).toBe(0);
+  expect(f.active.has("zone")).toBe(true);
+  expect(f.scenes.resume.mock.calls).toEqual([["cheats"], ["zone"]]);
 });
 
 it("invalidates held entry gestures on modal changes and removes the sole entry on shutdown", async () => {
