@@ -13,6 +13,7 @@ import {
   type DomActionGridContext,
   type DomActionGroupContext,
   type FitAction,
+  measureFitActions,
 } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 
 // A group of actions in the HTML UI on the kit's action group (actionGroup.css): the group owns
@@ -47,14 +48,13 @@ export function actionRole(button: HTMLElement): ButtonRole {
 export function measuredActions(
   group: ActionGroupView,
   elements: readonly HTMLElement[],
-  size?: ButtonSize,
 ): ArrangeAction[] {
-  const sizes = size === undefined ? group.measure(elements) : elements.map(() => size);
-  return elements.map((element, index) => ({
-    element,
-    role: actionRole(element),
-    ...(element.hidden ? {} : { size: sizes[index]! }),
-  }));
+  const actions = elements.map((element) => ({ element, role: actionRole(element) }));
+  const sizes = measureFitActions(group, actions);
+  return actions.map((action, index) => {
+    const size = sizes[index];
+    return size === undefined ? action : { ...action, size };
+  });
 }
 
 // A group holding elements, listed as they show, fitted by the kit (bindActionGroupFit) in

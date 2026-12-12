@@ -1,5 +1,5 @@
 import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { Point, Rect } from "../../data/types/index.ts";
 import type { PathStroke } from "../layout/index.ts";
@@ -73,7 +73,7 @@ function along({ lengths, points }: Arc, s: number): { point: Point } {
   const start = lengths[i - 1] ?? 0;
   const span = (lengths[i] ?? start) - start;
   const k = span === 0 ? 0 : (s - start) / span;
-  return { point: { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k } };
+  return { point: { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) } };
 }
 
 // The first arc length at which the curve is at least far from centre, searching from one end.

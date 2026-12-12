@@ -1,3 +1,4 @@
+import { viewScale } from "@andornaut/game-kit/runtime/view/playView";
 import type { LoadingFailurePresentation } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
 
 import palette from "../../public/art/palette.json" with { type: "json" };
@@ -6,7 +7,7 @@ import { SCREEN } from "../data/screen.ts";
 
 // The existing loading rail and its failure action share the unrotated frame's CSS fit.
 export function loadingUnit(frame: Pick<HTMLElement, "offsetHeight" | "offsetWidth">): number {
-  return Math.min(frame.offsetWidth / SCREEN.width, frame.offsetHeight / SCREEN.height);
+  return viewScale(SCREEN, { height: frame.offsetHeight, width: frame.offsetWidth });
 }
 
 // Text and panel spacing are CSS pixels; only the logical action and its decoration scale. The
