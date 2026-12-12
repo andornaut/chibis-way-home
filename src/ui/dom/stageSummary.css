@@ -68,6 +68,11 @@
   margin-top: calc(var(--ui-unit) * var(--summary-stats-gap) * 1px);
 }
 
+/* Reserve one logical pixel for the totals labels’ antialias fringe. */
+.stage-summary-body .ui-run-stats-divider + .ui-run-stats-column {
+  padding-inline-start: calc(var(--ui-unit) * 1px);
+}
+
 .stage-summary-body .ui-run-stats-value {
   color: var(--colour-white);
 }
