@@ -93,7 +93,10 @@
 
 /* Leave one CSS pixel between independently rounded hit edges. */
 .settings-meta {
-  padding-block-end: calc(var(--settings-footer-clearance) * var(--ui-unit) * 1px + 1px);
+  --settings-hit-rounding: calc(1 / var(--ui-unit));
+  padding-block-end: calc(
+    (var(--settings-footer-clearance) + var(--settings-hit-rounding)) * var(--ui-unit) * 1px
+  );
 }
 
 .settings-graphics {
