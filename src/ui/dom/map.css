@@ -1,3 +1,8 @@
+/* MapScene paints the backdrop, regions, paths and bird on the canvas. */
+.map-page > .ui-modal-skin {
+  --ui-colour-card-face: transparent;
+}
+
 /* Only the space around the fitted view receives the letterbox action. */
 .map-letterbox {
   --map-view-left: var(--ui-view-left, 0%);
