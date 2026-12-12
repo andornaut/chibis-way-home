@@ -52,3 +52,4 @@ Reference: [developing](../../README.md#developing), [deploying](../../README.md
 | cwh-0360 | Pin Delivery Kit 8.9.0 for the Coordination Kit 10 reader                                     | [cwh-0360.md](../work/cwh-0360.md) |
 | cwh-0361 | Prune redundant routine tests and reuse expensive fixtures                                    | [cwh-0361.md](../work/cwh-0361.md) |
 | cwh-0364 | Resolve patched minimatch for tooling                                                         | [cwh-0364.md](../work/cwh-0364.md) |
+| cwh-0367 | Reuse Delivery Kit Docker setup in CI                                                         | [cwh-0367.md](../work/cwh-0367.md) |
