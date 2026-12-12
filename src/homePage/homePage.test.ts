@@ -209,14 +209,18 @@ describe("the home page's install offer", () => {
       showModal: vi.fn(),
     });
     const button = Object.assign(new EventTarget(), { hidden: true });
+    const flow = watchInstall(host);
+    const install = vi.spyOn(flow, "install");
     wireInstallButton(
-      watchInstall(host),
+      flow,
       button as unknown as HTMLElement,
       dialog as unknown as HTMLDialogElement,
     );
     expect(button.hidden).toBe(false);
     button.dispatchEvent(new Event("click"));
-    await vi.waitFor(() => expect(dialog.showModal).toHaveBeenCalledOnce());
+    expect(install).toHaveBeenCalledOnce();
+    await expect(install.mock.results[0]!.value).resolves.toBe("steps");
+    expect(dialog.showModal).toHaveBeenCalledOnce();
     expect(sections.filter(({ hidden }) => !hidden).map(({ dataset }) => dataset.steps)).toEqual([
       "chromiumDesktop",
     ]);

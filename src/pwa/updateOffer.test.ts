@@ -133,7 +133,8 @@ describe("Update now prompt", () => {
       );
       prompt.offer(offer);
       prompt.accept(() => (source === "save" ? Promise.reject(failure) : Promise.resolve()));
-      await vi.waitFor(() => expect(shown).toHaveBeenLastCalledWith(false));
+      await expect(offer.updateNow.mock.results[0]!.value).rejects.toBe(failure);
+      expect(shown.mock.calls).toEqual([[false], [true], [false]]);
       expect(warn).toHaveBeenCalledExactlyOnceWith(
         "Update now failed; play continues on this version.",
         failure,
