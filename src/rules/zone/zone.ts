@@ -5,6 +5,7 @@ import {
   collisionCandidates,
   contactFrameAt,
   EDGE,
+  rectAt,
   silhouetteContact,
   spriteFrameOrigin,
   STEP_SECONDS,
@@ -380,10 +381,6 @@ export function areaOf(layout: ZoneLayout, area: string): AreaLayout {
     throw new Error(`No area ${area}`);
   }
   return found;
-}
-
-function rectAt(object: ObjectLayout, at: Point): Rect {
-  return { ...at, height: object.height, width: object.width };
 }
 
 function pathAt(object: ObjectLayout, track: Track, seconds: number): Point {

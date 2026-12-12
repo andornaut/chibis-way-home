@@ -1,6 +1,6 @@
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
-import { EDGE } from "../../core/index.ts";
+import { EDGE, sameRect } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { supportedDestinations } from "./behaviourDestinations.ts";
 import { type BehaviourWorld, flightAxis } from "./behaviourReach.ts";
@@ -28,33 +28,26 @@ function geometry(world: BehaviourWorld): Geometry {
     solids: world.solids,
   };
 }
-function sameRect(a: Rect | undefined, b: Rect | undefined): boolean {
-  return (
-    a === b ||
-    (a !== undefined &&
-      b !== undefined &&
-      a.x === b.x &&
-      a.y === b.y &&
-      a.width === b.width &&
-      a.height === b.height)
-  );
+function sameOptionalRect(a: Rect | undefined, b: Rect | undefined): boolean {
+  return a === b || (a !== undefined && b !== undefined && sameRect(a, b));
 }
 function sameGeometry(a: Geometry, world: BehaviourWorld): boolean {
   const platforms = world.platforms ?? [],
     hazards = world.hazards ?? [];
   return (
     a.solids === world.solids &&
-    sameRect(a.bounds, world.traversalFrame?.bounds) &&
+    sameOptionalRect(a.bounds, world.traversalFrame?.bounds) &&
     a.platforms.length === platforms.length &&
     a.hazards.length === hazards.length &&
     a.platforms.every(
       (item, i) =>
         item.owner === platforms[i]!.owner &&
         item.collision === platforms[i]!.collision &&
-        sameRect(item.rect, platforms[i]!.rect),
+        sameOptionalRect(item.rect, platforms[i]!.rect),
     ) &&
     a.hazards.every(
-      (item, i) => item.owner === hazards[i]!.owner && sameRect(item.rect, hazards[i]!.rect),
+      (item, i) =>
+        item.owner === hazards[i]!.owner && sameOptionalRect(item.rect, hazards[i]!.rect),
     )
   );
 }

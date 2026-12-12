@@ -1,7 +1,7 @@
 import { clampFromMinimum, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
-import { collisionCandidates, EDGE } from "../../core/index.ts";
+import { collisionCandidates, EDGE, sameRect } from "../../core/index.ts";
 import type { ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { type BehaviourPlatformFrame, type BehaviourWorld, flightAxis } from "./behaviourReach.ts";
 import {
@@ -187,10 +187,6 @@ export interface FlyLandingState {
     readonly rect: Rect;
     readonly localX: number;
   };
-}
-
-function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 // Failed proofs are reusable only while actual support and hazard geometry remains unchanged.
