@@ -16,6 +16,11 @@ import {
   measureFormRowPaint,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRowInk";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
+import {
+  type FrameAxes,
+  frameBox,
+  readFrameAxes,
+} from "@andornaut/game-kit/runtime/web/view/dom/frameAxes";
 
 import { UI_FONT_FACE } from "../layout/index.ts";
 import type { CardFrame } from "./cardFrame.ts";
@@ -50,7 +55,7 @@ function valueTrack(ink: FormRowInkContext, group: SwitchList): number {
 // fonts: first at the layout's height so their text wraps at its placed width, then each at its
 // parts' height with its ink spacing and value stack, then with its painted bounds. A
 // start-aligned list centres each value stack on its row.
-function placeList(ink: FormRowInkContext, group: SwitchList) {
+function placeList(axes: FrameAxes, ink: FormRowInkContext, group: SwitchList) {
   const { layout, list } = group;
   const { unit } = ink;
   const window = list.element.ownerDocument.defaultView!;
@@ -75,7 +80,7 @@ function placeList(ink: FormRowInkContext, group: SwitchList) {
   place(rows.map(({ element }) => ({ element })));
   rows.forEach((row) => row.setInkSpacing(measureFormRowPaint(ink, row).ink));
   const boxHeight = (element: Element | null) =>
-    element === null ? 0 : element.getBoundingClientRect().height / unit;
+    element === null ? 0 : frameBox(axes, element).height / unit;
   const sized = rows.map((row) => {
     const { valueHeight = 0 } = measureFormRowPaint(ink, row);
     const parts = [FORM_ROW_ICON_CLASS, FORM_ROW_TEXT_CLASS].map((name) =>
@@ -129,7 +134,8 @@ export function watchSwitchRows(frame: CardFrame, groups: readonly SwitchList[])
     }
     const unit = readUnit(frame.content);
     const ink = { fontFace: UI_FONT_FACE, measure: canvas, unit };
-    const lists = groups.map((group) => placeList(ink, group));
+    const axes = readFrameAxes(document);
+    const lists = groups.map((group) => placeList(axes, ink, group));
     if (lists.some((list) => list === undefined)) {
       return;
     }

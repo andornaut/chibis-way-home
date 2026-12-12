@@ -183,14 +183,29 @@ it("shows each Settings switch's state as aria-checked and its decorative state 
   expect(SWITCHES.map(switchArt)).toEqual(glyphs);
 });
 
-it("re-places a measured Settings switch in place as its state word changes", () => {
+it.each([0, 90, -90])("places Settings and Cheats switch rows in frame axes at %i°", (turn) => {
   const view = settingsCard(false);
-  const content = view.dialog.querySelector<HTMLElement>(".ui-card-content")!;
-  vi.spyOn(content, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 656, 120));
-  const lists = [...content.querySelectorAll<HTMLElement>(".ui-form-rows")];
-  lists.forEach((list) => {
-    list.style.width = "320px";
-  });
+  const cheats = createCheatsCard(document, "cheats", CHEATS);
+  const toClient = (width: number, height: number) => {
+    if (turn === 90) {
+      return new DOMRect(SCREEN.height - height, 0, height, width);
+    }
+    if (turn === -90) {
+      return new DOMRect(0, SCREEN.width - width, height, width);
+    }
+    return new DOMRect(0, 0, width, height);
+  };
+  const oldTransform = document.body.style.transform;
+  document.body.style.transform =
+    turn === 0 ? "none" : `matrix(0, ${turn / 90}, ${-turn / 90}, 0, 0, 0)`;
+  const placeRows = (content: HTMLElement) => {
+    const lists = [...content.querySelectorAll<HTMLElement>(".ui-form-rows")];
+    lists.forEach((list) => {
+      list.style.width = "320px";
+    });
+    refitWithin(content);
+    expect(lists.every((list) => list.hasAttribute(FORM_ROWS_PROJECTED_ATTRIBUTE))).toBe(true);
+  };
   const context = {
     font: "",
     measureText(text: string) {
@@ -201,14 +216,20 @@ it("re-places a measured Settings switch in place as its state word changes", ()
     },
   } as unknown as CanvasRenderingContext2D;
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
-  // Rendered boxes: a row as high as it is placed, one line per text part, and a value stack of
-  // the switch, its gap and its state word's line less the word's ink inset.
+  // Synthetic boxes exercise wrapped text height, and the ink inset still changes the value
+  // stack's height when the state word changes.
   const length = (element: Element, property: string) =>
     Number.parseFloat((element as HTMLElement).style.getPropertyValue(property)) || 0;
   const rendered = Element.prototype.getBoundingClientRect;
   const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
     this: Element,
   ) {
+    if (this === document.body) {
+      return toClient(SCREEN.width, SCREEN.height);
+    }
+    if (this.matches(".ui-card-content")) {
+      return toClient(656, 140);
+    }
     const row = this.closest(".ui-form-row");
     if (row === null) {
       return rendered.call(this);
@@ -219,25 +240,32 @@ it("re-places a measured Settings switch in place as its state word changes", ()
         : this.matches(".ui-form-row-value")
           ? 42 - length(row, "--ui-form-state-inset-px")
           : this.matches(".ui-form-row-text")
-            ? 40
+            ? 64
             : 20;
-    return new DOMRect(0, 0, 100, height);
+    return toClient(100, height);
   });
   try {
     const fps = view.switches.fps;
     view.showSwitches(() => false);
-    refitWithin(content);
-    expect(lists.every((list) => list.hasAttribute(FORM_ROWS_PROJECTED_ATTRIBUTE))).toBe(true);
+    placeRows(view.frame.content);
+    expect(length(fps, "--ui-form-row-height")).toBe(64);
     const before = fps.style.getPropertyValue("--ui-form-value-offset");
     expect(before).not.toBe("");
     fps.focus();
     view.showSwitches((setting) => setting === "fps");
-    refitWithin(content);
+    refitWithin(view.frame.content);
     expect(fps.style.getPropertyValue("--ui-form-value-offset")).not.toBe(before);
     expect(document.activeElement).toBe(fps);
     expect(fps.getAttribute("aria-checked")).toBe("true");
     expect(description(fps)).toBe(WORDS.descriptions.fps);
+
+    document.body.replaceChildren(cheats.root);
+    placeRows(cheats.frame.content);
+    expect(length(cheats.invincibility, "--ui-form-row-height")).toBe(64);
   } finally {
+    view.dispose();
+    cheats.dispose();
+    document.body.style.transform = oldTransform;
     boxes.mockRestore();
     getContext.mockRestore();
   }
