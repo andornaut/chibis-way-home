@@ -29,7 +29,7 @@ it("retains the game's ordered HTML, loading, atlas, offline and security pipeli
     "game-kit-hashed-icons",
     "game-kit-web-manifest",
     "game-kit-public-files",
-    "chibis-way-home-precache-art",
+    "chibis-way-home-update-groups",
     "game-kit-precache",
     "game-kit-security-headers",
   ];
