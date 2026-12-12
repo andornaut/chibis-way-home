@@ -589,6 +589,26 @@
     },
     {
       "encounters": 0,
+      "grade": 4,
+      "id": "blue-city-planter--crosswalk",
+      "kind": "pair",
+      "layout": "005a2209f4ce02de",
+      "modules": ["city-planter", "crosswalk"],
+      "proof": {
+        "kind": "ordinary",
+        "tuning": "63028676eb5663ac",
+        "version": 1
+      },
+      "route": "b0e517f238529c63",
+      "slots": {
+        "door": 0,
+        "event": 0
+      },
+      "trace": "b0d75813b93cd834:9431",
+      "work": 9431
+    },
+    {
+      "encounters": 0,
       "grade": 3,
       "id": "blue-city-roof-stair-ascent--city-roof-drop-channel",
       "kind": "pair",
@@ -718,12 +738,12 @@
     {
       "arena": "arena-dog-city-boundary",
       "evidence": {
-        "arenaIndex": 7,
-        "bossIndex": 28,
-        "plan": "ba08cf7b09d71556",
+        "arenaIndex": 8,
+        "bossIndex": 36,
+        "plan": "d5140c32c5bc7397",
         "retries": 0,
         "seed": 2,
-        "trace": "1e0f546aeca4e06c:37769"
+        "trace": "ceb665dd3f086aa4:107015"
       },
       "inputs": {
         "data": "34ca8cc56135d25c",
