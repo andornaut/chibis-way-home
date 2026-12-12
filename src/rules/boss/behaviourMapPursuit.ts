@@ -1,6 +1,6 @@
-// Ground pursuit route choice on the boss's movement map. The map picks the next edge of the
-// fastest path to Chibi's node, or the reachable spot nearest him to pace at; the existing
-// traversal kernel executes and proves every leg.
+// Ground pursuit picks the next edge on the fastest path to Chibi, or paces at the nearest
+// reachable spot. The traversal kernel executes and proves every leg.
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
 import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import { overlapsWithin } from "@andornaut/game-kit/runtime/rect";
 import {
@@ -230,7 +230,7 @@ export function pursuitMapMask(
         const bounds = check.boundsAt?.(end);
         return (
           bounds !== undefined &&
-          [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) &&
+          hasFiniteFields(["x", "y", "width", "height"], bounds) &&
           !overlapsWithin(EDGE, bounds, edge.sweep)
         );
       });

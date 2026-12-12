@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import type { BehaviourMotion, BehaviourPlan } from "../../data/types/index.ts";
 
 export interface PursuitKinds {
@@ -13,10 +15,10 @@ export interface PursuitKinds {
 const pursuitKindsCache = new WeakMap<BehaviourPlan, PursuitKinds>();
 
 export function pursuitKinds(plan: BehaviourPlan): PursuitKinds {
-  const cached = pursuitKindsCache.get(plan);
-  if (cached) {
-    return cached;
-  }
+  return getOrInsertComputed(plan, () => computePursuitKinds(plan), pursuitKindsCache);
+}
+
+function computePursuitKinds(plan: BehaviourPlan): PursuitKinds {
   let flight = false;
   let flyGateway: string | undefined;
   let groundTraversal = false;
@@ -37,7 +39,5 @@ export function pursuitKinds(plan: BehaviourPlan): PursuitKinds {
       }
     }
   }
-  const kinds = { flight, flyGateway, groundTraversal, groundTraversalMotion, overhead };
-  pursuitKindsCache.set(plan, kinds);
-  return kinds;
+  return { flight, flyGateway, groundTraversal, groundTraversalMotion, overhead };
 }

@@ -1,3 +1,4 @@
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import type {
   CrumblingDefinition,
@@ -37,7 +38,7 @@ export function crumblingDefinitions(
     validateCrumblingProfile(profile);
     if (
       !volume ||
-      ![volume.x, volume.y, volume.width, volume.height].every(Number.isFinite) ||
+      !hasFiniteFields(["x", "y", "width", "height"], volume) ||
       volume.width <= 0 ||
       volume.height <= 0
     ) {

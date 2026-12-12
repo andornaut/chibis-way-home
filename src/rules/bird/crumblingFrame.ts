@@ -1,3 +1,4 @@
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import {
   beginCrumblingStep,
@@ -29,7 +30,7 @@ function actualActors<ActorId>(request: CrumblingFrameRequest<ActorId>): void {
     }
     seen.add(actorId);
     if (
-      ![body.x, body.y, body.width, body.height].every(Number.isFinite) ||
+      !hasFiniteFields(["x", "y", "width", "height"], body) ||
       body.width <= 0 ||
       body.height <= 0
     ) {

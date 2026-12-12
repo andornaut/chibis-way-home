@@ -1,6 +1,6 @@
-// Chibi's adapters onto game-kit's movement and air maps: profiles derived from each boss's own
-// movement data, the static terrain of one area, and the masks that disable dynamic terrain per
-// query. Ground pursuit reads `pursuitGroundMap`.
+// Adapts boss movement profiles, static terrain and dynamic terrain masks to Game Kit maps.
+// Ground pursuit reads `pursuitGroundMap`.
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
 import {
   overlapsWithin,
   spansOverlapWithin,
@@ -185,7 +185,7 @@ interface RectGrid {
 
 function rectGrid(rects: readonly (Rect | undefined)[]): RectGrid {
   const finite = (rect: Rect | undefined): rect is Rect =>
-    rect !== undefined && [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite);
+    rect !== undefined && hasFiniteFields(["x", "y", "width", "height"], rect);
   const all = rects.map((_, i) => i);
   const always = all.filter((i) => !finite(rects[i]));
   const placed = rects.filter(finite);

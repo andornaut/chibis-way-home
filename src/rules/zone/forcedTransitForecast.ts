@@ -1,3 +1,5 @@
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
+
 import { EDGE, sameRect, STEP_SECONDS } from "../../core/index.ts";
 import type { BirdTuning, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import {
@@ -50,10 +52,6 @@ export interface ForcedTransitForecast {
   readonly carrier: ForcedTransitCarrier;
   readonly context: ForcedTransitForecastContext;
   readonly ordinaryBody?: ForcedTransitTakeoffBody;
-}
-
-function finiteRect(rect: Rect): boolean {
-  return [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite);
 }
 
 function predictable(carrier: ForcedTransitCarrier): boolean {
@@ -121,7 +119,7 @@ export function forecastForcedTransit(
     !second ||
     !sameRect(first.before, carrier.rect, EDGE) ||
     !sameRect(first.after, second.before, EDGE) ||
-    !finiteRect(second.after)
+    !hasFiniteFields(["x", "y", "width", "height"], second.after)
   ) {
     return undefined;
   }

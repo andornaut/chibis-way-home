@@ -1,3 +1,5 @@
+import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
+
 import { EDGE, rectAt, STEP_SECONDS } from "../core/index.ts";
 import type { BirdTuning, Rect, ZoneLayout } from "../data/types/index.ts";
 import { ordinaryHorizontalVelocity } from "../rules/bird/index.ts";
@@ -44,7 +46,7 @@ function physicalGap(layout: ZoneLayout, areaName: string, support: Surface): bo
   if (
     [...solids, ...ledges].some(
       (rect) =>
-        ![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite) ||
+        !hasFiniteFields(["x", "y", "width", "height"], rect) ||
         rect.width <= 0 ||
         rect.height <= 0,
     )
