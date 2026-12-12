@@ -16,6 +16,12 @@ import {
   type ZoneInput,
   type ZoneState,
 } from "../rules/zone/zone.ts";
+import {
+  requiredRouteObservation,
+  requiredRouteTargetReached,
+  surfaceAt,
+  zoneSurfaces,
+} from "../sim/index.ts";
 import { CATALOGUE, HITBOXES, TILESETS } from "../testing/art.ts";
 import { chunkThemePlan } from "../testing/chunkWalkCases.ts";
 import { BIRD } from "./bird.ts";
@@ -37,7 +43,7 @@ const PAIR = "blue-city-planter--crosswalk";
 const CROSSWALK_ROUTE_TICKS = 731;
 
 function fixture() {
-  const { chunk } = composePair(
+  const { chunk, id, route } = composePair(
     { frame: ZONE_FRAMES.blue, grades: PAIR_GRADES, rules: MODULE_RULES, zone: "blue" },
     MODULES["city-planter"]!,
     MODULES.crosswalk!,
@@ -55,9 +61,11 @@ function fixture() {
   return {
     area,
     chunk,
+    id,
     layout,
     object,
     rect: timedHazardRect(object, object.origin),
+    route,
     signal,
     strip,
   };
@@ -121,13 +129,21 @@ describe("crosswalk module", () => {
     expect(pairs.filter(({ id }) => id !== PAIR)).toEqual([]);
   });
 
-  it("waits on the near kerb for Walk, crosses without meeting traffic and exits", () => {
+  it("lands on the planter, waits on the near kerb for Walk and exits safely", () => {
     const f = fixture();
+    expect(f.id).toBe(PAIR);
+    const planter = { at: { col: 14, row: 77 } };
+    expect(f.route.targets).toContainEqual(planter);
+    const surfaces = zoneSurfaces(ordinary, f.layout);
+    const target = surfaceAt(TILE, surfaces, f.layout.start.area, planter.at);
+    expect(target).toBeDefined();
     const kerb = f.rect.x - ordinary.width - TILE;
     const exitGoal = f.chunk.cols * TILE;
     const jump = { until: 0 };
     let zone = startZone(ordinary, f.layout, 1);
     let stage: "approach" | "wait" | "cross" = "approach";
+    let planterTick: number | undefined;
+    let walkTick: number | undefined;
     let sawStop = false;
     let previous = tagOf(f, zone);
     let tick = 0;
@@ -138,12 +154,23 @@ describe("crosswalk module", () => {
       }
       sawStop ||= stage === "wait" && tag === "stop";
       // Commit only on the observed change to Walk.
-      if (stage === "wait" && sawStop && previous !== "walk" && tag === "walk") {
+      if (stage === "wait" && sawStop && previous === "stop" && tag === "walk") {
         stage = "cross";
+        walkTick = tick;
       }
       previous = tag;
       zone = step(f, zone, toward(f, zone, stage === "cross" ? exitGoal : kerb, jump, tick));
       expect(zone.death, stage).toBeUndefined();
+      if (
+        planterTick === undefined &&
+        requiredRouteTargetReached(
+          target,
+          undefined,
+          requiredRouteObservation(ordinary, f.layout, surfaces, zone),
+        )
+      ) {
+        planterTick = tick + 1;
+      }
       if (overlapsStrip(f, zone)) {
         expect(effectiveHazardPhase(f.object, zone.behaviours[f.strip])).not.toBe("active");
       }
@@ -151,7 +178,10 @@ describe("crosswalk module", () => {
         break;
       }
     }
-    console.info(`${PAIR} route ticks`, tick + 1);
+    console.info(`${PAIR} route ticks`, { clear: tick + 1, planter: planterTick, walk: walkTick });
+    expect(planterTick).toBeDefined();
+    expect(walkTick).toBeDefined();
+    expect(planterTick!).toBeLessThan(walkTick!);
     expect(zone.cleared).toBe(true);
     expect(tick + 1).toBeLessThanOrEqual(CROSSWALK_ROUTE_TICKS);
   });
