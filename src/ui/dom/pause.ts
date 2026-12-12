@@ -20,12 +20,7 @@ import {
   skillHudItems,
   skillHudWidth,
 } from "../layout/index.ts";
-import {
-  type ActionsContext,
-  type ActionsGridContext,
-  type ActionsView,
-  createActions,
-} from "./actions.ts";
+import { type ActionsView, createActions } from "./actions.ts";
 import { type CardFrame, createCardFrame, setTextButtonLabel, textButton } from "./card.ts";
 import { UI_COVERED } from "./layer.ts";
 import { watchLayout } from "./refit.ts";
@@ -80,7 +75,7 @@ export interface PauseCardView {
   readonly close: HTMLButtonElement;
   readonly dialog: HTMLElement;
   readonly frame: CardFrame;
-  // The menu's action group: one stack, or a grid of two columns above the centred primary.
+  // The title Menu keeps its navigation stack in the body.
   readonly menu: ActionsView;
   readonly root: HTMLElement;
 }
@@ -145,9 +140,7 @@ export function createPauseView(document: Document, id: string, words: PauseWord
   ) as Record<PauseCardButton, HTMLButtonElement>;
   const menu = createActions(document, [], {
     className: "ui-card-actions",
-    context: STACK,
-    grid: () =>
-      buttons.home.hidden ? undefined : { ...GRID, locked: (button) => button === buttons.resume },
+    context: { axis: "stack" },
   });
   frame.content.append(menu.element);
   const card: PauseCardView = {
@@ -282,12 +275,7 @@ export function showSkillButton(
   button.toggleAttribute("data-ready", state.ready);
 }
 
-// The four-action menu is one stack of content-sized faces. With Back to title shown, the five
-// actions fill two columns when their labels fit, with the primary centred on its own last row.
-const STACK: ActionsContext = { axis: "stack" };
-const GRID: ActionsGridContext = { cellWidth: "row-fill", columns: 2 };
-
-// Vertical menu actions keep the primary last in both reading and visual order.
+// The primary is last in reading and visual order.
 export function pauseMenuActions(words: PauseWords["card"]): readonly {
   readonly key: PauseCardButton;
   readonly label: string;
@@ -314,9 +302,20 @@ export function showPauseMenu(
   buttons.home.hidden = !homeShown;
   buttons.achievements.hidden = false;
   const { achievements, cheats, home, resume, settings } = buttons;
-  menu.element.append(achievements, cheats, settings, home, resume);
-  // The frame gives the group its room, then takes its height.
-  frame.layout();
-  menu.arrange();
+  const actions = [achievements, cheats, settings, home, resume];
+  menu.element.hidden = homeShown;
+  if (homeShown) {
+    if (!frame.frame.footer.element.contains(achievements)) {
+      frame.setFooter(actions, undefined, { cellWidth: "row-fill", columns: 2 });
+    }
+  } else {
+    if (!menu.element.contains(achievements)) {
+      menu.element.append(...actions);
+      frame.setFooter([]);
+    }
+    // The frame gives the title stack its room, then takes its height.
+    frame.layout();
+    menu.arrange();
+  }
   frame.layout();
 }

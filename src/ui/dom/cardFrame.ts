@@ -9,6 +9,7 @@ import { mountModalCard } from "@andornaut/game-kit/runtime/web/ui/dom/modalCard
 import {
   createModalFrame,
   type DomModalFrameContext,
+  type ModalFrameParts,
   type ModalFrameView,
 } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
@@ -143,6 +144,11 @@ export interface CardFrameOptions {
   readonly width: CardWidth;
 }
 
+type FooterGrid = Extract<
+  ModalFrameParts["footer"],
+  { actions: readonly unknown[] }
+>["fallbackGrid"];
+
 export interface CardFrame {
   readonly backdrop: HTMLElement;
   readonly close?: HTMLButtonElement;
@@ -162,10 +168,11 @@ export interface CardFrame {
   // its first.
   layout(): ModalFrameLayout | undefined;
   // Pins actions in the card's footer below its scrolling body, in screen order with any middle
-  // slot.
+  // slot. Omit the footer by passing no actions.
   setFooter(
     actions: readonly HTMLElement[],
     context?: ActionsContext | (() => ActionsContext),
+    fallbackGrid?: FooterGrid,
   ): void;
 }
 
@@ -241,6 +248,7 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
     | {
         readonly actions: readonly HTMLElement[];
         readonly context?: ActionsContext | (() => ActionsContext);
+        readonly fallbackGrid?: FooterGrid;
       }
     | undefined;
   const place = (titleHeight?: number) =>
@@ -268,6 +276,7 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
           : {
               footer: {
                 actions: measuredActions(frame.footer, footer.actions),
+                ...(footer.fallbackGrid === undefined ? {} : { fallbackGrid: footer.fallbackGrid }),
                 ...(footer.context === undefined
                   ? {}
                   : {
@@ -310,10 +319,22 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
     layout,
     presses,
     root,
-    setFooter(actions, context) {
-      frame.footer.element.append(...actions);
-      presses.add(frame.footer);
-      footer = { actions, ...(context === undefined ? {} : { context }) };
+    setFooter(actions, context, fallbackGrid) {
+      if (actions.length === 0) {
+        presses.remove(frame.footer);
+        footer?.actions
+          .filter((action) => action.parentElement === frame.footer.element)
+          .forEach((action) => action.remove());
+        footer = undefined;
+      } else {
+        frame.footer.element.append(...actions);
+        presses.add(frame.footer);
+        footer = {
+          actions,
+          ...(context === undefined ? {} : { context }),
+          ...(fallbackGrid === undefined ? {} : { fallbackGrid }),
+        };
+      }
       layout();
     },
     title: frame.title,
