@@ -15,6 +15,7 @@ import {
   srgbToOklab,
   srgbToOklch,
 } from "@andornaut/art-kit/build/colour";
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 import { THEMES } from "./zoneThemes.ts";
 
@@ -59,8 +60,8 @@ const MATERIALS: Readonly<Record<string, readonly [string, Layer, Role, string]>
   "bg-woodland-near-wood": ["woodland", "near", "shade", "zone-peach"],
 };
 
-const LAYERS = Object.keys(RANK) as Layer[];
-const ROLE_NAMES = Object.keys(ROLES) as Role[];
+const LAYERS = keysOf(RANK);
+const ROLE_NAMES = keysOf(ROLES);
 const RAD_TO_DEG = 180 / Math.PI;
 
 function lookup<T>(table: Readonly<Record<string, T>>, key: string): T {
