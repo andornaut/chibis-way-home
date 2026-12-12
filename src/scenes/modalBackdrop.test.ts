@@ -10,10 +10,13 @@ const capture = vi.hoisted(() => ({ mount: vi.fn() }));
 vi.mock("@andornaut/game-kit/runtime/view/phaser/modalBackdrop", () => ({
   mountModalBackdrop: capture.mount,
 }));
-vi.mock("phaser", () => ({
-  Core: { Events: { POST_RENDER: "postrender" } },
-  Scenes: { Events: { ADDED_TO_SCENE: "addedtoscene" } },
-}));
+vi.mock("phaser", async () => {
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
+  return {
+    Core: { Events: { POST_RENDER: "postrender" } },
+    Scenes: { Events: { ADDED_TO_SCENE: PHASER_EVENTS.Scenes.Events.ADDED_TO_SCENE } },
+  };
+});
 vi.mock("./scenePalette.ts", () => ({
   palette: () => paletteData,
   paletteColour: () => 0x181425,

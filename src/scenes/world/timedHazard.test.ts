@@ -14,7 +14,13 @@ import { objectLayout } from "../../rules/stage/tiles.ts";
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { createPhaseTileArt, createTimedHazardArt } from "./timedHazard.ts";
 
-vi.mock("phaser", () => ({ Scene: class {}, Scenes: { Events: { PRE_RENDER: "prerender" } } }));
+vi.mock("phaser", async () => {
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
+  return {
+    Scene: class {},
+    Scenes: { Events: { PRE_RENDER: PHASER_EVENTS.Scenes.Events.PRE_RENDER } },
+  };
+});
 vi.mock("../../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({}) }));
 
 import type { ArtManifest } from "../../assets/index.ts";

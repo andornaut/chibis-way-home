@@ -8,7 +8,13 @@ import { initialCrumblingWorld } from "../../rules/bird/crumbling.ts";
 import type { ZoneCrumblingWorld } from "../../rules/zone/zoneCrumbling.ts";
 import type { Tileset } from "../../stage/index.ts";
 
-vi.mock("phaser", () => ({ Scene: class {}, Scenes: { Events: { PRE_RENDER: "prerender" } } }));
+vi.mock("phaser", async () => {
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
+  return {
+    Scene: class {},
+    Scenes: { Events: { PRE_RENDER: PHASER_EVENTS.Scenes.Events.PRE_RENDER } },
+  };
+});
 vi.mock("../../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({}) }));
 
 import type { ZoneState } from "../../rules/zone/zone.ts";

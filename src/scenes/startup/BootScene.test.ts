@@ -25,16 +25,7 @@ vi.mock("phaser", async () => {
     ...PHASER_EVENTS,
     Scene: class {
       constructor() {
-        const stub = sceneStub(vi.fn);
-        // The loader state the kit's loader watch reads.
-        Object.assign(stub.load, {
-          isLoading: () => false,
-          list: new Set(),
-          maxRetries: 2,
-          start: vi.fn(),
-          xhr: { timeout: 30000 },
-        });
-        Object.assign(this, stub);
+        Object.assign(this, sceneStub(vi.fn));
       }
     },
     Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } },

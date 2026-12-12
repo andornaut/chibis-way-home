@@ -13,13 +13,16 @@ import { TEXT } from "../data/text.ts";
 import { foregroundInput } from "../ui/binding/index.ts";
 import { createUiLayer, type RoomView, type UiLayer } from "../ui/index.ts";
 
-vi.mock("phaser", () => ({
-  Core: { Events: { POST_RENDER: "postrender" } },
-  Input: {},
-  Scale: {},
-  Scene: class {},
-  Scenes: { Events: { PRE_RENDER: "prerender" } },
-}));
+vi.mock("phaser", async () => {
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
+  return {
+    Core: { Events: { POST_RENDER: "postrender" } },
+    Input: {},
+    Scale: {},
+    Scene: class {},
+    Scenes: { Events: { PRE_RENDER: PHASER_EVENTS.Scenes.Events.PRE_RENDER } },
+  };
+});
 vi.mock("./save.ts", () => ({
   activeSkill: () => undefined,
   grantSkill: vi.fn(),

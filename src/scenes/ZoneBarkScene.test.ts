@@ -12,7 +12,13 @@ import { barkOwnerOnscreen } from "../presentation/index.ts";
 import { DIALOGUE_SCREEN, dialogueNameTab, dialogueParagraphs } from "../ui/index.ts";
 
 const portraits = vi.hoisted(() => ({ cut: vi.fn((_scene: unknown, art: string) => art) }));
-vi.mock("phaser", () => ({ Scene: class {}, Scenes: { Events: { PRE_RENDER: "prerender" } } }));
+vi.mock("phaser", async () => {
+  const { PHASER_EVENTS } = await import("@andornaut/game-kit/test/phaser/loaderStub");
+  return {
+    Scene: class {},
+    Scenes: { Events: { PRE_RENDER: PHASER_EVENTS.Scenes.Events.PRE_RENDER } },
+  };
+});
 vi.mock("./domUi.ts", () => ({
   artFrameUrl: (scene: unknown, art: string) =>
     Promise.resolve(`blob:${portraits.cut(scene, art)}`),
