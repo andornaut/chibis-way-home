@@ -81,6 +81,7 @@
 import { frameToRgba, paste, rgbaToFrame, rotateNearest } from "@andornaut/art-kit/build/raster";
 import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
 import { easeProgress } from "@andornaut/game-kit/runtime/motion";
+import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 
 import { run } from "./cli.ts";
 import { frameImage, writeImage } from "./imageArt.ts";
@@ -278,7 +279,7 @@ export function draw({
     // up and back from the top of his back, its root behind the head
     const a = radians(val);
     // foreshortened as it comes down: 19px pointing up, 14px level
-    const ln = 14 + 5 * Math.min(1.0, Math.max(0.0, (val - 186) / 50));
+    const ln = 14 + 5 * clamp01((val - 186) / 50);
     const sx = C - 5;
     const sy = bcy - bh * 0.45;
     cel(
