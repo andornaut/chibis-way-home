@@ -1,8 +1,11 @@
+// @vitest-environment happy-dom
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { setImmediate } from "node:timers/promises";
 
 import { BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
-import { wireInstallButton } from "@andornaut/game-kit/runtime/web/pwa/dom/installButton";
-import { watchInstall } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
+import { DEFAULT_SERVICE_WORKER_URL } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import { setupLandingPage } from "@andornaut/game-kit/runtime/web/pwa/dom/landingPage";
 import { describe, expect, it, vi } from "vitest";
 
 import manifest from "../../public/art/manifest.json" with { type: "json" };
@@ -16,12 +19,12 @@ import { escaped } from "./actionHelp.ts";
 
 // The home page and the nav bar are static files, so what they state is checked against the
 // game here.
-const HOME_PAGE = new URL("../../pages/index.html", import.meta.url);
-const NAV_SCRIPT = new URL("../../public/nav.js", import.meta.url);
-const PLAY_PAGE = new URL("../../pages/play/index.html", import.meta.url);
-const WEB_MANIFEST = new URL("../../public/manifest.webmanifest", import.meta.url);
-const HOME_SCRIPT = new URL("./main.ts", import.meta.url);
-const GAME_PWA_SCRIPT = new URL("../pwa/index.ts", import.meta.url);
+const HOME_PAGE = resolve(import.meta.dirname, "../../pages/index.html");
+const NAV_SCRIPT = resolve(import.meta.dirname, "../../public/nav.js");
+const PLAY_PAGE = resolve(import.meta.dirname, "../../pages/play/index.html");
+const WEB_MANIFEST = resolve(import.meta.dirname, "../../public/manifest.webmanifest");
+const HOME_SCRIPT = resolve(import.meta.dirname, "./main.ts");
+const GAME_PWA_SCRIPT = resolve(import.meta.dirname, "../pwa/index.ts");
 
 const pageText = async () =>
   homePageHtml(TEXT, await readFile(HOME_PAGE, "utf8")).replaceAll(/\s+/gu, " ");
@@ -187,48 +190,89 @@ describe("the home page's install offer", () => {
     );
   });
 
-  it("shows Install in Chrome without a held prompt and opens the Chrome steps", async () => {
+  async function mountInstallOffer() {
+    const page = document.implementation.createHTMLDocument();
+    const markup = page.createElement("template");
+    markup.innerHTML = homePageHtml(TEXT, await readFile(HOME_PAGE, "utf8"));
+    const button = markup.content.querySelector<HTMLButtonElement>("button#install")!;
+    const dialog = markup.content.querySelector<HTMLDialogElement>("dialog#install-steps")!;
+    page.body.append(button, dialog);
     const host = Object.assign(new EventTarget(), {
+      HTMLDialogElement,
+      document: page,
       matchMedia: () => ({ matches: false }),
       navigator: { maxTouchPoints: 0, userAgent: CHROME_DESKTOP },
     });
-    const sections = KINDS.map((kind) => ({ dataset: { steps: kind }, hidden: true }));
-    const dialog = Object.assign(new EventTarget(), {
-      close: vi.fn(),
-      querySelector: (selector: string) => {
-        const kind = /^\[data-steps="(\w+)"\]( h2)?$/u.exec(selector);
-        const section = sections.find(({ dataset }) => dataset.steps === kind?.[1]);
-        return section === undefined
-          ? null
-          : kind?.[2]
-            ? { id: `install-steps-${kind[1]}` }
-            : section;
+    expect(button.hidden).toBe(true);
+    setupLandingPage(
+      {
+        installId: "install",
+        register: false,
+        serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,
+        stepsId: "install-steps",
       },
-      querySelectorAll: () => sections,
-      setAttribute: vi.fn(),
-      showModal: vi.fn(),
-    });
-    const button = Object.assign(new EventTarget(), { hidden: true });
-    const flow = watchInstall(host);
-    const install = vi.spyOn(flow, "install");
-    wireInstallButton(
-      flow,
-      button as unknown as HTMLElement,
-      dialog as unknown as HTMLDialogElement,
+      host,
     );
+    return { button, dialog, host };
+  }
+
+  async function expectChromeSteps(dialog: HTMLDialogElement) {
+    await vi.waitFor(() => expect(dialog.open).toBe(true));
+    expect(
+      [...dialog.querySelectorAll<HTMLElement>("[data-steps]:not([hidden])")].map(
+        (section) => section.dataset.steps,
+      ),
+    ).toEqual(["chromiumDesktop"]);
+    expect(dialog.getAttribute("aria-labelledby")).toBe("install-steps-chromiumDesktop");
+  }
+
+  it("shows Install in Chrome without a held prompt and opens the Chrome steps", async () => {
+    const { button, dialog } = await mountInstallOffer();
+    const showModal = vi.spyOn(dialog, "showModal");
     expect(button.hidden).toBe(false);
-    button.dispatchEvent(new Event("click"));
-    expect(install).toHaveBeenCalledOnce();
-    await expect(install.mock.results[0]!.value).resolves.toBe("steps");
-    expect(dialog.showModal).toHaveBeenCalledOnce();
-    expect(sections.filter(({ hidden }) => !hidden).map(({ dataset }) => dataset.steps)).toEqual([
-      "chromiumDesktop",
-    ]);
-    expect(dialog.setAttribute).toHaveBeenCalledWith(
-      "aria-labelledby",
-      "install-steps-chromiumDesktop",
-    );
+    button.click();
+    await expectChromeSteps(dialog);
+    expect(showModal).toHaveBeenCalledOnce();
+
+    dialog.querySelector("button")!.click();
+    expect(dialog.open).toBe(false);
+    button.click();
+    await expectChromeSteps(dialog);
+    dialog.click();
+    expect(dialog.open).toBe(false);
   });
+
+  it.each(["accepted", "dismissed"] as const)(
+    "uses a held native prompt once when the choice is %s",
+    async (outcome) => {
+      const { button, dialog, host } = await mountInstallOffer();
+      const prompt = vi.fn(async () => {});
+      const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+        prompt,
+        userChoice: Promise.resolve({ outcome }),
+      });
+
+      host.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(button.hidden).toBe(false);
+      button.click();
+      expect(prompt).toHaveBeenCalledOnce();
+      if (outcome === "accepted") {
+        await vi.waitFor(() => expect(button.hidden).toBe(true));
+        expect(dialog.open).toBe(false);
+      } else {
+        // Let the native choice settle before checking that the next click goes to the steps.
+        await setImmediate();
+        expect(button.hidden).toBe(false);
+        expect(dialog.open).toBe(false);
+        button.click();
+        await expectChromeSteps(dialog);
+        expect(prompt).toHaveBeenCalledOnce();
+        host.dispatchEvent(new Event("appinstalled"));
+        expect(button.hidden).toBe(true);
+      }
+    },
+  );
 });
 
 it("pins the home router to the shared default used by game launch", async () => {
