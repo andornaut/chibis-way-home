@@ -89,8 +89,6 @@ export const THEME_COLOURS = {
   buttonDisabledFace: "clear",
   buttonDisabledText: "dslate",
   buttonFace: "clear",
-  buttonFocusFace: "yellow",
-  buttonFocusText: "ink",
   buttonPressedFace: "amber",
   buttonPressedText: "ink",
   buttonPrimaryFace: "clear",
