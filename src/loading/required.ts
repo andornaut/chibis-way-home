@@ -30,6 +30,7 @@ export const installationFailure = createLaunchFailureState();
 export function observeRequiredAttempt(
   retry: () => void | PromiseLike<void>,
   attempt: LoadingAttempts,
+  ready = () => true,
 ): () => void {
   return requiredLoading.observe({
     retry,
@@ -37,7 +38,7 @@ export function observeRequiredAttempt(
       const kind = attempt.state.kind;
       return kind === "failed"
         ? "failed"
-        : kind === "ready" || kind === "disposed"
+        : kind === "disposed" || (kind === "ready" && ready())
           ? "ready"
           : "loading";
     },

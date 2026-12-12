@@ -38,8 +38,12 @@ const failureHost = document.createElement("div");
 failureHost.className = "required-loading-host";
 let disposeUnsupported: (() => void) | undefined;
 
-// Install or select the routed build before importing Phaser. The shell owns the single
-// document launch and its progress while the game is still absent.
+let bootOwnsEntry = false;
+const handOffEntry = () => {
+  bootOwnsEntry = true;
+  requiredLoading.invalidate();
+};
+// Install or select the routed build before importing Phaser.
 const attempts = createLoadingAttempts({
   async load(attempt) {
     if (launch === undefined) {
@@ -66,7 +70,7 @@ const attempts = createLoadingAttempts({
     }
     const game = await import("./game.ts");
     if (attempt.isCurrent()) {
-      await game.bootstrap(attempt);
+      await game.bootstrap(attempt, handOffEntry);
     }
   },
   onState(state) {
@@ -76,22 +80,26 @@ const attempts = createLoadingAttempts({
     requiredLoading.invalidate();
   },
 });
-const stopAttempt = observeRequiredAttempt(() => {
-  operation = beginStartupChecks();
-  const navigation = new Promise<void>((resolve) => {
-    completeNavigation = resolve;
-  });
-  try {
-    window.location.reload();
-  } catch (error) {
-    operation.finish();
-    completeNavigation?.();
-    completeNavigation = undefined;
-    throw error;
-  }
-  // Fresh-document startup owns completion; this page must not report entry as ready.
-  return navigation;
-}, attempts);
+const stopAttempt = observeRequiredAttempt(
+  () => {
+    operation = beginStartupChecks();
+    const navigation = new Promise<void>((resolve) => {
+      completeNavigation = resolve;
+    });
+    try {
+      window.location.reload();
+    } catch (error) {
+      operation.finish();
+      completeNavigation?.();
+      completeNavigation = undefined;
+      throw error;
+    }
+    // Fresh-document startup owns completion; this page must not report entry as ready.
+    return navigation;
+  },
+  attempts,
+  () => bootOwnsEntry,
+);
 let stopFailure = () => {};
 if (parent !== null) {
   parent.append(failureHost);

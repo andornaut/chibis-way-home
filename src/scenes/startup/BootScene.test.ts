@@ -246,6 +246,7 @@ it.each([
   ["", "start"],
   ["?zone=street", "zone"],
 ])("requires UI readiness before reading progress and routing %s to %s", async (search, target) => {
+  const { requiredLoading } = await import("../../loading/required.ts");
   art.atlas = null;
   vi.stubGlobal("window", { location: { search } });
   let loaded!: (age: "current") => void;
@@ -272,6 +273,7 @@ it.each([
   });
   expect(startup.load).toHaveBeenCalledExactlyOnceWith();
   expect(scene.scene.start).not.toHaveBeenCalled();
+  expect(requiredLoading.state.kind).toBe("loading");
   loaded("current");
   await new Promise<void>((resolve) => {
     setImmediate(resolve);
@@ -281,6 +283,14 @@ it.each([
     ["achievementNotice"],
   ]);
   expect(scene.scene.start).toHaveBeenCalledExactlyOnceWith(target);
+  scene.events.emit("shutdown");
+  expect(requiredLoading.state.kind).toBe("loading");
+  scene.game.canvas.style.visibility = "hidden";
+  scene.game.events.emit("postrender");
+  expect(requiredLoading.state.kind).toBe("loading");
+  scene.game.canvas.style.visibility = "visible";
+  scene.game.events.emit("postrender");
+  expect(requiredLoading.state.kind).toBe("ready");
 });
 
 it("keeps stage previews independent of startup and saved progress", () => {
@@ -356,10 +366,12 @@ it("keeps failed required UI before all save mutation and retries its own entry 
   expect(requiredLoading.state.kind).toBe("failed");
   expect(startup.load).not.toHaveBeenCalled();
   expect(scene.scene.start).not.toHaveBeenCalled();
-  await requiredLoading.retry();
+  const retry = requiredLoading.retry();
   await new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+  scene.game.events.emit("postrender");
+  await retry;
   expect(startup.prepare).toHaveBeenCalledTimes(2);
   expect(startup.load).toHaveBeenCalledOnce();
   expect(scene.scene.start).toHaveBeenCalledExactlyOnceWith("start");
@@ -435,8 +447,9 @@ it("retries only a failed required atlas page before art initialization or save 
   scene.load.emit("start");
   scene.load.emit("load", required);
   scene.load.emit("complete");
-  await successfulRetry;
   await settle();
+  scene.game.events.emit("postrender");
+  await successfulRetry;
   expect(requiredLoading.state.kind).toBe("ready");
   expect(filter).toHaveBeenCalledOnce();
   expect(startup.prepare).toHaveBeenCalledOnce();
@@ -505,10 +518,12 @@ it("retains owned UI aliases through a font retry and creates remaining world al
   expect(requiredLoading.state.kind).toBe("failed");
   expect(created).toEqual(keys);
   expect(startup.load).not.toHaveBeenCalled();
-  await requiredLoading.retry();
+  const retry = requiredLoading.retry();
   await new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+  scene.game.events.emit("postrender");
+  await retry;
   expect(requiredLoading.state.kind).toBe("ready");
   expect(created).toEqual([...keys, "world-texture"]);
   for (const key of created) {

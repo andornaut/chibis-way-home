@@ -90,6 +90,8 @@ it.each(["play", "reloading", "disposed"] as const)(
     host(await import("./progress.ts"));
     await import("../play.ts");
     await settle();
+    const { requiredLoading } = await import("./required.ts");
+    expect(requiredLoading.state.kind).toBe("loading");
     expect(startup.launch).toHaveBeenCalledOnce();
     expect(startup.mount.mock.invocationCallOrder[0]).toBeLessThan(
       startup.launch.mock.invocationCallOrder[0]!,
@@ -102,6 +104,11 @@ it.each(["play", "reloading", "disposed"] as const)(
     await settle();
     expect(startup.importGame).toHaveBeenCalledTimes(outcome === "play" ? 1 : 0);
     expect(startup.bootstrap).toHaveBeenCalledTimes(outcome === "play" ? 1 : 0);
+    if (outcome === "play") {
+      expect(requiredLoading.state.kind).toBe("loading");
+      startup.bootstrap.mock.calls[0]![1]();
+      expect(requiredLoading.state.kind).toBe("ready");
+    }
   },
 );
 
@@ -194,10 +201,11 @@ it("retries a failed font in place after committed entry without reloading or re
     current = value;
   });
   let boot!: ProgressHandle;
-  startup.bootstrap.mockImplementationOnce(async (attempt: LoadingAttempt) => {
+  startup.bootstrap.mockImplementationOnce(async (attempt: LoadingAttempt, handOff: () => void) => {
     attempt.onCancel(retained);
     boot = progress.loadingProgress.begin();
     boot.progress(0.4);
+    handOff();
   });
   const element = host(progress);
   await import("../play.ts");

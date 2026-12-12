@@ -102,7 +102,7 @@ function retireGame(game: Game): Promise<void> {
   });
 }
 
-function startGame(attempt: LoadingAttempt): void {
+function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
   const startup = new AbortController();
   let owned: Game | undefined;
   attempt.onCancel(() => {
@@ -139,7 +139,7 @@ function startGame(attempt: LoadingAttempt): void {
     // card over the start screen or the celebration, and unlock notices over play and under every
     // card.
     scene: [
-      new BootScene(startup.signal),
+      new BootScene(startup.signal, handOffEntry),
       StartScene,
       OpeningScene,
       MapScene,
@@ -169,11 +169,11 @@ function startGame(attempt: LoadingAttempt): void {
     width: SCREEN.width,
   });
   owned = game;
-  installUpdateModalBridge(game);
   const gameHost = document.getElementById("game");
   if (gameHost) {
     game.events.once("destroy", mountDomUi(game, gameHost));
   }
+  installUpdateModalBridge(game);
   // The FPS counter, on the page outside the game's view.
   game.events.once(
     "destroy",
@@ -203,10 +203,10 @@ function startGame(attempt: LoadingAttempt): void {
 let started = false;
 
 // The page entry installs the document services before handing over to the game.
-export async function bootstrap(attempt: LoadingAttempt): Promise<void> {
+export async function bootstrap(attempt: LoadingAttempt, handOffEntry = () => {}): Promise<void> {
   await retirement;
   if (attempt.isCurrent() && !started) {
-    startGame(attempt);
+    startGame(attempt, handOffEntry);
     started = true;
   }
 }

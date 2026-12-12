@@ -1,10 +1,10 @@
-import { interceptPageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
 import { TOUCH } from "../data/touch.ts";
+import { requiredLoading } from "../loading/index.ts";
 import { startWakeLock, stopWakeLock, updateOffer, watchPromptShown } from "../pwa/index.ts";
 import { createGameActionRoot, kitCardFrame, TEXT_BUTTON_APPEARANCE } from "../ui/index.ts";
 import { frameInput } from "./cardModal.ts";
@@ -14,51 +14,18 @@ import { modalInput } from "./modalInput.ts";
 import type { PauseScene } from "./PauseScene.ts";
 import { settleSaves } from "./save.ts";
 
-// The game has entered play once BootScene launches the persistent pause scene; a prompt staged
-// earlier waits for it, so the card never shows over boot or the newer-save guard.
-const ENTERED = "pause";
+const PAUSE = "pause";
 
-// Runs the update scene while the Update now prompt shows, over whatever the player is in. A
-// prompt that waits for play to begin has no card to take Back, so the bridge intercepts the
-// page's Back (interceptPageBack) and cancels it, before any game back listener sees it; the kit's
-// card takes Back once the scene follows the prompt.
+// Runs the update scene while an offer is staged. The kit holds its card through required loading.
 export function installUpdateModalBridge(game: Game): void {
-  let waiting: (() => void) | undefined;
-  const unintercept = interceptPageBack(window, () => {
-    if (waiting === undefined) {
-      return false;
-    }
-    updateOffer.dismiss();
-    return true;
-  });
   const unsubscribe = watchPromptShown(updateOffer, (shown) => {
-    waiting?.();
-    waiting = undefined;
-    if (!shown) {
-      if (game.scene.isActive("update")) {
-        game.scene.stop("update");
-      }
-      return;
-    }
-    if (game.scene.isActive(ENTERED)) {
+    if (shown) {
       game.scene.start("update");
-      return;
+    } else if (game.scene.isActive("update")) {
+      game.scene.stop("update");
     }
-    const entered = () => {
-      if (game.scene.isActive(ENTERED)) {
-        waiting?.();
-        waiting = undefined;
-        game.scene.start("update");
-      }
-    };
-    game.events.on("poststep", entered);
-    waiting = () => game.events.off("poststep", entered);
   });
-  game.events.once("destroy", () => {
-    unintercept();
-    waiting?.();
-    unsubscribe();
-  });
+  game.events.once("destroy", unsubscribe);
 }
 
 // The kit's update offer card (mountUpdateOfferCard) over every other scene, in this game's small
@@ -113,6 +80,7 @@ export class UpdateScene extends Scene {
         id: "update-card",
         input: frameInput(input),
         layer: layer.modals,
+        loading: requiredLoading,
         outsideTap: { tapMaxDistance: TOUCH.tapMaxDistance },
         pause: () => this.pauseOthers(),
         save: settleSaves,
@@ -128,8 +96,8 @@ export class UpdateScene extends Scene {
 
   // Whether Pause already dims the world under its card.
   private pauseDimmed(): boolean {
-    const shown = this.scene.isActive(ENTERED) || this.scene.isPaused(ENTERED);
-    return shown && (this.scene.get(ENTERED) as PauseScene).modalBackdropShown();
+    const shown = this.scene.isActive(PAUSE) || this.scene.isPaused(PAUSE);
+    return shown && (this.scene.get(PAUSE) as PauseScene).modalBackdropShown();
   }
 
   // Pauses every other running scene but Pause and lets the screen sleep. Returns the resume of
@@ -139,7 +107,7 @@ export class UpdateScene extends Scene {
     const paused = scenes
       .getScenes(true)
       .map((scene) => scene.scene.key)
-      .filter((key) => key !== this.scene.key && key !== ENTERED);
+      .filter((key) => key !== this.scene.key && key !== PAUSE);
     paused.forEach((key) => scenes.pause(key));
     stopWakeLock();
     return () => {

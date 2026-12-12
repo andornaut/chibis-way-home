@@ -51,10 +51,12 @@ export class BootScene extends Scene {
   private loaderWatch?: LoaderWatch<string>;
   private readonly preparedUiArt = new Set<string>();
   private readonly startupSignal: AbortSignal | undefined;
+  private readonly handOffEntry: () => void;
 
-  constructor(startupSignal?: AbortSignal) {
+  constructor(startupSignal?: AbortSignal, handOffEntry = () => {}) {
     super("boot");
     this.startupSignal = startupSignal;
+    this.handOffEntry = handOffEntry;
   }
 
   // A production build loads game art from shared atlas pages. The HTML UI loads its font
@@ -189,8 +191,7 @@ export class BootScene extends Scene {
 
   private prepareStartup(): void {
     let live = true;
-    let stopReady = () => {};
-    let stopAttempt = () => {};
+    let enteringPlay = false;
     const attempts = createLoadingAttempts({
       load: async (attempt) => {
         const watch = this.loaderWatch;
@@ -209,13 +210,14 @@ export class BootScene extends Scene {
         this.prepareUiArt();
         await prepareDomUi(this);
       },
-      onReady: () => {
-        stopReady = requiredLoading.wait(() => {
-          if (live) {
-            void this.enterGame(() => live);
-          }
-        });
-      },
+      onReady: () =>
+        this.enterGame(
+          () => live,
+          () => {
+            enteringPlay = true;
+            return stopAttempt;
+          },
+        ),
       onState: (state) => {
         if (state.kind === "loading") {
           this.startupChecks = beginStartupChecks();
@@ -226,12 +228,20 @@ export class BootScene extends Scene {
       },
     });
 
+    const stopAttempt = observeRequiredAttempt(
+      () => attempts.retry(),
+      attempts,
+      () => false,
+    );
+    // Register the boot resource before releasing the page resource, so the offer stays held.
+    this.handOffEntry();
     const cancel = () => {
       live = false;
-      stopReady();
-      attempts.dispose();
-      stopAttempt();
-      this.startupChecks?.finish();
+      if (!enteringPlay) {
+        stopAttempt();
+        attempts.dispose();
+        this.startupChecks?.finish();
+      }
     };
     this.startupSignal?.addEventListener("abort", cancel, { once: true });
     this.events.once("shutdown", () => {
@@ -251,14 +261,13 @@ export class BootScene extends Scene {
           .catch((error: unknown) => console.warn("The recovery UI failed to load", error));
         this.updateForNewerSave(recoveryUi);
       } else {
-        stopAttempt = observeRequiredAttempt(() => attempts.retry(), attempts);
         void attempts.start();
       }
     });
   }
 
   // Required UI succeeds before this mutation-capable save load or any playable scene entry.
-  private async enterGame(live: () => boolean): Promise<void> {
+  private async enterGame(live: () => boolean, handOffToRender: () => () => void): Promise<void> {
     this.prepareArt();
     const age = await loadProgress();
     if (!live()) {
@@ -268,14 +277,23 @@ export class BootScene extends Scene {
       this.updateForNewerSave(Promise.resolve());
       return;
     }
+    // Starting the next scene shuts Boot down before its first frame can be drawn.
+    const stopAttempt = handOffToRender();
+    const finish = () => {
+      this.game.events.off("postrender", rendered);
+      this.game.events.off("destroy", finish);
+      (this.startupChecks ?? startupLoading).finish();
+      stopAttempt();
+    };
     const rendered = () => {
       if (this.game.canvas.style.visibility === "hidden") {
         this.game.events.once("postrender", rendered);
       } else {
-        (this.startupChecks ?? startupLoading).finish();
+        finish();
       }
     };
     this.game.events.once("postrender", rendered);
+    this.game.events.once("destroy", finish);
     this.scene.launch("pause");
     this.scene.launch(ACHIEVEMENT_NOTICE);
     this.scene.start(new URLSearchParams(window.location.search).has("zone") ? "zone" : "start");
