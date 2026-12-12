@@ -21,6 +21,13 @@ const startup = vi.hoisted(() => ({
   launch: vi.fn(),
   mount: vi.fn(),
   pending: vi.fn(),
+  watchTurn: vi.fn(() => ({})),
+}));
+vi.mock("@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn")
+  >()),
+  watchFrameTurn: startup.watchTurn,
 }));
 vi.mock("../crash/index.ts", () => ({}));
 vi.mock("../pwa/index.ts", () => ({
@@ -54,6 +61,7 @@ beforeEach(() => {
   startup.launch.mockReset().mockResolvedValue("play");
   startup.mount.mockClear();
   startup.pending.mockClear();
+  startup.watchTurn.mockClear();
   vi.spyOn(window.location, "reload").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -93,6 +101,10 @@ it.each(["play", "reloading", "disposed"] as const)(
     const { requiredLoading } = await import("./required.ts");
     expect(requiredLoading.state.kind).toBe("loading");
     expect(startup.launch).toHaveBeenCalledOnce();
+    expect(startup.watchTurn).toHaveBeenCalledExactlyOnceWith("landscape", window);
+    expect(startup.watchTurn.mock.invocationCallOrder[0]).toBeLessThan(
+      startup.mount.mock.invocationCallOrder[0]!,
+    );
     expect(startup.mount.mock.invocationCallOrder[0]).toBeLessThan(
       startup.launch.mock.invocationCallOrder[0]!,
     );
@@ -105,6 +117,9 @@ it.each(["play", "reloading", "disposed"] as const)(
     expect(startup.importGame).toHaveBeenCalledTimes(outcome === "play" ? 1 : 0);
     expect(startup.bootstrap).toHaveBeenCalledTimes(outcome === "play" ? 1 : 0);
     if (outcome === "play") {
+      const { frameTurn } = await import("../ui/input/frameTurn.ts");
+      expect(frameTurn()).toBe(startup.watchTurn.mock.results[0]!.value);
+      expect(startup.watchTurn).toHaveBeenCalledOnce();
       expect(requiredLoading.state.kind).toBe("loading");
       startup.bootstrap.mock.calls[0]![1]();
       expect(requiredLoading.state.kind).toBe("ready");

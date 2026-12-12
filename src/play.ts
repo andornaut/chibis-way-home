@@ -22,7 +22,9 @@ import {
   startupLoading,
 } from "./loading/index.ts";
 import { installOffer, setupPhoneApp } from "./pwa/index.ts";
+import { frameTurn } from "./ui/index.ts";
 
+frameTurn();
 const parent = document.getElementById("game");
 if (parent && !new URLSearchParams(window.location.search).has("stagePreview")) {
   mountLoading(parent);

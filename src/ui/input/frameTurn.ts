@@ -5,10 +5,8 @@ import {
 
 let watched: FrameTurnWatch | undefined;
 
-// The game page's frame turn (the kit's web/view/dom/watchFrameTurn): the game is drawn for
-// landscape, so on a touch screen in portrait the frame turns onto its side, by the kit's
-// stylesheet that src/game.ts imports. src/game.ts starts the watch as the game module loads;
-// its Phaser setup and the zone's touch mapping read it.
+// Page entry starts the watch before presenting loading or install UI. Phaser, Pause and
+// gameplay touch mapping share it for the lifetime of the page.
 export function frameTurn(): FrameTurnWatch {
   watched ??= watchFrameTurn("landscape", window);
   return watched;
