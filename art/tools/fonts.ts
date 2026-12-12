@@ -41,7 +41,7 @@ import {
   type SuppliedBitmapGlyph,
 } from "@andornaut/art-kit/build/glyphAtlas";
 import { encodeRgbaPng } from "@andornaut/art-kit/build/png";
-import { filledImage, resizeNearest } from "@andornaut/art-kit/build/raster";
+import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import { subsetWoff2 } from "@andornaut/art-kit/build/woff2";
 
 import { playerCodePoints } from "../../src/ui/chrome/uiFontCodePoints.ts";
@@ -98,9 +98,11 @@ function glyphAtlas(key: string, face: string, size: number, path: string): Glyp
       glyphs.set(char, { image: undefined, xadvance, xoffset: 0, yoffset: 0 });
       continue;
     }
-    for (let i = 0; i < image.data.length; i += 4) {
-      image.data.fill(255, i, i + 3);
-    }
+    paste(
+      { at: { x: 0, y: 0 }, keepAlpha: true },
+      filledImage([255, 255, 255, 255], image.width, image.height),
+      image,
+    );
     glyphs.set(char, { image, xadvance, xoffset, yoffset });
   }
   const ascent = rasterised.base;

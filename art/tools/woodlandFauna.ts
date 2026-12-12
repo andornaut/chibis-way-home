@@ -13,7 +13,7 @@
  */
 
 import { ellipse, polygon } from "@andornaut/art-kit/build/draw";
-import { channel } from "@andornaut/art-kit/build/raster";
+import { rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { run } from "./cli.ts";
@@ -22,7 +22,7 @@ import { Grid } from "./pixel.ts";
 
 const USAGE = "Usage: woodlandFauna.ts build | preview OUT.png";
 const ONCE = { "background-deer": [], "background-swallow": [] };
-const ON = { fill: [255, 255, 255, 255] } as const;
+const SWALLOW_INK = { fill: [...pixel.rgb("bg-woodland-fauna"), 255] } as const;
 
 type Path = readonly (readonly [x: number, y: number])[];
 
@@ -144,11 +144,11 @@ const FAR_WINGS: readonly Path[] = [
 
 /** Native swept-wing silhouette, keeping the head, torso and forked tail stable in flight. */
 function swallow(phase: number): pixel.Frame {
-  // A binary mask: white drawn on a clear image, read back from its alpha.
+  // Opaque drawing operations keep the clear image's alpha binary.
   const mask = blankImage(144, 96);
   const shape = (path: Path) =>
     polygon(
-      ON,
+      SWALLOW_INK,
       path.map(([x, y]) => ({ x, y })),
       mask,
     );
@@ -167,19 +167,15 @@ function swallow(phase: number): pixel.Frame {
     [51, 47],
     [22, 55],
   ]);
-  ellipse(ON, { x0: 54, y0: 40, x1: 119, y1: 57 }, mask);
-  ellipse(ON, { x0: 111, y0: 34, x1: 129, y1: 49 }, mask);
+  ellipse(SWALLOW_INK, { x0: 54, y0: 40, x1: 119, y1: 57 }, mask);
+  ellipse(SWALLOW_INK, { x0: 111, y0: 34, x1: 129, y1: 49 }, mask);
   shape([
     [126, 38],
     [138, 41],
     [128, 44],
   ]);
   shape(WINGS[phase] as Path);
-  const alpha = channel(3, mask).data;
-  const colour = pixel.hex("bg-woodland-fauna");
-  return Array.from({ length: 96 }, (_, y) =>
-    Array.from({ length: 144 }, (_, x) => (alpha[y * 144 + x] ? colour : null)),
-  );
+  return rgbaToFrame({}, mask);
 }
 
 export function* sprites(): Generator<pixel.SpriteEntry> {

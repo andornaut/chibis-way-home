@@ -13,6 +13,7 @@
  * backdrop keys only.
  */
 
+import { crop } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import * as backgroundPalette from "./backgroundPalette.ts";
@@ -275,7 +276,8 @@ export function apply(key: string, image: RgbaImage): RgbaImage {
     return image;
   }
   const mapping = colourMap(key);
-  const data = new Uint8Array(image.data);
+  const result = crop({ height: image.height, width: image.width, x: 0, y: 0 }, image);
+  const { data } = result;
   for (let i = 0; i < data.length; i += 4) {
     if (!data[i + 3]) {
       continue;
@@ -287,7 +289,7 @@ export function apply(key: string, image: RgbaImage): RgbaImage {
     }
     data.set(target, i);
   }
-  return { data, height: image.height, width: image.width };
+  return result;
 }
 
 /** Every producer's backdrop as drawn, before this policy, in the producers' order. */

@@ -12,7 +12,8 @@
  */
 
 import { polygon } from "@andornaut/art-kit/build/draw";
-import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
+import { rgbaToFrame } from "@andornaut/art-kit/build/raster";
+import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { writeSpriteSheet } from "@andornaut/art-kit/build/spriteSheet";
 
 import { commands, run } from "./cli.ts";
@@ -85,7 +86,7 @@ const HEAD: Path = [
   [-14, 5],
 ];
 
-function draw(tag: string, i: number): Uint8Array {
+function draw(tag: string, i: number): RgbaImage {
   const im = blankImage(W, H);
   const fill = (path: Path) =>
     polygon(
@@ -173,14 +174,11 @@ function draw(tag: string, i: number): Uint8Array {
       ] as Path
     ).map(pt),
   );
-  return im.data;
+  return im;
 }
 
 function frame(tag: string, phase: number): pixel.Frame {
-  const data = draw(tag, phase);
-  return Array.from({ length: H }, (_, y) =>
-    Array.from({ length: W }, (_, x) => (data[(y * W + x) * 4 + 3] ? COLOUR : null)),
-  );
+  return rgbaToFrame({}, draw(tag, phase));
 }
 
 export function* sprites(): Generator<pixel.SpriteEntry> {
