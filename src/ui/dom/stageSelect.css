@@ -51,11 +51,6 @@
   position: absolute;
 }
 
-/* A pressed face's content sinks by the text button's whole-pixel sink. */
-.stage-select-stage[data-ui-pressed]:not([aria-disabled="true"]) .ui-button-frame-content {
-  translate: 0 var(--button-sink);
-}
-
 /* The stage's number, right-aligned in its row above the screenshot. */
 .stage-select-number {
   top: calc(var(--ui-unit) * var(--stage-number-top) * 1px);

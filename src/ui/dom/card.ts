@@ -43,7 +43,7 @@ export interface CardView<Key extends string> {
 // takes art's frame for its state through the kit's button frame (buttonFrame.css).
 export const TEXT_BUTTON_APPEARANCE = {
   className: "ui-text-button",
-  contentClassName: "ui-text-button-label",
+  contentClassName: "ui-text-button-label ui-button-frame-content",
   face: { className: "ui-text-button-face ui-button-frame ui-control-button" },
   layout: "caller",
 } as const;

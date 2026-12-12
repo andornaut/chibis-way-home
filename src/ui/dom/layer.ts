@@ -9,7 +9,7 @@ import {
   createModalLayer,
   type ModalLayer,
 } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
-import { createViewUnits, slice } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
+import { createViewUnits } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
 import { CARD_CONTENT, DEATH_CARD, TEXT_BUTTON } from "../../data/layout.ts";
 import type { Point } from "../../data/types/index.ts";
@@ -31,7 +31,7 @@ import { setThemeText } from "./theme.ts";
 // the UI's CSS is base pixels times --ui-unit, which this layer keeps current.
 
 // Whole CSS pixel lengths apart from the view art frame edges.
-const WHOLE_LENGTHS = [TEXT_BUTTON.pressedSink, CARD_CONTENT.frameBorder, DEATH_CARD.dividerWidth];
+const WHOLE_LENGTHS = [CARD_CONTENT.frameBorder, DEATH_CARD.dividerWidth];
 
 // The UI font family and layout constants: unitless base px or whole-px lengths from the view
 // bridge.
@@ -41,7 +41,6 @@ export const UI_LAYOUT: LayoutValues = {
   "--button-hit": hitMargin({ height: TEXT_BUTTON.height, width: TEXT_BUTTON.height, x: 0, y: 0 }),
   "--button-inset": TEXT_BUTTON.inset,
   "--button-lip": TEXT_BUTTON.lipHeight,
-  "--button-sink": slice(TEXT_BUTTON.pressedSink),
   "--card-frame": CARD_CONTENT.frameBorder,
   "--card-gap": CARD_CONTENT.gap,
   "--card-padding": CARD_CONTENT.padding,
@@ -49,6 +48,7 @@ export const UI_LAYOUT: LayoutValues = {
   "--heading-size": FONT_METRICS.mainHeading.size,
   "--text-line": FONT_METRICS.body.lineHeight,
   "--text-size": FONT_METRICS.body.size,
+  "--ui-button-frame-pressed-shift": TEXT_BUTTON.pressedSink,
   "--ui-font-family": JSON.stringify(UI_FONT_FAMILY),
   "--ui-page-divider-thickness": DEATH_CARD.dividerWidth,
 };

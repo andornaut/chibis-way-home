@@ -152,10 +152,6 @@
   white-space: nowrap;
 }
 
-.ui-text-button[data-ui-pressed] .ui-text-button-label {
-  translate: 0 var(--button-sink);
-}
-
 /* A disabled text button's label, in the theme's disabled text slot, is centred on the whole
    lipless face. It never shows pressed; a disabled one takes no press or focus, and an
    aria-disabled one takes a press only to refuse it. */
