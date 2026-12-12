@@ -20,6 +20,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
+
 import { ARENAS } from "../data/arenas/index.ts";
 import type {
   CertifiedArena,
@@ -720,16 +722,14 @@ async function main(args: readonly string[]): Promise<number> {
     case "certify":
       return certify(zones, values.all ?? false);
     case "verify": {
-      const sampleMs = Number(values["sample-ms"] ?? DEFAULT_SAMPLE_MS);
-      if (!Number.isFinite(sampleMs) || sampleMs < 0) {
-        console.error(`Invalid --sample-ms ${values["sample-ms"]}\n${USAGE}`);
+      const { "changed-since": changedSince, "sample-ms": sample, seed } = values;
+      const sampleMs = Number(sample ?? DEFAULT_SAMPLE_MS);
+      if (!isNonnegative(sampleMs)) {
+        console.error(`Invalid --sample-ms ${sample}\n${USAGE}`);
         return 2;
       }
       try {
-        return await verify(
-          { changedSince: values["changed-since"], sampleMs, seed: values.seed },
-          zones,
-        );
+        return await verify({ changedSince, sampleMs, seed }, zones);
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
         return 2;

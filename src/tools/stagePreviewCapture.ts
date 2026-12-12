@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { gitSourceState } from "@andornaut/game-kit/build/gitHead";
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -304,8 +305,6 @@ export function verifyCapture(
   const dimensions = [
     view.width,
     view.height,
-    view.cssWidth,
-    view.cssHeight,
     view.dpr,
     metadata.areaSize.width,
     metadata.areaSize.height,
@@ -314,7 +313,7 @@ export function verifyCapture(
     metadata.camera.zoom,
   ];
   if (
-    !dimensions.every((value) => Number.isFinite(value) && value > 0) ||
+    !dimensions.every(isPositive) ||
     view.cssWidth !== SCREEN.width ||
     view.cssHeight !== SCREEN.height ||
     metadata.camera.x !== 0 ||
