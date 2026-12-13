@@ -1,4 +1,4 @@
-import { partitionPoint } from "@andornaut/game-kit/runtime/arrays";
+import { partitionPoint, uniqueBy } from "@andornaut/game-kit/runtime/arrays";
 import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { Point, Rect } from "../../data/types/index.ts";
@@ -132,15 +132,7 @@ export function pathRects(step: number, stroke: PathStroke, ends: PathEnds, curv
   const rects = distances.map((distance) =>
     stampAt(stroke.width, along(arc, start + distance).point),
   );
-  const seen = new Set<string>();
-  return rects.filter((rect) => {
-    const key = `${rect.x},${rect.y},${rect.width}`;
-    if (seen.has(key)) {
-      return false;
-    }
-    seen.add(key);
-    return true;
-  });
+  return uniqueBy((rect) => `${rect.x},${rect.y},${rect.width}`, rects);
 }
 
 // Reuse the inked route's arc sampling for constant-distance travel, prepared once per journey.
