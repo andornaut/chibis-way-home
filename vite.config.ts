@@ -4,8 +4,10 @@
 import { globSync, readFileSync } from "node:fs";
 
 import { gameViteConfig } from "@andornaut/game-kit/build/gameConfig";
+import { webManifestPlugin } from "@andornaut/game-kit/build/webManifestPlugin";
 
 import type * as ConfigModules from "./src/build/index.ts";
+import { TEXT } from "./src/data/text.ts";
 
 const TESTS = "src/**/*.test.ts";
 const DOM_ENVIRONMENT = "// @vitest-environment happy-dom\n";
@@ -41,7 +43,6 @@ export default gameViteConfig<typeof ConfigModules>({
       precachePlugin,
       publicFilesPlugin,
       securityHeadersPlugin,
-      webManifestPlugin,
     },
     repoPath,
     metadata,
@@ -54,7 +55,7 @@ export default gameViteConfig<typeof ConfigModules>({
       atlas,
       phaserBuildPlugin(PHASER_BUILD),
       hashedIconsPlugin({ icons: ICONS }),
-      webManifestPlugin(),
+      webManifestPlugin({ value: TEXT.homePage.description }),
       publicFilesPlugin({ always: UNNAMED_PUBLIC_FILES }),
       precachePlugin(
         metadata.buildId,

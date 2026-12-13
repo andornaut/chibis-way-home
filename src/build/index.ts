@@ -2,7 +2,7 @@
 // through a single Vite module runner, which resolves @andornaut/game-kit as the app does.
 export { atlasPlugin } from "./atlas/atlasPlugin.ts";
 export { certifiedPoolsPlugin } from "./certifiedPools.ts";
-export { homePagePlugin, webManifestPlugin } from "./homePageHtml.ts";
+export { homePagePlugin } from "./homePageHtml.ts";
 export { ICONS } from "./icons.ts";
 export { loadingPlugin } from "./loadingHtml.ts";
 export { PHASER_BUILD } from "./phaserBuild.ts";

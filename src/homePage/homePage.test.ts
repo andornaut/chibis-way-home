@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setImmediate } from "node:timers/promises";
 
+import { webManifestPlugin } from "@andornaut/game-kit/build/webManifestPlugin";
 import { BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
 import { DEFAULT_SERVICE_WORKER_URL } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { setupLandingPage } from "@andornaut/game-kit/runtime/web/pwa/dom/landingPage";
@@ -10,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import manifest from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
-import { gameNameHtml, homePageHtml, webManifestPlugin } from "../build/homePageHtml.ts";
+import { gameNameHtml, homePageHtml } from "../build/homePageHtml.ts";
 import { CHUNKS } from "../data/chunks.ts";
 import { TEXT } from "../data/text.ts";
 import { RECIPES } from "../data/zones.ts";
@@ -71,7 +72,7 @@ it("keeps Play before Install with the kit gap and omits only homepage navigatio
 
 it("renders the home page's description into the web app manifest", async () => {
   const file = { source: await readFile(WEB_MANIFEST, "utf8"), type: "asset" };
-  const generateBundle = webManifestPlugin().generateBundle as (
+  const generateBundle = webManifestPlugin({ value: TEXT.homePage.description }).generateBundle as (
     this: { error(message: string): never },
     options: unknown,
     bundle: Record<string, typeof file>,
