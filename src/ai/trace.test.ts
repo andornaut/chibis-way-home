@@ -1,7 +1,8 @@
+import { fnv1a64 } from "@andornaut/game-kit/runtime/fnv1a64";
 import { type Random, randomStream } from "@andornaut/game-kit/runtime/random";
 import { describe, expect, it } from "vitest";
 
-import { canonicalTrace, fnv1a64, traceRecorder } from "./trace.ts";
+import { canonicalTrace, traceRecorder } from "./trace.ts";
 
 interface Walker {
   readonly decision: number;

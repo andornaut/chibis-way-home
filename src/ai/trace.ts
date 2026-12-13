@@ -2,9 +2,6 @@
 // Equal hashes prove equal per-tick output; a retained trace locates the first divergent tick.
 import { fnv1a64Hasher } from "@andornaut/game-kit/runtime/fnv1a64";
 
-// The kit's FNV-1a 64 over UTF-8 bytes, which the trace hashes and certificates are written in.
-export { fnv1a64 } from "@andornaut/game-kit/runtime/fnv1a64";
-
 // Names a shared reference (such as a layout object) instead of serializing it again.
 type TraceReference = (value: object) => string | undefined;
 
