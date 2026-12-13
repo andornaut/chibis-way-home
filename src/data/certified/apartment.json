@@ -1,8 +1,8 @@
 {
   "arenas": [
-    { "hash": "7716cb270ba0a078", "id": "arena-ferret-penthouse", "stage": "penthouse" },
+    { "hash": "b7da5151d3ba2da2", "id": "arena-ferret-penthouse", "stage": "penthouse" },
     {
-      "hash": "2b3df2f063315d68",
+      "hash": "900e53987a94d3d2",
       "id": "arena-ferret-residential-floors",
       "stage": "residential-floors"
     }
@@ -482,7 +482,7 @@
       "work": 408
     }
   ],
-  "inputs": { "data": "15088e52b25cfd0e", "proofs": "8b65e22752f017b6" },
+  "inputs": { "data": "15088e52b25cfd0e", "proofs": "4b300b2bf8f55761" },
   "version": 1,
   "zone": "apartment"
 }
