@@ -1,3 +1,4 @@
+import { keepKnown } from "@andornaut/game-kit/runtime/achievements";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 
 import type { StatsText } from "../../data/types/index.ts";
@@ -17,12 +18,12 @@ export function wholeRunSummary(
   completed: readonly string[],
   counters: WholeRunStatsSummary,
 ): WholeRunDisplaySummary {
-  const catalogue = new Set(stages),
-    cleared = new Set(completed);
+  const total = new Set(stages).size;
+  const completedCount = keepKnown(stages, completed).length;
   return {
     ...counters,
-    completed: [...catalogue].filter((id) => cleared.has(id)).length,
-    total: catalogue.size,
+    completed: completedCount,
+    total,
   };
 }
 
