@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 
 import type { DashTrailTuning, Rect } from "../../data/types/index.ts";
@@ -15,12 +16,7 @@ export function dashTrail(
   frame: Rect,
   dash: Pick<BirdDashState, "direction" | "remainingSeconds"> | undefined,
 ): readonly DashTrailPixel[] {
-  if (
-    dash === undefined ||
-    dash.remainingSeconds <= 0 ||
-    !Number.isFinite(durationSeconds) ||
-    durationSeconds <= 0
-  ) {
+  if (dash === undefined || dash.remainingSeconds <= 0 || !isPositive(durationSeconds)) {
     return [];
   }
   const age = clamp01(1 - dash.remainingSeconds / durationSeconds);

@@ -28,6 +28,7 @@
 // jump leg holds its actual full-jump profile, then replans from physical support if a landing
 // interrupts its witness. A walk without an edge stays on its span.
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { clamp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import { type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { type AirNodeId, airPath, locateAir } from "@andornaut/game-kit/runtime/terrain/airMap";
@@ -248,8 +249,7 @@ export function fullJump(
   );
 }
 
-// A nonzero grounded prefix must reach the launch from a previous position on this span.
-// Exclude only edges whose final ordinary step cannot do that, never an exhausted search.
+// Reject an impossible nonzero grounded predecessor on this span, never an exhausted search.
 export function firstEdgeMask(
   tuning: BirdTuning,
   seconds: number,
@@ -266,7 +266,7 @@ export function firstEdgeMask(
     span.deps.length > 0 ||
     !bird.grounded ||
     bird.carryVx !== 0 ||
-    ![seconds, tuning.walkSpeed].every((value) => Number.isFinite(value) && value > 0) ||
+    ![seconds, tuning.walkSpeed].every(isPositive) ||
     !Number.isFinite(seconds * tuning.walkSpeed) ||
     ![span.left, span.right, span.y, bird.x, bird.y, bird.vx].every(Number.isFinite) ||
     bird.x < span.left - EDGE ||

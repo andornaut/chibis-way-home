@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import {
   createRequiredLoading,
   type LoadingAttemptState,
@@ -65,7 +66,7 @@ export function mountRequiredLoading(parent: HTMLElement): () => void {
       return;
     }
     const nextUnit = loadingUnit(frame);
-    if (!Number.isFinite(nextUnit) || nextUnit <= 0) {
+    if (!isPositive(nextUnit)) {
       return;
     }
     parent.style.setProperty("--failure-frame-width", `${SCREEN.width * nextUnit}px`);

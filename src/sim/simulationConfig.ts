@@ -1,3 +1,5 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
+
 import { type BotPolicy, type BotSkill, validateNavigation } from "./bot.ts";
 import { type TraceOptions, VALIDATION_LIMITS } from "./diagnostics.ts";
 import type { SimulationStart } from "./start.ts";
@@ -66,9 +68,7 @@ export function validateSimulation(config: SimulationConfig): void {
   ] as const) {
     if (
       value !== undefined &&
-      (!Number.isFinite(value) ||
-        value <= 0 ||
-        (name === "stopAfterStallTicks" && !Number.isSafeInteger(value)))
+      (!isPositive(value) || (name === "stopAfterStallTicks" && !Number.isSafeInteger(value)))
     ) {
       throw new Error(`Invalid ${name}`);
     }

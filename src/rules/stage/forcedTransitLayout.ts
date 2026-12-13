@@ -1,3 +1,5 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
+
 import type {
   ForcedTransit,
   ForcedTransitInterval,
@@ -43,7 +45,7 @@ export function resolveForcedTransit(
   origin: Point,
   transit: ForcedTransit,
 ): ForcedTransitLayout {
-  if (!Number.isFinite(tile) || tile <= 0 || ![origin.x, origin.y].every(Number.isFinite)) {
+  if (!isPositive(tile) || ![origin.x, origin.y].every(Number.isFinite)) {
     throw new Error("Invalid forced-transit coordinate frame");
   }
   identifier(transit.group);

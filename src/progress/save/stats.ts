@@ -289,7 +289,7 @@ export function stageStatsStore(
   };
   return {
     addActiveTime(stage, seconds) {
-      if (!Number.isFinite(seconds) || seconds < 0) {
+      if (!isNonnegative(seconds)) {
         throw new Error("Invalid active play duration");
       }
       if (seconds > 0) {

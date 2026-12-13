@@ -1,3 +1,4 @@
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
 import { type Random, randomInt, randomStream, shuffled } from "@andornaut/game-kit/runtime/random";
 
 import type {
@@ -197,8 +198,7 @@ export function difficultyWeightProblems(
         !Number.isInteger(Number(grade)) ||
         Number(grade) < 1 ||
         Number(grade) > 5 ||
-        !Number.isFinite(weight) ||
-        weight < 0,
+        !isNonnegative(weight),
     )
   ) {
     return ["difficulty weights must be finite nonnegative values for grades 1 to 5"];

@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import type { MapEdge } from "@andornaut/game-kit/runtime/terrain/movementMap";
 
 import { EDGE } from "../core/index.ts";
@@ -43,9 +44,7 @@ export function prepareLaunch(
   bird: { readonly vx: number; readonly x: number },
 ): LaunchPreparation {
   if (
-    ![seconds, tuning.walkSpeed, tuning.groundAccel, tuning.brakeAccel].every(
-      (value) => Number.isFinite(value) && value > 0,
-    ) ||
+    ![seconds, tuning.walkSpeed, tuning.groundAccel, tuning.brakeAccel].every(isPositive) ||
     ![bird.x, bird.vx, span.left, span.right, launch.left, launch.right].every(Number.isFinite) ||
     span.left > span.right ||
     launch.left > launch.right ||
@@ -68,7 +67,7 @@ export function prepareLaunch(
     ![limit, horizon, budget, transitionLimit].every(
       (value) => Number.isSafeInteger(value) && value > 0,
     ) ||
-    ![stepDistance, velocityStep].every((value) => Number.isFinite(value) && value > 0)
+    ![stepDistance, velocityStep].every(isPositive)
   ) {
     return { kind: "unknown" };
   }
