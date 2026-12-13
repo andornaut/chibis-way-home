@@ -1,4 +1,5 @@
 import { hexColour } from "@andornaut/game-kit/runtime/colour";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import type { ProgressBarStyle } from "@andornaut/game-kit/runtime/progress";
 import type {
   DomProgressTiming,
@@ -21,26 +22,26 @@ export const LOADING_TIMING = LOADING_TIMING_DATA satisfies DomProgressTiming;
 const styles = new Map<string, ProgressBarStyle>();
 
 export function stageProgressStyle(stage = ZONE_MAP.start): ProgressBarStyle {
-  const existing = styles.get(stage);
-  if (existing) {
-    return existing;
-  }
-  const colour = (name: string) => {
-    const hex = (palette.colours as Readonly<Record<string, string>>)[name];
-    if (!hex) {
-      throw new Error(`Missing progress colour ${name}`);
-    }
-    return hexColour(hex);
-  };
-  const track = colour("dslate");
-  const style = {
-    border: 0,
-    fills: [colour(zoneTheme(ZONE_MAP, themes, stage).primary)],
-    frame: track,
-    track,
-  };
-  styles.set(stage, style);
-  return style;
+  return getOrInsertComputed(
+    stage,
+    (): ProgressBarStyle => {
+      const colour = (name: string) => {
+        const hex = (palette.colours as Readonly<Record<string, string>>)[name];
+        if (!hex) {
+          throw new Error(`Missing progress colour ${name}`);
+        }
+        return hexColour(hex);
+      };
+      const track = colour("dslate");
+      return {
+        border: 0,
+        fills: [colour(zoneTheme(ZONE_MAP, themes, stage).primary)],
+        frame: track,
+        track,
+      };
+    },
+    styles,
+  );
 }
 
 const modalDim = modalColour(palette);
