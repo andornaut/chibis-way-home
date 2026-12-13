@@ -1,3 +1,4 @@
+import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { pagerState } from "@andornaut/game-kit/runtime/ui/pager";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { focusTargets } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
@@ -75,7 +76,7 @@ export class AchievementsScene extends Scene {
       {
         active: () => this.acceptsActions(),
         countText: ({ page, pages }) =>
-          words.pages.page.replace("{page}", String(page + 1)).replace("{pages}", String(pages)),
+          fillNames(words.pages.page, { page: String(page + 1), pages: String(pages) }),
         state: () => pagerState(this.page, this.pages()),
         step: (direction) => this.step(direction),
       },
@@ -83,9 +84,10 @@ export class AchievementsScene extends Scene {
         ...words.entries[id],
         earned,
         ...(progress && {
-          progress: words.progress
-            .replace("{have}", String(progress.have))
-            .replace("{need}", String(progress.need)),
+          progress: fillNames(words.progress, {
+            have: String(progress.have),
+            need: String(progress.need),
+          }),
         }),
       })),
     );

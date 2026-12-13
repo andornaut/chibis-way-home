@@ -1,4 +1,5 @@
 import { admitsShortcutKey } from "@andornaut/game-kit/runtime/input/shortcutKeys";
+import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { invokeControl } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 import { pagerState } from "@andornaut/game-kit/runtime/ui/pager";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
@@ -112,9 +113,7 @@ export class StageSelectScene extends Scene {
       {
         active: () => !this.finished && modalInput(this).accepts(),
         countText: ({ page, pages }) =>
-          TEXT.map.stagePages.page
-            .replace("{page}", String(page + 1))
-            .replace("{pages}", String(pages)),
+          fillNames(TEXT.map.stagePages.page, { page: String(page + 1), pages: String(pages) }),
         reducedMotion: () => reducedMotion(window),
         state: () => pagerState(this.page, this.pages),
         step: (direction) => this.activate({ kind: "page", step: direction }),
