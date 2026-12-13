@@ -50,7 +50,7 @@ const REQUIRED_UI_KEYS = new Set(UI_FRAMES.map(({ art }) => art));
 export class BootScene extends Scene {
   // The startup checks' pending phase, after the measured file load.
   private startupChecks?: ProgressHandle;
-  private loaderWatch?: LoaderWatch<string>;
+  private loaderWatch?: LoaderWatch;
   private readonly preparedUiArt = new Set<string>();
   private readonly startupSignal: AbortSignal | undefined;
   private readonly handOffEntry: () => void;
@@ -80,7 +80,7 @@ export class BootScene extends Scene {
       this,
     );
     this.loaderWatch = watch;
-    watch.waitFor("boot");
+    watch.waitFor();
     const cancel = () => {
       this.loaderWatch?.dispose();
       this.startupChecks?.finish();
@@ -199,7 +199,7 @@ export class BootScene extends Scene {
         const watch = this.loaderWatch;
         const required = (failure: LoadFailure) => this.requiredFile(failure);
         if (attempt.id > 1 && watch?.failures().some(required)) {
-          watch.waitFor("boot");
+          watch.waitFor();
           await watch.retryFailures(required);
           if (!attempt.isCurrent()) {
             return;
