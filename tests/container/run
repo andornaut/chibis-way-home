@@ -34,9 +34,24 @@ scratch_size=${CHECK_SCRATCH_SIZE:-1g}
 work_size=${CHECK_WORK_SIZE:-2g}
 tmp_size=${CHECK_TMP_SIZE:-1g}
 memory_limit=${CHECK_MEMORY:-4g}
-for size in "${scratch_size}" "${work_size}" "${tmp_size}" "${memory_limit}"; do
+for size in "${scratch_size}" "${work_size}" "${tmp_size}"; do
     if [[ ! ${size} =~ ^[1-9][0-9]*[kKmMgG]?$ ]]; then printf 'Invalid container scratch size: %s\n' "${size}" >&2; exit 2; fi
 done
+if [[ ! ${memory_limit} =~ ^([1-9][0-9]{0,9})([kKmMgG]?)$ ]]; then
+    printf '%s\n' 'CHECK_MEMORY must be a positive size up to 4 GiB.' >&2
+    exit 2
+fi
+memory_amount=${BASH_REMATCH[1]}
+case ${BASH_REMATCH[2],,} in
+    g) memory_max=4 ;;
+    m) memory_max=4096 ;;
+    k) memory_max=4194304 ;;
+    *) memory_max=4294967296 ;;
+esac
+if (( memory_amount > memory_max )); then
+    printf '%s\n' 'CHECK_MEMORY exceeds the 4 GiB container ceiling.' >&2
+    exit 2
+fi
 container_user=19001:19001
 if [[ ${action} == exec ]]; then
     if [[ $(id -u) == 0 ]]; then printf '%s\n' 'Writable exec requires a non-root host user.' >&2; exit 2; fi

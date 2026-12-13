@@ -6,7 +6,7 @@ Run commands from the repository root.
 
 ## Commands
 
-Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.11.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The check npm scripts call the same recipes directly in the current environment, so they also run inside a check container or the delivery gate.
+Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.11.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The native check scripts call those recipes in the current environment, including inside a check container or the delivery gate.
 
 | Command                                     | Does                                                                                                    |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -15,6 +15,7 @@ Native development commands use Node 24.24.0 from `.nvmrc`, dependencies install
 | `make test`                                 | Run Vitest with four workers, then verify certified lists with the 20-second sample                     |
 | `make build`                                | Build with Vite and check art reproduction, then replace the ignored host `.cloudflare/output/`         |
 | `make acceptance`                           | Check each admitted boss arena and connector route against its acceptance targets                       |
+| `npm run test:game-kit`                     | Run the boss traversal goals and Boot scene suites in the isolated Make container                       |
 | `npm run check`                             | Run the lint, test and build recipes in the current environment                                         |
 | `npm run typecheck`                         | Type-check with TypeScript                                                                              |
 | `npm run lint`                              | Check ShellCheck 0.11.0, Prettier, ESLint, the source layers and Markdownlint                           |
@@ -25,7 +26,7 @@ Native development commands use Node 24.24.0 from `.nvmrc`, dependencies install
 
 ## Containers
 
-Make checks require a one-minute load below 20, cap containers at four CPUs and 4 GiB, and run as UID 19001. Direct writable `exec` uses the host UID and GID. `TEST_ARGS` filters Vitest within `make test`, and `CHECK_NETWORK_LINT=bridge` gives `make lint` network access. CI uses Make for the custom Docker image. npm scripts call the recipes directly.
+Make checks require a one-minute load below 20, cap containers at four CPUs and 4 GiB, and run as UID 19001. Direct writable `exec` uses the host UID and GID. `TEST_ARGS` filters Vitest within `make test`, and `CHECK_NETWORK_LINT=bridge` gives `make lint` network access. CI uses Make for the custom Docker image. The container runner accepts lower `CHECK_MEMORY` limits and rejects limits above 4 GiB.
 
 The custom image (`tests/container/Dockerfile`) has two stages. The `toolchain` stage pins its `node` and ShellCheck base images by digest, takes `NODE_VERSION` from `.nvmrc` through the Makefile, fails to build when the base image holds a different Node version and holds no project file, so dependency changes leave its image ID unchanged. The `check` stage, which Make builds, adds the lockfile's dependencies in `/opt/check/node_modules` for `tests/container/check` to copy into a work copy without `node_modules`. Moving to another Node release changes `.nvmrc` and the digest together.
 
