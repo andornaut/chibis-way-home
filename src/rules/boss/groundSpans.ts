@@ -1,3 +1,4 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 
 import { collisionCandidates, EDGE } from "../../core/index.ts";
@@ -12,6 +13,7 @@ interface Corridor {
 }
 const CACHE_LIMIT = 8;
 const CACHE = new WeakMap<readonly Rect[], WeakMap<ObjectLayout, Map<string, Corridor>>>();
+const createCorridors = (): Map<string, Corridor> => new Map();
 
 function union(spans: readonly Span[]): Span[] {
   const result: [number, number][] = [];
@@ -63,11 +65,7 @@ function staticCorridor(
     objects = new WeakMap();
     CACHE.set(world.solids, objects);
   }
-  let entries = objects.get(object);
-  if (!entries) {
-    entries = new Map();
-    objects.set(object, entries);
-  }
+  const entries = getOrInsertComputed(object, createCorridors, objects);
   const key = [
     floor,
     tolerance,

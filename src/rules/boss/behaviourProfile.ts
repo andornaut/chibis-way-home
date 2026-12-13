@@ -15,7 +15,7 @@ export interface PursuitKinds {
 const pursuitKindsCache = new WeakMap<BehaviourPlan, PursuitKinds>();
 
 export function pursuitKinds(plan: BehaviourPlan): PursuitKinds {
-  return getOrInsertComputed(plan, () => computePursuitKinds(plan), pursuitKindsCache);
+  return getOrInsertComputed(plan, computePursuitKinds, pursuitKindsCache);
 }
 
 function computePursuitKinds(plan: BehaviourPlan): PursuitKinds {
