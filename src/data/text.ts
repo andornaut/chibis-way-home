@@ -1,3 +1,5 @@
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
+
 import { CRASH_TEXT } from "./crashText.ts";
 import type { GameText, StatsScopeText } from "./types/index.ts";
 
@@ -324,11 +326,11 @@ export const TEXT: GameText = {
     close: "Close",
     descriptions: {
       actionButtons: "Touch buttons still work.",
-      fps: "Shows FPS in the bottom right.",
+      fps: FPS_COUNTER_TEXT.note,
       moveControls: "Touch movement still works.",
       reducedMotion: "Screen shake, flashing and feedback motion are reduced.",
     },
-    fps: "FPS counter",
+    fps: FPS_COUNTER_TEXT.label,
     install: "Install",
     installButton: "Install",
     installSteps: {
