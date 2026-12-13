@@ -13,5 +13,5 @@ export const CACHE_POLICY: CachePolicy = {
 // none, since the game has no sound (Phaser is built without it, src/build/phaserBuild.ts).
 export const SOUNDS: Readonly<Record<string, readonly string[]>> = {};
 // The sound format the launch installs, the extension of the alternatives the game plays. With no
-// sounds there is no format to choose, so it is undefined, which installs every listed file.
+// sounds there is no format to choose, so it is undefined and every group stays eligible.
 export const SOUND_FORMAT: string | undefined = undefined;

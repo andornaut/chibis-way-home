@@ -214,7 +214,7 @@ it.each(["play", "reloading"] as const)(
     expect(kit.create).toHaveBeenCalledOnce();
     expect(kit.create.mock.calls[0]![0]).toBe(kit.context);
     expect(launchOptions()).not.toHaveProperty("serviceWorkerUrl");
-    // The game has no sound, so the launch installs every listed file: no format is chosen.
+    // The game has no sound, so the launch does not filter groups by format.
     expect(Object.keys(launchOptions())).toContain("soundFormat");
     expect(launchOptions().soundFormat).toBe(SOUND_FORMAT);
     expect([SOUND_FORMAT, SOUNDS, PHASER_BUILD.flags.FEATURE_SOUND]).toEqual([

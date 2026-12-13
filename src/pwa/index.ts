@@ -49,8 +49,8 @@ export const updateOffer = createUpdateOffer();
 // The forced update for a save a newer version wrote (requireNewer), as the kit reports it: each
 // report reaches every listener, and a new listener gets the latest at once.
 export const requiredUpdate = createReplayState<RequiredUpdateState>();
-// A device that could not install the game, which plays from the network: the launch reports it
-// (onNetworkPlay) before the game exists, and the notice scene takes the first report once.
+// The launch reports an outer unsupported or quota fallback before the game exists. The notice
+// scene takes the first network-play report once. Grouped installation failures use Retry.
 export const networkPlay = createReplayState<NetworkPlayNotice>();
 
 // The page's platform Back owner, which also holds Exit eligibility.
