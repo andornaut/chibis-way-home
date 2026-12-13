@@ -1,4 +1,8 @@
-import { isNonnegative, isRecord } from "@andornaut/game-kit/runtime/json";
+import {
+  isNonnegative,
+  isNonnegativeSafeInteger,
+  isRecord,
+} from "@andornaut/game-kit/runtime/json";
 import {
   saveStore,
   type StoreLoadResult,
@@ -104,8 +108,7 @@ export function statsFormat(
     if (
       !isRecord(value.wholeRun) ||
       !isNonnegative(value.wholeRun.activeSeconds) ||
-      !Number.isSafeInteger(value.wholeRun.deaths) ||
-      (value.wholeRun.deaths as number) < 0 ||
+      !isNonnegativeSafeInteger(value.wholeRun.deaths) ||
       (value.wholeRun.skillUsed !== undefined && typeof value.wholeRun.skillUsed !== "boolean")
     ) {
       return { ok: false, reason: "stats contain invalid whole-run totals" };
