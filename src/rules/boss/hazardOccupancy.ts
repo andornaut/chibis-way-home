@@ -241,7 +241,7 @@ export function hazardBoundsAt(
       return bounds && padded(0, bounds);
     }
     if (graph === undefined) {
-      graph = getOrInsertComputed(plan, () => graphMetadata(plan), GRAPH_METADATA);
+      graph = getOrInsertComputed(plan, graphMetadata, GRAPH_METADATA);
     }
     const metadata = graph;
     const actions = metadata.actions;
