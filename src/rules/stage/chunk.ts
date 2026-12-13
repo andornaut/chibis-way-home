@@ -1,4 +1,4 @@
-import { edgeBoxesOverlap } from "@andornaut/game-kit/runtime/rect";
+import { edgeBoxesOverlap, rectContains } from "@andornaut/game-kit/runtime/rect";
 
 import type {
   ChunkPlan,
@@ -39,7 +39,10 @@ const spanOf = (rect: TileRect): Span => ({
 });
 
 const inside = (rows: number, cols: number, rect: TileRect) =>
-  rect.col >= 0 && rect.row >= 0 && rect.col + rect.cols <= cols && rect.row + rect.rows <= rows;
+  rectContains(
+    { height: rows, width: cols, x: 0, y: 0 },
+    { height: rect.rows, width: rect.cols, x: rect.col, y: rect.row },
+  );
 
 // A placed thing in tiles: its collision, whether it moves, and the span it can be in over its
 // track (its rectangle swept along its motion's axis, its reaction's range and its hops).
