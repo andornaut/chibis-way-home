@@ -21,6 +21,4 @@ acceptance:
 	@./tests/container/run command node src/tools/arenaAcceptance.ts
 
 test-game-kit:
-	@./tests/container/run command node node_modules/vitest/vitest.mjs run --maxWorkers=4 \
-		--configLoader runner --no-cache --no-fsModuleCache \
-		src/rules/boss/behaviourTraversalGoals.test.ts src/scenes/startup/BootScene.test.ts
+	@./tests/container/run command ./tests/container/check game-kit-test

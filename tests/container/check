@@ -5,6 +5,25 @@ set -eu
 category=${1:-check}
 if [ "$#" -gt 0 ]; then shift; fi
 
+if [ "$category" = game-kit-test ]; then
+    if [ "$#" -gt 1 ] || [ "${1:---maxWorkers=4}" != --maxWorkers=4 ]; then
+        printf '%s\n' 'Game Kit tests accept only --maxWorkers=4.' >&2
+        exit 2
+    fi
+    if [ ! -f /.dockerenv ]; then exec make test-game-kit; fi
+
+    # The Kit release proof invokes this script inside its own capped snapshot.
+    if ! awk '
+        FILENAME == "/proc/self/mountinfo" && $5 == "/" { readonly = $6 ~ /^ro(,|$)/ }
+        FILENAME ~ /memory[.]max$/ { memory = $1 ~ /^[0-9]+$/ && $1 > 0 && $1 <= 4294967296 }
+        FILENAME ~ /cpu[.]max$/ { cpu = $1 ~ /^[0-9]+$/ && $1 > 0 && $2 > 0 && $1 <= 4 * $2 }
+        END { exit !(readonly && memory && cpu) }
+    ' /proc/self/mountinfo /sys/fs/cgroup/memory.max /sys/fs/cgroup/cpu.max 2>/dev/null; then
+        printf '%s\n' 'Game Kit tests require read-only Docker with at most four CPUs and 4 GiB.' >&2
+        exit 2
+    fi
+fi
+
 # The gate installs node_modules before its steps and its image has no /opt/check; the local
 # check image supplies the lockfile's dependencies to a work copy without them.
 if [ ! -e node_modules ] && [ ! -L node_modules ]; then
@@ -46,6 +65,11 @@ case "${category}" in
     test)
         node node_modules/vitest/vitest.mjs run --maxWorkers=4 "$@"
         node src/tools/chunkPairs.ts verify --sample-ms 20000
+        ;;
+    game-kit-test)
+        exec node node_modules/vitest/vitest.mjs run --maxWorkers=4 \
+            --configLoader runner --no-cache --no-fsModuleCache \
+            src/rules/boss/behaviourTraversalGoals.test.ts src/scenes/startup/BootScene.test.ts
         ;;
     build)
         no_arguments "$@"
