@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { gitSourceState } from "@andornaut/game-kit/build/gitHead";
-import { isPositive } from "@andornaut/game-kit/runtime/json";
+import { isNonEmptyString, isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -461,7 +461,7 @@ function main() {
   });
   const required = (name: (typeof STRING_OPTIONS)[number]) => {
     const value = values[name];
-    if (typeof value !== "string" || !value) {
+    if (!isNonEmptyString(value)) {
       throw new Error(`Missing --${name}`);
     }
     return value;

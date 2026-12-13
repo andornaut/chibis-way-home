@@ -1,3 +1,4 @@
+import { isNonEmptyString, isPositive } from "@andornaut/game-kit/runtime/json";
 import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { OpeningBeat, OpeningKeyframe, OpeningLayer } from "../data/types/index.ts";
@@ -37,9 +38,8 @@ export function createOpeningPlayback(onFinish: () => void, beats: readonly Open
     }
     for (const shot of beat.shots) {
       if (
-        (shot.background !== null && (typeof shot.background !== "string" || !shot.background)) ||
-        !Number.isFinite(shot.seconds) ||
-        shot.seconds <= 0
+        (shot.background !== null && !isNonEmptyString(shot.background)) ||
+        !isPositive(shot.seconds)
       ) {
         throw new Error("Invalid opening shot");
       }

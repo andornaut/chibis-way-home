@@ -1,4 +1,4 @@
-import { isNonnegative, isPositive } from "@andornaut/game-kit/runtime/json";
+import { isNonEmptyString, isNonnegative, isPositive } from "@andornaut/game-kit/runtime/json";
 
 import type {
   BehaviourAction,
@@ -217,8 +217,7 @@ export function layoutBehaviour(tile: number, plan: BehaviourPlan): BehaviourPla
         throw new Error(`Invalid behaviour track in ${key}`);
       }
       if (
-        (node.animation !== null &&
-          (typeof node.animation !== "string" || node.animation.length === 0)) ||
+        (node.animation !== null && !isNonEmptyString(node.animation)) ||
         (node.motion.kind !== "wait" &&
           node.motion.kind !== "fly" &&
           node.motion.kind !== "pursue" &&
