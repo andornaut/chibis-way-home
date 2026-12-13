@@ -1,3 +1,4 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
@@ -145,10 +146,10 @@ const AREA_OBJECTS = new WeakMap<AreaLayout, AreaObjects>();
 const FIXED_TRACKS = new WeakSet<Track>();
 
 function areaObjects(area: AreaLayout): AreaObjects {
-  const cached = AREA_OBJECTS.get(area);
-  if (cached) {
-    return cached;
-  }
+  return getOrInsertComputed(area, buildAreaObjects, AREA_OBJECTS);
+}
+
+function buildAreaObjects(area: AreaLayout): AreaObjects {
   const fixed = area.objects.map((object): ObjectFrame | undefined => {
     const motion = object.motion;
     if (
@@ -186,7 +187,7 @@ function areaObjects(area: AreaLayout): AreaObjects {
         solids: area.solids,
       }
     : undefined;
-  const result: AreaObjects = {
+  return {
     behaviours: area.objects.flatMap((object, index) => (object.behaviour ? [index] : [])),
     clockedSupports: platforms.filter((index) => clockedSupport(area.objects[index]!)),
     crumblingActors: area.crumbling ? crumblingActorIndices(area) : [],
@@ -263,8 +264,6 @@ function areaObjects(area: AreaLayout): AreaObjects {
         ),
     ),
   };
-  AREA_OBJECTS.set(area, result);
-  return result;
 }
 
 function behaviourGeometry(
