@@ -1,8 +1,4 @@
-import { deferredBundleFiles } from "@andornaut/game-kit/build/precacheList";
-import {
-  bundleRoots,
-  precachePlugin as kitPrecachePlugin,
-} from "@andornaut/game-kit/build/precachePlugin";
+import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
 import type { ArtManifest } from "../assets/index.ts";
@@ -24,51 +20,39 @@ export function precachePlugin(
     pageUrls(): readonly string[];
     textureKeys(): readonly string[];
   },
-): Plugin[] {
+): Plugin {
   let boot: string[] = [];
-  let deferred = new Set<string>();
-  // The kit computes first-install reachability. Update groups still classify URLs against the
-  // bundle's entry graph before the kit's post hook writes the archives.
   const archiveOnly = (url: string) =>
     atlas.pageUrls().includes(url) || (url.endsWith(".json") && boot.includes(url));
-  const classifyUpdates: Plugin = {
-    apply: "build",
-    generateBundle(_options, bundle) {
-      deferred = new Set(
-        deferredBundleFiles(bundle, bundleRoots(bundle)).map((name) => `/${name}`),
-      );
+  return kitPrecachePlugin({
+    boot: () => [...boot, ...atlas.pageUrls()],
+    buildId,
+    groupedFirstInstall: {
+      archiveOnly: (_classification, url) => archiveOnly(url),
+      deferDynamicImports: true,
     },
-    name: "chibis-way-home-update-groups",
-  };
-  return [
-    classifyUpdates,
-    kitPrecachePlugin({
-      boot: () => [...boot, ...atlas.pageUrls()],
-      buildId,
-      groupedFirstInstall: { archiveOnly, deferDynamicImports: true },
-      hashedFiles: () => ({ sounds: SOUNDS, urls: atlas.pageUrls() }),
-      pageHtmlFile,
-      policy: CACHE_POLICY,
-      publicFiles: async ({ read }) => {
-        const manifest = JSON.parse(
-          new TextDecoder().decode(await read(ART_MANIFEST_URL)),
-        ) as ArtManifest;
-        boot = bootArtUrls(new Set(atlas.textureKeys()), manifest);
-        return artUrls(boot);
-      },
-      serviceWorkerSource,
-      updateGroup: (url) => {
-        if (url.startsWith("/assets/phaser-")) {
-          return "engine";
-        }
-        if (deferred.has(url)) {
-          return "game";
-        }
-        if (archiveOnly(url)) {
-          return "game-art";
-        }
-        return "shell";
-      },
-    }),
-  ];
+    hashedFiles: () => ({ sounds: SOUNDS, urls: atlas.pageUrls() }),
+    pageHtmlFile,
+    policy: CACHE_POLICY,
+    publicFiles: async ({ read }) => {
+      const manifest = JSON.parse(
+        new TextDecoder().decode(await read(ART_MANIFEST_URL)),
+      ) as ArtManifest;
+      boot = bootArtUrls(new Set(atlas.textureKeys()), manifest);
+      return artUrls(boot);
+    },
+    serviceWorkerSource,
+    updateGroup: ({ isDynamicOnly }, url) => {
+      if (url.startsWith("/assets/phaser-")) {
+        return "engine";
+      }
+      if (isDynamicOnly(url)) {
+        return "game";
+      }
+      if (archiveOnly(url)) {
+        return "game-art";
+      }
+      return "shell";
+    },
+  });
 }
