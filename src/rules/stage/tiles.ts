@@ -1,4 +1,4 @@
-import { isFraction, isPositive } from "@andornaut/game-kit/runtime/json";
+import { isFraction, isNonnegativeSafeInteger, isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { sameRect } from "../../core/index.ts";
 import { REACH } from "../../data/reach.ts";
@@ -385,9 +385,7 @@ export function areaLayout(
   const scenery = new Set(area.sceneryIndices ?? []);
   if (
     scenery.size !== (area.sceneryIndices?.length ?? 0) ||
-    [...scenery].some(
-      (index) => !Number.isSafeInteger(index) || index < 0 || index >= area.objects.length,
-    )
+    [...scenery].some((index) => !isNonnegativeSafeInteger(index) || index >= area.objects.length)
   ) {
     throw new Error("Invalid assembled scenery indices");
   }
