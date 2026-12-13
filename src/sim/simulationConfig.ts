@@ -1,4 +1,4 @@
-import { isPositive } from "@andornaut/game-kit/runtime/json";
+import { isNonnegativeSafeInteger, isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { type BotPolicy, type BotSkill, validateNavigation } from "./bot.ts";
 import { type TraceOptions, VALIDATION_LIMITS } from "./diagnostics.ts";
@@ -95,7 +95,7 @@ export function validateSimulation(config: SimulationConfig): void {
     throw new Error("Invalid adaptive bot timing");
   }
   for (const value of Object.values(simulationSeeds(config))) {
-    if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) {
+    if (!isNonnegativeSafeInteger(value) || value > 0xffffffff) {
       throw new Error("Invalid simulation seed");
     }
   }

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
+
 import type { Archetype, Character, Instance, StageRecipe, ZonePlan } from "../data/types/index.ts";
 import type { ChunkLibrary } from "../rules/stage/index.ts";
 export interface PlayabilityContext {
@@ -196,8 +198,6 @@ function demand(context: PlayabilityContext, object: Instance): unknown {
     },
   };
 }
-
-// Uses resolved placed objects, including theme/instance behaviour overrides, never pool names.
 function objectMechanics(context: PlayabilityContext, object: Instance): readonly string[] {
   const character: Character | undefined = context.library.characters[object.character];
   if (!character) {
@@ -290,7 +290,7 @@ export function assessPlayability(
     seeds.length === 0 ||
     seeds.length > 16 ||
     new Set(seeds).size !== seeds.length ||
-    seeds.some((seed) => !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
+    seeds.some((seed) => !isNonnegativeSafeInteger(seed) || seed > 0xffffffff)
   ) {
     throw new Error("Supply 1 to 16 distinct explicit unsigned 32-bit seeds");
   }
