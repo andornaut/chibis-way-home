@@ -1,4 +1,3 @@
-import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import {
   createModalInputGate,
   type ModalInputGate,
@@ -96,7 +95,7 @@ export function modalInput(scene: Scene): SceneInput {
   let scope: ModalInputScope | undefined;
   let pinned = false;
   let ready = true;
-  const unsubscribers: (() => void)[] = [];
+  const unsubscribers = new Set<() => void>();
   const accepts = () => ready && (scope ? scope.accepts() : gameGate.accepts());
   const input: SceneInput = {
     accepts(event) {
@@ -146,10 +145,11 @@ export function modalInput(scene: Scene): SceneInput {
     },
     subscribe(clear) {
       const stop = gameGate.subscribe(clear);
-      unsubscribers.push(stop);
+      unsubscribers.add(stop);
       return () => {
-        removeItem(stop, unsubscribers);
-        stop();
+        if (unsubscribers.delete(stop)) {
+          stop();
+        }
       };
     },
   };
@@ -159,6 +159,7 @@ export function modalInput(scene: Scene): SceneInput {
     actionBindings.get(input)?.forEach((binding) => binding());
     actionBindings.delete(input);
     unsubscribers.forEach((stop) => stop());
+    unsubscribers.clear();
     input.close();
     inputs.delete(scene);
     readiness.delete(scene);

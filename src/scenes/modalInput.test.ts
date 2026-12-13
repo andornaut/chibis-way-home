@@ -64,6 +64,35 @@ describe("modal input routes", () => {
     card.events.emit("shutdown");
   });
 
+  it("keeps a sibling subscription owned by the scene after repeated disposal", () => {
+    const game = {};
+    const card = scene(game);
+    const cover = scene(game);
+    const input = modalInput(card);
+    const first = vi.fn();
+    const sibling = vi.fn();
+    const stop = input.subscribe(first);
+    const stopSibling = input.subscribe(sibling);
+
+    stop();
+    stop();
+    modalInput(cover).open();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(sibling).toHaveBeenCalledTimes(2);
+
+    card.events.emit("shutdown");
+    cover.events.emit("shutdown");
+    expect(sibling).toHaveBeenCalledTimes(2);
+
+    modalInput(card).subscribe(sibling);
+    stop();
+    stopSibling();
+    modalInput(cover).open();
+    expect(sibling).toHaveBeenCalledTimes(4);
+    card.events.emit("shutdown");
+    cover.events.emit("shutdown");
+  });
+
   it("marks the game element modal-open until the final close and cleans up on game destruction", () => {
     const host = { removeAttribute: vi.fn(), toggleAttribute: vi.fn() };
     const events = new EventEmitter();
