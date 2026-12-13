@@ -612,7 +612,7 @@ export function groundMask(options: DependencyMaskOptions, map: MovementMap<MapS
     edge: (id, departSeconds) => {
       const edge = map.edges[id]!;
       return (
-        (options.climb || (edge.kind !== "climb" && edge.kind !== "track-climb")) &&
+        (options.climb || edge.kind !== "climb") &&
         edge.deps.every((dep) => options.allowed(dep, departSeconds))
       );
     },

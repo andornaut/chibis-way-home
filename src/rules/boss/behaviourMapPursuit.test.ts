@@ -76,7 +76,5 @@ it("masks failed edges and never routes pursuit through a climb", () => {
   expect(edge).toBeDefined();
   expect(pursuitMapMask(world, entry, []).edge(edge!, 0)).toBe(true);
   expect(pursuitMapMask(world, entry, [edge!]).edge(edge!, 0)).toBe(false);
-  expect(entry.map.edges.some(({ kind }) => kind === "climb" || kind === "track-climb")).toBe(
-    false,
-  );
+  expect(entry.map.edges.some(({ kind }) => kind === "climb")).toBe(false);
 });

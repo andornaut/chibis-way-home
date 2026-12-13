@@ -145,7 +145,7 @@ type EdgeCheck =
   | { readonly kind: "crumbling"; readonly rect: Rect }
   | { readonly kind: "timed"; readonly sampler: NonNullable<BehaviourHazard["timedContacts"]> };
 
-// Disables track and climb edges (pursuit never climbs), edges that failed their leg proof, and
+// Disables climb edges (pursuit never climbs), edges that failed their leg proof, and
 // any node or edge whose dynamic terrain is absent, of unknown future presence, or not clear of
 // a timed or moving hazard over the edge's travel. The mask is pure: it snapshots the world's
 // supports and hazards when built, and memoizes per node and, per edge, the checks that do not
@@ -177,7 +177,7 @@ export function pursuitMapMask(
   const edgeChecks: (readonly EdgeCheck[] | false | undefined)[] = [];
   const checksOf = (id: EdgeId): readonly EdgeCheck[] | false => {
     const edge = map.edges[id]!;
-    if (edge.kind === "climb" || edge.kind === "track-climb" || disabled.has(id)) {
+    if (edge.kind === "climb" || disabled.has(id)) {
       return false;
     }
     const checks: EdgeCheck[] = [];
