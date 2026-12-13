@@ -1,4 +1,4 @@
-import { isNonnegative } from "@andornaut/game-kit/runtime/json";
+import { isNonnegative, isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
 import { type Random, randomInt, randomStream, shuffled } from "@andornaut/game-kit/runtime/random";
 
 import type {
@@ -221,12 +221,12 @@ function encounterQuota(
   if (quota === undefined) {
     return undefined;
   }
-  if (!Number.isSafeInteger(quota) || quota < 0) {
+  if (!isNonnegativeSafeInteger(quota)) {
     throw new Error("Encounter quota must be a nonnegative safe integer");
   }
   for (const id of ids) {
     const count = chunkOf(library, id).encounters;
-    if (!Number.isSafeInteger(count) || count < 0) {
+    if (!isNonnegativeSafeInteger(count)) {
       throw new Error(`Invalid encounter count for chunk ${id}`);
     }
   }
@@ -241,13 +241,13 @@ function minimumEncounterGap(
   if (gap === undefined) {
     return 0;
   }
-  if (!Number.isSafeInteger(gap) || gap < 0) {
+  if (!isNonnegativeSafeInteger(gap)) {
     throw new Error("Minimum encounter gap must be a nonnegative safe integer");
   }
   if (gap > 0) {
     for (const id of ids) {
       const count = chunkOf(library, id).encounters;
-      if (!Number.isSafeInteger(count) || count < 0) {
+      if (!isNonnegativeSafeInteger(count)) {
         throw new Error(`Invalid encounter count for chunk ${id}`);
       }
     }
