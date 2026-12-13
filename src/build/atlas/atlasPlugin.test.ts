@@ -9,7 +9,6 @@ import bird from "../../../public/art/sprites/bird.json" with { type: "json" };
 import { type AtlasManifest, BASE_FRAME } from "../../assets/index.ts";
 import { STAGE_PREVIEWS } from "../../data/stagePreviews.ts";
 import { ATLAS_MODULE, atlasPlugin } from "./atlasPlugin.ts";
-import { atlasPageFileName } from "./hashedArt.ts";
 
 vi.mock("@andornaut/art-kit/build/webp", () => ({
   encodeLosslessWebp: vi.fn(async () => new Uint8Array([1, 2, 3])),
@@ -50,7 +49,10 @@ it("emits hashed atlas assets and exposes their dimensions, frames and URLs to t
   const moduleUrl = `data:text/javascript,${encodeURIComponent(load(resolve(ATLAS_MODULE)!)!)}`;
   const result = (await import(/* @vite-ignore */ moduleUrl)).default as AtlasManifest;
   expect(emitted).toHaveLength(2);
-  expect(emitted[0]!.fileName).toBe(atlasPageFileName(0, "webp", emitted[0]!.source));
+  expect(emitted.map(({ fileName }) => fileName)).toEqual([
+    "assets/art/atlas-0-A5BYxvLA.webp",
+    "assets/art/atlas-1-A5BYxvLA.webp",
+  ]);
   expect(emitted[0]!.type).toBe("asset");
   expect(result.pages.map(({ url }) => url)).toEqual(emitted.map(({ fileName }) => `/${fileName}`));
   expect(plugin.api.pageUrls()).toEqual(result.pages.map(({ url }) => url));
