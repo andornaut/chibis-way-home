@@ -1,4 +1,3 @@
-import { interceptPageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { mountUpdateOfferCard } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { type Game, Scene } from "phaser";
@@ -19,19 +18,10 @@ const PAUSE = "pause";
 
 // The game has entered play once BootScene launches the persistent pause scene; a prompt staged
 // earlier waits for it, so the card never shows over boot or the newer-save guard.
-// Runs the update scene while the Update now prompt shows, over whatever the player is in. A
-// prompt that waits for play to begin has no card to take Back, so the bridge intercepts the
-// page's Back (interceptPageBack) and cancels it, before any game back listener sees it; the kit's
-// card takes Back once the scene follows the prompt.
+// Back follows the underlying view while the offer waits. The shared card handles Back once
+// it can show.
 export function installUpdateModalBridge(game: Game): void {
   let waiting: (() => void) | undefined;
-  const unintercept = interceptPageBack(window, () => {
-    if (waiting === undefined) {
-      return false;
-    }
-    updateOffer.dismiss();
-    return true;
-  });
   const unsubscribe = watchPromptShown(updateOffer, (shown) => {
     waiting?.();
     waiting = undefined;
@@ -56,7 +46,6 @@ export function installUpdateModalBridge(game: Game): void {
     waiting = () => game.events.off("poststep", entered);
   });
   game.events.once("destroy", () => {
-    unintercept();
     waiting?.();
     unsubscribe();
   });

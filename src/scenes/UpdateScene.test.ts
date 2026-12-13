@@ -409,26 +409,47 @@ it("runs the update scene wherever the player is while the prompt shows", () => 
   expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
 });
 
-it("cancels a prompt staged during boot on back, before any game back listener", () => {
-  const earlier = vi.fn();
-  window.addEventListener(PAGE_BACK_EVENT, earlier);
+it("routes Back during required boot loading and keeps the staged offer for play", () => {
+  const back = vi.fn();
+  const ready = requiredLoading.observe({ retry: vi.fn(), status: () => "loading" });
+  window.addEventListener(PAGE_BACK_EVENT, back);
   const { enter, events, scene } = bridgedGame(["boot"], false);
   try {
     offer.show(true);
-    routePageBack(window);
-    expect([offer.dismiss.mock.calls.length, earlier.mock.calls.length]).toEqual([1, 0]);
-    offer.show(false);
-    enter();
     events.emit("poststep");
     routePageBack(window);
-    expect({
-      dismissed: offer.dismiss.mock.calls.length,
-      earlier: earlier.mock.calls.length,
-      started: scene.start.mock.calls.length,
-    }).toEqual({ dismissed: 1, earlier: 1, started: 0 });
+    expect(back).toHaveBeenCalledOnce();
+    expect(offer.dismiss).not.toHaveBeenCalled();
+    expect(offer.current()).toMatchObject({ version: "b", visible: true });
+    expect(scene.start).not.toHaveBeenCalled();
+
+    enter();
+    events.emit("poststep");
+    ready();
+    events.emit("poststep");
+    expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
+    expect(events.listenerCount("poststep")).toBe(0);
   } finally {
-    window.removeEventListener(PAGE_BACK_EVENT, earlier);
+    ready();
+    window.removeEventListener(PAGE_BACK_EVENT, back);
   }
+});
+
+it.each(["withdrawal", "destroy"])("cleans up the pending mount on %s", (end) => {
+  const { enter, events, scene } = bridgedGame(["boot"], false);
+  offer.show(true);
+  expect(events.listenerCount("poststep")).toBe(1);
+  if (end === "withdrawal") {
+    offer.show(false);
+  } else {
+    events.emit("destroy");
+    offer.show(false);
+    offer.show(true);
+  }
+  enter();
+  events.emit("poststep");
+  expect(events.listenerCount("poststep")).toBe(0);
+  expect(scene.start).not.toHaveBeenCalled();
 });
 
 it("leaves back to the card once the update scene follows the prompt", () => {
