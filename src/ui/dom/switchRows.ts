@@ -201,6 +201,5 @@ export function watchSwitchRows(frame: CardFrame, groups: readonly SwitchList[])
       }
     }
     placed.forEach((list) => list.balanceLeading(rowGap));
-    groups.forEach(({ rows }) => rows.forEach((row) => row.refreshSwitchStatusCanvas?.()));
   }, frame.content);
 }
