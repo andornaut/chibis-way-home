@@ -5,6 +5,7 @@ import {
   type FormRowLayout,
 } from "@andornaut/game-kit/runtime/ui/formRow";
 import {
+  createSwitchGlyph,
   FORM_ROW_ICON_CLASS,
   FORM_ROW_TEXT_CLASS,
   type FormRowsView,
@@ -23,6 +24,7 @@ import {
   readFrameAxes,
 } from "@andornaut/game-kit/runtime/web/view/dom/frameAxes";
 
+import { createGameFormRow } from "../binding/index.ts";
 import { UI_FONT_FACE } from "../layout/index.ts";
 import type { CardFrame } from "./cardFrame.ts";
 import { rendered, watchLayout } from "./refit.ts";
@@ -130,6 +132,35 @@ function placeList(axes: FrameAxes, ink: FormRowInkContext, group: SwitchList) {
   };
 }
 
+// A row's opaque face covers the card when pressed. For a clear row, the settings-card
+// nine-slice has the same solid centre colour as the skin's theme fill.
+function switchStatusBackdrop(frame: CardFrame, row: HTMLElement | undefined): string | undefined {
+  const window = row?.ownerDocument.defaultView;
+  if (!row || !window) {
+    return undefined;
+  }
+  const face = window.getComputedStyle(row).backgroundColor;
+  return face === "rgba(0, 0, 0, 0)" || face === "transparent"
+    ? window.getComputedStyle(frame.frame.skin).backgroundColor
+    : face;
+}
+
+export function createSwitchRow(
+  document: Document,
+  frame: CardFrame,
+  options: Parameters<typeof createGameFormRow>[1],
+): FormRowView {
+  const mounted: { element?: HTMLElement } = {};
+  const view = createGameFormRow(document, {
+    ...options,
+    switch: true,
+    switchGlyph: createSwitchGlyph(document),
+    switchStatusCanvas: { backdrop: () => switchStatusBackdrop(frame, mounted.element) },
+  });
+  mounted.element = view.element;
+  return view;
+}
+
 // Places the lists now and on each of the kit's refits of the card's content (watchLayout), such
 // as after mounting, a font load or a state text change, until the returned removal. The Kit
 // places these same buttons in place, so focus and bindings never move. Where the card's body
@@ -170,5 +201,6 @@ export function watchSwitchRows(frame: CardFrame, groups: readonly SwitchList[])
       }
     }
     placed.forEach((list) => list.balanceLeading(rowGap));
+    groups.forEach(({ rows }) => rows.forEach((row) => row.refreshSwitchStatusCanvas?.()));
   }, frame.content);
 }

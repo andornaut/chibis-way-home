@@ -1,14 +1,12 @@
 import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import {
   createFormRows,
-  createSwitchGlyph,
   type FormRowsView,
   type FormRowView,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import fpsCounterIcon from "../../../art/icons/icon-fps-counter.svg?raw";
-import { createGameFormRow } from "../binding/index.ts";
 import { SETTINGS_LAYOUT, SETTINGS_ROWS } from "../layout/index.ts";
 import {
   TOUCH_SETTING_ACTIONS,
@@ -18,7 +16,7 @@ import {
 import { createActionIcon } from "./actionHelp.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
-import { watchSwitchRows } from "./switchRows.ts";
+import { createSwitchRow, watchSwitchRows } from "./switchRows.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
@@ -192,14 +190,12 @@ export function createSettingsCard(
   const left = column();
   const right = column();
   const views = rows.switches.map((key) => {
-    const view = createGameFormRow(document, {
+    const view = createSwitchRow(document, frame, {
       className: BUTTON_RESET_CLASS,
       getState: () => ({ checked: on.get(key) === true, value: stateWord(key) }),
       icon: rowIcon(key),
       label: words[key],
       note: words.descriptions[key],
-      switch: true,
-      switchGlyph: createSwitchGlyph(document),
     });
     (isTouchSetting(key) ? left : right).element.append(view.element);
     return [key, view] as const;
