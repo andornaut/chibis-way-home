@@ -210,7 +210,7 @@ export class StageSelectScene extends Scene {
       id,
       look: !this.available.includes(id) ? "locked" : id === this.latest ? "primary" : "normal",
       name: TEXT.map.stages[id]!,
-      number: TEXT.map.stageNumber.replace("{number}", String(index + 1)),
+      number: fillNames(TEXT.map.stageNumber, { number: String(index + 1) }),
     };
   }
 

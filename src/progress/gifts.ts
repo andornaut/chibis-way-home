@@ -1,4 +1,4 @@
-import { isRecord } from "@andornaut/game-kit/runtime/json";
+import { isNonnegativeSafeInteger, isRecord } from "@andornaut/game-kit/runtime/json";
 import { randomStream, shuffled } from "@andornaut/game-kit/runtime/random";
 
 import type { MapDestination, RoomPlan, SkillId, ZoneMap } from "../data/types/index.ts";
@@ -35,7 +35,7 @@ export function isGiftVisit(map: ZoneMap, value: unknown): value is GiftVisit {
 
 // Stage and skill draws have independent streams, separate from assembly and physics.
 export function giftDraw(destination: MapDestination, seed: number): ReadonlyMap<string, SkillId> {
-  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) {
+  if (!isNonnegativeSafeInteger(seed) || seed > 0xffffffff) {
     throw new RangeError("Invalid gift visit seed");
   }
   const { giftCount, id, stages } = destination;
