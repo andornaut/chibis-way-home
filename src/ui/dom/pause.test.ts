@@ -56,6 +56,7 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   );
 
   showPauseMenu(TEXT, "menu", false, view);
+  expect(dialog.querySelector("[data-start-menu-settings]")).toBe(buttons.settings);
   const stack = menu.arrange();
   expect(stack?.axis).toBe("stack");
   const shown = stack?.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
@@ -76,6 +77,7 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   const offset = (button: HTMLElement, axis: "x" | "y") =>
     Number(button.style.getPropertyValue(`--ui-action-${axis}`));
   showPauseMenu(TEXT, "pause", true, view);
+  expect(dialog.querySelector("[data-start-menu-settings]")).toBeNull();
   expect([...dialog.querySelectorAll("button")]).toEqual([...order, close]);
   expect([...footer.element.querySelectorAll("button")]).toEqual(order);
   expect(frame.layout()?.footer?.height).toBe(TEXT_BUTTON.height);
@@ -83,6 +85,7 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
 
   width = 115;
   showPauseMenu(TEXT, "menu", true, view);
+  expect(dialog.querySelector("[data-start-menu-settings]")).toBeNull();
   expect(frame.layout()?.footer?.height).toBeGreaterThan(3 * TEXT_BUTTON.height);
   const [first, second, third, fourth, primary] = order.map((button) => offset(button, "y"));
   expect(first).toBe(second);
@@ -92,6 +95,7 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   expect(buttons.resume.textContent).toBe(TEXT.pause.close);
 
   showPauseMenu(TEXT, "menu", false, view);
+  expect(dialog.querySelector("[data-start-menu-settings]")).toBe(buttons.settings);
   expect([...menu.element.querySelectorAll("button")]).toEqual(order);
   expect(footer.element.querySelector("button")).toBeNull();
 });

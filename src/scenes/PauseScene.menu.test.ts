@@ -190,6 +190,7 @@ it("opens the Start Menu with bottom-primary Close and returns focus without cha
   origin.focus();
   f.pause.update();
   expect(f.pause.pauseButton.getAttribute("aria-label")).toBe(TEXT.menu.button);
+  expect(f.pause.pauseButton.hasAttribute("data-start-menu-entry")).toBe(true);
   tap(f.pause.pauseButton);
   await settle();
   expect(f.pause.dialog.querySelector(".ui-card-title")?.textContent).toBe(TEXT.menu.title);
@@ -227,6 +228,11 @@ it("opens the Start Menu with bottom-primary Close and returns focus without cha
   expect(f.active.has("start")).toBe(true);
   expect(f.scenes.resume).toHaveBeenCalledExactlyOnceWith("start");
   expect(document.activeElement).toBe(origin);
+  f.active.delete("start");
+  f.active.add("map");
+  f.pause.update();
+  expect(f.pause.pauseButton.getAttribute("aria-label")).toBe(TEXT.menu.button);
+  expect(f.pause.pauseButton.hasAttribute("data-start-menu-entry")).toBe(false);
   origin.remove();
 });
 

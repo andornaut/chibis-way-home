@@ -303,6 +303,7 @@ export function showPauseMenu(
   buttons.home.hidden = !homeShown;
   buttons.achievements.hidden = false;
   const { achievements, cheats, home, resume, settings } = buttons;
+  settings.toggleAttribute("data-start-menu-settings", mode === "menu" && !homeShown);
   const actions = [achievements, cheats, settings, home, resume];
   menu.element.hidden = homeShown;
   if (homeShown) {

@@ -62,6 +62,26 @@
   --ui-hud-disc-disabled-ink: var(--ui-hud-disc-ink);
 }
 
+/* These two Menu surfaces have different contrast needs. Leave the kit's forced-colour
+   outline on the inherited theme bands. */
+@media (forced-colors: none) {
+  .pause-button[data-start-menu-entry][data-ui-navigation="menu"],
+  .pause-card [data-start-menu-settings] {
+    --ui-focus-ring-1-colour: var(--colour-cream);
+    --ui-focus-ring-1-width: 2;
+    --ui-focus-ring-3-width: 0;
+  }
+
+  .pause-button[data-start-menu-entry][data-ui-navigation="menu"] {
+    --ui-focus-ring-2-width: 0;
+  }
+
+  .pause-card [data-start-menu-settings] {
+    --ui-focus-ring-2-colour: var(--colour-ink);
+    --ui-focus-ring-2-width: 1;
+  }
+}
+
 /* A skill takes presses only while the HUD is live. */
 .skill-button {
   pointer-events: none;

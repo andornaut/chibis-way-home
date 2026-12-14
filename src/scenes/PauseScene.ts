@@ -576,9 +576,10 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     if (view === undefined) {
       return;
     }
-    const pauseShown = this.context() !== undefined;
+    const context = this.context();
     view.pauseButton.disabled = !this.entryAvailable();
-    const mode = this.state === "closed" ? (this.context()?.mode ?? "menu") : this.mode;
+    const mode = this.state === "closed" ? (context?.mode ?? "menu") : this.mode;
+    view.pauseButton.toggleAttribute("data-start-menu-entry", context?.scene === "start");
     view.pauseButton.tabIndex =
       mode === "pause" || (this.state === "open" && modalInput(this).accepts()) ? -1 : 0;
     if (mode !== this.entryMode) {
@@ -589,10 +590,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       this.shownEntry = mode;
       view.showEntry(mode);
     }
-    // Whether a disc showed or hid, which leaves its group to place.
     let moved = false;
-    if (view.pauseButton.hidden === pauseShown) {
-      view.pauseButton.hidden = !pauseShown;
+    if (view.pauseButton.hidden === (context !== undefined)) {
+      view.pauseButton.hidden = context === undefined;
       moved = true;
     }
     const live = this.skillHudLive();
