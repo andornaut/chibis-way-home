@@ -93,6 +93,9 @@ case "${category}" in
         exec node node_modules/vite/bin/vite.js build "$@"
         ;;
     art-check)
+        if [ "$#" -eq 0 ]; then
+            exec node art/tools/build.ts --validate
+        fi
         exec node art/tools/build.ts --check "$@"
         ;;
     exec)
