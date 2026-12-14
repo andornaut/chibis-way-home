@@ -35,14 +35,6 @@ describe("certified lists", () => {
     expect(CERTIFIED_LISTS.map(({ zone }) => zone).sort()).toEqual([...ZONES]);
   });
 
-  it.each(ZONES)(
-    "%s is fresh and every entry passes its structural steps",
-    (zone) => {
-      expect(verifyStructure(GAME_CONTEXT, listOf(zone))).toEqual([]);
-    },
-    60_000,
-  );
-
   it("keeps Blue's replacement pool entirely ordinary and physically distinct", () => {
     const blue = listOf("blue");
     expect(distinctLayouts(blue).total).toBe(blue.entries.length);

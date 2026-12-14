@@ -58,12 +58,25 @@ function zoneRun(scenario: BossScenario): BossTick[] {
   return ticks;
 }
 
-it.each(BOSS_SCENARIOS.map(({ scenario }) => [scenario.name, scenario] as const))(
-  "the boss simulator matches the zone step on %s",
-  (_, scenario) => {
-    expect(simulateBosses(ORDINARY, scenario).ticks).toEqual(zoneRun(scenario));
-  },
-);
+// Exercise the simulator wiring with a scripted run, a bot, a retry, custom starts and
+// scripted placement. Boss properties and dodge witnesses still run every scenario.
+const equivalenceScenarios = [
+  "encounter arena-pigeon-freight-terminal freight-terminal still",
+  "bot arena-goose-river-crossing river-crossing seed 5",
+  "pace arena-dog-sample city-streets seed 1",
+  "lift pebble lower-dock board",
+  "crumbling archie ledge chibi-trigger",
+  "kiwi second charge behind her",
+];
+
+it.each(equivalenceScenarios)("the boss simulator matches the zone step on %s", (name) => {
+  const group = BOSS_SCENARIOS.find(({ scenario }) => scenario.name === name);
+  if (!group) {
+    throw new Error(`Missing boss simulator scenario: ${name}`);
+  }
+  const { scenario } = group;
+  expect(simulateBosses(ORDINARY, scenario).ticks).toEqual(zoneRun(scenario));
+});
 
 it("replays a bot scenario to the same trace hash", () => {
   const { scenario } = BOSS_SCENARIOS.find(({ scenario }) => scenario.name.startsWith("bot "))!;

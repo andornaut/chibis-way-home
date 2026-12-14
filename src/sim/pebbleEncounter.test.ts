@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 
 import { EDGE, STEP_SECONDS } from "../core/index.ts";
 import { SCREEN } from "../data/screen.ts";
@@ -17,12 +17,17 @@ function freightTerminal() {
   }).ticks;
 }
 
+let ticks: ReturnType<typeof freightTerminal>;
+beforeAll(() => {
+  ticks = freightTerminal();
+});
+
 it("gives Pebble a tell every 6 to 10 s of engagement, each committed", () => {
   let engaged = 0,
     tells = 0,
     commits = 0,
     previous: string | undefined;
-  for (const { agents } of freightTerminal()) {
+  for (const { agents } of ticks) {
     const attack = agents[0]?.attack;
     const phase = attack && `${attack.id}:${attack.phase}`;
     engaged += agents[0]?.pursuit === "engaged" ? STEP_SECONDS : 0;
@@ -41,7 +46,7 @@ it("gives Pebble a tell every 6 to 10 s of engagement, each committed", () => {
 // Relocation legs land on Chibi's screen, so off it Pebble only ever closes on him.
 it("never carries Pebble farther from a still Chibi while he is off Chibi's screen", () => {
   let last: { episode: number; offset: number } | undefined;
-  for (const { agents, episode, target } of freightTerminal()) {
+  for (const { agents, episode, target } of ticks) {
     const agent = agents[0]!;
     const offset = Math.abs(agent.at.x + agent.width / 2 - target.at.x - target.width / 2);
     if (last?.episode === episode && offset > SCREEN.width / 2 - agent.width / 2) {
