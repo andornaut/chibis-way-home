@@ -28,6 +28,10 @@ function handEntry(key: string): ManifestEntry {
   };
 }
 
+export function handManifestInput(): string {
+  return JSON.stringify(HAND_IMAGES.map(handEntry));
+}
+
 export function writeManifest(fragmentSets: readonly string[], path: string): void {
   const sections = Object.fromEntries(
     SECTIONS.map((section) => [section, new Map<string, ManifestEntry>()]),

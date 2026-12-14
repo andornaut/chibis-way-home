@@ -1,7 +1,8 @@
 {
   "contract": "a74ffb2c6001ed1b9417c6d70f9334defa4501ad1a1d2620a04a52491108774e",
   "derivedInputs": {
-    "fonts": "fb3e47d73ae075f448430adb2b27308f7b2f2a609d492b96c17073a6314cc465"
+    "fonts": "fb3e47d73ae075f448430adb2b27308f7b2f2a609d492b96c17073a6314cc465",
+    "manifest": "b4e31278574c8e179478a804f2dbbfe5ed3f487b43a164ef1cc5010846977601"
   },
   "inputs": {
     ".nvmrc": "b97641592daa193e7ff61a44969dabe6aeff702ee4a0e12ca0c53760af079466",
@@ -20,7 +21,7 @@
     "art/tools/bear.ts": "bb930cc8095b031b43aa31c1bc2087668fd3a030216824dfb7fe6d8488f35526",
     "art/tools/bird.ts": "949818954521cfa479f009b8239a49198756b366d51d735fe0269269cc57dea0",
     "art/tools/bossRemoval.ts": "e33531f08668d36a82d818fe807f26b2639aee14b155a80cbc7228c7040b03f1",
-    "art/tools/build.ts": "d687a05d464a7d076d3f5e003a4f9cb6f3adabad117982e793f63a321a0eef3e",
+    "art/tools/build.ts": "b20127ffd84a6edf8bfbb7bf4666e543b0753e6d10663fd9d3811cceac896e16",
     "art/tools/cast.ts": "c2bf54ed5bb0690ee1769e3c0f78cb9b5310228c4bd0b1c6e9f81dd9969d234b",
     "art/tools/cli.ts": "af54c619a5386ecbac4a9523c999f11c3d64a663bf39a16dd73879a4fe83a55c",
     "art/tools/contactSilhouettes.ts": "8f66dec139807670d7bc7af743c53d3ce86385bd74e8dbf630aed0c5b5d919f5",
@@ -40,7 +41,7 @@
     "art/tools/inputs/glyphs.ts": "f542db231624c7f65ff3982e3bc94c055d0192bbcf1e5d475913d2b5d99a8449",
     "art/tools/largeWildlife.ts": "2c0553c517d3b55baa1a0945b311a0770aba9954d47db988033aa18bba8e04d3",
     "art/tools/logo.ts": "189125fa9836bac0377d4b871418bdccf7aa687ec64546a010b4ee3ad815449b",
-    "art/tools/manifest.ts": "361a7adb1a0cc7249c4497048aa186f191e8b77e4b1e03f01fa419417a046c7c",
+    "art/tools/manifest.ts": "da42ff093821bd07f357612d4794458442cab89f4665364413ccdfec0c245e71",
     "art/tools/map.ts": "21ad238970c1d04ed20e13afc206f9b7c536ddf930611e104ba80a77b3a9b15b",
     "art/tools/nature.ts": "89f86d4948af3cb216ac3febe53040ac6e658ab0e80069dd844029cb318c8830",
     "art/tools/obstacles.ts": "ddb397ad3719b236006d6515d18fd805edea8ac5487d49bbc7987e3cc8f8b16f",
@@ -60,8 +61,8 @@
     "art/tools/woodland.ts": "5b5d86159d65ce2770ea9cba10821045f3d15d59c16e96c5365adde4cfd2a002",
     "art/tools/woodlandFauna.ts": "a2e3ff62790125c15360c58a563947322ee0397857897fd12251e5c23fb397c5",
     "art/tools/zoneThemes.ts": "da7ec52449b65a09be7cabf45c988e33127bab87336cc63288a482593f8ef80f",
-    "package-lock.json": "cca386b0a1d668f9fb6cf5fd5ac879e43eb2de607c6c9615b9e85adff7bcd12f",
-    "package.json": "a4a8ca5a338d028c8865e24f670a4a4662889be3959010752d3c8b12f2739645",
+    "package-lock.json": "38c3541ff7f636f9fc230981b68b5565a7eaea916f6872a56e9fe676793af894",
+    "package.json": "6d5dc2a6d0e16a8b1d1d3cce6c46595a3a3eb88781c41dd6f8ae73254e9728fa",
     "public/art/images/stage-preview-zone-1-stage-1.png": "04f7c7e95852ca67c7f8bcd40a9b9dad6b264316a85ca6ba8e710d295500c484",
     "public/art/images/stage-preview-zone-1-stage-2.png": "e3a5a3c8745310133dea00c6ee7d300df4332435c8c9afc4e4fce2fcbf4219c5",
     "public/art/images/stage-preview-zone-1-stage-3.png": "c137511ea3736ef7c983e7f7a7b3ab564ceb79c65aa6bd68e249eeda5afd4ac8",
@@ -508,7 +509,7 @@
     "industrialUnderwater": "78af2478333dd90285b009ed2d361184dd07af565f07e026373158356cfef8b8",
     "largeWildlife": "6b0e296da1702e3b527ea134b59ca89014a19e04841522413923ec35da9d2d80",
     "logo": "eced67f739449d18557325b6095a91071d7aad1be6cdca28285590b2c9f1bdf0",
-    "manifest": "2aba245d27d298cfc4b7b79c901cb10973ff3d7f7a8944ffb9f0e931e7e93f17",
+    "manifest": "b22b710a250feabc3f32c8b16b9f24935673bf59aa4e566bd690eddc83ecdfd1",
     "map": "8927795a2d948fe56e4acb92786c7bae21834b41d098fe03159b91453b27e0df",
     "obstacles": "7fc6fba7cb7962fb6a593bfbac69a1805572ccf66bf368ae4a414266583e9a4a",
     "palette": "de580cdc773af6d6682af83abc371a1231578d2708d92610f4dc825554f816c1",

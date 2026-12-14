@@ -21,7 +21,13 @@ import { buildCommand, type BuildSets, nodeBuild } from "@andornaut/art-kit/buil
 import { buildFromSprites, CONTACT_MANIFEST_ENTRY } from "./contactSilhouettes.ts";
 import { BACKDROPS_DIR } from "./imageArt.ts";
 import { servedFontGlyphInput } from "./inputs/glyphs.ts";
-import { HAND_IMAGES, handImagePath, manifestFragmentPath, writeManifest } from "./manifest.ts";
+import {
+  HAND_IMAGES,
+  handImagePath,
+  handManifestInput,
+  manifestFragmentPath,
+  writeManifest,
+} from "./manifest.ts";
 import * as pixel from "./pixel.ts";
 
 const USAGE = `Usage:
@@ -582,7 +588,6 @@ function artInputs(set: ArtSet): string[] {
     ...helpers.map((name) => `art/tools/${name}.ts`),
     ...(helpers.includes("backgroundTonePolicy") ? ["art/tools/backgroundTones.ts"] : []),
     ...(set === "fonts" ? FONT_RAW_INPUTS : []),
-    ...(set === "manifest" ? HAND_PATHS : []),
     ...(set === "roomBuildings" ? ["src/data/roomBuildings.ts"] : []),
   ];
 }
@@ -616,6 +621,9 @@ const BUILD_SETS: BuildSets = Object.fromEntries(
         needsOutputs: NEEDS_OUTPUTS[set] ?? {},
         inputs: artInputs(set),
         ...(set === "fonts" ? { derivedInput: servedFontGlyphInput } : {}),
+        ...(set === "manifest"
+          ? { derivedInput: { paths: HAND_PATHS, read: handManifestInput } }
+          : {}),
         outputs: fragment ? [...OUTPUTS[set], fragment] : OUTPUTS[set],
       },
     ];
