@@ -47,6 +47,13 @@ import { bindSceneActions } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, revealSceneView, sceneDomUi } from "./domUi.ts";
 import { mapDirectionalKey } from "./foreground.ts";
 import { captureTab } from "./keyboardCapture.ts";
+import {
+  canFocusMapButton,
+  keyboardCurrentMarker,
+  type MapFocus,
+  mapSelectionOpener,
+  restoreMapFocus,
+} from "./mapFocus.ts";
 import { modalInput } from "./modalInput.ts";
 import { fitPlayCamera } from "./playCamera.ts";
 import { mapFullyOpen, savedMap, saveStand } from "./save.ts";
@@ -69,16 +76,9 @@ const MAP_WORDS = {
 type Control = { readonly kind: MapAction } | { readonly kind: "node"; readonly id: string };
 
 interface MapData {
-  readonly restoreContinueFocus?: boolean;
+  readonly restoreFocus?: MapFocus;
   // A stage-node id, consumed once. Progress stays at the completed stage until arrival.
   readonly travelTo?: string;
-}
-
-function canFocus(button: HTMLButtonElement): boolean {
-  return (
-    button.isConnected &&
-    button.closest(":disabled, [hidden], [inert], [aria-disabled='true' i]") === null
-  );
 }
 
 // The overview renders each themed destination once, with its stage nodes retained in the
@@ -91,8 +91,7 @@ export class MapScene extends Scene implements StageSelectOpener {
   private domReady = false;
   private generation = 0;
   private completed: ReadonlySet<string> = new Set();
-  private focus: MapAction | undefined;
-  private restoreContinueFocus = false;
+  private restoreFocus: MapFocus | undefined;
   private open!: OpenMap;
   private stand = ZONE_MAP.start;
   private selectionOpen = false;
@@ -129,8 +128,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     this.view = undefined;
     this.domReady = false;
     this.generation += 1;
-    this.focus = undefined;
-    this.restoreContinueFocus = data.restoreContinueFocus === true;
+    this.restoreFocus = data.restoreFocus;
     this.selectionOpen = false;
     this.travelling = false;
     this.journey = undefined;
@@ -226,7 +224,6 @@ export class MapScene extends Scene implements StageSelectOpener {
       this.view.root.inert = true;
     }
     this.input.enabled = false;
-    this.focus = undefined;
     this.journey = { bird, bottomOffset, distance: 0, path, previousX: fromAt.x, stage };
     this.maskTravelBird();
   }
@@ -390,10 +387,12 @@ export class MapScene extends Scene implements StageSelectOpener {
         return;
       }
       const control = controls.get(button)!;
-      if (control.kind === "node") {
-        this.walkToDestination(control.id);
-      } else {
+      if (control.kind !== "node") {
         this.act(control.kind);
+      } else if (keyboardCurrentMarker(button)) {
+        this.act("continue");
+      } else {
+        this.walkToDestination(control.id);
       }
     };
     const stop = bindSceneActions(
@@ -402,7 +401,7 @@ export class MapScene extends Scene implements StageSelectOpener {
       {
         accepts: live,
         activate,
-        available: (button) => button !== view.letterbox || canFocus(view.buttons.home),
+        available: (button) => button !== view.letterbox || canFocusMapButton(view.buttons.home),
         controlAt,
         controls: [...controls.keys()],
         element: (button) => button,
@@ -410,8 +409,6 @@ export class MapScene extends Scene implements StageSelectOpener {
           if (button === view.letterbox || button.getAttribute("aria-disabled") === "true") {
             return;
           }
-          const control = controls.get(button)!;
-          this.focus = control.kind === "node" ? undefined : control.kind;
           focusTarget(button);
         },
       },
@@ -437,21 +434,10 @@ export class MapScene extends Scene implements StageSelectOpener {
       if (this.travelling) {
         view.root.inert = true;
       }
-      const restore = this.restoreContinueFocus;
-      this.restoreContinueFocus = false;
-      const next = view.buttons.continue;
-      const page = next.ownerDocument;
-      if (
-        restore &&
-        page.activeElement === page.body &&
-        !page.hidden &&
-        input.accepts() &&
-        canFocus(next)
-      ) {
-        this.focus = "continue";
-      }
-      if (this.focus !== undefined && !this.travelling && !this.selectionOpen) {
-        focusTarget(view.buttons[this.focus]);
+      const restore = this.restoreFocus;
+      this.restoreFocus = undefined;
+      if (restore !== undefined && live() && input.accepts()) {
+        restoreMapFocus(view, restore);
       }
     });
   }
@@ -495,7 +481,10 @@ export class MapScene extends Scene implements StageSelectOpener {
     event.stopPropagation();
     const action = mapKeyAction(event);
     if (action !== undefined) {
-      this.walkToDestination(steppedDestination(PLANS, ZONE_MAP, this.open, this.stand, action.by));
+      this.walkToDestination(
+        steppedDestination(PLANS, ZONE_MAP, this.open, this.stand, action.by),
+        true,
+      );
     }
   }
 
@@ -511,7 +500,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     }
   }
 
-  private walkToDestination(id: string): void {
+  private walkToDestination(id: string, keyboard = false): void {
     if (this.travelling) {
       return;
     }
@@ -519,7 +508,9 @@ export class MapScene extends Scene implements StageSelectOpener {
     const stage = stages.at(-1);
     if (stage !== undefined && !destinationOf(ZONE_MAP, id).stages.includes(this.stand)) {
       saveStand(stage);
-      this.scene.restart();
+      this.scene.restart(
+        keyboard ? ({ restoreFocus: { destination: id } } satisfies MapData) : undefined,
+      );
     }
   }
 
@@ -531,9 +522,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     if (selection.kind === "unavailable") {
       return;
     }
-    const next = this.view?.buttons.continue;
-    this.restoreContinueFocus =
-      next !== undefined && next.ownerDocument.activeElement === next && canFocus(next);
+    this.restoreFocus = mapSelectionOpener(this.view, id);
     this.stand = selection.latest;
     saveStand(this.stand);
     this.selectionOpen = true;
@@ -543,9 +532,11 @@ export class MapScene extends Scene implements StageSelectOpener {
   stageSelectionClosed(): void {
     if (this.selectionOpen) {
       this.selectionOpen = false;
-      const restore = this.restoreContinueFocus;
-      this.restoreContinueFocus = false;
-      this.scene.restart(restore ? ({ restoreContinueFocus: true } satisfies MapData) : undefined);
+      const restoreFocus = this.restoreFocus;
+      this.restoreFocus = undefined;
+      this.scene.restart(
+        restoreFocus === undefined ? undefined : ({ restoreFocus } satisfies MapData),
+      );
     }
   }
 
@@ -558,7 +549,7 @@ export class MapScene extends Scene implements StageSelectOpener {
       return;
     }
     this.selectionOpen = false;
-    this.restoreContinueFocus = false;
+    this.restoreFocus = undefined;
     this.play(stage);
   }
 

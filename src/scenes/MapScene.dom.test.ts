@@ -45,7 +45,7 @@ vi.mock("./domUi.ts", () => ({
 vi.mock("./save.ts", () => ({
   mapFullyOpen: () => false,
   saveStand: vi.fn(),
-  savedMap: () => ({ completed: [], stand: "" }),
+  savedMap: vi.fn(() => ({ completed: [], stand: "" })),
 }));
 
 import birdSheet from "../../public/art/sprites/bird.json" with { type: "json" };
@@ -57,6 +57,7 @@ import { foregroundTargets } from "../ui/binding/index.ts";
 import { MapScene } from "./MapScene.ts";
 import { modalInput } from "./modalInput.ts";
 import { dispatchNativeKey } from "./nativeKeyFixture.ts";
+import { savedMap } from "./save.ts";
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => vi.clearAllMocks());
@@ -143,7 +144,7 @@ it("restores the focused Continue on the rebuilt map only after reveal", async (
   expect(document.activeElement).toBe(next);
   expect(original.route.launch).toHaveBeenCalledOnce();
   original.scene.stageSelectionClosed();
-  expect(original.route.restart).toHaveBeenCalledExactlyOnceWith({ restoreContinueFocus: true });
+  expect(original.route.restart).toHaveBeenCalledExactlyOnceWith({ restoreFocus: "continue" });
 
   original.events.emit("shutdown");
   const data = original.route.restart.mock.calls[0]![0] as Parameters<MapScene["init"]>[0];
@@ -154,6 +155,50 @@ it("restores the focused Continue on the rebuilt map only after reveal", async (
   ready.finish!(true);
   await Promise.resolve();
   expect(document.activeElement).toBe(replacement);
+});
+
+it("hands keyboard travel to the revealed current marker and restores it from Stage Select", async () => {
+  const blue = ZONE_MAP.destinations[0]!;
+  const industrial = ZONE_MAP.destinations[1]!;
+  const completed = blue.stages;
+  const stand = industrial.stages[0]!;
+  vi.mocked(savedMap).mockReturnValueOnce({ completed, stand: ZONE_MAP.start });
+  const original = setup();
+  ready.finish!(true);
+  await Promise.resolve();
+  const next = original.root.querySelector<HTMLButtonElement>('[data-control="continue"]')!;
+  next.focus();
+  const right = new KeyboardEvent("keydown", {
+    bubbles: true,
+    code: "ArrowRight",
+    key: "ArrowRight",
+  });
+  dispatchNativeKey(right, next);
+  const data = { restoreFocus: { destination: industrial.id } };
+  expect(original.route.restart).toHaveBeenCalledExactlyOnceWith(data);
+
+  original.events.emit("shutdown");
+  vi.mocked(savedMap).mockReturnValueOnce({ completed, stand });
+  const rebuilt = setup(original.scene, data);
+  const marker = rebuilt.root.querySelector<HTMLButtonElement>('[aria-current="location"]')!;
+  expect(marker.tabIndex).toBe(-1);
+  expect(document.activeElement).not.toBe(marker);
+  ready.finish!(true);
+  await Promise.resolve();
+  expect(document.activeElement).toBe(marker);
+
+  // The pointer's current-node action remains a no-op, even with the same control focused.
+  tap(marker);
+  expect(rebuilt.route.launch).not.toHaveBeenCalled();
+  dispatchNativeKey(
+    new KeyboardEvent("keydown", { bubbles: true, code: "Enter", key: "Enter" }),
+    marker,
+  );
+  expect(rebuilt.route.launch).toHaveBeenCalledExactlyOnceWith("stageSelect", {
+    destination: industrial.id,
+  });
+  rebuilt.scene.stageSelectionClosed();
+  expect(rebuilt.route.restart).toHaveBeenCalledExactlyOnceWith(data);
 });
 
 it.each(["unfocused default shortcut", "competing focus after restart"])(
