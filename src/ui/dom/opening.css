@@ -4,6 +4,11 @@
   pointer-events: none;
 }
 
+/* OpeningScene paints the story artwork on the canvas beneath the page. */
+.opening-page > .ui-modal-skin {
+  --ui-colour-card-face: transparent;
+}
+
 /* The caption sits at the body's foot, the gap above the footer. */
 .opening-page > .ui-modal-body {
   display: flex;
