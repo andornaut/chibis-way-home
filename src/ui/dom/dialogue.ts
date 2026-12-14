@@ -39,6 +39,7 @@ const PAGING_WIDTH = SCREEN.width - 2 * CARD_CONTENT.padding;
 // The layout properties dialogue.css reads, in base px, written on each panel's scene view.
 export const DIALOGUE_PANEL_LAYOUT: LayoutValues = {
   "--dialogue-alpha": DIALOGUE_PANEL_ALPHA,
+  "--dialogue-conversation-gap": DIALOGUE_LAYOUT.text.gap,
   "--dialogue-frame": dialogueSpeakerLayout("left").portraitFrame.width,
   "--dialogue-frame-inset": DIALOGUE_LAYOUT.portraitInset,
   "--dialogue-height": box.height,
@@ -204,14 +205,7 @@ export function createDialogueView(
   words: DialogueWords,
 ): DialogueView {
   const root = element(document, "div", "dialogue-scene");
-  writeLayoutProperties(
-    {
-      ...DIALOGUE_PANEL_LAYOUT,
-      ...DIALOGUE_FOOTER_LAYOUT,
-      "--dialogue-conversation-gap": DIALOGUE_LAYOUT.text.gap,
-    },
-    root,
-  );
+  writeLayoutProperties({ ...DIALOGUE_PANEL_LAYOUT, ...DIALOGUE_FOOTER_LAYOUT }, root);
   const backdrop = element(document, "div", "ui-backdrop");
   const view = element(document, "div", "ui-view");
   const preview = element(document, "img", "dialogue-preview");

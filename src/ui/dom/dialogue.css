@@ -184,7 +184,7 @@
 }
 
 .dialogue-region > .dialogue-panel .dialogue-portrait-frame {
-  top: calc(var(--ui-unit) * (var(--dialogue-height) - var(--dialogue-portrait)) * 0.5px);
+  top: calc(var(--ui-unit) * (var(--dialogue-height) - var(--dialogue-portrait)) / 2 * 1px);
   left: 0;
   width: calc(var(--ui-unit) * var(--dialogue-portrait) * 1px);
   height: calc(var(--ui-unit) * var(--dialogue-portrait) * 1px);
