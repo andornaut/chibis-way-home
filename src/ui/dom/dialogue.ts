@@ -204,7 +204,14 @@ export function createDialogueView(
   words: DialogueWords,
 ): DialogueView {
   const root = element(document, "div", "dialogue-scene");
-  writeLayoutProperties({ ...DIALOGUE_PANEL_LAYOUT, ...DIALOGUE_FOOTER_LAYOUT }, root);
+  writeLayoutProperties(
+    {
+      ...DIALOGUE_PANEL_LAYOUT,
+      ...DIALOGUE_FOOTER_LAYOUT,
+      "--dialogue-conversation-gap": DIALOGUE_LAYOUT.text.gap,
+    },
+    root,
+  );
   const backdrop = element(document, "div", "ui-backdrop");
   const view = element(document, "div", "ui-view");
   const preview = element(document, "img", "dialogue-preview");

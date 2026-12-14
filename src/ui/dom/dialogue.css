@@ -173,6 +173,47 @@
   left: calc(var(--ui-unit) * var(--dialogue-text-right) * 1px);
 }
 
+/* Hosted conversations place unframed portraits at the outside edge. The speaker tab
+   follows the start of the text, while status panels and standalone room panels keep their frame. */
+.dialogue-region > .dialogue-panel {
+  --dialogue-conversation-start: calc(var(--dialogue-portrait) + var(--dialogue-conversation-gap));
+}
+
+.dialogue-region > .dialogue-panel [data-ui-dialogue-side="end"] {
+  --dialogue-conversation-start: var(--dialogue-conversation-gap);
+}
+
+.dialogue-region > .dialogue-panel .dialogue-portrait-frame {
+  top: calc(var(--ui-unit) * (var(--dialogue-height) - var(--dialogue-portrait)) * 0.5px);
+  left: 0;
+  width: calc(var(--ui-unit) * var(--dialogue-portrait) * 1px);
+  height: calc(var(--ui-unit) * var(--dialogue-portrait) * 1px);
+  background-image: none;
+}
+
+.dialogue-region > .dialogue-panel [data-ui-dialogue-side="end"] .dialogue-portrait-frame {
+  right: 0;
+  left: auto;
+}
+
+.dialogue-region > .dialogue-panel .dialogue-portrait {
+  top: 0;
+  left: 0;
+}
+
+.dialogue-region > .dialogue-panel :is(.dialogue-name-tab, .dialogue-text) {
+  right: auto;
+  left: calc(var(--ui-unit) * var(--dialogue-conversation-start) * 1px);
+}
+
+.dialogue-region > .dialogue-panel .dialogue-text {
+  width: calc(
+    var(--ui-unit) *
+      (var(--dialogue-width) - var(--dialogue-portrait) - 2 * var(--dialogue-conversation-gap)) *
+      1px
+  );
+}
+
 /* The lines, a body line apart, trimmed to the first line's cap height and the last line's
    alphabetic baseline, so their ink centres on the panel. Where the browser cannot trim, their
    line boxes centre instead. */
