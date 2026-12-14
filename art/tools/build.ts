@@ -1,11 +1,8 @@
 // Rebuild the art on art-kit's build runner: run `node art/tools/<set>.ts build` for every set, each
 // after the sets in NEEDS, and stop at the first failure.
 //
-// A full rebuild first resets the manifest to its SECTIONS in order, holding only the entries
-// registered by hand (HAND_IMAGES), so a key that no set draws any longer leaves the manifest
-// without a hand edit. The reset runs as part of the first set's build, after --check has taken its
-// snapshot. Named sets rebuild those sets and every set downstream of them over the committed
-// manifest.
+// Each selected producer replaces its fragment. The terminal combines all fragments
+// with the independent hand entries and publishes the served manifest.
 //
 // --check fails when the rebuild changes, removes or adds a file under CHECK_PATHS (art/ and every
 // path the builds write), and lists those paths. It also fails on any file there that no set's
@@ -23,6 +20,7 @@ import { buildCommand, type BuildSets, nodeBuild } from "@andornaut/art-kit/buil
 
 import { buildFromSprites, CONTACT_MANIFEST_ENTRY } from "./contactSilhouettes.ts";
 import { BACKDROPS_DIR } from "./imageArt.ts";
+import { servedFontGlyphInput } from "./inputs/glyphs.ts";
 import { HAND_IMAGES, handImagePath, manifestFragmentPath, writeManifest } from "./manifest.ts";
 import * as pixel from "./pixel.ts";
 
@@ -33,7 +31,8 @@ const USAGE = `Usage:
                                                under art/ or the paths the builds write
                                                (public/art/, public/favicon.ico, public/icons/),
                                                and on any file there that no set's outputs and no
-                                               static entry claims`;
+                                               static entry claims
+  --plan | --validate | --regenerate | --regenerate-all`;
 
 // Every set with a build command, each declared after the sets it needs. Declaration order breaks
 // ties in the build order.
@@ -453,6 +452,153 @@ function buildContacts(fragment: string): void {
   pixel.writeJson({}, fragment, { data: [CONTACT_MANIFEST_ENTRY] });
 }
 
+// Runtime-local tool imports used by each producer, including transitive helpers.
+const TOOL_INPUTS: Partial<Record<ArtSet, readonly string[]>> = {
+  achievementIcons: ["fonts", "imageArt", "previewText"],
+  antagonists: ["imageArt"],
+  apartment: ["backgroundTonePolicy", "fonts", "imageArt", "previewText"],
+  apartmentProps: ["backgroundTonePolicy", "fonts", "imageArt", "previewText"],
+  apartmentWayfinding: ["backgroundTonePolicy", "floor1", "imageArt", "roomDoors", "ui"],
+  bird: ["imageArt"],
+  countryside: ["backgroundTonePolicy", "fonts", "imageArt", "previewText"],
+  depot: [
+    "apartmentWayfinding",
+    "backgroundTonePolicy",
+    "floor1",
+    "fonts",
+    "imageArt",
+    "previewText",
+    "roomDoors",
+    "ui",
+  ],
+  ferretAntagonist: ["bird", "ferret", "imageArt"],
+  floor1: ["apartmentWayfinding", "backgroundTonePolicy", "imageArt", "roomDoors", "ui"],
+  goose: ["bird", "imageArt", "obstacles"],
+  homecity: ["backgroundTonePolicy", "fonts", "imageArt", "nature", "previewText"],
+  icons: ["bird", "imageArt"],
+  industrial: ["backgroundTonePolicy", "fonts", "imageArt", "previewText"],
+  industrialUnderwater: ["imageArt"],
+  logo: ["bird", "imageArt"],
+  obstacles: ["imageArt"],
+  park: ["backgroundTonePolicy", "imageArt", "nature"],
+  pigeonAntagonist: ["imageArt"],
+  roomBuildings: [
+    "apartmentWayfinding",
+    "backgroundTonePolicy",
+    "floor1",
+    "imageArt",
+    "roomDoors",
+    "ui",
+  ],
+  roomDoors: ["apartmentWayfinding", "backgroundTonePolicy", "floor1", "imageArt", "ui"],
+  woodland: ["backgroundTonePolicy", "fonts", "imageArt", "nature", "previewText"],
+};
+
+const SHARED_INPUTS = [
+  ".nvmrc",
+  "art/tools/backgroundPalette.ts",
+  "art/tools/build.ts",
+  "art/tools/cli.ts",
+  "art/tools/pixel.ts",
+  "art/tools/zoneThemes.ts",
+  "package-lock.json",
+  "package.json",
+  "src/data/screen.ts",
+  "tests/container/Dockerfile",
+];
+
+// Runtime closure of the glyph collector, excluding its projected authored files.
+const FONT_RAW_INPUTS = [
+  "art/fonts/liberation",
+  "art/tools/inputs/glyphs.ts",
+  "src/data/archetypes.ts",
+  "src/data/backgrounds.ts",
+  "src/data/behaviours.ts",
+  "src/data/bird.ts",
+  "src/data/bossScorers.ts",
+  "src/data/chunkTemplates.ts",
+  "src/data/chunks.ts",
+  "src/data/forcedTransit.ts",
+  "src/data/hazardChunks.ts",
+  "src/data/map.ts",
+  "src/data/obstacleBehaviours.ts",
+  "src/data/obstacleCharacters.ts",
+  "src/data/obstacleTuning.ts",
+  "src/data/orbitHazardChunks.ts",
+  "src/data/skills.ts",
+  "src/data/stageProgress.ts",
+  "src/data/valleyFloors.ts",
+  "src/data/woodlandScenery.ts",
+  "src/data/zone1.ts",
+  "src/data/zone2.ts",
+  "src/data/zone3.ts",
+  "src/data/zone4.ts",
+  "src/data/zone5.ts",
+  "src/data/zone6.ts",
+  "src/progress/achievements.ts",
+  "src/progress/gifts.ts",
+  "src/progress/index.ts",
+  "src/progress/map.ts",
+  "src/progress/mapDestinations.ts",
+  "src/progress/opening.ts",
+  "src/progress/recentChunks.ts",
+  "src/progress/save/achievements.ts",
+  "src/progress/save/progress.ts",
+  "src/progress/save/runSummary.ts",
+  "src/progress/save/stats.ts",
+  "src/progress/skills.ts",
+  "src/progress/stageCompletion.ts",
+  "src/progress/tips.ts",
+  "src/ui/chrome/uiFontCodePoints.ts",
+];
+
+const HAND_PATHS = HAND_IMAGES.map(handImagePath);
+const VALIDATION_OUTPUTS = ["art/generated", "public/art", "public/favicon.ico", "public/icons"];
+const VALIDATION_MODES = new Set(["--plan", "--validate", "--regenerate", "--regenerate-all"]);
+const BODY_SPRITES = {
+  antagonists: "dog-antagonist",
+  bear: "bear-antagonist",
+  ferretAntagonist: "ferret-antagonist",
+  goose: "goose-antagonist",
+  pigeonAntagonist: "pigeon-antagonist",
+  raccoon: "raccoon-antagonist",
+};
+
+const NEEDS_OUTPUTS: Partial<Record<ArtSet, Readonly<Record<string, readonly string[]>>>> = {
+  contactSilhouettes: Object.fromEntries(
+    Object.entries(BODY_SPRITES).map(([set, key]) => [
+      set,
+      [...sprites(key), manifestFragmentPath(set)],
+    ]),
+  ),
+  manifest: Object.fromEntries(MANIFEST_PRODUCERS.map((set) => [set, [manifestFragmentPath(set)]])),
+  start: { palette: ["public/art/palette.json"] },
+};
+
+function artInputs(set: ArtSet): string[] {
+  const helpers = TOOL_INPUTS[set] ?? [];
+  return [
+    `art/tools/${set}.ts`,
+    ...helpers.map((name) => `art/tools/${name}.ts`),
+    ...(helpers.includes("backgroundTonePolicy") ? ["art/tools/backgroundTones.ts"] : []),
+    ...(set === "fonts" ? FONT_RAW_INPUTS : []),
+    ...(set === "manifest" ? HAND_PATHS : []),
+    ...(set === "roomBuildings" ? ["src/data/roomBuildings.ts"] : []),
+  ];
+}
+
+const VALIDATION_INPUTS = [
+  ...new Set([
+    ...SHARED_INPUTS.filter((path) => !path.startsWith("art/tools/")),
+    "art/tools",
+    "art/fonts/liberation",
+    ...FONT_RAW_INPUTS.filter((path) => path.startsWith("src/")),
+    ...servedFontGlyphInput.paths,
+    "src/data/roomBuildings.ts",
+    ...HAND_PATHS,
+  ]),
+];
+
 const BUILD_SETS: BuildSets = Object.fromEntries(
   SETS.map((set) => {
     const fragment = MANIFEST_PRODUCERS.includes(set) ? manifestFragmentPath(set) : undefined;
@@ -467,6 +613,9 @@ const BUILD_SETS: BuildSets = Object.fromEntries(
       {
         build,
         needs: NEEDS[set] ?? [],
+        needsOutputs: NEEDS_OUTPUTS[set] ?? {},
+        inputs: artInputs(set),
+        ...(set === "fonts" ? { derivedInput: servedFontGlyphInput } : {}),
         outputs: fragment ? [...OUTPUTS[set], fragment] : OUTPUTS[set],
       },
     ];
@@ -475,17 +624,23 @@ const BUILD_SETS: BuildSets = Object.fromEntries(
 
 if (import.meta.main) {
   const argv = process.argv.slice(2);
+  const validating = VALIDATION_MODES.has(argv[0] ?? "");
   process.exitCode = await buildCommand(
     {
       check: {
         outputs: true,
-        paths: CHECK_PATHS,
-        static: [...STATIC, ...HAND_IMAGES.map(handImagePath)],
+        paths: validating ? VALIDATION_OUTPUTS : CHECK_PATHS,
+        static: validating ? HAND_PATHS : [...STATIC, ...HAND_PATHS],
       },
       modules: { ...TOOLS, nonSets: NOT_SETS },
       sets: BUILD_SETS,
       strictOrder: true,
       usage: USAGE,
+      validation: {
+        manifest: "art-validation.json",
+        inputPaths: VALIDATION_INPUTS,
+        sharedInputs: SHARED_INPUTS,
+      },
     },
     argv,
   );

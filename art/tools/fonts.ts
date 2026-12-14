@@ -44,8 +44,8 @@ import { encodeRgbaPng } from "@andornaut/art-kit/build/png";
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import { subsetWoff2 } from "@andornaut/art-kit/build/woff2";
 
-import { playerCodePoints } from "../../src/ui/chrome/uiFontCodePoints.ts";
 import { commands, run } from "./cli.ts";
+import { servedFontCodePoints } from "./inputs/glyphs.ts";
 import * as pixel from "./pixel.ts";
 
 const FONTS: Readonly<Record<string, readonly [face: string, path: string, size: number]>> = {
@@ -69,8 +69,6 @@ const FACES: Readonly<Record<string, string>> = {
   Bold: `${LIBERATION}/LiberationSans-Bold.ttf`,
   Regular: `${LIBERATION}/LiberationSans-Regular.ttf`,
 };
-// Printable ASCII, kept beside the player code points for runtime text the data does not hold.
-const ASCII_FLOOR = Array.from({ length: 0x7f - 0x20 }, (_, i) => 0x20 + i);
 const CHARS: readonly string[] = [
   ...Array.from({ length: 127 - 32 }, (_, i) => String.fromCharCode(32 + i)),
   "·",
@@ -131,8 +129,7 @@ function buildFont(key: string, face: string, size: number, path: string): void 
 
 /** Copy the licence unchanged and subset both runtime faces as renamed WOFF2. */
 async function buildServedFaces(): Promise<void> {
-  const codePoints = new Set([...ASCII_FLOOR, ...playerCodePoints()]);
-  const strings = [...codePoints].map((codePoint) => String.fromCodePoint(codePoint));
+  const strings = servedFontCodePoints().map((codePoint) => String.fromCodePoint(codePoint));
   mkdirSync(SERVED, { recursive: true });
   copyFileSync(`${LIBERATION}/${LICENCE}`, `${SERVED}/${LICENCE}`);
   await Promise.all(
