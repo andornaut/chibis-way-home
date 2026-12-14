@@ -63,8 +63,14 @@ case "${category}" in
         node_modules/.bin/markdownlint-cli2
         ;;
     test)
-        node node_modules/vitest/vitest.mjs run --maxWorkers=4 "$@"
-        node src/tools/chunkPairs.ts verify --sample-ms 20000
+        test_action='
+            node node_modules/vitest/vitest.mjs run --maxWorkers=4 "$@"
+            node src/tools/chunkPairs.ts verify --sample-ms 20000
+        '
+        if [ "$#" -eq 0 ]; then
+            exec node tests/container/testDeadline.mjs sh -ec "${test_action}"
+        fi
+        exec sh -ec "${test_action}" sh "$@"
         ;;
     game-kit-test)
         exec node node_modules/vitest/vitest.mjs run --maxWorkers=4 \
