@@ -16,14 +16,14 @@
 //
 // Run from the repository root in the node:24.24.0 check container. It spawns only node and reaches
 // no network.
-import {
-  buildCommand,
-  buildOrder,
-  type BuildSets,
-  nodeBuild,
-} from "@andornaut/art-kit/build/build";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 
+import { buildCommand, type BuildSets, nodeBuild } from "@andornaut/art-kit/build/build";
+
+import { buildFromSprites, CONTACT_MANIFEST_ENTRY } from "./contactSilhouettes.ts";
 import { BACKDROPS_DIR } from "./imageArt.ts";
+import { HAND_IMAGES, handImagePath, manifestFragmentPath, writeManifest } from "./manifest.ts";
 import * as pixel from "./pixel.ts";
 
 const USAGE = `Usage:
@@ -77,27 +77,57 @@ const SETS = [
   "woodland",
   "woodlandFauna",
   "zoneThemes",
-  "backgroundTones",
   "contactSilhouettes",
   "start",
+  "manifest",
 ] as const;
 
 type ArtSet = (typeof SETS)[number];
 
+const MANIFEST_PRODUCERS: readonly ArtSet[] = [
+  "achievementIcons",
+  "antagonists",
+  "apartment",
+  "apartmentProps",
+  "apartmentWayfinding",
+  "backgroundFlora",
+  "bear",
+  "bird",
+  "bossRemoval",
+  "cast",
+  "contactSilhouettes",
+  "countryside",
+  "depot",
+  "ferret",
+  "ferretAntagonist",
+  "ferretParcel",
+  "floor1",
+  "goose",
+  "homecity",
+  "industrial",
+  "industrialUnderwater",
+  "largeWildlife",
+  "logo",
+  "map",
+  "obstacles",
+  "palette",
+  "park",
+  "pigeonAntagonist",
+  "pigeonPortrait",
+  "raccoon",
+  "roomBuildings",
+  "roomDoors",
+  "skillIcons",
+  "speakerPortraits",
+  "start",
+  "ui",
+  "woodland",
+  "woodlandFauna",
+  "zoneThemes",
+];
+
 // The sets each set runs after.
 const NEEDS: Readonly<Partial<Record<ArtSet, readonly ArtSet[]>>> = {
-  // Rewrites these sets' backdrops through the same muted-tone policy.
-  backgroundTones: [
-    "apartment",
-    "apartmentProps",
-    "countryside",
-    "depot",
-    "floor1",
-    "homecity",
-    "industrial",
-    "park",
-    "woodland",
-  ],
   // Reads the exported sheets and manifest entries of every sprite marked contact="silhouette".
   contactSilhouettes: [
     "antagonists",
@@ -109,11 +139,14 @@ const NEEDS: Readonly<Partial<Record<ArtSet, readonly ArtSet[]>>> = {
   ],
   // Reads palette.json.
   start: ["palette"],
+  manifest: MANIFEST_PRODUCERS,
 };
 
 // The modules in art/tools/ that are not sets: shared drawing code, the command line and this file.
 const NOT_SETS = [
   "backgroundPalette",
+  "backgroundTonePolicy",
+  "backgroundTones",
   "build",
   "cli",
   "imageArt",
@@ -136,14 +169,11 @@ const tilesets = (...keys: readonly string[]): string[] => sheets(pixel.TILESETS
 
 const CONTACT_SILHOUETTES = "public/art/contact-silhouettes.json";
 
-// Every file each set's build writes under CHECK_PATHS, including files another set also writes,
-// such as the manifest, the contact metadata and the backdrops backgroundTones repaints. --check
-// fails on any file under CHECK_PATHS that no set's outputs and no STATIC entry claims.
+// Every shipped file each set writes. Producer fragments are added to the ownership table below.
 const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
-  achievementIcons: [pixel.MANIFEST, ...sprites("icon-achievement", "icon-achievements")],
-  antagonists: [pixel.MANIFEST, CONTACT_SILHOUETTES, ...sprites("dog-antagonist", "portrait-dog")],
+  achievementIcons: [...sprites("icon-achievement", "icon-achievements")],
+  antagonists: [...sprites("dog-antagonist", "portrait-dog")],
   apartment: [
-    pixel.MANIFEST,
     ...backdrops(
       "apartment-exterior-mid",
       "apartment-facade",
@@ -160,7 +190,6 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ...tilesets("tiles-apartment"),
   ],
   apartmentProps: [
-    pixel.MANIFEST,
     ...backdrops(
       "apartment-lobby-sofa",
       "apartment-pool-water",
@@ -169,100 +198,14 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
       "apartment-spa-screen",
     ),
   ],
-  apartmentWayfinding: [
-    pixel.MANIFEST,
-    ...backdrops(
-      "apartment-room-door",
-      "apartment-stairwell",
-      "apartment-stairwell-door",
-      "apartment-stairwell-down",
-    ),
-  ],
-  backgroundFlora: [pixel.MANIFEST, ...sprites("background-reeds")],
-  backgroundTones: [
-    ...backdrops(
-      "apartment-exterior-mid",
-      "apartment-facade",
-      "apartment-far",
-      "apartment-lobby-sofa",
-      "apartment-pool-water",
-      "apartment-residential-shelf",
-      "apartment-restaurant-counter",
-      "apartment-sky",
-      "apartment-spa-screen",
-      "apartment-wall-lobby",
-      "apartment-wall-penthouse",
-      "apartment-wall-pool",
-      "apartment-wall-residential",
-      "apartment-wall-restaurant",
-      "apartment-wall-spa",
-      "countryside-far",
-      "countryside-sky",
-      "countryside-windmill",
-      "depot-loading-bay",
-      "depot-wall",
-      "facade-brownstone",
-      "facade-one-storey",
-      "farmland-barn",
-      "farmland-fence",
-      "farmland-mid",
-      "fire-escape-railing",
-      "forest-mid",
-      "forest-mid-birch",
-      "forest-mid-conifers",
-      "forest-shrub",
-      "forest-tree",
-      "freight-gantry",
-      "freight-gantry-rail",
-      "freight-mid",
-      "homecity-awning",
-      "homecity-far",
-      "homecity-sky",
-      "industrial-far",
-      "industrial-sky",
-      "neighbourhood-mid",
-      "neighbourhood-wall",
-      "outskirts-mid",
-      "outskirts-wall",
-      "park-bandstand",
-      "park-bench",
-      "park-city",
-      "park-clouds",
-      "park-far-trees",
-      "park-lamp",
-      "park-sky",
-      "park-tree",
-      "park-treetops",
-      "ravine-mid",
-      "ravine-rock",
-      "river-mid",
-      "river-reeds",
-      "roofline-brownstone",
-      "storefront-cafe",
-      "storefront-noodle-bar",
-      "street-boundary-mid",
-      "street-city-far",
-      "street-city-mid",
-      "street-sky",
-      "warehouse-loading-bay",
-      "warehouse-mid",
-      "warehouse-wall",
-      "woodland-far",
-      "woodland-far-conifers",
-      "woodland-sky",
-    ),
-  ],
-  bear: [
-    pixel.MANIFEST,
-    CONTACT_SILHOUETTES,
-    ...sprites("bear-antagonist", "bear-growl-wave", "portrait-bear"),
-  ],
-  bird: [pixel.MANIFEST, ...sprites("bird", "portrait-bird"), "public/art/images/crash-bird.png"],
-  bossRemoval: [pixel.MANIFEST, ...sprites("boss-removal")],
-  cast: [pixel.MANIFEST, ...sprites("dog-pug", "pigeon")],
-  contactSilhouettes: [pixel.MANIFEST, CONTACT_SILHOUETTES],
+  apartmentWayfinding: [...backdrops("apartment-stairwell", "apartment-stairwell-down")],
+  backgroundFlora: [...sprites("background-reeds")],
+  bear: [...sprites("bear-antagonist", "bear-growl-wave", "portrait-bear")],
+  bird: [...sprites("bird", "portrait-bird"), "public/art/images/crash-bird.png"],
+  bossRemoval: [...sprites("boss-removal")],
+  cast: [...sprites("dog-pug", "pigeon")],
+  contactSilhouettes: [CONTACT_SILHOUETTES],
   countryside: [
-    pixel.MANIFEST,
     ...backdrops(
       "countryside-far",
       "countryside-sky",
@@ -276,12 +219,11 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ...sprites("windmill-sail-ledge", "windmill-spoke"),
     ...tilesets("tiles-countryside"),
   ],
-  depot: [pixel.MANIFEST, ...backdrops("depot-loading-bay", "depot-wall", "parcel-open")],
-  ferret: [pixel.MANIFEST, ...sprites("ferret", "portrait-ferret")],
-  ferretAntagonist: [pixel.MANIFEST, CONTACT_SILHOUETTES, ...sprites("ferret-antagonist")],
-  ferretParcel: [pixel.MANIFEST, ...sprites("ferret-parcel")],
+  depot: [...backdrops("depot-loading-bay", "depot-wall", "parcel-open")],
+  ferret: [...sprites("ferret", "portrait-ferret")],
+  ferretAntagonist: [...sprites("ferret-antagonist")],
+  ferretParcel: [...sprites("ferret-parcel")],
   floor1: [
-    pixel.MANIFEST,
     ...backdrops(
       "facade-brownstone",
       "facade-one-storey",
@@ -296,19 +238,17 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
       "walk-signal",
     ),
     ...sprites("crosswalk-signal"),
-    ...tilesets("tiles-lobby", "tiles-street"),
+    ...tilesets("tiles-lobby"),
   ],
   fonts: [
-    pixel.MANIFEST,
     "art/generated/fonts/font-body.fnt",
     "art/generated/fonts/font-body.png",
     "public/art/fonts/chibi-sans/ChibiSans-Bold.woff2",
     "public/art/fonts/chibi-sans/ChibiSans-Regular.woff2",
     "public/art/fonts/chibi-sans/OFL.txt",
   ],
-  goose: [pixel.MANIFEST, CONTACT_SILHOUETTES, ...sprites("goose-antagonist", "goose-trap")],
+  goose: [...sprites("goose-antagonist", "goose-trap")],
   homecity: [
-    pixel.MANIFEST,
     ...backdrops(
       "homecity-awning",
       "homecity-far",
@@ -331,7 +271,6 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     "public/icons/icon-maskable-512.png",
   ],
   industrial: [
-    pixel.MANIFEST,
     ...backdrops(
       "freight-gantry",
       "freight-gantry-rail",
@@ -345,16 +284,10 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ...sprites("freight-crane-cable", "freight-crane-container"),
     ...tilesets("tiles-industrial"),
   ],
-  industrialUnderwater: [pixel.MANIFEST, ...backdrops("industrial-underwater-window")],
-  largeWildlife: [pixel.MANIFEST, ...sprites("background-deer-large")],
-  logo: [
-    pixel.MANIFEST,
-    "public/art/logo-icon.png",
-    "public/art/logo-nav.png",
-    "public/art/logo.png",
-  ],
+  industrialUnderwater: [...backdrops("industrial-underwater-window")],
+  largeWildlife: [...sprites("background-deer-large")],
+  logo: ["public/art/logo-icon.png", "public/art/logo-nav.png", "public/art/logo.png"],
   map: [
-    pixel.MANIFEST,
     ...sprites(
       "map-bird",
       "map-icon-apartment",
@@ -374,10 +307,9 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
       "map-zone",
     ),
   ],
-  obstacles: [pixel.MANIFEST, ...tilesets("tiles-platforming")],
-  palette: [pixel.MANIFEST, "public/art/palette.json"],
+  obstacles: [...tilesets("tiles-platforming")],
+  palette: ["public/art/palette.json"],
   park: [
-    pixel.MANIFEST,
     ...backdrops(
       "park-bandstand",
       "park-bench",
@@ -392,15 +324,10 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ...sprites("park-boat", "park-gate"),
     ...tilesets("tiles-park"),
   ],
-  pigeonAntagonist: [
-    pixel.MANIFEST,
-    CONTACT_SILHOUETTES,
-    ...sprites("pigeon-antagonist", "pigeon-poop"),
-  ],
-  pigeonPortrait: [pixel.MANIFEST, ...sprites("portrait-pigeon")],
-  raccoon: [pixel.MANIFEST, CONTACT_SILHOUETTES, ...sprites("raccoon-antagonist")],
+  pigeonAntagonist: [...sprites("pigeon-antagonist", "pigeon-poop")],
+  pigeonPortrait: [...sprites("portrait-pigeon")],
+  raccoon: [...sprites("raccoon-antagonist")],
   roomBuildings: [
-    pixel.MANIFEST,
     ...backdrops(
       "room-building-blue-cityscape",
       "room-building-countryside",
@@ -410,21 +337,16 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ),
   ],
   roomDoors: [
-    pixel.MANIFEST,
     ...backdrops("apartment-room-door", "apartment-stairwell-door"),
     ...tilesets("tiles-street"),
   ],
-  skillIcons: [
-    pixel.MANIFEST,
-    ...sprites("icon-skill-dash", "icon-skill-double-jump", "icon-skill-speedy"),
-  ],
+  skillIcons: [...sprites("icon-skill-dash", "icon-skill-double-jump", "icon-skill-speedy")],
   speakerPortraits: [
-    pixel.MANIFEST,
     ...sprites("portrait-goose", "portrait-mallow", "portrait-raccoon", "portrait-tip"),
   ],
-  start: [pixel.MANIFEST, "public/art/images/start-background.png"],
+  start: ["public/art/images/start-background.png"],
+  manifest: [pixel.MANIFEST],
   ui: [
-    pixel.MANIFEST,
     ...sprites(
       "icon-browser-menu",
       "icon-install",
@@ -450,7 +372,6 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ),
   ],
   woodland: [
-    pixel.MANIFEST,
     ...backdrops(
       "forest-mid",
       "forest-mid-birch",
@@ -466,13 +387,12 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
     ...sprites("woodland-gust-emitter", "woodland-gust-stream"),
     ...tilesets("tiles-woodland"),
   ],
-  woodlandFauna: [pixel.MANIFEST, ...sprites("background-deer", "background-swallow")],
-  zoneThemes: [pixel.MANIFEST, "public/art/zone-themes.json"],
+  woodlandFauna: [...sprites("background-deer", "background-swallow")],
+  zoneThemes: ["public/art/zone-themes.json"],
 };
 
 // Hand-kept paths under CHECK_PATHS that no set writes: documentation, font sources and generator
-// sources. The hand-captured stage previews registered in the committed manifest are added at run
-// time (handImages).
+// sources. The hand-captured stage previews listed in the independent hand image registry are added at run time.
 const STATIC = [
   "art/README.md",
   "art/controls.md",
@@ -486,70 +406,84 @@ const STATIC = [
 
 const TOOLS = { directory: "art/tools" };
 
+function buildProducer(set: ArtSet, fragment: string | undefined): void {
+  const previousGrouped = process.env.CHIBI_ART_GROUPED;
+  const previousFragment = process.env.CHIBI_ART_MANIFEST_FRAGMENT;
+  const directory = fragment ? dirname(fragment) : undefined;
+  if (directory) {
+    mkdirSync(directory, { recursive: true });
+  }
+  const temporary = directory ? mkdtempSync(join(directory, ".producer-")) : undefined;
+  try {
+    process.env.CHIBI_ART_GROUPED = "1";
+    if (temporary) {
+      process.env.CHIBI_ART_MANIFEST_FRAGMENT = join(temporary, "entries.json");
+    } else {
+      delete process.env.CHIBI_ART_MANIFEST_FRAGMENT;
+    }
+    nodeBuild(TOOLS, set)();
+    if (fragment && temporary) {
+      renameSync(join(temporary, "entries.json"), fragment);
+    }
+  } finally {
+    if (previousGrouped === undefined) {
+      delete process.env.CHIBI_ART_GROUPED;
+    } else {
+      process.env.CHIBI_ART_GROUPED = previousGrouped;
+    }
+    if (previousFragment === undefined) {
+      delete process.env.CHIBI_ART_MANIFEST_FRAGMENT;
+    } else {
+      process.env.CHIBI_ART_MANIFEST_FRAGMENT = previousFragment;
+    }
+    if (temporary) {
+      rmSync(temporary, { recursive: true, force: true });
+    }
+  }
+}
+
+function buildContacts(fragment: string): void {
+  const sprites = NEEDS.contactSilhouettes!.flatMap((set) => {
+    const entries = JSON.parse(readFileSync(manifestFragmentPath(set), "utf8")) as {
+      sprites: pixel.ManifestEntry[];
+    };
+    return entries.sprites;
+  });
+  buildFromSprites(sprites);
+  pixel.writeJson({}, fragment, { data: [CONTACT_MANIFEST_ENTRY] });
+}
+
 const BUILD_SETS: BuildSets = Object.fromEntries(
-  SETS.map((set) => [
-    set,
-    { build: nodeBuild(TOOLS, set), needs: NEEDS[set] ?? [], outputs: OUTPUTS[set] },
-  ]),
+  SETS.map((set) => {
+    const fragment = MANIFEST_PRODUCERS.includes(set) ? manifestFragmentPath(set) : undefined;
+    const build =
+      set === "manifest"
+        ? () => writeManifest(MANIFEST_PRODUCERS, pixel.MANIFEST)
+        : set === "contactSilhouettes"
+          ? () => buildContacts(fragment!)
+          : () => buildProducer(set, fragment);
+    return [
+      set,
+      {
+        build,
+        needs: NEEDS[set] ?? [],
+        outputs: fragment ? [...OUTPUTS[set], fragment] : OUTPUTS[set],
+      },
+    ];
+  }),
 );
 
-// The manifest's sections, in their served order.
-const SECTIONS = ["fonts", "sprites", "data", "tilesets", "backdrops", "images"] as const;
-// Image entries registered by hand, which no set writes: the hand-captured stage previews.
-const HAND_IMAGES = /^stage-preview-zone-\d+-stage-\d+$/;
-
-// The served paths of the committed manifest's hand-registered images, read before any build.
-function handImages(): string[] {
-  return ((pixel.readManifest().images as pixel.ManifestEntry[] | undefined) ?? [])
-    .filter(({ key }) => HAND_IMAGES.test(key))
-    .map(({ png }) => `public/art/${png as string}`);
-}
-
-// Reset the manifest to the committed manifest's hand-registered entries, every section present
-// and in order.
-function resetManifest(): void {
-  const previous = pixel.readManifest();
-  pixel.writeJson(
-    {},
-    pixel.MANIFEST,
-    Object.fromEntries(
-      SECTIONS.map((section) => [
-        section,
-        ((previous[section] as pixel.ManifestEntry[] | undefined) ?? []).filter(
-          ({ key }) => section === "images" && HAND_IMAGES.test(key),
-        ),
-      ]),
-    ),
-  );
-}
-
-// The sets with the manifest reset ahead of the first set's build, for a full rebuild.
-function withManifestReset(sets: BuildSets): BuildSets {
-  const first = buildOrder(sets)[0] as ArtSet;
-  const build = nodeBuild(TOOLS, first);
-  return {
-    ...sets,
-    [first]: {
-      ...sets[first],
-      build: () => {
-        resetManifest();
-        build();
-      },
-    },
-  };
-}
-
-// art-kit checks every module in art/tools/ is a set or in NOT_SETS and that SETS meets NEEDS,
-// then parses `[--check] [SET...]` (or prints USAGE for --help or -h) and returns the exit status.
-// A run with no SET is a full rebuild.
 if (import.meta.main) {
   const argv = process.argv.slice(2);
-  const full = argv.every((arg) => arg === "--check");
   process.exitCode = await buildCommand(
     {
-      check: { outputs: true, paths: CHECK_PATHS, static: [...STATIC, ...handImages()] },
+      check: {
+        outputs: true,
+        paths: CHECK_PATHS,
+        static: [...STATIC, ...HAND_IMAGES.map(handImagePath)],
+      },
       modules: { ...TOOLS, nonSets: NOT_SETS },
-      sets: full ? withManifestReset(BUILD_SETS) : BUILD_SETS,
+      sets: BUILD_SETS,
       strictOrder: true,
       usage: USAGE,
     },

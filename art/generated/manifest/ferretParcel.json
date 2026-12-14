@@ -1,0 +1,16 @@
+{
+  "sprites": [
+    {
+      "key": "ferret-parcel",
+      "png": "sprites/ferret-parcel.png",
+      "json": "sprites/ferret-parcel.json",
+      "once": [],
+      "hitbox": {
+        "x": 4,
+        "y": 8,
+        "width": 16,
+        "height": 16
+      }
+    }
+  ]
+}

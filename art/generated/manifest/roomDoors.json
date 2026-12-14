@@ -1,0 +1,29 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-street",
+      "png": "tilesets/tiles-street.png",
+      "json": "tilesets/tiles-street.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "apartment-room-door",
+      "png": "backdrops/apartment-room-door.png",
+      "width": 60,
+      "height": 84,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    },
+    {
+      "key": "apartment-stairwell-door",
+      "png": "backdrops/apartment-stairwell-door.png",
+      "width": 48,
+      "height": 72,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "sprites": [
+    {
+      "key": "portrait-goose",
+      "png": "sprites/portrait-goose.png",
+      "json": "sprites/portrait-goose.json",
+      "once": []
+    },
+    {
+      "key": "portrait-mallow",
+      "png": "sprites/portrait-mallow.png",
+      "json": "sprites/portrait-mallow.json",
+      "once": []
+    },
+    {
+      "key": "portrait-raccoon",
+      "png": "sprites/portrait-raccoon.png",
+      "json": "sprites/portrait-raccoon.json",
+      "once": []
+    },
+    {
+      "key": "portrait-tip",
+      "png": "sprites/portrait-tip.png",
+      "json": "sprites/portrait-tip.json",
+      "once": []
+    }
+  ]
+}

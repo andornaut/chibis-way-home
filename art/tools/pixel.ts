@@ -207,8 +207,13 @@ export function writeJson(options: { sortKeys?: boolean }, path: string, value: 
   writeFileSync(path, dumpJson(options, value));
 }
 
+export const groupedArtBuild = process.env.CHIBI_ART_GROUPED === "1";
+const manifestOutput = process.env.CHIBI_ART_MANIFEST_FRAGMENT ?? MANIFEST;
+
 export function readManifest(): Manifest {
-  return existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, "utf8")) as Manifest) : {};
+  return existsSync(manifestOutput)
+    ? (JSON.parse(readFileSync(manifestOutput, "utf8")) as Manifest)
+    : {};
 }
 
 function sortedByKey<T extends { key: string }>(entries: Iterable<T>): T[] {
@@ -231,7 +236,7 @@ export function updateManifest(section: string, entries: readonly ManifestEntry[
     merged.set(entry.key, entry);
   }
   manifest[section] = sortedByKey(merged.values());
-  writeJson({}, MANIFEST, manifest);
+  writeJson({}, manifestOutput, manifest);
 }
 
 interface TilesetOptions {
@@ -418,8 +423,8 @@ export async function build(
     entries.set(key, entry);
   }
   manifest.sprites = sortedByKey(entries.values());
-  writeJson({}, MANIFEST, manifest);
-  if (contacts.length) {
+  writeJson({}, manifestOutput, manifest);
+  if (contacts.length && !groupedArtBuild) {
     // Loaded by name: contact silhouettes read the sprites this build has just exported.
     const contactModule = "./contactSilhouettes.ts";
     const contactSilhouettes = (await import(contactModule)) as { build: () => Promise<void> };

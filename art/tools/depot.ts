@@ -26,7 +26,7 @@
 
 import { opaque, paste } from "@andornaut/art-kit/build/raster";
 
-import * as backgroundTones from "./backgroundTones.ts";
+import * as backgroundTones from "./backgroundTonePolicy.ts";
 import { commands, run } from "./cli.ts";
 import * as floor1 from "./floor1.ts";
 import {

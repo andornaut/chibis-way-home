@@ -1,0 +1,31 @@
+{
+  "backdrops": [
+    {
+      "key": "depot-loading-bay",
+      "png": "backdrops/depot-loading-bay.png",
+      "width": 120,
+      "height": 120,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "depot-wall",
+      "png": "backdrops/depot-wall.png",
+      "width": 48,
+      "height": 180,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "parcel-open",
+      "png": "backdrops/parcel-open.png",
+      "width": 72,
+      "height": 36,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-woodland",
+      "png": "tilesets/tiles-woodland.png",
+      "json": "tilesets/tiles-woodland.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "forest-mid",
+      "png": "backdrops/forest-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "forest-mid-birch",
+      "png": "backdrops/forest-mid-birch.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "forest-mid-conifers",
+      "png": "backdrops/forest-mid-conifers.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "forest-shrub",
+      "png": "backdrops/forest-shrub.png",
+      "width": 48,
+      "height": 48,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "forest-tree",
+      "png": "backdrops/forest-tree.png",
+      "width": 96,
+      "height": 216,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "ravine-mid",
+      "png": "backdrops/ravine-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "ravine-rock",
+      "png": "backdrops/ravine-rock.png",
+      "width": 72,
+      "height": 72,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "woodland-far",
+      "png": "backdrops/woodland-far.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "woodland-far-conifers",
+      "png": "backdrops/woodland-far-conifers.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "woodland-sky",
+      "png": "backdrops/woodland-sky.png",
+      "width": 48,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "woodland-gust-emitter",
+      "png": "sprites/woodland-gust-emitter.png",
+      "json": "sprites/woodland-gust-emitter.json",
+      "once": []
+    },
+    {
+      "key": "woodland-gust-stream",
+      "png": "sprites/woodland-gust-stream.png",
+      "json": "sprites/woodland-gust-stream.json",
+      "once": []
+    }
+  ]
+}

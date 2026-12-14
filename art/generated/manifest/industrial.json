@@ -1,0 +1,97 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-industrial",
+      "png": "tilesets/tiles-industrial.png",
+      "json": "tilesets/tiles-industrial.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "freight-gantry",
+      "png": "backdrops/freight-gantry.png",
+      "width": 144,
+      "height": 192,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "freight-gantry-rail",
+      "png": "backdrops/freight-gantry-rail.png",
+      "width": 48,
+      "height": 24,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "freight-mid",
+      "png": "backdrops/freight-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "industrial-far",
+      "png": "backdrops/industrial-far.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "industrial-sky",
+      "png": "backdrops/industrial-sky.png",
+      "width": 48,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "warehouse-loading-bay",
+      "png": "backdrops/warehouse-loading-bay.png",
+      "width": 120,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "warehouse-mid",
+      "png": "backdrops/warehouse-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "warehouse-wall",
+      "png": "backdrops/warehouse-wall.png",
+      "width": 48,
+      "height": 240,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "freight-crane-cable",
+      "png": "sprites/freight-crane-cable.png",
+      "json": "sprites/freight-crane-cable.json",
+      "once": []
+    },
+    {
+      "key": "freight-crane-container",
+      "png": "sprites/freight-crane-container.png",
+      "json": "sprites/freight-crane-container.json",
+      "once": []
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-countryside",
+      "png": "tilesets/tiles-countryside.png",
+      "json": "tilesets/tiles-countryside.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "countryside-far",
+      "png": "backdrops/countryside-far.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "countryside-sky",
+      "png": "backdrops/countryside-sky.png",
+      "width": 48,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "countryside-windmill",
+      "png": "backdrops/countryside-windmill.png",
+      "width": 144,
+      "height": 240,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "farmland-barn",
+      "png": "backdrops/farmland-barn.png",
+      "width": 120,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "farmland-fence",
+      "png": "backdrops/farmland-fence.png",
+      "width": 48,
+      "height": 48,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "farmland-mid",
+      "png": "backdrops/farmland-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "river-mid",
+      "png": "backdrops/river-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "river-reeds",
+      "png": "backdrops/river-reeds.png",
+      "width": 48,
+      "height": 72,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "windmill-sail-ledge",
+      "png": "sprites/windmill-sail-ledge.png",
+      "json": "sprites/windmill-sail-ledge.json",
+      "once": []
+    },
+    {
+      "key": "windmill-spoke",
+      "png": "sprites/windmill-spoke.png",
+      "json": "sprites/windmill-spoke.json",
+      "once": []
+    }
+  ]
+}

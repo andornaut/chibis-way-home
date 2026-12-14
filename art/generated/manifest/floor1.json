@@ -1,0 +1,118 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-lobby",
+      "png": "tilesets/tiles-lobby.png",
+      "json": "tilesets/tiles-lobby.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "facade-brownstone",
+      "png": "backdrops/facade-brownstone.png",
+      "width": 48,
+      "height": 312,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "facade-one-storey",
+      "png": "backdrops/facade-one-storey.png",
+      "width": 48,
+      "height": 192,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "fire-escape-railing",
+      "png": "backdrops/fire-escape-railing.png",
+      "width": 48,
+      "height": 24,
+      "anchor": "bottom-left",
+      "y": 432,
+      "repeat": "x"
+    },
+    {
+      "key": "roofline-brownstone",
+      "png": "backdrops/roofline-brownstone.png",
+      "width": 48,
+      "height": 48,
+      "anchor": "bottom-left",
+      "y": 108,
+      "repeat": "x"
+    },
+    {
+      "key": "storefront-cafe",
+      "png": "backdrops/storefront-cafe.png",
+      "width": 84,
+      "height": 120,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "storefront-noodle-bar",
+      "png": "backdrops/storefront-noodle-bar.png",
+      "width": 120,
+      "height": 120,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "street-boundary-mid",
+      "png": "backdrops/street-boundary-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "street-city-far",
+      "png": "backdrops/street-city-far.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "street-city-mid",
+      "png": "backdrops/street-city-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "street-sky",
+      "png": "backdrops/street-sky.png",
+      "width": 48,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "walk-signal",
+      "png": "backdrops/walk-signal.png",
+      "width": 12,
+      "height": 82,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "crosswalk-signal",
+      "png": "sprites/crosswalk-signal.png",
+      "json": "sprites/crosswalk-signal.json",
+      "once": []
+    }
+  ]
+}

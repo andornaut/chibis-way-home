@@ -1,0 +1,19 @@
+{
+  "sprites": [
+    {
+      "key": "raccoon-antagonist",
+      "png": "sprites/raccoon-antagonist.png",
+      "json": "sprites/raccoon-antagonist.json",
+      "once": [
+        "anticipate-lift"
+      ],
+      "contact": "silhouette",
+      "hitbox": {
+        "x": 2,
+        "y": 2,
+        "width": 44,
+        "height": 46
+      }
+    }
+  ]
+}

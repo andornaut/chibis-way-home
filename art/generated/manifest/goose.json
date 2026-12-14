@@ -1,0 +1,31 @@
+{
+  "sprites": [
+    {
+      "key": "goose-antagonist",
+      "png": "sprites/goose-antagonist.png",
+      "json": "sprites/goose-antagonist.json",
+      "once": [
+        "anticipate-lift"
+      ],
+      "contact": "silhouette",
+      "hitbox": {
+        "x": 2,
+        "y": 2,
+        "width": 44,
+        "height": 46
+      }
+    },
+    {
+      "key": "goose-trap",
+      "png": "sprites/goose-trap.png",
+      "json": "sprites/goose-trap.json",
+      "once": [],
+      "hitbox": {
+        "x": 0,
+        "y": 8,
+        "width": 24,
+        "height": 4
+      }
+    }
+  ]
+}

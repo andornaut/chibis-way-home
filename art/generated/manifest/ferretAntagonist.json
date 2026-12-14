@@ -1,0 +1,19 @@
+{
+  "sprites": [
+    {
+      "key": "ferret-antagonist",
+      "png": "sprites/ferret-antagonist.png",
+      "json": "sprites/ferret-antagonist.json",
+      "once": [
+        "anticipate-lift"
+      ],
+      "contact": "silhouette",
+      "hitbox": {
+        "x": 2,
+        "y": 2,
+        "width": 44,
+        "height": 46
+      }
+    }
+  ]
+}

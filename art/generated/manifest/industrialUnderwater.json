@@ -1,0 +1,13 @@
+{
+  "backdrops": [
+    {
+      "key": "industrial-underwater-window",
+      "png": "backdrops/industrial-underwater-window.png",
+      "width": 48,
+      "height": 240,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    }
+  ]
+}

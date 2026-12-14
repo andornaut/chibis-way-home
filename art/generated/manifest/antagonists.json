@@ -1,0 +1,25 @@
+{
+  "sprites": [
+    {
+      "key": "dog-antagonist",
+      "png": "sprites/dog-antagonist.png",
+      "json": "sprites/dog-antagonist.json",
+      "once": [
+        "anticipate-lift"
+      ],
+      "contact": "silhouette",
+      "hitbox": {
+        "x": 2,
+        "y": 2,
+        "width": 56,
+        "height": 38
+      }
+    },
+    {
+      "key": "portrait-dog",
+      "png": "sprites/portrait-dog.png",
+      "json": "sprites/portrait-dog.json",
+      "once": []
+    }
+  ]
+}

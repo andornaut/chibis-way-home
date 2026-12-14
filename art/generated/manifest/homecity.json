@@ -1,0 +1,84 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-homecity",
+      "png": "tilesets/tiles-homecity.png",
+      "json": "tilesets/tiles-homecity.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "homecity-awning",
+      "png": "backdrops/homecity-awning.png",
+      "width": 96,
+      "height": 36,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "none"
+    },
+    {
+      "key": "homecity-far",
+      "png": "backdrops/homecity-far.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "homecity-sky",
+      "png": "backdrops/homecity-sky.png",
+      "width": 48,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "neighbourhood-mid",
+      "png": "backdrops/neighbourhood-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "neighbourhood-wall",
+      "png": "backdrops/neighbourhood-wall.png",
+      "width": 48,
+      "height": 180,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "outskirts-mid",
+      "png": "backdrops/outskirts-mid.png",
+      "width": 720,
+      "height": 600,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    },
+    {
+      "key": "outskirts-wall",
+      "png": "backdrops/outskirts-wall.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 600,
+      "repeat": "x"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "homecity-awning-ledge",
+      "png": "sprites/homecity-awning-ledge.png",
+      "json": "sprites/homecity-awning-ledge.json",
+      "once": [
+        "extending"
+      ]
+    }
+  ]
+}

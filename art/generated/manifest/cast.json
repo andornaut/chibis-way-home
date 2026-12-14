@@ -1,0 +1,20 @@
+{
+  "sprites": [
+    {
+      "key": "dog-pug",
+      "png": "sprites/dog-pug.png",
+      "json": "sprites/dog-pug.json",
+      "once": [
+        "perk"
+      ]
+    },
+    {
+      "key": "pigeon",
+      "png": "sprites/pigeon.png",
+      "json": "sprites/pigeon.json",
+      "once": [
+        "flee"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "backdrops": [
+    {
+      "key": "apartment-lobby-sofa",
+      "png": "backdrops/apartment-lobby-sofa.png",
+      "width": 96,
+      "height": 48,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    },
+    {
+      "key": "apartment-pool-water",
+      "png": "backdrops/apartment-pool-water.png",
+      "width": 96,
+      "height": 24,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-residential-shelf",
+      "png": "backdrops/apartment-residential-shelf.png",
+      "width": 72,
+      "height": 96,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    },
+    {
+      "key": "apartment-restaurant-counter",
+      "png": "backdrops/apartment-restaurant-counter.png",
+      "width": 96,
+      "height": 48,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    },
+    {
+      "key": "apartment-spa-screen",
+      "png": "backdrops/apartment-spa-screen.png",
+      "width": 72,
+      "height": 96,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "none"
+    }
+  ]
+}

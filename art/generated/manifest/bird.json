@@ -1,0 +1,22 @@
+{
+  "sprites": [
+    {
+      "key": "bird",
+      "png": "sprites/bird.png",
+      "json": "sprites/bird.json",
+      "once": [
+        "jump",
+        "land",
+        "death",
+        "dash",
+        "double-jump"
+      ]
+    },
+    {
+      "key": "portrait-bird",
+      "png": "sprites/portrait-bird.png",
+      "json": "sprites/portrait-bird.json",
+      "once": []
+    }
+  ]
+}

@@ -20,6 +20,10 @@ import { commands, run } from "./cli.ts";
 import * as pixel from "./pixel.ts";
 
 export const OUT = "public/art/contact-silhouettes.json";
+export const CONTACT_MANIFEST_ENTRY = {
+  key: "contact-silhouettes",
+  json: "contact-silhouettes.json",
+};
 const USAGE = "Usage: contactSilhouettes.ts build";
 
 type Run = [y: number, left: number, rightExclusive: number];
@@ -122,19 +126,24 @@ function sortedKeys(value: unknown): unknown {
   return value;
 }
 
-export function build(): void {
-  const manifest = JSON.parse(readFileSync(pixel.MANIFEST, "utf8")) as {
-    sprites: pixel.ManifestEntry[];
-  };
+/** Build the shared contact file from producer sprite metadata, without reading the manifest. */
+export function buildFromSprites(entries: readonly pixel.ManifestEntry[]): void {
   const sprites = Object.fromEntries(
-    manifest.sprites
+    entries
       .filter((entry) => entry.contact === "silhouette")
       .map((entry) => [entry.key, spriteMasks(entry)]),
   );
   // Compact, keys sorted, like json.dump(sort_keys=True, separators=(",", ":")); names are ASCII.
   writeFileSync(OUT, `${JSON.stringify(sortedKeys({ version: 1, sprites }))}\n`);
-  pixel.updateManifest("data", [{ key: "contact-silhouettes", json: "contact-silhouettes.json" }]);
   console.log("built contact silhouettes:", Object.keys(sprites).sort().join(", "));
+}
+
+export function build(): void {
+  const manifest = JSON.parse(readFileSync(pixel.MANIFEST, "utf8")) as {
+    sprites: pixel.ManifestEntry[];
+  };
+  buildFromSprites(manifest.sprites);
+  pixel.updateManifest("data", [CONTACT_MANIFEST_ENTRY]);
 }
 
 if (import.meta.main) {

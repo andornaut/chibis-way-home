@@ -168,10 +168,15 @@ export function images(): Record<(typeof KEYS)[number], RgbaImage> {
 
 export function build(): void {
   mkdirSync(BACKDROPS, { recursive: true });
-  for (const [key, im] of Object.entries(images())) {
+  const owns = (key: string): boolean =>
+    !pixel.groupedArtBuild || (key !== "apartment-room-door" && key !== "apartment-stairwell-door");
+  for (const [key, im] of Object.entries(images()).filter(([key]) => owns(key))) {
     writeFileSync(`${BACKDROPS}/${key}.png`, encodeRgbaPng(PNG, im));
   }
-  pixel.updateManifest("backdrops", REGISTRY);
+  pixel.updateManifest(
+    "backdrops",
+    REGISTRY.filter(({ key }) => owns(key)),
+  );
 }
 
 export function preview(out: string): void {

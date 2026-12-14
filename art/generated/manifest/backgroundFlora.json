@@ -1,0 +1,10 @@
+{
+  "sprites": [
+    {
+      "key": "background-reeds",
+      "png": "sprites/background-reeds.png",
+      "json": "sprites/background-reeds.json",
+      "once": []
+    }
+  ]
+}

@@ -152,7 +152,7 @@ import {
 } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
-import * as backgroundTones from "./backgroundTones.ts";
+import * as backgroundTones from "./backgroundTonePolicy.ts";
 import { commands, run } from "./cli.ts";
 import { frameImage, readImage, writeImage } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
@@ -1126,7 +1126,10 @@ function lookup<T>(map: ReadonlyMap<string, T>, key: string): T {
 
 export async function build(): Promise<void> {
   // One tileset at a time, in definition order.
-  const tilesets = await TILESET_DEFS.reduce<Promise<pixel.ManifestEntry[]>>(
+  const ownedTilesets = pixel.groupedArtBuild
+    ? TILESET_DEFS.filter(([key]) => key !== "tiles-street")
+    : TILESET_DEFS;
+  const tilesets = await ownedTilesets.reduce<Promise<pixel.ManifestEntry[]>>(
     async (previous, [key, fn]) => {
       const written = await previous;
       const [tiles, pieces] = fn();
@@ -1160,7 +1163,7 @@ export async function build(): Promise<void> {
   await pixel.build({ once: SIGNAL_ONCE }, [...sprites()]);
   console.log(
     "built",
-    TILESET_DEFS.map(([k]) => k).join(", "),
+    ownedTilesets.map(([k]) => k).join(", "),
     "and",
     backdrops.length,
     "backdrops",

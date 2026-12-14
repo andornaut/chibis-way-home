@@ -1,0 +1,121 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-apartment",
+      "png": "tilesets/tiles-apartment.png",
+      "json": "tilesets/tiles-apartment.json"
+    }
+  ],
+  "backdrops": [
+    {
+      "key": "apartment-exterior-mid",
+      "png": "backdrops/apartment-exterior-mid.png",
+      "width": 720,
+      "height": 720,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-facade",
+      "png": "backdrops/apartment-facade.png",
+      "width": 48,
+      "height": 180,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-far",
+      "png": "backdrops/apartment-far.png",
+      "width": 720,
+      "height": 720,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-sky",
+      "png": "backdrops/apartment-sky.png",
+      "width": 48,
+      "height": 720,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-lobby",
+      "png": "backdrops/apartment-wall-lobby.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-penthouse",
+      "png": "backdrops/apartment-wall-penthouse.png",
+      "width": 96,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-pool",
+      "png": "backdrops/apartment-wall-pool.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-residential",
+      "png": "backdrops/apartment-wall-residential.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-restaurant",
+      "png": "backdrops/apartment-wall-restaurant.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    },
+    {
+      "key": "apartment-wall-spa",
+      "png": "backdrops/apartment-wall-spa.png",
+      "width": 48,
+      "height": 144,
+      "anchor": "bottom-left",
+      "y": 720,
+      "repeat": "x"
+    }
+  ],
+  "sprites": [
+    {
+      "key": "apartment-chandelier",
+      "png": "sprites/apartment-chandelier.png",
+      "json": "sprites/apartment-chandelier.json",
+      "once": []
+    },
+    {
+      "key": "apartment-chandelier-chain",
+      "png": "sprites/apartment-chandelier-chain.png",
+      "json": "sprites/apartment-chandelier-chain.json",
+      "once": []
+    },
+    {
+      "key": "apartment-chandelier-mount",
+      "png": "sprites/apartment-chandelier-mount.png",
+      "json": "sprites/apartment-chandelier-mount.json",
+      "once": []
+    }
+  ]
+}

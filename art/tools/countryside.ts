@@ -42,7 +42,7 @@
 
 import { opaque } from "@andornaut/art-kit/build/raster";
 
-import * as backgroundTones from "./backgroundTones.ts";
+import * as backgroundTones from "./backgroundTonePolicy.ts";
 import { commands, run } from "./cli.ts";
 import {
   backdropEntry,

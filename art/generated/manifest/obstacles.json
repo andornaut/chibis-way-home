@@ -1,0 +1,9 @@
+{
+  "tilesets": [
+    {
+      "key": "tiles-platforming",
+      "png": "tilesets/tiles-platforming.png",
+      "json": "tilesets/tiles-platforming.json"
+    }
+  ]
+}

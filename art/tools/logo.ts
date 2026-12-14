@@ -320,18 +320,15 @@ export function build(): void {
   for (const [key, im] of ims) {
     save(OUT[key], encodeRgbaPng(PNG, im));
   }
-  const manifest = pixel.readManifest();
-  const entries = new Map<string, pixel.ManifestEntry>();
-  for (const entry of (manifest.images as pixel.ManifestEntry[] | undefined) ?? []) {
-    entries.set(entry.key, entry);
-  }
-  for (const [key, im] of ims) {
-    entries.set(key, { key, png: basename(OUT[key]), width: im.width, height: im.height });
-  }
-  manifest.images = [...entries.values()].sort((a, b) =>
-    a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
+  pixel.updateManifest(
+    "images",
+    [...ims].map(([key, im]) => ({
+      key,
+      png: basename(OUT[key]),
+      width: im.width,
+      height: im.height,
+    })),
   );
-  pixel.writeJson({}, pixel.MANIFEST, manifest);
   console.log("built", [...ims].map(([key, im]) => `${key} ${im.width}x${im.height}`).join(", "));
 }
 

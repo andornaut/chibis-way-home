@@ -1,0 +1,10 @@
+{
+  "images": [
+    {
+      "key": "start-background",
+      "png": "images/start-background.png",
+      "width": 720,
+      "height": 360
+    }
+  ]
+}

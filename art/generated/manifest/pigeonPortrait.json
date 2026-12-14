@@ -1,0 +1,10 @@
+{
+  "sprites": [
+    {
+      "key": "portrait-pigeon",
+      "png": "sprites/portrait-pigeon.png",
+      "json": "sprites/portrait-pigeon.json",
+      "once": []
+    }
+  ]
+}

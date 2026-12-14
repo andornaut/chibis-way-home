@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "key": "logo",
+      "png": "logo.png",
+      "width": 558,
+      "height": 239
+    },
+    {
+      "key": "logo-icon",
+      "png": "logo-icon.png",
+      "width": 53,
+      "height": 41
+    },
+    {
+      "key": "logo-nav",
+      "png": "logo-nav.png",
+      "width": 226,
+      "height": 30
+    }
+  ]
+}

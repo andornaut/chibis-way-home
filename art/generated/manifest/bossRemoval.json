@@ -1,0 +1,12 @@
+{
+  "sprites": [
+    {
+      "key": "boss-removal",
+      "png": "sprites/boss-removal.png",
+      "json": "sprites/boss-removal.json",
+      "once": [
+        "puff"
+      ]
+    }
+  ]
+}

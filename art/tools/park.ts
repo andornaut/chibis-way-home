@@ -88,7 +88,7 @@ import { hex } from "@andornaut/art-kit/build/colour";
 import { encodeRgbPng } from "@andornaut/art-kit/build/png";
 import { composeSheet, opaque, resizeNearest } from "@andornaut/art-kit/build/raster";
 
-import * as backgroundTones from "./backgroundTones.ts";
+import * as backgroundTones from "./backgroundTonePolicy.ts";
 import { commands, run } from "./cli.ts";
 import {
   backdropEntry,

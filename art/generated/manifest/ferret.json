@@ -1,0 +1,16 @@
+{
+  "sprites": [
+    {
+      "key": "ferret",
+      "png": "sprites/ferret.png",
+      "json": "sprites/ferret.json",
+      "once": []
+    },
+    {
+      "key": "portrait-ferret",
+      "png": "sprites/portrait-ferret.png",
+      "json": "sprites/portrait-ferret.json",
+      "once": []
+    }
+  ]
+}

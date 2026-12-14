@@ -20,7 +20,7 @@ import { filledImage, resizeNearest, type Rgba } from "@andornaut/art-kit/build/
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { commands, run } from "./cli.ts";
-import { dumpJson, type ManifestEntry, rgb } from "./pixel.ts";
+import { rgb, updateManifest } from "./pixel.ts";
 
 const USAGE = "Usage: start.ts build | preview OUT.png";
 const PNG = { deflateLevel: 9, deflateStrategy: 3, filterType: -1 };
@@ -67,21 +67,14 @@ function save(path: string, image: RgbaImage): void {
 
 export function build(): void {
   save(OUT, background());
-  const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as Record<string, unknown>;
-  const entries = new Map<string, ManifestEntry>();
-  for (const entry of (manifest.images as ManifestEntry[] | undefined) ?? []) {
-    entries.set(entry.key, entry);
-  }
-  entries.set(KEY, {
-    key: KEY,
-    png: posix.relative(posix.dirname(MANIFEST), OUT),
-    width: SIZE[0],
-    height: SIZE[1],
-  });
-  manifest.images = [...entries.values()].sort((a, b) =>
-    a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
-  );
-  writeFileSync(MANIFEST, dumpJson({}, manifest));
+  updateManifest("images", [
+    {
+      key: KEY,
+      png: posix.relative(posix.dirname(MANIFEST), OUT),
+      width: SIZE[0],
+      height: SIZE[1],
+    },
+  ]);
   console.log(`built ${KEY} ${SIZE[0]}x${SIZE[1]}`);
 }
 

@@ -6,6 +6,7 @@ GEMINI.md
 node_modules/
 package-lock.json
 public/art/
+art/generated/manifest/
 .agents/
 .claude/
 .codex/
