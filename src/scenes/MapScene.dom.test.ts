@@ -190,6 +190,16 @@ it("hands keyboard travel to the revealed current marker and restores it from St
   // The pointer's current-node action remains a no-op, even with the same control focused.
   tap(marker);
   expect(rebuilt.route.launch).not.toHaveBeenCalled();
+  const press = { bubbles: true, button: 0, isPrimary: true, pointerId: 1 };
+  marker.dispatchEvent(new PointerEvent("pointerdown", press));
+  for (const type of ["keydown", "keyup"]) {
+    dispatchNativeKey(
+      new KeyboardEvent(type, { bubbles: true, code: "ShiftLeft", key: "Shift" }),
+      marker,
+    );
+  }
+  marker.dispatchEvent(new PointerEvent("pointerup", press));
+  expect(rebuilt.route.launch).not.toHaveBeenCalled();
   dispatchNativeKey(
     new KeyboardEvent("keydown", { bubbles: true, code: "Enter", key: "Enter" }),
     marker,

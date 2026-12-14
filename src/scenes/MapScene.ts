@@ -405,6 +405,8 @@ export class MapScene extends Scene implements StageSelectOpener {
         controlAt,
         controls: [...controls.keys()],
         element: (button) => button,
+        // A pointer press must not acquire Continue if a key changes modality before release.
+        identity: (button) => (keyboardCurrentMarker(button) ? button : controls.get(button)),
         land: (button) => {
           if (button === view.letterbox || button.getAttribute("aria-disabled") === "true") {
             return;

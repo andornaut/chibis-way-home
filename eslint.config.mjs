@@ -156,7 +156,7 @@ const SIZE_CEILINGS = {
   "src/rules/stage/tiles.ts": { function: 272 },
   "src/rules/zone/zone.ts": { file: 1821, function: 227 },
   "src/save/pageSave.ts": { file: 659 },
-  "src/scenes/MapScene.ts": { file: 575, function: 184 },
+  "src/scenes/MapScene.ts": { file: 577, function: 184 },
   "src/scenes/PauseScene.ts": { file: 880 },
   "src/scenes/world/zoneObjectArt.ts": { file: 764, function: 211 },
   "src/scenes/ZoneScene.ts": { file: 1591 },
