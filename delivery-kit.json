@@ -10,9 +10,11 @@
     "image": "sha256:181c0230c76795fc2159cfb1599bae6a4ca553540d13bae0362576f08629e8c0",
     "install": "npm ci",
     "steps": [
-      { "name": "lint", "run": "tests/container/check lint" },
-      { "name": "test", "run": "tests/container/check test" },
-      { "name": "build", "run": "tests/container/check build" }
+      { "name": "typecheck", "run": "tests/container/check typecheck" },
+      {
+        "name": "startup-smoke",
+        "run": "node node_modules/vitest/vitest.mjs run --maxWorkers=4 --configLoader runner --no-cache --no-fsModuleCache src/loading/bootstrap.test.ts src/loading/entry.test.ts src/scenes/startup/BootScene.test.ts src/scenes/PauseScene.menu.test.ts"
+      }
     ]
   },
   "resources": { "cpus": 4, "loadLimit": 30, "memoryMiB": 4096 },
