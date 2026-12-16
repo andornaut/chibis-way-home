@@ -79,6 +79,8 @@ export interface AchievementsText {
   };
   // A locked no-death zone's current sequence, as {have}/{need}.
   readonly progress: string;
+  // The percentage of the full catalogue earned, as {percent}.
+  readonly summary: string;
   // An earned entry's state, its icon's text alternative.
   readonly unlocked: string;
 }

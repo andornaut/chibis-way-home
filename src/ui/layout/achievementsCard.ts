@@ -16,22 +16,31 @@ const ENTRY_HEIGHT = FONT_METRICS.body.lineHeight * (1 + ACHIEVEMENTS_CARD.descr
 // The card's header (cardFrame.ts): it ends the gap below the close X's press target, where the
 // list starts.
 const HEADER = CARD_CLOSE.hit.y + CARD_CLOSE.hit.height + CARD_CONTENT.gap;
+export const ACHIEVEMENTS_FRAME_SPACING = {
+  bottomInset: CARD_CONTENT.padding - CARD_CONTENT.rowGap,
+  titleInset: CARD_CONTENT.padding - CARD_CONTENT.frameBorder / 2 - CARD_CONTENT.rowGap,
+};
 
 // The footer: the pager and Back in one row, a text button's height.
 export const ACHIEVEMENTS_FOOTER_HEIGHT = TEXT_BUTTON.height;
 
 // The list's height at rows rows.
 export function achievementsListHeight(rows: number): number {
-  return rows * ENTRY_HEIGHT + Math.max(0, rows - 1) * CARD_CONTENT.gap;
+  return rows * ENTRY_HEIGHT + Math.max(0, rows - 1) * CARD_CONTENT.rowGap;
 }
 
 // How many entries one page holds: two columns of as many rows as fit a card no taller than the
 // view less the screen margin above and below, between its header and its footer.
 export function achievementsPerPage(): number {
-  const { gap, padding } = CARD_CONTENT;
+  const { gap, rowGap } = CARD_CONTENT;
   const room =
-    SCREEN.height - 2 * MODAL_FRAME.margin - HEADER - gap - ACHIEVEMENTS_FOOTER_HEIGHT - padding;
-  const rows = Math.floor((room + gap) / (ENTRY_HEIGHT + gap));
+    SCREEN.height -
+    2 * MODAL_FRAME.margin -
+    HEADER -
+    gap -
+    ACHIEVEMENTS_FOOTER_HEIGHT -
+    ACHIEVEMENTS_FRAME_SPACING.bottomInset;
+  const rows = Math.floor((room + rowGap) / (ENTRY_HEIGHT + rowGap));
   if (rows < 1) {
     throw new Error("No achievement row fits the view");
   }
@@ -49,12 +58,24 @@ export function achievementsCardProperties(count: number): LayoutValues {
   const { gap, padding } = CARD_CONTENT;
   return {
     "--achievements-column-gap": padding,
-    "--achievements-column-width": ACHIEVEMENTS_CARD.columnWidth,
     "--achievements-columns": ACHIEVEMENTS_CARD.columns,
     "--achievements-entry-height": ENTRY_HEIGHT,
     "--achievements-icon": ACHIEVEMENTS_CARD.icon,
     "--achievements-icon-gap": gap,
-    "--achievements-row-gap": gap,
+    "--achievements-row-gap": CARD_CONTENT.rowGap,
     "--achievements-rows": achievementsRows(count),
   };
+}
+
+export function achievementsSingleColumn(bodyWidth: number): boolean {
+  const { columns, minColumnWidth } = ACHIEVEMENTS_CARD;
+  return bodyWidth < columns * minColumnWidth + CARD_CONTENT.padding;
+}
+
+export function achievementsSummaryNeedsLine(
+  footerWidth: number,
+  pagerWidth: number,
+  summaryWidth: number,
+): boolean {
+  return summaryWidth + CARD_CONTENT.gap > (footerWidth - pagerWidth) / 2;
 }

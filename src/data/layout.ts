@@ -146,14 +146,14 @@ export const CARD_CONTENT = {
 
 // The Achievements card's entry list.
 export const ACHIEVEMENTS_CARD = {
-  // Each column's width, icon included.
-  columnWidth: 312,
   // The number of entry columns per page.
   columns: 2,
   // Each entry's description wraps to at most this many lines.
   descriptionLines: 2,
   // art: the icon-achievement frame side.
   icon: 16,
+  // Stack the columns before either one gets narrower than this.
+  minColumnWidth: 240,
 } as const;
 
 // Text with inline control icons.

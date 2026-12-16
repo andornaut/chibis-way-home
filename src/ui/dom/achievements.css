@@ -6,20 +6,32 @@
 .achievements-list {
   display: grid;
   grid-auto-flow: column;
-  grid-template-columns: repeat(
-    var(--achievements-columns),
-    calc(var(--ui-unit) * var(--achievements-column-width) * 1px)
-  );
+  grid-template-columns: repeat(var(--achievements-columns), minmax(0, 1fr));
   grid-template-rows: repeat(
     var(--achievements-rows),
-    calc(var(--ui-unit) * var(--achievements-entry-height) * 1px)
+    minmax(calc(var(--ui-unit) * var(--achievements-entry-height) * 1px), auto)
   );
   gap: calc(var(--ui-unit) * var(--achievements-row-gap) * 1px)
     calc(var(--ui-unit) * var(--achievements-column-gap) * 1px);
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
   text-align: start;
+}
+
+.achievements-list[data-single-column] {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+}
+
+.achievements-safe-area {
+  position: absolute;
+  inset: max(0px, var(--hud-top-clearance, 0px)) max(0px, var(--hud-side-clearance, 0px))
+    max(0px, var(--hud-bottom-clearance, 0px));
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* The icon centred on the title's line, the text beside it; an earned entry in the primary text
@@ -59,11 +71,39 @@
   justify-content: space-between;
   gap: calc(var(--ui-unit) * var(--card-gap) * 1px);
   margin: 0;
+  align-items: baseline;
+}
+
+.achievements-progress {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
+.achievements-title,
 .achievements-description {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.achievements-summary {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  color: var(--ui-colour-text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.achievements-summary[data-separate-line] {
+  top: 0;
+  transform: none;
+}
+
+.achievements-pager-slot {
+  display: flex;
+  align-items: end;
 }
 
 /* The page count is as wide as its text until the pager first places it. */

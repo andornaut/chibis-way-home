@@ -97,6 +97,7 @@ export const TEXT: GameText = {
     notice: "{title}",
     pages: { next: "Next", page: "Page {page} of {pages}", previous: "Previous" },
     progress: "{have}/{need}",
+    summary: "{percent}% unlocked",
     unlocked: "Unlocked",
   },
   actionIcons: {

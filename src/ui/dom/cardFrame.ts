@@ -78,11 +78,13 @@ const CLOSE_CLEAR =
 export function cardFramePlacement(card: {
   // How far the body's first press area reaches above it, on a closeable card.
   readonly bodyOutset?: number;
+  readonly bottomInset?: number;
   readonly close: boolean;
   readonly content?: Rect;
   readonly family: CardWidth;
   // The title's measured height, where it is not one line.
   readonly titleHeight?: number;
+  readonly titleInset?: number;
   readonly titled: boolean;
 }): {
   readonly bodyOutset?: number;
@@ -92,10 +94,11 @@ export function cardFramePlacement(card: {
 } {
   const bodyOutset = card.bodyOutset ?? CLOSEABLE_BODY_OUTSET;
   const height = card.titleHeight ?? Math.ceil(TITLE_LINE);
+  const titleInset = card.titleInset ?? TITLE_INSET;
   // The header the close X's clearance sets, unless a taller title sets it. The title's ink is
   // centred between the frame's inner edge and the header's end, on the nearest whole pixel.
   const header = CLOSE_CLEAR + bodyOutset;
-  const fits = card.close && height + 2 * TITLE_INSET < header;
+  const fits = card.close && height + 2 * titleInset < header;
   const top = Math.round((CARD_CONTENT.frameBorder + header - TITLE_LINE) / 2);
   return {
     ...(card.close ? { bodyOutset } : {}),
@@ -105,6 +108,7 @@ export function cardFramePlacement(card: {
       families: CARD_WIDTH,
       family: card.family,
       gap: CARD_CONTENT.gap,
+      ...(card.bottomInset === undefined ? {} : { insets: { bottom: card.bottomInset } }),
       margin: MODAL_FRAME.margin,
       padding: CARD_CONTENT.padding,
     },
@@ -112,7 +116,7 @@ export function cardFramePlacement(card: {
       ? {
           title: {
             inkOffset: fits ? top - Math.floor((header - height) / 2) : TITLE_INK_OFFSET,
-            inset: TITLE_INSET,
+            inset: titleInset,
           },
         }
       : {}),
@@ -127,10 +131,11 @@ export interface CardFrameOptions {
   // How far the body's first press area reaches above it on a closeable card: a text button's
   // hit margin by default, and none for a body that starts with text or rows.
   readonly bodyOutset?: number;
+  readonly bottomInset?: number;
   // The close X's accessible name, for a card with one.
   readonly close?: string;
   // The rect of the play view the card is centred in; the whole view by default.
-  readonly content?: Rect;
+  readonly content?: Rect | (() => Rect);
   // Text the card is described by, as its content's first paragraph.
   readonly description?: string;
   readonly id: string;
@@ -139,6 +144,7 @@ export interface CardFrameOptions {
   // The card's title, which names it. A card without one starts its content at the top padding
   // and is named by label.
   readonly title?: string;
+  readonly titleInset?: number;
   // An untitled card's accessible name.
   readonly label?: string;
   readonly width: CardWidth;
@@ -254,15 +260,24 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
   const place = (titleHeight?: number) =>
     cardFramePlacement({
       ...(options.bodyOutset === undefined ? {} : { bodyOutset: options.bodyOutset }),
+      ...(options.bottomInset === undefined ? {} : { bottomInset: options.bottomInset }),
       close: close !== undefined,
       family: options.width,
       ...(titleHeight === undefined ? {} : { titleHeight }),
+      ...(options.titleInset === undefined ? {} : { titleInset: options.titleInset }),
       titled: options.title !== undefined,
     });
   const { bodyOutset, context } = place();
   const card = mountModalCard(
     {
-      content: () => (rendered(frame.element) ? (options.content ?? VIEW) : undefined),
+      content: () => {
+        if (!rendered(frame.element)) {
+          return undefined;
+        }
+        return typeof options.content === "function"
+          ? options.content()
+          : (options.content ?? VIEW);
+      },
       families: CARD_WIDTH,
       family: options.width,
       // The kit's card sets the content rect, width families and family over the context's.

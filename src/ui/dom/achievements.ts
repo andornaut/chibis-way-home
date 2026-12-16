@@ -1,20 +1,29 @@
+import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import type { ButtonSize } from "@andornaut/game-kit/runtime/ui/buttonLayout";
+import { modalFrameRooms } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { pagerSize, type PagerState } from "@andornaut/game-kit/runtime/ui/pager";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
+import { layoutBorderBoxSize } from "@andornaut/game-kit/runtime/web/ui/dom/layoutSize";
 import type { PagerView } from "@andornaut/game-kit/runtime/web/ui/dom/pager";
+import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
-import { TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { SCREEN } from "../../data/screen.ts";
 import { createGamePager, type GameAction } from "../binding/index.ts";
-import { achievementsCardProperties } from "../layout/index.ts";
+import {
+  ACHIEVEMENTS_FRAME_SPACING,
+  achievementsCardProperties,
+  achievementsSingleColumn,
+  achievementsSummaryNeedsLine,
+  FONT_METRICS,
+} from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE, textButton } from "./card.ts";
 import { rendered, watchLayout } from "./refit.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
-// of every entry, a page of them at a time, and a one-row footer with the pager (Previous, the
-// page count and Next) centred and Back at its right edge, this card's exception to a centred
-// sole footer action. The keyboard's focus moves through Previous, Next, Back and
-// the close X in that order.
+// of every entry, a page at a time, and a footer with the catalogue total at the left, pager in
+// the centre and Back at the right. The close X follows the footer controls in focus order.
 
 // One entry's words and state: its progress is a locked entry's count, where it has one.
 export interface AchievementsCardEntry {
@@ -30,6 +39,7 @@ export interface AchievementsCardWords {
   readonly locked: string;
   readonly next: string;
   readonly previous: string;
+  readonly summary: string;
   readonly title: string;
   readonly unlocked: string;
 }
@@ -83,15 +93,32 @@ export function createAchievementsCard(
     created.textContent = value;
     return created;
   };
-  // Two entry columns take the large width family.
+  const safeArea = element("div", "achievements-safe-area");
+  safeArea.setAttribute("aria-hidden", "true");
+  const content = () => {
+    const unit = readUnit(safeArea);
+    const style = document.defaultView!.getComputedStyle(safeArea);
+    const inset = (value: string) => Math.ceil((Number.parseFloat(value) || 0) / unit);
+    const x = inset(style.left);
+    const y = inset(style.top);
+    return {
+      height: SCREEN.height - y - inset(style.bottom),
+      width: SCREEN.width - x - inset(style.right),
+      x,
+      y,
+    };
+  };
   const frame = createCardFrame(document, {
+    ...ACHIEVEMENTS_FRAME_SPACING,
     bodyOutset: 0,
     className: "achievements-card",
     close: words.close,
+    content,
     id,
     title: words.title,
     width: "large",
   });
+  frame.frame.element.before(safeArea);
   writeLayoutProperties(achievementsCardProperties(entries.length), frame.root);
   const list = element("ul", "achievements-list ui-text-body");
   const shown = entries.map((entry) => {
@@ -124,25 +151,45 @@ export function createAchievementsCard(
   setTextButtonRole(false, pager.previous.element);
   setTextButtonRole(false, pager.next.element);
   const back = textButton(document, words.back, true);
-  // The footer's middle slot, centred in the row: the pager, at its measured size.
+  const percent = entries.length
+    ? Math.round((100 * entries.filter(({ earned }) => earned).length) / entries.length)
+    : 0;
+  const summary = text(
+    "p",
+    "achievements-summary ui-text-body",
+    fillNames(words.summary, { percent: String(percent) }),
+  );
+  frame.frame.footerSlot.prepend(summary);
+  const pagerSlot = element("div", "achievements-pager-slot");
+  pagerSlot.append(pager.element);
   const footer: {
     middle: { readonly element: HTMLElement; readonly size: ButtonSize };
   } = {
-    middle: { element: pager.element, size: { height: TEXT_BUTTON.height, width: 1 } },
+    middle: { element: pagerSlot, size: { height: TEXT_BUTTON.height, width: 1 } },
   };
-  frame.frame.footer.element.append(pager.element);
+  frame.frame.footer.element.append(pagerSlot);
   frame.setFooter([back], footer);
-  // The pager's parts in its own box, then the card around it.
   const stopPager = watchLayout(() => {
     if (!rendered(frame.frame.element)) {
       return;
     }
     const sizes = pager.measure();
     const size = pagerSize(sizes);
+    const room = modalFrameRooms({ content: content(), families: CARD_WIDTH, family: "large" });
+    list.toggleAttribute("data-single-column", achievementsSingleColumn(room.body));
+    const summaryWidth = layoutBorderBoxSize(summary).width / readUnit(summary);
+    const separateLine = achievementsSummaryNeedsLine(room.footer, size.width, summaryWidth);
+    summary.toggleAttribute("data-separate-line", separateLine);
     pager.arrange({ sizes, width: size.width });
-    footer.middle = { element: pager.element, size };
+    footer.middle = {
+      element: pagerSlot,
+      size: {
+        height: size.height + (separateLine ? FONT_METRICS.body.lineHeight + CARD_CONTENT.gap : 0),
+        width: size.width,
+      },
+    };
     frame.layout();
-  }, pager.element);
+  }, frame.frame.card);
   return {
     buttons: {
       back,
@@ -172,6 +219,7 @@ export function showAchievementsPage(
   view.entries.forEach(({ item }, index) => {
     item.hidden = Math.floor(index / page.perPage) !== page.page;
   });
+  view.frame.frame.body.scrollTop = 0;
   view.pager.refresh();
   for (const button of Object.values(view.buttons)) {
     delete button.dataset.pressed;

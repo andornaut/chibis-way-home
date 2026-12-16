@@ -138,6 +138,9 @@ it("shows every entry as a list named from TEXT, a page at a time, focused on th
     previous: true,
     shown: titles(0),
   });
+  expect(dialog.querySelector(".ui-modal-footer .achievements-summary")?.textContent).toBe(
+    WORDS.summary.replace("{percent}", String(Math.round(100 / ACHIEVEMENT_IDS.length))),
+  );
 });
 
 it("states each entry's state in its icon's text and shows a locked entry's progress", async () => {

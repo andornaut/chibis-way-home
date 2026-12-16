@@ -1,8 +1,9 @@
 import { MODAL_FRAME, modalFrameRooms } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { expect, it } from "vitest";
 
-import { ACHIEVEMENTS_CARD, CARD_CONTENT, CARD_WIDTH } from "../../data/layout.ts";
+import { CARD_WIDTH } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
+import { achievementsSingleColumn } from "./achievementsCard.ts";
 import type { CardWidth } from "./contentCard.ts";
 
 const rooms = (family: CardWidth) =>
@@ -21,8 +22,5 @@ it("sizes the width families small to large, each inside the view's screen margi
 });
 
 it("fits the Achievements card's entry columns inside the large width family's padding", () => {
-  const { columnWidth, columns } = ACHIEVEMENTS_CARD;
-  expect(columns * columnWidth + (columns - 1) * CARD_CONTENT.padding).toBeLessThanOrEqual(
-    rooms("large").body,
-  );
+  expect(achievementsSingleColumn(rooms("large").body)).toBe(false);
 });

@@ -1,5 +1,11 @@
 // Pure screen and control geometry shared by the game views.
-export { achievementsCardProperties, achievementsPerPage } from "./achievementsCard.ts";
+export {
+  ACHIEVEMENTS_FRAME_SPACING,
+  achievementsCardProperties,
+  achievementsPerPage,
+  achievementsSingleColumn,
+  achievementsSummaryNeedsLine,
+} from "./achievementsCard.ts";
 export { ACTION_HELP } from "./actionHelp.ts";
 export { buttonFace, type ButtonFaceState } from "./buttonLabel.ts";
 export {
