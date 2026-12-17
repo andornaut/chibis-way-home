@@ -61,7 +61,7 @@ export const TEXT: GameText = {
         title: "Clean past Trixi",
       },
       "gift-rooms": {
-        description: "Collect every gift: Dash, Double jump and Speedy.",
+        description: "Collect Dash, Double jump and Speedy.",
         title: "All gift rooms",
       },
       "home-without-skills": {
@@ -69,27 +69,27 @@ export const TEXT: GameText = {
         title: "Just a bird",
       },
       "no-death-apartment": {
-        description: "Clear every Apartment building stage first try, in one go.",
+        description: "Clear Apartment building in one go without dying.",
         title: "Spotless apartment",
       },
       "no-death-blue-cityscape": {
-        description: "Clear every Blue cityscape stage first try, in one go.",
+        description: "Clear Blue cityscape in one go without dying.",
         title: "Spotless cityscape",
       },
       "no-death-countryside": {
-        description: "Clear every Countryside stage first try, in one go.",
+        description: "Clear Countryside in one go without dying.",
         title: "Spotless countryside",
       },
       "no-death-home-city": {
-        description: "Clear every Home city stage first try, in one go.",
+        description: "Clear Home city in one go without dying.",
         title: "Spotless home city",
       },
       "no-death-industrial": {
-        description: "Clear every Industrial outskirts stage first try, in one go.",
+        description: "Clear Industrial outskirts in one go without dying.",
         title: "Spotless outskirts",
       },
       "no-death-woodland": {
-        description: "Clear every Woodland stage first try, in one go.",
+        description: "Clear Woodland in one go without dying.",
         title: "Spotless woodland",
       },
     },
