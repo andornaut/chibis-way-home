@@ -24,6 +24,45 @@
     {
       "encounters": 0,
       "grade": 4,
+      "id": "apartment-apartment-lower-island-approach--apartment-crumbling-stair",
+      "kind": "pair",
+      "layout": "6d437bb54fca4a40",
+      "modules": ["apartment-lower-island-approach", "apartment-crumbling-stair"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "5586a995e9496688",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "83a6423e1b732815:214833",
+      "work": 214833
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "apartment-apartment-lower-island-approach--apartment-overhead-recovery",
+      "kind": "pair",
+      "layout": "31c22fab63b00dc2",
+      "modules": ["apartment-lower-island-approach", "apartment-overhead-recovery"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "f7b8d0cf86a1efbd",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "60755d1ed41ac8f7:219118",
+      "work": 219118
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "apartment-apartment-lower-island-approach--apartment-shuttle-overpass",
+      "kind": "pair",
+      "layout": "00e839e8ebc2db75",
+      "modules": ["apartment-lower-island-approach", "apartment-shuttle-overpass"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "9836df73178afbe6",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "6be321378639b99a:4297",
+      "work": 4297
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
       "id": "apartment-apartment-lower-island-approach--apartment-staggered-shelves",
       "kind": "pair",
       "layout": "cecc453489ba97ad",
@@ -50,6 +89,32 @@
     {
       "encounters": 0,
       "grade": 4,
+      "id": "apartment-apartment-lower-island-approach--apartment-vent-return",
+      "kind": "pair",
+      "layout": "e9b82a0f8f02f5e8",
+      "modules": ["apartment-lower-island-approach", "apartment-vent-return"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "fada6cc91631772a",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "629e311a36b8a32e:1372",
+      "work": 1372
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "apartment-apartment-lower-island-approach--chandelier-swing",
+      "kind": "pair",
+      "layout": "6e349b87c6493738",
+      "modules": ["apartment-lower-island-approach", "chandelier-swing"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "dd85ccdc2d39c288",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "dd56954596d19788:12379",
+      "work": 12379
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
       "id": "apartment-apartment-terraced-approach--apartment-cantilever-return",
       "kind": "pair",
       "layout": "d66139b759841e8b",
@@ -72,6 +137,19 @@
       "slots": { "door": 0, "event": 0 },
       "trace": "41491c039b7f70cc:1062",
       "work": 1062
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "apartment-apartment-terraced-approach--apartment-overhead-recovery",
+      "kind": "pair",
+      "layout": "1b0e992f001d7bce",
+      "modules": ["apartment-terraced-approach", "apartment-overhead-recovery"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "c5f48932acb281c1",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "1745fc333314e7c3:2702",
+      "work": 2702
     },
     {
       "encounters": 0,

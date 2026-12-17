@@ -5,6 +5,19 @@
   "entries": [
     {
       "encounters": 0,
+      "grade": 4,
+      "id": "countryside-countryside-raised-red-channel--countryside-overhead-islands",
+      "kind": "pair",
+      "layout": "b57df375ee0be0b6",
+      "modules": ["countryside-raised-red-channel", "countryside-overhead-islands"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "e6e45c382bd12b90",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "6c2b85b944bd27a8:1917",
+      "work": 1917
+    },
+    {
+      "encounters": 0,
       "grade": 5,
       "id": "countryside-countryside-raised-red-channel--countryside-raised-red-channel",
       "kind": "pair",
@@ -66,6 +79,19 @@
       "slots": { "door": 0, "event": 0 },
       "trace": "c28c4d4fd674ff1d:501536",
       "work": 501536
+    },
+    {
+      "encounters": 0,
+      "grade": 3,
+      "id": "countryside-countryside-recovery-trench--countryside-overhead-islands",
+      "kind": "pair",
+      "layout": "17cbce8a1b9b2da4",
+      "modules": ["countryside-recovery-trench", "countryside-overhead-islands"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "17ce51dc996faa93",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "ffe08bc230874908:1870",
+      "work": 1870
     },
     {
       "encounters": 0,
@@ -133,6 +159,19 @@
     },
     {
       "encounters": 0,
+      "grade": 3,
+      "id": "countryside-countryside-red-gully--countryside-overhead-islands",
+      "kind": "pair",
+      "layout": "7b48f24d20ea3bcc",
+      "modules": ["countryside-red-gully", "countryside-overhead-islands"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "4970e193920604e4",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "2ea054379a79ead8:744",
+      "work": 744
+    },
+    {
+      "encounters": 0,
       "grade": 4,
       "id": "countryside-countryside-red-gully--countryside-raised-red-channel",
       "kind": "pair",
@@ -194,6 +233,19 @@
       "slots": { "door": 0, "event": 0 },
       "trace": "55bd4afc2bc95b69:13260",
       "work": 13260
+    },
+    {
+      "encounters": 0,
+      "grade": 3,
+      "id": "countryside-countryside-terrace-spine--countryside-overhead-islands",
+      "kind": "pair",
+      "layout": "c3081df0b0807a7a",
+      "modules": ["countryside-terrace-spine", "countryside-overhead-islands"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "7b44b1e5ef48c662",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "4cee279b3f0584f8:1629",
+      "work": 1629
     },
     {
       "encounters": 0,

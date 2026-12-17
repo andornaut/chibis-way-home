@@ -126,6 +126,19 @@
     {
       "encounters": 0,
       "grade": 3,
+      "id": "industrial-industrial-double-step--industrial-overhead-transfer",
+      "kind": "pair",
+      "layout": "887ba41874253bb2",
+      "modules": ["industrial-double-step", "industrial-overhead-transfer"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "0dadfc769ccd5445",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "c4671343d71deb12:1182",
+      "work": 1182
+    },
+    {
+      "encounters": 0,
+      "grade": 3,
       "id": "industrial-industrial-double-step--industrial-staggered-bridge",
       "kind": "pair",
       "layout": "27c779ef4e1b8e08",
@@ -185,6 +198,19 @@
       "slots": { "door": 0, "event": 0 },
       "trace": "92b62d5d59306c4d:741",
       "work": 741
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "industrial-industrial-low-roof-strip--industrial-overhead-transfer",
+      "kind": "pair",
+      "layout": "f3d763856cc4298c",
+      "modules": ["industrial-low-roof-strip", "industrial-overhead-transfer"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "4b83684012fa93f2",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "0b506638211d4d01:1370",
+      "work": 1370
     },
     {
       "encounters": 0,
@@ -253,6 +279,19 @@
     {
       "encounters": 0,
       "grade": 3,
+      "id": "industrial-industrial-staggered-bridge--industrial-overhead-transfer",
+      "kind": "pair",
+      "layout": "001c6a4eb43eefe8",
+      "modules": ["industrial-staggered-bridge", "industrial-overhead-transfer"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "60a453232df28ef3",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "7de5a3dfa0f57a61:742",
+      "work": 742
+    },
+    {
+      "encounters": 0,
+      "grade": 3,
       "id": "industrial-industrial-staggered-bridge--industrial-staggered-bridge",
       "kind": "pair",
       "layout": "af0c82540cf777d7",
@@ -310,6 +349,19 @@
       "slots": { "door": 0, "event": 0 },
       "trace": "831fec21558458a6:9514",
       "work": 9514
+    },
+    {
+      "encounters": 0,
+      "grade": 4,
+      "id": "industrial-industrial-vent-stair--industrial-overhead-transfer",
+      "kind": "pair",
+      "layout": "207c9448910f2fb0",
+      "modules": ["industrial-vent-stair", "industrial-overhead-transfer"],
+      "proof": { "kind": "ordinary", "tuning": "63028676eb5663ac", "version": 1 },
+      "route": "6a6cecf320e99e5e",
+      "slots": { "door": 0, "event": 0 },
+      "trace": "b00eeb31e0b88aba:11138",
+      "work": 11138
     },
     {
       "encounters": 0,
