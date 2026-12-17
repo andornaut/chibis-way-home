@@ -186,7 +186,7 @@ it.each([
     assembled: "river-crossing",
     connectors: COUNTRYSIDE_CONNECTORS,
     name: "Countryside",
-    seed: 1,
+    seed: 23,
     stages: ["farmland", "country-lanes", "river-crossing"],
     surfaceReturn: "outdoor-surface-return",
     verticalId: countrysideVerticalId,
