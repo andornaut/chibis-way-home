@@ -20,7 +20,11 @@ import { ACHIEVEMENT_IDS } from "../../progress/index.ts";
 import {
   ACHIEVEMENTS_FOOTER_HEIGHT,
   ACHIEVEMENTS_FRAME_SPACING,
+  achievementsCardProperties,
+  achievementsEntryGap,
   achievementsListHeight,
+  achievementsListProperties,
+  achievementsPageRows,
   achievementsPerPage,
   achievementsRows,
   achievementsSingleColumn,
@@ -36,14 +40,24 @@ const PAGER = {
   previous: { height: TEXT_BUTTON.height, width: 102 },
 };
 const BACK = { height: TEXT_BUTTON.height, width: 70 };
+// An entry's height with a one-line description and with its description's most lines.
+const LINE = FONT_METRICS.body.lineHeight;
+const SHORT = 2 * LINE;
+const TALLEST = LINE * (1 + ACHIEVEMENTS_CARD.descriptionLines);
+const { least: LEAST, preferred: PREFERRED } = ACHIEVEMENTS_CARD.entryGap;
+
+// A page of rows rows of the tallest entries.
+const tallestPage = (rows: number) => new Array<number>(rows).fill(TALLEST);
+
 const ROOM = modalFrameRooms({
   content: { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 },
   families: CARD_WIDTH,
   family: "large",
 }).body;
 
-// The card's frame with rows rows of entries, as the card frame places a closeable, titled card.
-function frame(rows: number, content: Rect = { ...SCREEN, x: 0, y: 0 }) {
+// The card's frame with rows rows of the tallest entries the least gap apart, or a list body tall,
+// as the card frame places a closeable, titled card.
+function frame(rows: number, content: Rect = { ...SCREEN, x: 0, y: 0 }, body?: number) {
   const { closeInset, closeSize, gap, padding } = CARD_CONTENT;
   return placeModalFrame(
     {
@@ -57,7 +71,7 @@ function frame(rows: number, content: Rect = { ...SCREEN, x: 0, y: 0 }) {
       padding,
     },
     {
-      body: achievementsListHeight(rows),
+      body: body ?? achievementsListHeight(LEAST, [tallestPage(rows)]),
       bodyOutset: 0,
       footer: ACHIEVEMENTS_FOOTER_HEIGHT,
       title: {
@@ -123,10 +137,84 @@ it("shows as many rows as fit the view less the screen margin, without scrolling
   });
 });
 
+// The tallest list that fits content without the card's body scrolling.
+function listRoom(content: Rect = { ...SCREEN, x: 0, y: 0 }): number {
+  let room = 0;
+  while (!frame(0, content, room + 1).scrolls) {
+    room += 1;
+  }
+  return room;
+}
+
+it("sizes each row to its taller entry, filling down each column then across", () => {
+  const perPage = achievementsPerPage();
+  const rows = perPage / ACHIEVEMENTS_CARD.columns;
+  // The first page's second entry and the next page's first entry wrap; the next page is short.
+  const heights = Array.from({ length: perPage + 2 }, (_, index) =>
+    index === 1 || index === perPage ? TALLEST : SHORT,
+  );
+  expect(achievementsPageRows({ perPage, rows }, heights)).toEqual([
+    [SHORT, TALLEST, ...new Array<number>(rows - 2).fill(SHORT)],
+    [TALLEST, SHORT, ...new Array<number>(rows - 2).fill(0)],
+  ]);
+  expect(achievementsPageRows({ perPage }, heights.slice(0, 3))).toEqual([[SHORT, TALLEST, SHORT]]);
+});
+
+it("keeps the form stack's preferred gap between every row where the pages fit", () => {
+  const rows = achievementsRows(ACHIEVEMENT_IDS.length);
+  // A wrapped description in one row of each page.
+  const pages = [
+    [TALLEST, SHORT, SHORT],
+    [SHORT, SHORT, TALLEST],
+  ].map((page) => page.slice(0, rows));
+  const gap = achievementsEntryGap(listRoom(), pages);
+  expect(gap).toBe(PREFERRED);
+  expect(achievementsListProperties({ gap }, pages)).toEqual({
+    "--achievements-list-height": TALLEST + (rows - 1) * SHORT + (rows - 1) * PREFERRED,
+    "--achievements-row-gap": PREFERRED,
+  });
+});
+
+it("reduces the one gap uniformly to fit, keeping the least clearance after a wrapped entry", () => {
+  const rows = achievementsRows(ACHIEVEMENT_IDS.length);
+  const room = listRoom();
+  const pages = [tallestPage(rows), [SHORT, ...tallestPage(rows - 1)]];
+  const gap = achievementsEntryGap(room, pages);
+  expect(gap).toBeLessThan(PREFERRED);
+  expect(gap).toBeGreaterThanOrEqual(LEAST);
+  // The tallest page fits at the gap and not at the next larger one.
+  expect(achievementsListHeight(gap, pages)).toBeLessThanOrEqual(room);
+  expect(achievementsListHeight(gap + 1, pages)).toBeGreaterThan(room);
+  // No room at all keeps the least gap, and the body scrolls.
+  expect(achievementsEntryGap(0, pages)).toBe(LEAST);
+});
+
+it("holds the list to the room where its tallest page overflows at the least gap", () => {
+  const pages = [tallestPage(3), [SHORT, SHORT, SHORT]];
+  const room = achievementsListHeight(LEAST, pages) - 1;
+  const gap = achievementsEntryGap(room, pages);
+  expect({ gap, ...achievementsListProperties({ gap, room }, pages) }).toEqual({
+    "--achievements-list-height": room,
+    "--achievements-row-gap": LEAST,
+    gap: LEAST,
+  });
+});
+
+it("starts a card at the least gap and its rows of the tallest entries", () => {
+  const rows = achievementsRows(ACHIEVEMENT_IDS.length);
+  expect(achievementsCardProperties(ACHIEVEMENT_IDS.length)).toMatchObject({
+    "--achievements-list-height": rows * TALLEST + (rows - 1) * LEAST,
+    "--achievements-row-gap": LEAST,
+    "--achievements-rows": rows,
+  });
+});
+
 it("keeps a short card's rows to its entries", () => {
   expect(achievementsRows(1)).toBe(1);
 });
 
+// On the notched landscape view, the safe area leaves room for three rows the least gap apart when
+// at most two of them hold a wrapped description; a page of three such rows scrolls its body.
 it("fits three rows and the three footer regions within the notched landscape view", () => {
   const phone = layoutViews("landscape", SCREEN)[1]!;
   const safe = hudClearance(
@@ -139,7 +227,9 @@ it("fits three rows and the three footer regions within the notched landscape vi
     x: Math.ceil(safe.left),
     y: Math.ceil(safe.top),
   };
-  const placed = frame(3, content);
+  const room = listRoom(content);
+  expect(achievementsListHeight(LEAST, [[TALLEST, TALLEST, SHORT]])).toBeLessThanOrEqual(room);
+  const placed = frame(3, content, room);
   expect(placed.scrolls).toBe(false);
   expect(placed.card.x).toBeGreaterThanOrEqual(content.x);
   expect(placed.card.x + placed.card.width).toBeLessThanOrEqual(content.x + content.width);

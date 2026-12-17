@@ -7,12 +7,18 @@ import { layoutBorderBoxSize } from "@andornaut/game-kit/runtime/web/ui/dom/layo
 import type { PagerView } from "@andornaut/game-kit/runtime/web/ui/dom/pager";
 import { readUnit } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
-import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
+import { ACHIEVEMENTS_CARD, CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { createGamePager, type GameAction } from "../binding/index.ts";
 import {
   ACHIEVEMENTS_FRAME_SPACING,
   achievementsCardProperties,
+  achievementsEntryGap,
+  achievementsListHeight,
+  achievementsListProperties,
+  achievementsPageRows,
+  achievementsPerPage,
+  achievementsRows,
   achievementsSingleColumn,
   achievementsSummaryNeedsLine,
   FONT_METRICS,
@@ -23,7 +29,9 @@ import { rendered, watchLayout } from "./refit.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
 // of every entry, a page at a time, and a footer with the catalogue total at the left, pager in
-// the centre and Back at the right. The close X follows the footer controls in focus order.
+// the centre and Back at the right. The close X follows the footer controls in focus order. Each
+// row of entries is as tall as its taller entry, every row one gap apart: the form stack's
+// preferred gap, or the largest smaller one with which every page fits (achievementsEntryGap).
 
 // One entry's words and state: its progress is a locked entry's count, where it has one.
 export interface AchievementsCardEntry {
@@ -169,6 +177,7 @@ export function createAchievementsCard(
   };
   frame.frame.footer.element.append(pagerSlot);
   frame.setFooter([back], footer);
+  const entryRows = { perPage: achievementsPerPage(), rows: achievementsRows(entries.length) };
   const stopPager = watchLayout(() => {
     if (!rendered(frame.frame.element)) {
       return;
@@ -176,7 +185,8 @@ export function createAchievementsCard(
     const sizes = pager.measure();
     const size = pagerSize(sizes);
     const room = modalFrameRooms({ content: content(), families: CARD_WIDTH, family: "large" });
-    list.toggleAttribute("data-single-column", achievementsSingleColumn(room.body));
+    const single = achievementsSingleColumn(room.body);
+    list.toggleAttribute("data-single-column", single);
     const summaryWidth = layoutBorderBoxSize(summary).width / readUnit(summary);
     const separateLine = achievementsSummaryNeedsLine(room.footer, size.width, summaryWidth);
     summary.toggleAttribute("data-separate-line", separateLine);
@@ -189,6 +199,10 @@ export function createAchievementsCard(
       },
     };
     frame.layout();
+    fitEntryGap(
+      { frame, list, page: single ? { perPage: entryRows.perPage } : entryRows },
+      shown.map(({ item }) => item),
+    );
   }, frame.frame.card);
   return {
     buttons: {
@@ -208,6 +222,39 @@ export function createAchievementsCard(
     pagerActions: actions,
     root: frame.root,
   };
+}
+
+// Places items, the list's entries, in rows the one entry gap apart: every page's rows from each
+// entry's height, measured with every entry shown at its column's width, then the preferred gap,
+// or where the card's body would scroll, the gap with which its rows fit the room the body has,
+// the list no taller than that room. Only a page whose rows overflow it at the least gap scrolls.
+// Without page.rows, in one column, each entry is its own row.
+function fitEntryGap(
+  context: {
+    readonly frame: CardFrame;
+    readonly list: HTMLElement;
+    readonly page: { readonly perPage: number; readonly rows?: number };
+  },
+  items: readonly HTMLElement[],
+): void {
+  const { frame, list } = context;
+  const unit = readUnit(list);
+  list.toggleAttribute("data-measuring", true);
+  const heights = items.map((item) => Math.ceil(layoutBorderBoxSize(item).height / unit - 1e-3));
+  list.toggleAttribute("data-measuring", false);
+  const pages = achievementsPageRows(context.page, heights);
+  const place = (list: { readonly gap: number; readonly room?: number }) => {
+    writeLayoutProperties(achievementsListProperties(list, pages), frame.root);
+    return frame.layout();
+  };
+  const { preferred } = ACHIEVEMENTS_CARD.entryGap;
+  if (place({ gap: preferred })?.scrolls !== true) {
+    return;
+  }
+  const body = frame.frame.body;
+  const overflow = Math.ceil((body.scrollHeight - body.clientHeight) / unit - 1e-3);
+  const room = Math.max(0, achievementsListHeight(preferred, pages) - overflow);
+  place({ gap: achievementsEntryGap(room, pages), room });
 }
 
 // Shows page's entries, perPage to a page, and the pager as the page leaves it. No button keeps

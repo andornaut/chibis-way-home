@@ -2,18 +2,19 @@
    --ui-unit, from the layout properties achievementsCardProperties writes on the card's view. */
 
 /* The page's entries filled down each column then across, in as many rows as the first page
-   fills, so every page keeps the card's size. */
+   fills, each row as tall as its taller entry and every row one gap apart. The list is as tall as
+   its tallest page, so every page keeps the card's size. */
 .achievements-list {
   display: grid;
   grid-auto-flow: column;
   grid-template-columns: repeat(var(--achievements-columns), minmax(0, 1fr));
-  grid-template-rows: repeat(
-    var(--achievements-rows),
-    minmax(calc(var(--ui-unit) * var(--achievements-entry-height) * 1px), auto)
-  );
+  grid-template-rows: repeat(var(--achievements-rows), auto);
+  align-content: start;
+  align-items: start;
   gap: calc(var(--ui-unit) * var(--achievements-row-gap) * 1px)
     calc(var(--ui-unit) * var(--achievements-column-gap) * 1px);
   width: 100%;
+  min-height: calc(var(--ui-unit) * var(--achievements-list-height) * 1px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -24,6 +25,16 @@
   grid-auto-flow: row;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
+}
+
+/* While the card measures its entries: every entry shown at its column's width. */
+.achievements-list[data-measuring] {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+}
+
+.achievements-list[data-measuring] > .achievements-entry[hidden] {
+  display: grid;
 }
 
 .achievements-safe-area {

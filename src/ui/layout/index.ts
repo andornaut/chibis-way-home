@@ -2,7 +2,12 @@
 export {
   ACHIEVEMENTS_FRAME_SPACING,
   achievementsCardProperties,
+  achievementsEntryGap,
+  achievementsListHeight,
+  achievementsListProperties,
+  achievementsPageRows,
   achievementsPerPage,
+  achievementsRows,
   achievementsSingleColumn,
   achievementsSummaryNeedsLine,
 } from "./achievementsCard.ts";

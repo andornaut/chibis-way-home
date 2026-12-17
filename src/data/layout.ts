@@ -3,6 +3,7 @@
 // are fixed by the art drawn at that size; change them only with the art.
 
 import { MODAL_CONTENT } from "@andornaut/game-kit/runtime/modalLayout";
+import { FORM_ROW_SPACING } from "@andornaut/game-kit/runtime/ui/formRow";
 import { MODAL_FRAME } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import { BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
 
@@ -150,6 +151,10 @@ export const ACHIEVEMENTS_CARD = {
   columns: 2,
   // Each entry's description wraps to at most this many lines.
   descriptionLines: 2,
+  // The one gap between entry rows, from a row's taller entry to the next row's titles: the form
+  // stack's preferred gap, reduced uniformly where the card would otherwise scroll, to no less
+  // than the least clearance.
+  entryGap: { least: 8, preferred: FORM_ROW_SPACING.rowGap },
   // art: the icon-achievement frame side.
   icon: 16,
   // Stack the columns before either one gets narrower than this.
