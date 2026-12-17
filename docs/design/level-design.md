@@ -38,3 +38,4 @@ Reference: [stages](../../gameplay/design.md#stages), [chunks](../../gameplay/de
 | cwh-0331 | Qualify layouts with overhead hazards for Double jump                     | [cwh-0331.md](../work/cwh-0331.md) |
 | cwh-0332 | Draw and retain power-up gifts per zone visit                             | [cwh-0332.md](../work/cwh-0332.md) |
 | cwh-0333 | Add an optional conversation with a gift-room helper                      | [cwh-0333.md](../work/cwh-0333.md) |
+| cwh-0368 | Qualify and admit Game Kit 0.180.0 certify candidates                     | [cwh-0368.md](../work/cwh-0368.md) |
