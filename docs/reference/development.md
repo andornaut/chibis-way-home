@@ -6,19 +6,19 @@ Run commands from the repository root.
 
 ## Commands
 
-Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.11.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The native check scripts call those recipes in the current environment, including inside a check container or the delivery gate.
+Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci` and ShellCheck 0.12.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The native check scripts call those recipes in the current environment, including inside a check container or the delivery gate.
 
 | Command                                     | Does                                                                                                    |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `make check`                                | Run the lint, test and build categories in isolated containers, without exporting generated files       |
-| `make lint`                                 | Type-check, then check ShellCheck 0.11.0, Prettier, ESLint, the source layers and Markdownlint          |
+| `make lint`                                 | Type-check, then check ShellCheck 0.12.0, Prettier, ESLint, the source layers and Markdownlint          |
 | `make test`                                 | Run Vitest with four workers, then verify certified lists with the 20-second sample                     |
 | `make build`                                | Build with Vite and check art reproduction, then replace the ignored host `.cloudflare/output/`         |
 | `make acceptance`                           | Check each admitted boss arena and connector route against its acceptance targets                       |
 | `npm run test:game-kit`                     | Run the boss traversal goals and Boot scene suites in the isolated Make container                       |
 | `npm run check`                             | Run the lint, test and build recipes in the current environment                                         |
 | `npm run typecheck`                         | Type-check with TypeScript                                                                              |
-| `npm run lint`                              | Check ShellCheck 0.11.0, Prettier, ESLint, the source layers and Markdownlint                           |
+| `npm run lint`                              | Check ShellCheck 0.12.0, Prettier, ESLint, the source layers and Markdownlint                           |
 | `npm test`                                  | Run Vitest with four workers, then verify certified lists; `npm test -- <arguments>` forwards to Vitest |
 | `npm run build`                             | Build with Vite                                                                                         |
 | `npm run pairs -- verify --sample-ms 20000` | Verify certified chunk lists with the 20-second sample                                                  |

@@ -10,7 +10,7 @@
   },
   "schedule": { "minutes": ["20"] },
   "gate": {
-    "image": "sha256:181c0230c76795fc2159cfb1599bae6a4ca553540d13bae0362576f08629e8c0",
+    "image": "sha256:d72e6f5b6d001c3eadf3a3e1dc959f0cdd335723f8d08c2639b437e6a8ee261c",
     "install": "npm ci",
     "steps": [
       { "name": "typecheck", "run": "tests/container/check typecheck" },
