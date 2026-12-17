@@ -4,7 +4,7 @@ import {
   offersInstall,
 } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
-import { mountGraphicsStatus } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
+import { mountGraphicsStatus } from "@andornaut/game-kit/runtime/web/view/dom/graphicsStatus";
 import { Scene } from "phaser";
 
 import { BUILD_LABEL } from "../buildLabel.ts";

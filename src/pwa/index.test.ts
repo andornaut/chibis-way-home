@@ -49,9 +49,6 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal)
   createLaunch: kit.create,
   prepareBrowserLaunch: kit.prepare,
 }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/installFlow", () => ({
-  pageRunsAsApp: () => false,
-}));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/storagePersistence", () => ({
   requestPersistentStorage: vi.fn(),
 }));

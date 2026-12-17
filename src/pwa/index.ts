@@ -13,7 +13,6 @@ import type {
   NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
-import { pageRunsAsApp } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 import {
   type BrowserLaunchPreparation,
   createLaunch,
@@ -85,12 +84,9 @@ export function setupPhoneApp(
   }
   beforeLaunch();
   const result = prepared ? setupLaunch(prepared.context) : Promise.resolve<LaunchResult>("play");
-  // Asked once per launch of the installed app, never in a browser tab. Not waited for: the game
-  // boots whatever the browser answers, or if it never does.
-  void requestPersistentStorage(
-    pageRunsAsApp(window),
-    "storage" in navigator ? navigator.storage : undefined,
-  );
+  // Asked once per launch, installed or in a browser tab, unless storage is persisted already.
+  // Not waited for: the game boots whatever the browser answers, or if it never does.
+  void requestPersistentStorage("storage" in navigator ? navigator.storage : undefined);
   // Exit eligibility is read before the guard can add a history entry. Firefox for Android's
   // installed app keeps its own back.
   // WORKAROUND: https://bugzilla.mozilla.org/show_bug.cgi?id=2079243 (see isFirefoxAndroidApp).
