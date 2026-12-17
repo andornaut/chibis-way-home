@@ -132,7 +132,7 @@
     "src/progress/stageCompletion.ts": "5947e59ca4dfc6d97333832e3f8911be66a528539f881860e648bb683de06b4c",
     "src/progress/tips.ts": "26cce257073a91319ca55ab22ca6ad892d57f7a2ba35bf8901172f8d56c581a3",
     "src/ui/chrome/uiFontCodePoints.ts": "b5005f48c4a895d4038a99be4daa0da3d3b49bc7d146017840caa250d1151d0a",
-    "tests/container/Dockerfile": "754c6a6d5125eea0458c2fa84063099486489f570a22780dc1df4666442a8bbf"
+    "tests/container/Dockerfile": "6ef6f82f8b0b71703ba85da89b2e663a61e8f141a2df24a9ef509b5d700b7d92"
   },
   "outputs": {
     "art/generated/fonts/font-body.fnt": "c1104d54651383c8b49628a85d1d6e09098e743401c38d93fc2e4abbabb805d4",
