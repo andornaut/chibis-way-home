@@ -1,12 +1,14 @@
 {
   "schema": 1,
+  "app": "chibis-way-home",
+  "name": "Chibi",
   "profile": "standard-ci",
   "git": {
     "main": "main",
     "remote": "origin",
     "github": "andornaut/chibis-way-home"
   },
-  "schedule": { "departures": ["20"], "timezone": "America/Toronto" },
+  "schedule": { "minutes": ["20"] },
   "gate": {
     "image": "sha256:181c0230c76795fc2159cfb1599bae6a4ca553540d13bae0362576f08629e8c0",
     "install": "npm ci",
@@ -23,8 +25,6 @@
   },
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
   "reports": {
-    "scheduledTicks": true,
-    "recipient": "games-workspace",
-    "workerParents": ["games-workspace"]
+    "scheduledTicks": true
   }
 }
