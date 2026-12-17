@@ -69,27 +69,27 @@ export const TEXT: GameText = {
         title: "Just a bird",
       },
       "no-death-apartment": {
-        description: "Clear Apartment building in one go without dying.",
+        description: "Clear Apartment building without dying.",
         title: "Spotless apartment",
       },
       "no-death-blue-cityscape": {
-        description: "Clear Blue cityscape in one go without dying.",
+        description: "Clear Blue cityscape without dying.",
         title: "Spotless cityscape",
       },
       "no-death-countryside": {
-        description: "Clear Countryside in one go without dying.",
+        description: "Clear Countryside without dying.",
         title: "Spotless countryside",
       },
       "no-death-home-city": {
-        description: "Clear Home city in one go without dying.",
+        description: "Clear Home city without dying.",
         title: "Spotless home city",
       },
       "no-death-industrial": {
-        description: "Clear Industrial outskirts in one go without dying.",
+        description: "Clear Industrial outskirts without dying.",
         title: "Spotless outskirts",
       },
       "no-death-woodland": {
-        description: "Clear Woodland in one go without dying.",
+        description: "Clear Woodland without dying.",
         title: "Spotless woodland",
       },
     },
