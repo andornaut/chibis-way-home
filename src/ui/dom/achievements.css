@@ -28,8 +28,8 @@
 
 .achievements-safe-area {
   position: absolute;
-  inset: max(0px, var(--hud-top-clearance, 0px)) max(0px, var(--hud-side-clearance, 0px))
-    max(0px, var(--hud-bottom-clearance, 0px));
+  inset: max(0%, var(--hud-top-clearance, 0%)) max(0%, var(--hud-side-clearance, 0%))
+    max(0%, var(--hud-bottom-clearance, 0%));
   visibility: hidden;
   pointer-events: none;
 }
