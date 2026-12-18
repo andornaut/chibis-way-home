@@ -3,8 +3,14 @@ node_modules/
 .delivery-kit/
 
 # Agent worktrees: full copies of the repository, local only.
-.claude/
 .worktrees/
+
+# Agent settings and state stay local. The shared skills folder and the
+# .claude/skills link to it are committed.
+/.agents/*
+!/.agents/skills/
+/.claude/*
+!/.claude/skills
 
 # Local secrets. None are needed yet; listed so one cannot be committed by accident.
 .dev.vars

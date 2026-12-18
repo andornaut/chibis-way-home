@@ -26,6 +26,8 @@ globs:
 # gitignore rather than by a repository's own, and gitignore above reads only
 # the ones in the tree. So CI, which checks out tracked files, never sees them,
 # while a working copy holds them and would report findings the gate cannot.
+# The tracked skills in .agents/skills are Coordination Kit's copies, which
+# each role join overwrites, so they are left to the kit's own lint.
 ignores:
   - "**/node_modules/**"
   - ".agents/**"
