@@ -12,7 +12,7 @@ jobs:
       contents: read
       actions: read
       checks: read
-    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@b2f8f79a2ffd2b3db213876290bf5f0344b29d1e
+    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@281cc988fbed466e417d27631394f6fdddea1072
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     with:
@@ -23,6 +23,3 @@ jobs:
         SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
         tests/container/check build
       worker_name: chibis-way-home
-      required_checks: >-
-        [{"workflow":"ai-attributions.yml","jobs":["AI attributions"]},
-        {"workflow":"test.yml","jobs":["Changes","Lint","Test"]}]
