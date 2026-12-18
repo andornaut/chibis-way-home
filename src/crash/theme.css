@@ -75,6 +75,7 @@
   .crash-button:is(:active, [data-ui-pressed]) {
     background: ButtonText;
     color: ButtonFace;
+    box-shadow: none;
   }
 }
 
