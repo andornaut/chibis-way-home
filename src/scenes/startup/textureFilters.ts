@@ -41,7 +41,7 @@ export function filterLoadedArt(
 ): void {
   const filters = textureFilters(manifest, atlas);
   setTextureFilters(
-    { skipUnchanged: true, textures: scene.textures },
+    { textures: scene.textures },
     new Map([...filters].filter(([key]) => scene.textures.exists(key))),
   );
 }

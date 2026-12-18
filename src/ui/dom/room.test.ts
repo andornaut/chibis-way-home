@@ -96,7 +96,7 @@ it("names a gift room by its skill, described by the skill's text, with a sole p
   // The card is part of the room: opened without modal isolation, nothing takes the presses
   // outside it.
   document.body.append(view.root);
-  const session = view.card!.frame.open({ modal: false });
+  const session = view.card!.frame.open({});
   expect(view.root.querySelector<HTMLElement>(".ui-modal-backdrop")?.hidden).toBe(true);
   expect([card.hasAttribute("aria-modal"), card.inert]).toEqual([false, false]);
   session.close();
