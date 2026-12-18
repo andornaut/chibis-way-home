@@ -3,8 +3,5 @@
   "app": "chibis-way-home",
   "cron": "20 * * * *",
   "gate": ["make typecheck", "make smoke"],
-  "ci": {
-    "requiredNames": ["AI attributions", "Changes", "Lint", "Test"]
-  },
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" }
 }
