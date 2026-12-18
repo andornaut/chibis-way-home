@@ -728,7 +728,7 @@ function tops(): Map<number, Top> {
   return m;
 }
 
-function example(chars = true): RgbaImage {
+function example({ bare = false }: { bare?: boolean } = {}): RgbaImage {
   const t = new Map(tiles());
   const tile = (name: string) => t.get(name) as RgbaImage;
   const im = image(1440, 720, "ink");
@@ -794,7 +794,7 @@ function example(chars = true): RgbaImage {
   over([bx * T, brow * T], frameImage(boat(0)), im);
   const [gx, grow] = GATE;
   over([gx * T, grow * T - 60], frameImage(gate(0)), im);
-  if (chars) {
+  if (!bare) {
     const bird = cropBox([0, 0, 48, 42], readImage(`${pixel.SPRITES}/bird.png`));
     over([14 * T - 24, 50 * T - 42], bird, im);
   }
@@ -828,7 +828,7 @@ function walkableCheck(im: RgbaImage): readonly [ratio: number, at: string] {
 
 function preview(out: string): void {
   const ex = example();
-  const [ratio, at] = walkableCheck(example(false));
+  const [ratio, at] = walkableCheck(example({ bare: true }));
   console.log(`worst walkable lip against its backdrop: ${ratio.toFixed(2)}:1 at col, row ${at}`);
   const tileset = tilesetImage(tiles());
   const bg = image(tileset.width, tileset.height, "dslate");

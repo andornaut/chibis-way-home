@@ -161,13 +161,7 @@ function far(): RgbaImage {
 
 /** Warm complete plaster planes, a quiet rose roof and sparse attached window recesses. */
 function house(
-  {
-    height,
-    top,
-    width,
-    windows = true,
-    x,
-  }: { x: number; top: number; width: number; height: number; windows?: boolean },
+  { height, top, width, x }: { x: number; top: number; width: number; height: number },
   im: RgbaImage,
 ): void {
   rect(PRIMARY, [x, top + 18, x + width, top + height], im);
@@ -182,10 +176,8 @@ function house(
     im,
   );
   rect("zone-red-shade", [x + width - 20, top + 2, x + width - 12, top + 16], im);
-  if (windows) {
-    for (const offset of [16, width - 28]) {
-      rect(SHADE, [x + offset, top + 44, x + offset + 12, top + 64], im);
-    }
+  for (const offset of [16, width - 28]) {
+    rect(SHADE, [x + offset, top + 44, x + offset + 12, top + 64], im);
   }
 }
 

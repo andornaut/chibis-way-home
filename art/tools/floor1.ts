@@ -1271,7 +1271,7 @@ function tileImages(tiles: readonly Tile[]): Map<string, RgbaImage> {
   return new Map(tiles.map(([name, g]) => [name, frameImage(g.px)]));
 }
 
-function streetExample(chars = true, hud = true): RgbaImage {
+function streetExample(): RgbaImage {
   const entries = STREET_EXAMPLE;
   const tiles = tileImages(streetTilesCool()[0]);
   const im = inkImage(720, 720);
@@ -1299,12 +1299,8 @@ function streetExample(chars = true, hud = true): RgbaImage {
       composite({ x: c * T, y: row * T }, lookup(tiles, `one-way-${kind}${side(c, c0, w)}`), im);
     }
   }
-  if (chars) {
-    composite({ x: 150 - 24, y: 28 * T - 42 }, birdFrame(), im);
-  }
-  if (hud) {
-    touchButtons(im, [0, 360]);
-  }
+  composite({ x: 150 - 24, y: 28 * T - 42 }, birdFrame(), im);
+  touchButtons(im, [0, 360]);
   return opaque(im);
 }
 

@@ -74,11 +74,14 @@ type Bounds = readonly [left: number, top: number, right: number, bottom: number
 /**
  * Her side view with her head radius hr px, drawn from bird.ts's shapes: the round head set into
  * the body, the 3px nape dip, the softened back, the tail tip, a folded wing, the short bill, the
- * dot eye and (whole) the stub feet. place(bounds) returns the head centre for the figure's bounds
+ * dot eye and, unless closeUp, the stub feet. place(bounds) returns the head centre for the figure's bounds
  * (left, top, right, bottom, relative to the head centre).
  */
 function birdPx(
-  { feet = true, place }: { feet?: boolean; place: (bounds: Bounds) => readonly [number, number] },
+  {
+    closeUp = false,
+    place,
+  }: { closeUp?: boolean; place: (bounds: Bounds) => readonly [number, number] },
   side: number,
   hr: number,
 ): pixel.Frame {
@@ -87,14 +90,14 @@ function birdPx(
   const bh = bird.BRY * s;
   const dx = -bird.HEAD_X * bw; // body centre from the head centre
   const dy = bird.HEAD_UP * bh;
-  const bounds: Bounds = [dx - bw - 4 * s, -hr, hr + 5 * s, dy + bh + (feet ? 2 * s : 0)];
+  const bounds: Bounds = [dx - bw - 4 * s, -hr, hr + 5 * s, dy + bh + (closeUp ? 0 : 2 * s)];
   const [hx, hy] = place(bounds);
   const bx = hx + dx;
   const by = hy + dy;
   const g = new Grid(side, side);
   const ks = Math.max(1, pixel.round(3 * s));
   const light = side >= 32 ? bird.LIGHT : null;
-  if (feet) {
+  if (!closeUp) {
     const fw = Math.max(2, pixel.round(4 * s));
     const fh = Math.max(1, pixel.round(2 * s));
     for (const fx of [-5, 2]) {
@@ -144,7 +147,7 @@ function icon(side: number, ground: Ground): pixel.Frame {
   let fig: pixel.Frame;
   if (side <= 16) {
     const [cx, cy, r] = CLOSE;
-    fig = birdPx({ feet: false, place: () => [cx * side, cy * side] }, side, r * side);
+    fig = birdPx({ closeUp: true, place: () => [cx * side, cy * side] }, side, r * side);
   } else {
     // the figure's bounds centred in the disc
     const centred = (b: Bounds) => [c - (b[0] + b[2]) / 2, c - (b[1] + b[3]) / 2] as const;
