@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@3c300e39cd778a78084c2924d2fb9b2e01274924 # v21.0.0
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@f00eec242c5ddd51ed13d9958dfcb7a3eb2bf500 # v21.0.1
 
       # The gate is the whole repo, not the lines a change touched.
       - name: Test
@@ -101,7 +101,7 @@ jobs:
         id: delivery-admission
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         continue-on-error: true
-        uses: andornaut/delivery-kit/.github/actions/delivery-admission@3c300e39cd778a78084c2924d2fb9b2e01274924
+        uses: andornaut/delivery-kit/.github/actions/delivery-admission@f00eec242c5ddd51ed13d9958dfcb7a3eb2bf500
         with:
           admission_actor_id: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
 
@@ -125,7 +125,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@3c300e39cd778a78084c2924d2fb9b2e01274924 # v21.0.0
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@f00eec242c5ddd51ed13d9958dfcb7a3eb2bf500 # v21.0.1
 
       # Includes markdownlint, pinned in package.json, so this gate and a local
       # `make lint` run one version from the lockfile.
