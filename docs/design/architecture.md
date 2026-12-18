@@ -11,16 +11,18 @@ Reference: [architecture](../../src/README.md#architecture),
 ## Booleans
 
 Every Boolean that can be omitted (optional parameters, option-object keys, optional props and
-fields, config, CLI options, environment) defaults to false, so omitting it means false. Where
-true is the wanted default, name the other state positively (flat instead of lit: true, hidden
-instead of visible: true, manual instead of auto: true) or use an enum; avoid no, disable, skip
-and without prefixes and double negatives. Out of scope: required Booleans, computed values and
-state with no omission case, and external schemas (TypeScript, npm, Cloudflare, DOM). Saved data
-(player settings, save files, stored records) keeps its stored names or ships with a migration.
-An inversion changes docs, callers and tests together and leaves outputs unchanged. Optional
-check callbacks and partial applicability maps, where an absent check means no restriction (such
-as `accepts?()`, `available?()`, scene readiness lookups, guard gates or an `applicable` record),
-stay as they are.
+fields, config, CLI options, environment) defaults to false, so omitting it means false. Callers
+that want true pass it explicitly; renaming to a positive word for the other state (flat instead
+of lit: true, hidden instead of visible: true, manual instead of auto: true) or using an enum is
+optional. Avoid no, disable, skip and without prefixes and double negatives. Out of scope:
+required Booleans, computed values and state with no omission case, and external schemas
+(TypeScript, npm, Cloudflare, DOM). Saved data (player settings, save files, stored records)
+keeps its stored names or ships with a migration. An inversion changes docs, callers and tests
+together and leaves outputs unchanged. Optional check callbacks and partial applicability maps,
+where an absent check means no restriction (such as `accepts?()`, `available?()`, scene
+readiness lookups, guard gates or an `applicable` record), stay as they are, as do CLI overrides
+of a profile preset, such as the simulation's `--[no-]adaptive-jump`, where omission keeps the
+preset.
 
 ## Work items
 
