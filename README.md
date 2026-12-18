@@ -18,4 +18,4 @@ Use `make check` for isolated lint, tests and builds, or `make build` to produce
 
 ## Deploying
 
-The scheduled Delivery Kit runner gates, pushes and deploys local `main`. See [delivery](docs/reference/delivery.md) for the configuration and gate-image procedure.
+The scheduled Delivery Kit runner gates, pushes and deploys local `main`. See [delivery](docs/reference/delivery.md) for the configuration and gate.

@@ -1,9 +1,7 @@
 ARG NODE_VERSION=24.24.0
 
-# The delivery-kit gate image. It holds no project file, so its ID changes only with this stage
-# and NODE_VERSION; the gate installs dependencies into its own work copy.
+# The toolchain. It holds no project file, so dependency changes leave its layers cached.
 FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS toolchain
-LABEL keep=true
 
 COPY --from=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 \
     /bin/shellcheck /usr/local/bin/shellcheck
@@ -13,7 +11,7 @@ COPY --from=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7
 ARG NODE_VERSION
 RUN test "$(node --version)" = "v${NODE_VERSION}"
 
-# UID 19001 is the user that tests/container/run and the delivery-kit gate start containers as.
+# UID 19001 is the user that tests/container/run starts containers as.
 USER 19001:19001
 ENV HOME=/tmp HUSKY=0
 WORKDIR /work

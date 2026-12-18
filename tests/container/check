@@ -24,8 +24,8 @@ if [ "$category" = game-kit-test ]; then
     fi
 fi
 
-# The gate installs node_modules before its steps and its image has no /opt/check; the local
-# check image supplies the lockfile's dependencies to a work copy without them.
+# Native runs use the checkout's own npm ci install; the local check image supplies the
+# lockfile's dependencies to a work copy without them.
 if [ ! -e node_modules ] && [ ! -L node_modules ]; then
     if [ ! -d /opt/check/node_modules ]; then
         printf '%s\n' 'node_modules is missing: run npm ci, or use the local check image.' >&2
@@ -71,6 +71,13 @@ case "${category}" in
             exec node tests/container/testDeadline.mjs sh -ec "${test_action}"
         fi
         exec sh -ec "${test_action}" sh "$@"
+        ;;
+    smoke)
+        no_arguments "$@"
+        exec node node_modules/vitest/vitest.mjs run --maxWorkers=4 \
+            --configLoader runner --no-cache --no-fsModuleCache \
+            src/loading/bootstrap.test.ts src/loading/entry.test.ts \
+            src/scenes/startup/BootScene.test.ts src/scenes/PauseScene.menu.test.ts
         ;;
     game-kit-test)
         exec node node_modules/vitest/vitest.mjs run --maxWorkers=4 \

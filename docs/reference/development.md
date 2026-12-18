@@ -14,6 +14,8 @@ Native development commands use Node 24.24.0 from `.nvmrc`, dependencies install
 | `make lint`                                 | Type-check, then check ShellCheck 0.12.0, Prettier, ESLint, the source layers and Markdownlint          |
 | `make test`                                 | Run Vitest with four workers, then verify certified lists with the 20-second sample                     |
 | `make build`                                | Build with Vite and check art reproduction, then replace the ignored host `.cloudflare/output/`         |
+| `make typecheck`                            | Type-check with TypeScript in an isolated container (delivery gate)                                     |
+| `make smoke`                                | Run the boot, entry, Boot scene and Pause menu Vitest files in an isolated container (delivery gate)    |
 | `make acceptance`                           | Check each admitted boss arena and connector route against its acceptance targets                       |
 | `npm run test:game-kit`                     | Run the boss traversal goals and Boot scene suites in the isolated Make container                       |
 | `npm run check`                             | Run the lint, test and build recipes in the current environment                                         |
@@ -28,7 +30,7 @@ Native development commands use Node 24.24.0 from `.nvmrc`, dependencies install
 
 Make checks require a one-minute load below 20, cap containers at four CPUs and 4 GiB, and run as UID 19001. Direct writable `exec` uses the host UID and GID. `TEST_ARGS` filters Vitest within `make test`, and `CHECK_NETWORK_LINT=bridge` gives `make lint` network access. CI uses Make for the custom Docker image. The container runner accepts lower `CHECK_MEMORY` limits and rejects limits above 4 GiB.
 
-The custom image (`tests/container/Dockerfile`) has two stages. The `toolchain` stage pins its `node` and ShellCheck base images by digest, takes `NODE_VERSION` from `.nvmrc` through the Makefile, fails to build when the base image holds a different Node version and holds no project file, so dependency changes leave its image ID unchanged. The `check` stage, which Make builds, adds the lockfile's dependencies in `/opt/check/node_modules` for `tests/container/check` to copy into a work copy without `node_modules`. Moving to another Node release changes `.nvmrc` and the digest together.
+The custom image (`tests/container/Dockerfile`) has two stages. The `toolchain` stage pins its `node` and ShellCheck base images by digest, takes `NODE_VERSION` from `.nvmrc` through the Makefile, fails to build when the base image holds a different Node version and holds no project file, so dependency changes leave its layers cached. The `check` stage, which Make builds, adds the lockfile's dependencies in `/opt/check/node_modules` for `tests/container/check` to copy into a work copy without `node_modules`. Moving to another Node release changes `.nvmrc` and the digest together.
 
 ## Native tools
 
