@@ -15,9 +15,14 @@ progress (start, blocks, stage commits and finish) stays in the Coordination Kit
 | `design`     | The design area in `docs/design/`.                                                                            |
 | `related`    | A list of related work IDs.                                                                                   |
 | `supersedes` | The ID of the item this one replaces; omitted otherwise.                                                      |
+| `owner`      | The owning role, such as `chibis-way-home/gameplay`; omitted when the role is named like `design`.            |
+| `ai-review`  | `required` or `off`, overriding the project AI review default; omitted otherwise.                             |
 
-The sections are Scope, Criteria, Decisions and Outcome. Decisions and Outcome state what was
-decided or delivered, and why, in a line or two each.
+The sections are Scope, Decisions, References, Verification and Outcome, as `ck work new` writes them. Scope
+describes the required behaviour. Decisions and Outcome state what was decided or delivered, and why, in a line or two
+each. References links the design page and related or superseded records. Verification, written before building, names
+each check or scenario, its expected result and the evidence to record; Outcome records what passed on the exact
+revision. Finished items keep their original sections (Scope, Criteria, Decisions and Outcome).
 
 - Only `main` edits design index tables and approved scope. A request commits the work-file stub
   and its index row on `main`, and that commit allocates the ID; approval or decline updates its
