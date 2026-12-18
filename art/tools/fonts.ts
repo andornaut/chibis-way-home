@@ -83,9 +83,7 @@ const USAGE = "Usage: fonts.ts build | preview OUT.png";
  */
 function glyphAtlas(key: string, face: string, size: number, path: string): GlyphAtlas {
   const rasterised = rasteriseGlyphs({
-    antialias: true,
     characters: CHARS,
-    hinting: true,
     kerning: "all",
     path,
     size,
