@@ -107,7 +107,7 @@
     "src/data/screen.ts": "a95f1e2b7860b4eeaef426e25a73ffcb34748333fe2dac38b19e7cedff76e60d",
     "src/data/skills.ts": "aef112d075ab7d3228d01f6b53711f061bf216829832285b15a7f05e4341b0b6",
     "src/data/stageProgress.ts": "21d5237191f907aab4314b0dd8f7b71577110bda7aae435168d96ae1a339038f",
-    "src/data/text.ts": "c83ffebe3d98e814f205e9c71b2eb50ddcebc2126c069fd0c741122453449bf4",
+    "src/data/text.ts": "cef92b79ff613ce4c6ade3cb257b97bd71d4c1b5129cc12a59bbc52563ae4a6f",
     "src/data/valleyFloors.ts": "61bcc25b4c96dfebfd3949a0c3403435151fd8488bbbf217140a638aecdc6220",
     "src/data/woodlandScenery.ts": "0b688382fd80409c76d5eb23b1c3ec0421425f7967d079255f8a9198590d10f9",
     "src/data/zone1.ts": "d530f02c6d24aa0df099cb8a7afee320673daacc429a7fa23a6c580acaf33e7a",
@@ -132,7 +132,7 @@
     "src/progress/stageCompletion.ts": "5947e59ca4dfc6d97333832e3f8911be66a528539f881860e648bb683de06b4c",
     "src/progress/tips.ts": "26cce257073a91319ca55ab22ca6ad892d57f7a2ba35bf8901172f8d56c581a3",
     "src/ui/chrome/uiFontCodePoints.ts": "b5005f48c4a895d4038a99be4daa0da3d3b49bc7d146017840caa250d1151d0a",
-    "tests/container/Dockerfile": "6ef6f82f8b0b71703ba85da89b2e663a61e8f141a2df24a9ef509b5d700b7d92"
+    "tests/container/Dockerfile": "f2786a6d4ebe2847f0211dc2872cafc8045ef290c337723c6b0eaec8d2e5e02a"
   },
   "outputs": {
     "art/generated/fonts/font-body.fnt": "c1104d54651383c8b49628a85d1d6e09098e743401c38d93fc2e4abbabb805d4",
