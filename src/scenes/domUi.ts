@@ -143,14 +143,14 @@ export function followSceneLayout(scene: Scene, listener: () => void): void {
 // Successful skin work is retained when a failed font is retried.
 export async function prepareDomUi(
   scene: Scene,
-  { required = true }: { readonly required?: boolean } = {},
+  { optional = false }: { readonly optional?: boolean } = {},
 ): Promise<void> {
   const layer = sceneDomUi(scene);
   if (layer === undefined) {
     return;
   }
   const document = layer.element.ownerDocument;
-  const fonts = required ? requiredUiFonts(document) : undefined;
+  const fonts = optional ? undefined : requiredUiFonts(document);
   const skin = async () => {
     const frames = UI_FRAMES.map(({ art, name, slice, tag, whole }): SkinFrame => {
       const frameName =
@@ -188,7 +188,7 @@ export async function prepareDomUi(
   ]);
   const failed = settled.find((result) => result.status === "rejected");
   if (failed?.status === "rejected") {
-    if (required) {
+    if (!optional) {
       throw failed.reason;
     }
     console.warn("The recovery UI failed to load", failed.reason);

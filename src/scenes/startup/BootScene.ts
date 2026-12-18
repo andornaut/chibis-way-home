@@ -256,7 +256,7 @@ export class BootScene extends Scene {
         const recoveryUi = Promise.resolve()
           .then(() => {
             this.prepareUiArt();
-            return prepareDomUi(this, { required: false });
+            return prepareDomUi(this, { optional: true });
           })
           .catch((error: unknown) => console.warn("The recovery UI failed to load", error));
         this.updateForNewerSave(recoveryUi);

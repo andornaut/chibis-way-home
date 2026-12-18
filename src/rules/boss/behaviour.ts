@@ -1771,7 +1771,7 @@ function actSlice(context: BehaviourRunContext, decision: SliceDecision, run: Be
           to: { x: leg.to.x, y: leg.to.y },
         })),
       (world.traversalFrame?.timeSeconds ?? 0) + time,
-      false,
+      true,
     );
     next = animated.state;
     segments.push(

@@ -352,14 +352,14 @@ it.each([
     name: "Chrome app requiring a history back guard",
     shown: false,
     ua: "Android Chrome/119.0",
-    watcher: false,
+    watcherAbsent: true,
   },
 ])(
   "shows Start Exit only in an app window that closes: $name",
-  async ({ app, historyLength = 1, name, shown, ua, watcher = true }) => {
+  async ({ app, historyLength = 1, name, shown, ua, watcherAbsent = false }) => {
     const appNavigator = { maxTouchPoints: 5, standalone: app && /iPhone/.test(ua), userAgent: ua };
     Object.assign(window, {
-      CloseWatcher: watcher ? CloseWatcher : undefined,
+      CloseWatcher: watcherAbsent ? undefined : CloseWatcher,
       history: { length: historyLength },
       matchMedia: () => ({ matches: app }),
       navigator: appNavigator,

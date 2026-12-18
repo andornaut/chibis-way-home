@@ -68,18 +68,18 @@ const registered = readdirSync(SCENES)
 
 interface StubScenes {
   readonly active?: readonly string[];
-  readonly barksIdle?: boolean;
+  readonly barksBusy?: boolean;
   readonly paused?: readonly string[];
   readonly zoneBlocked?: boolean;
 }
 
-function stub({ active = [], barksIdle = true, paused = [], zoneBlocked = false }: StubScenes) {
+function stub({ active = [], barksBusy = false, paused = [], zoneBlocked = false }: StubScenes) {
   return {
     events: new EventEmitter(),
     game: { events: new EventEmitter() },
     scene: {
       get: (key: string) =>
-        key === "zone" ? { noticeBlocked: () => zoneBlocked } : { idle: () => barksIdle },
+        key === "zone" ? { noticeBlocked: () => zoneBlocked } : { idle: () => !barksBusy },
       isActive: (key: string) => active.includes(key),
       isPaused: (key: string) => paused.includes(key),
     },
@@ -107,7 +107,7 @@ describe("deferring unlock notices", () => {
     ["the Cheats card shows", { active: ["start", "cheats"] }, true],
     ["the Cheats card is paused", { paused: ["cheats"] }, true],
     ["the Exit confirmation shows", { active: ["start", "exit"] }, true],
-    ["a bark waits or shows", { active: ["zone", "zoneBark"], barksIdle: false }, true],
+    ["a bark waits or shows", { active: ["zone", "zoneBark"], barksBusy: true }, true],
     ["the zone is covered or ending", { active: ["zone"], zoneBlocked: true }, true],
   ])("defers a notice only when it must: %s", (_, scenes, blocked) => {
     expect(noticeBlocked(stub(scenes))).toBe(blocked);

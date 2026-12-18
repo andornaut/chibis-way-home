@@ -58,7 +58,7 @@ it("settles only rescue presentation after required UI failure without changing 
   resources.optionalFonts.mockRejectedValue(new Error("fallback font failed"));
   const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
   await expect(prepareDomUi(scene)).rejects.toBe(skin);
-  await expect(prepareDomUi(scene, { required: false })).resolves.toBeUndefined();
+  await expect(prepareDomUi(scene, { optional: true })).resolves.toBeUndefined();
   expect(font.status()).toBe("failed");
   expect(font.retry).toHaveBeenCalledOnce();
   expect(resources.optionalFonts).toHaveBeenCalledOnce();

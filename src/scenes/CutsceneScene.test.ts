@@ -159,7 +159,11 @@ it("keeps final-zone Continue on the existing opener continuation", () => {
 });
 
 it("preserves a turned-back summary without claiming a clear or inventing a statement", () => {
-  const { dialog } = summary(new ZoneDepartureScene(), { ...DATA, cleared: false, percent: 0.37 });
+  const { dialog } = summary(new ZoneDepartureScene(), {
+    ...DATA,
+    percent: 0.37,
+    turnedBack: true,
+  });
   expect(statsStatement).not.toHaveBeenCalled();
   expect(dialog.querySelector(".stage-summary-statement")).toBeNull();
   expect(dialog.querySelector(".stage-summary-progress")?.textContent).toBe(

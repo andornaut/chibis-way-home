@@ -323,7 +323,7 @@ it("takes a skill tap while a move finger and the Jump and Use fingers stay down
   press(skill("speedy"), 4, { isPrimary: false, pointerType: "touch" }).lift(
     skill("speedy"),
     5,
-    false,
+    true,
   );
   expect(selection.select).toHaveBeenCalledExactlyOnceWith("speedy");
   canvas.remove();

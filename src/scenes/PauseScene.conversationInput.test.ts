@@ -96,11 +96,11 @@ const CHOICE = {
   prompt: PROMPT!,
 };
 const DEPARTURE: ZoneDepartureData = {
-  cleared: true,
   clearedStage: ZONE_MAP.destinations[0]!.stages.at(-1)!,
   percent: 1,
   runStats: { attemptSeconds: 1, attempts: 1, bestSeconds: 1, runSeconds: 1 },
   stage: ZONE_MAP.destinations[0]!.stages.at(-1)!,
+  turnedBack: false,
   wholeRun: { activeSeconds: 1, completed: 1, deaths: 0, total: 21 },
   zoneStats: {
     attemptSeconds: 1,

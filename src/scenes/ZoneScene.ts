@@ -1382,11 +1382,11 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       } else {
         this.departure = flow.target;
         this.departureSummary = {
-          cleared: !turnedBack,
           clearedStage: this.mapNode,
           percent: turnedBack ? this.progressFraction() : 1,
           runStats,
           stage: this.mapNode,
+          turnedBack,
           wholeRun,
           zoneStats,
         };

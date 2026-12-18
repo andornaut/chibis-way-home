@@ -42,11 +42,11 @@ beforeEach(() => {
 });
 afterEach(() => layer.dispose());
 
-function openCard(available = true) {
+function openCard(blocked = false) {
   const events = new EventEmitter();
   const accepted = vi.fn(async () => true);
   const cancelled = vi.fn();
-  const canLeave = vi.fn(() => available);
+  const canLeave = vi.fn(() => !blocked);
   const stop = vi.fn(() => events.emit("shutdown"));
   const scene = Object.assign(new ExitScene(), {
     events,
@@ -110,7 +110,7 @@ it("keeps one pending native continuation and restores Cancel after a refused de
 });
 
 it("shows an unavailable Exit as disabled while keeping Cancel usable", async () => {
-  const card = openCard(false);
+  const card = openCard(true);
   await dom.ready;
   expect(card.button(TEXT.start.exit).disabled).toBe(true);
   expect(card.button(TEXT.start.exit).textContent).toBe(TEXT.start.exit);

@@ -20,9 +20,9 @@ const red: Instance = {
   row: MESA.row - 1,
 };
 
-async function encounterTargets(changes: Partial<Instance> | undefined, lethal = true) {
+async function encounterTargets(changes: Partial<Instance> | undefined, harmless = false) {
   vi.resetModules();
-  if (!lethal) {
+  if (harmless) {
     vi.doMock("../data/archetypes.ts", async (original) => {
       const actual = await original<typeof import("../data/archetypes.ts")>();
       return {
@@ -51,22 +51,22 @@ it("does not require a lethal valley base", async () => {
   expect(await encounterTargets({})).not.toContainEqual(target);
 });
 
-it.each<{ changes: Partial<Instance>; lethal: boolean; name: string }>([
+it.each<{ changes: Partial<Instance>; harmless: boolean; name: string }>([
   {
     changes: { cols: 1 },
-    lethal: true,
+    harmless: false,
     name: "a static red edge covers only part of its terrain top",
   },
   {
     changes: { overrides: { motion: { algorithm: "linear", distance: 1, speed: 1 } } },
-    lethal: true,
+    harmless: false,
     name: "a red edge moves",
   },
   {
     changes: {},
-    lethal: false,
+    harmless: true,
     name: "an edge-top role does not resolve to a lethal collider",
   },
-])("retains the safe terrain target when $name", async ({ changes, lethal }) => {
-  expect(await encounterTargets(changes, lethal)).toContainEqual(target);
+])("retains the safe terrain target when $name", async ({ changes, harmless }) => {
+  expect(await encounterTargets(changes, harmless)).toContainEqual(target);
 });

@@ -122,7 +122,7 @@ export function chasePauseHold(
   const theirs = bird.x + tuning.width / 2;
   const facing = theirs === mine ? state.facing : theirs < mine ? -1 : 1;
   const hold = [{ end: remaining, from: current, start: 0, to: current }];
-  const animated = animateSegments(object, remaining, { ...state, facing }, hold, undefined, false);
+  const animated = animateSegments(object, remaining, { ...state, facing }, hold, undefined, true);
   const left = state.chasePause!.remainingSeconds - remaining;
   let next = advanceAttackClock(remaining, animated.state);
   if (left > EDGE) {
@@ -232,7 +232,7 @@ function holdStep(
   const { escaped, object, seconds } = context;
   const remaining = seconds - time;
   const legs = [{ end: remaining, from: current, start: 0, to }];
-  const animated = animateSegments(object, remaining, state, legs, undefined, to.x !== current.x);
+  const animated = animateSegments(object, remaining, state, legs, undefined, to.x === current.x);
   return {
     actions,
     at: to,

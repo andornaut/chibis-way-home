@@ -539,7 +539,7 @@ it("preserves confirmed-newer automatic recovery and Connect even when current U
   const { scene, sleep } = await bootNewer();
   expect(sleep).toHaveBeenCalledOnce();
   expect(startup.requireNewer).toHaveBeenCalledOnce();
-  expect(startup.prepare).toHaveBeenCalledExactlyOnceWith(scene, { required: false });
+  expect(startup.prepare).toHaveBeenCalledExactlyOnceWith(scene, { optional: true });
   requiredUpdate.report("unavailable");
   await new Promise<void>((resolve) => {
     setImmediate(resolve);

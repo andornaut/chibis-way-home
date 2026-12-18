@@ -60,14 +60,14 @@ export function animateSegments(
     readonly to: Point;
   }[],
   timeSeconds?: number,
-  faceMovement = true,
+  holdFacing = false,
 ): { readonly segments: readonly BehaviourSegment[]; readonly state: BehaviourState } {
   const segments: BehaviourSegment[] = [];
   let next = syncAnimation(object, { ...state, axis: "x" }, timeSeconds);
   for (const leg of legs) {
     let time = leg.start;
     const direction = leg.to.x - leg.from.x;
-    if (faceMovement && direction !== 0) {
+    if (!holdFacing && direction !== 0) {
       next = { ...next, facing: direction < 0 ? -1 : 1 };
     }
     const point = (at: number) => {

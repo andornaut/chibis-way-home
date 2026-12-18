@@ -32,7 +32,7 @@ export interface CutsceneData {
   readonly percent: number;
   readonly stage: string;
   readonly clearedStage: string;
-  readonly cleared?: boolean;
+  readonly turnedBack?: boolean;
   readonly runStats: RunStatsSummary;
   readonly zoneStats: ZoneStatsSummary;
   readonly wholeRun: WholeRunDisplaySummary;
@@ -52,7 +52,7 @@ export function stageSummaryWords(data: CutsceneData): StageSummaryWords {
     data.runStats,
   );
   const labels = runStatLabels(TEXT.stats);
-  const statement = data.cleared === false ? undefined : statsStatement("clear", data.clearedStage);
+  const statement = data.turnedBack ? undefined : statsStatement("clear", data.clearedStage);
   return {
     continue: TEXT.map.continue,
     progress: identity.progress,

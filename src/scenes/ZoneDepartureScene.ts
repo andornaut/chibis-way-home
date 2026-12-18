@@ -2,7 +2,7 @@ import { type CutsceneData, CutsceneScene } from "./CutsceneScene.ts";
 import type { DialogueOpener } from "./DialogueScene.ts";
 
 export interface ZoneDepartureData extends CutsceneData {
-  readonly cleared: boolean;
+  readonly turnedBack: boolean;
 }
 
 // The required summary returns through the existing map or celebration continuation.

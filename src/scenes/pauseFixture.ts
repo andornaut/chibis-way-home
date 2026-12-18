@@ -97,9 +97,9 @@ export function press(target: Element, pointerId = 1, options: PointerEventInit 
   };
   target.dispatchEvent(new PointerEvent("pointerdown", pointer));
   return {
-    lift(at: Element = target, x = 5, click = true) {
+    lift(at: Element = target, x = 5, multiTouch = false) {
       at.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: x }));
-      if (click) {
+      if (!multiTouch) {
         at.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
       }
     },

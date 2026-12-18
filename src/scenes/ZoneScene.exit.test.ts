@@ -129,7 +129,7 @@ it.each([
     expect(showParagraph).toHaveBeenCalledTimes(DIALOGUES[outro]!.lines.length - 1);
     expect(route.launch).toHaveBeenLastCalledWith(
       "zoneDeparture",
-      expect.objectContaining({ cleared: true, clearedStage: stage, percent: 1, stage }),
+      expect.objectContaining({ clearedStage: stage, percent: 1, stage, turnedBack: false }),
     );
     expect(zone.conversationCovers()).toBe(true);
     expect(route.start).not.toHaveBeenCalled();
