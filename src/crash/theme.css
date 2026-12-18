@@ -59,7 +59,7 @@
   border: 2px solid var(--ui-colour-frame);
 }
 
-.crash-button:is(:active, [data-ui-pressed]) {
+.crash-button[data-ui-pressed] {
   padding: 2px 16px;
   box-shadow: inset 0 -2px 0 var(--crash-button-lip);
 }
@@ -72,7 +72,7 @@
     color: ButtonText;
   }
 
-  .crash-button:is(:active, [data-ui-pressed]) {
+  .crash-button[data-ui-pressed] {
     background: ButtonText;
     color: ButtonFace;
     box-shadow: none;
