@@ -24,4 +24,4 @@ Reference: [architecture](../../src/README.md#architecture),
 | cwh-0323 | Measure and improve Chibi performance                         | [cwh-0323.md](../work/cwh-0323.md) |
 | cwh-0336 | Reuse hazard bounds for equivalent search horizons            | [cwh-0336.md](../work/cwh-0336.md) |
 | cwh-0338 | Reduce active-play frame interval p99 by ten percent          | [cwh-0338.md](../work/cwh-0338.md) |
-| cwh-0370 | Name omittable Booleans so omission means false | [cwh-0370.md](../work/cwh-0370.md) |
+| cwh-0370 | Name omittable Booleans so omission means false               | [cwh-0370.md](../work/cwh-0370.md) |
