@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { ACTION_GAPS } from "@andornaut/game-kit/runtime/ui/actionGroup";
+import { STACK_BUTTON_GAP } from "@andornaut/game-kit/runtime/ui/spacing";
 import { refitWithin } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import {
   FORM_ROW_STATE_CLASS,
@@ -8,7 +9,7 @@ import {
 import { expect, it, vi } from "vitest";
 
 import { DEV_TEXT } from "../../data/dev.ts";
-import { TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
 import { TOUCH_SETTINGS } from "../settings/touchControls.ts";
@@ -27,6 +28,8 @@ const CHEATS: CheatsCardWords = {
   unlockAllPowerUps: DEV_TEXT.unlockAllPowerUps,
   unlockAllZones: DEV_TEXT.unlockAllZones,
 };
+// The small Cheats card's content width.
+const ROOM = CARD_WIDTH.small - 2 * CARD_CONTENT.padding;
 
 // An element's accessible name: its label, or its text without the parts hidden from assistive
 // technology.
@@ -315,6 +318,42 @@ it("moves the Cheats focus through the unlocks, the switch, Back and the close X
     CHEATS.close,
   ]);
   expect(view.dialog.querySelectorAll("button:disabled")).toHaveLength(0);
+});
+
+it("stacks the Cheats unlocks top to bottom, centred at the widest face, the stack gap apart", () => {
+  const view = createCheatsCard(document, "cheats", CHEATS);
+  document.body.replaceChildren(view.root);
+  const { unlocks } = view;
+  expect([...unlocks.element.children]).toEqual([
+    view.actions.unlockAllPowerUps,
+    view.actions.unlockAllZones,
+  ]);
+  const room = unlocks.element.parentElement!;
+  // The kit takes the group's room from its parent's layout width.
+  room.style.padding = "0px";
+  room.style.width = `${ROOM}px`;
+  const bounds = vi
+    .spyOn(room, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, 0, ROOM, 1));
+  const natural = [
+    { height: TEXT_BUTTON.height, width: 160 },
+    { height: TEXT_BUTTON.height, width: 136 },
+  ];
+  const measure = vi.spyOn(unlocks.group, "measure").mockReturnValue(natural);
+  try {
+    const arranged = unlocks.arrange();
+    expect(arranged?.axis).toBe("stack");
+    const faces = arranged?.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
+    const left = (ROOM - natural[0]!.width) / 2;
+    expect(faces).toEqual([
+      { ...natural[0], x: left, y: 0 },
+      { ...natural[0], x: left, y: TEXT_BUTTON.height + STACK_BUTTON_GAP },
+    ]);
+  } finally {
+    measure.mockRestore();
+    bounds.mockRestore();
+    view.dispose();
+  }
 });
 
 it("shows Invincibility as a switch described by its note, with a polite empty feedback line", () => {

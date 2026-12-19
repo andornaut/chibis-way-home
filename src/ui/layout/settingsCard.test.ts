@@ -190,8 +190,8 @@ it("keeps the projected Settings footer press area below the diagnostics action"
   }
 });
 
-it("fits both Cheats unlock buttons in a centred row in the medium card", () => {
-  const context = frame("medium");
+it("stacks both Cheats unlock buttons at one centred width in the small card", () => {
+  const context = frame("small");
   const width = modalFrameRooms(context).body;
   const face = (label: string) => ({
     height: TEXT_BUTTON.height,
@@ -199,17 +199,17 @@ it("fits both Cheats unlock buttons in a centred row in the medium card", () => 
   });
   const powerUps = face(DEV_TEXT.unlockAllPowerUps);
   const zones = face(DEV_TEXT.unlockAllZones);
-  const unlocks = arrangeActions({ axis: "row", width }, [
+  const unlocks = arrangeActions({ axis: "stack", width }, [
     { key: "unlockAllPowerUps", role: "secondary", size: powerUps },
     { key: "unlockAllZones", role: "secondary", size: zones },
   ]);
-  const gap = ACTION_GAPS.standard.row;
-  const x = Math.floor((width - powerUps.width - gap - zones.width) / 2);
+  const shared = { height: TEXT_BUTTON.height, width: Math.max(powerUps.width, zones.width) };
+  const x = Math.floor((width - shared.width) / 2);
   expect(x).toBeGreaterThanOrEqual(0);
   const faces = unlocks.actions.flatMap((action) => (action.hidden ? [] : [action.face]));
   expect(faces).toEqual([
-    { ...powerUps, x, y: 0 },
-    { ...zones, x: x + powerUps.width + gap, y: 0 },
+    { ...shared, x, y: 0 },
+    { ...shared, x, y: TEXT_BUTTON.height + ACTION_GAPS.standard.stack },
   ]);
   const backFace = face(TEXT.achievements.back);
   const footer = arrangeActions({ variant: "footer", width }, [
@@ -217,9 +217,17 @@ it("fits both Cheats unlock buttons in a centred row in the medium card", () => 
   ]);
   const back = footer.actions[0]!;
   expect(back.hidden ? undefined : back.face.x).toBe(Math.floor((width - backFace.width) / 2));
+  // The switch row's label and note each keep one line beside the switch at full size.
+  const text = rowTextWidth(SWITCH_ROWS, width);
+  expect(lines(DEV_TEXT.invulnerable, text)).toBe(1);
+  expect(lines(DEV_TEXT.invulnerableNote, text)).toBe(1);
   const row = rowHeight(SWITCH_ROWS, width, DEV_TEXT.invulnerable, DEV_TEXT.invulnerableNote);
+  // The feedback line, one line at the small width, shows below the row after an unlock.
+  expect(lines(DEV_TEXT.results.unlockAllPowerUps, width)).toBe(1);
   const body = unlocks.group.height + CARD_CONTENT.gap + row;
-  const placed = placeModalFrame(context, parts(body));
-  expect(placed.scrolls).toBe(false);
-  expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
+  for (const extra of [0, CARD_CONTENT.gap + BODY.lineHeight]) {
+    const placed = placeModalFrame(context, parts(body + extra));
+    expect(placed.scrolls).toBe(false);
+    expect(placed.card.height).toBeLessThanOrEqual(LIMIT);
+  }
 });

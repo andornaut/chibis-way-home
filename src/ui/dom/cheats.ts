@@ -2,13 +2,14 @@ import { BUTTON_RESET_CLASS } from "@andornaut/game-kit/runtime/ui/uiTheme";
 import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import { SWITCH_ROWS } from "../layout/index.ts";
-import { createActions } from "./actions.ts";
+import { type ActionsView, createActions } from "./actions.ts";
 import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSwitchRow, watchSwitchRows } from "./switchRows.ts";
 
-// The Cheats card keeps the unlock buttons in a centred row above the Invincibility switch.
-// Focus moves through the unlock actions, the switch, Back and the close X.
+// The small Cheats card stacks the unlock buttons, centred at the widest face's width, above the
+// Invincibility switch. Focus moves through the unlock actions top to bottom, the switch, Back and
+// the close X.
 
 export type CheatAction = "unlockAllPowerUps" | "unlockAllZones";
 
@@ -36,6 +37,8 @@ export interface CheatsCardView {
   // Shows the Invincibility switch on or off.
   showInvincibility(enabled: boolean): void;
   readonly status: HTMLElement;
+  // The unlock actions' stacked group.
+  readonly unlocks: ActionsView;
 }
 
 export function createCheatsCard(
@@ -48,7 +51,7 @@ export function createCheatsCard(
     close: words.close,
     id,
     title: words.title,
-    width: "medium",
+    width: "small",
   });
   const actions = {
     unlockAllPowerUps: textButton(document, words.unlockAllPowerUps),
@@ -56,7 +59,7 @@ export function createCheatsCard(
   };
   const unlocks = createActions(document, [actions.unlockAllPowerUps, actions.unlockAllZones], {
     className: "ui-card-actions cheats-actions",
-    context: { axis: "row" },
+    context: { axis: "stack" },
   });
   let enabled = false;
   const rows = createFormRows(document, SWITCH_ROWS, { className: "switch-rows cheats-rows" });
@@ -102,5 +105,6 @@ export function createCheatsCard(
       invincibility.refresh();
     },
     status,
+    unlocks,
   };
 }
