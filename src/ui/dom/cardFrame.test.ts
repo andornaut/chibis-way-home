@@ -11,8 +11,8 @@ import { expect, it, vi } from "vitest";
 import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { createCard, createMessageCard } from "./card.ts";
-import { cardFramePlacement, createCardFrame, kitCardFrame } from "./cardFrame.ts";
+import { createCard, createMessageCard, textButton } from "./card.ts";
+import { cardFooterAlign, cardFramePlacement, createCardFrame, kitCardFrame } from "./cardFrame.ts";
 
 // A title's box: one heading line trimmed to its cap height, rounded up to a whole pixel.
 const TITLE = 17;
@@ -118,6 +118,7 @@ it("gives a kit-built card the body outset and title insets of a titled, closeab
   const placed = cardFramePlacement({ close: true, family: "small", titled: true });
   expect(kitCardFrame("small", host).card.parts()).toEqual({
     bodyOutset: placed.bodyOutset,
+    footer: { align: "centre" },
     title: placed.title,
   });
 });
@@ -140,6 +141,43 @@ it("pins a footer the gap below the body and the padding above the card's bottom
     { key: "back", role: "primary", size: { height: TEXT_BUTTON.height, width: 70 } },
   ]).actions;
   expect(back).toMatchObject({ face: { x: (rooms.footer - 70) / 2 } });
+});
+
+it("centres small and medium footer rows and pins three or more to a large card's edges", () => {
+  expect(cardFooterAlign("small")).toBe("centre");
+  expect(cardFooterAlign("medium")).toBe("centre");
+  expect(cardFooterAlign("large")).toBe("auto");
+  expect(cardFooterAlign("medium", true)).toBe("auto");
+  const face = 64;
+  for (const family of ["small", "medium", "large"] as const) {
+    const frame = createCardFrame(document, { id: `footer-${family}`, title: "", width: family });
+    document.body.append(frame.root);
+    try {
+      vi.spyOn(frame.frame.element, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, SCREEN.width, SCREEN.height),
+      );
+      vi.spyOn(frame.frame.footer, "measure").mockImplementation((elements) =>
+        elements.map(() => ({ height: TEXT_BUTTON.height, width: face })),
+      );
+      const actions = [textButton(document, "A"), textButton(document, "B", true)];
+      actions.splice(1, 0, textButton(document, "C"));
+      frame.setFooter(actions);
+      const room = frame.layout()!.footer!.width;
+      const xs = actions.map((action) => Number(action.style.getPropertyValue("--ui-action-x")));
+      // Focus and screen order run left to right with the primary rightmost.
+      expect([...frame.dialog.querySelectorAll("button")]).toEqual(actions);
+      if (family === "large") {
+        expect(xs).toEqual([0, face + TEXT_BUTTON.gap, room - face]);
+      } else {
+        const left = Math.floor((room - 3 * face - 2 * TEXT_BUTTON.gap) / 2);
+        expect(xs).toEqual([0, 1, 2].map((index) => left + index * (face + TEXT_BUTTON.gap)));
+      }
+    } finally {
+      vi.restoreAllMocks();
+      frame.dispose();
+      frame.root.remove();
+    }
+  }
 });
 
 it("scrolls a body taller than the view less the screen margins", () => {

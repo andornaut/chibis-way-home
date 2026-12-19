@@ -1,3 +1,4 @@
+import type { ActionFooterAlign } from "@andornaut/game-kit/runtime/ui/actionGroup";
 import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import { MODAL_FRAME, type ModalFrameLayout } from "@andornaut/game-kit/runtime/ui/modalFrame";
 import {
@@ -30,7 +31,9 @@ import { rendered, watchLayout } from "./refit.ts";
 // its content, an optional pinned footer and an optional close X (the kit's closeButton), which
 // is last in the focus order. Every part is placed from the card's outer edge in whole base px.
 // The card's press context clamps the press areas of the groups and rows added to it, and of its
-// footer, toward each other.
+// footer, toward each other. A footer without a pager centres its actions as one group on a small
+// or medium card, and on a large card centres one or two and pins three or more to its edges
+// (cardFooterAlign).
 
 // The play view a card is centred in.
 const VIEW = { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 } as const;
@@ -72,6 +75,12 @@ const CLOSEABLE_BODY_OUTSET = hitMargin({
 // The close X's press target ends this far below the card's top, the gap included.
 const CLOSE_CLEAR =
   CLOSE.face.y + CLOSE.face.height / 2 + HIT_RULE.minTarget / 2 + CARD_CONTENT.gap;
+
+// A footer's placement without a middle slot (a pager) by the card's width family: the kit's
+// centre on small and medium cards, its auto on large ones. A pager footer keeps auto.
+export function cardFooterAlign(family: CardWidth, pager = false): ActionFooterAlign {
+  return pager || family === "large" ? "auto" : "centre";
+}
 
 // What the kit's frame places a card from: its context, its title's insets and how far the
 // body's first press area reaches above the body.
@@ -219,7 +228,11 @@ export function kitCardFrame(family: CardWidth, host: HTMLElement) {
         const placed = place(
           title === null ? undefined : measuredTitleHeight(title, readUnit(title)),
         );
-        return { bodyOutset: placed.bodyOutset!, title: placed.title! };
+        return {
+          bodyOutset: placed.bodyOutset!,
+          footer: { align: cardFooterAlign(family) },
+          title: placed.title!,
+        };
       },
     },
   };
@@ -268,6 +281,14 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
       titled: options.title !== undefined,
     });
   const { bodyOutset, context } = place();
+  // The caller's footer context over the width family's align.
+  const footerContext = (given?: ActionsContext | (() => ActionsContext)): ActionsContext => {
+    const resolved = typeof given === "function" ? given() : given;
+    return {
+      align: cardFooterAlign(options.width, resolved?.middle !== undefined),
+      ...resolved,
+    };
+  };
   const card = mountModalCard(
     {
       content: () => {
@@ -292,12 +313,7 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
               footer: {
                 actions: measuredActions(frame.footer, footer.actions),
                 ...(footer.fallbackGrid === undefined ? {} : { fallbackGrid: footer.fallbackGrid }),
-                ...(footer.context === undefined
-                  ? {}
-                  : {
-                      context:
-                        typeof footer.context === "function" ? footer.context() : footer.context,
-                    }),
+                context: footerContext(footer.context),
               },
             }),
         ...(options.title === undefined

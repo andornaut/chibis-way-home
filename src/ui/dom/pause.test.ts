@@ -36,7 +36,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it("keeps the title stack and gives the pinned footer row priority over its grid", () => {
+it("keeps the title stack and gives the centred footer row priority over its grid", () => {
   const view = mount();
   const { buttons, close, dialog, frame, menu, root } = view.card;
   root.hidden = false;
@@ -84,8 +84,12 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   expect(dialog.querySelector("[data-start-menu-settings]")).toBeNull();
   expect([...dialog.querySelectorAll("button")]).toEqual([...order, close]);
   expect([...footer.element.querySelectorAll("button")]).toEqual(order);
-  expect(frame.layout()?.footer?.height).toBe(TEXT_BUTTON.height);
-  expect(offset(buttons.resume, "x")).toBeGreaterThan(offset(buttons.home, "x"));
+  const placed = frame.layout()?.footer;
+  expect(placed?.height).toBe(TEXT_BUTTON.height);
+  // The row is centred as one group, the gap apart, the primary rightmost.
+  const xs = order.map((button) => offset(button, "x"));
+  const left = Math.floor((placed!.width - order.length * width - 4 * TEXT_BUTTON.gap) / 2);
+  expect(xs).toEqual(order.map((_, index) => left + index * (width + TEXT_BUTTON.gap)));
 
   width = 115;
   showPauseMenu(TEXT, "menu", true, view);
