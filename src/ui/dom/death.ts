@@ -67,7 +67,7 @@ export function createDeathCard(document: Document, words: DeathCardWords): Deat
     id: ID,
     sceneClassName: "ui-death-scene",
     title: words.title,
-    width: "large",
+    width: "medium",
   });
   writeLayoutProperties(DEATH_LAYOUT, frame.root);
   const identity = document.createElement("div");

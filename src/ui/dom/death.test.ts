@@ -24,7 +24,7 @@ const SILENT = {
   totals: [{ label: STATS_SCOPE_TEXT.zoneTotal, value: "4:50" }],
 };
 const WORDS = { ...SILENT, statement: TEXT.death.retry };
-const ROOM = CARD_WIDTH.large - 2 * CARD_CONTENT.padding;
+const ROOM = CARD_WIDTH.medium - 2 * CARD_CONTENT.padding;
 const FACE = { height: TEXT_BUTTON.height, width: 160 };
 
 const text = (ids: string | null, root: HTMLElement) =>
@@ -92,19 +92,19 @@ it("centres a sole shown action", () => {
   expect(retry).toMatchObject({ face: { width: FACE.width, x: (ROOM - FACE.width) / 2 } });
 });
 
-it("places its frame on whole pixels at the large width, centred in the play view", () => {
+it("places its frame on whole pixels at the medium width, centred in the play view", () => {
   const { card } = placeModalFrame(
     {
       content: { height: SCREEN.height, width: SCREEN.width, x: 0, y: 0 },
       families: CARD_WIDTH,
-      family: "large",
+      family: "medium",
       gap: CARD_CONTENT.gap,
       margin: MODAL_FRAME.margin,
       padding: CARD_CONTENT.padding,
     },
     { body: 181, title: { height: 17 } },
   );
-  expect(card.width).toBe(CARD_WIDTH.large);
+  expect(card.width).toBe(CARD_WIDTH.medium);
   expect(Object.values(card).every(Number.isInteger)).toBe(true);
   expect(card.x).toBe(Math.floor((SCREEN.width - card.width) / 2));
   expect(card.y).toBe(Math.floor((SCREEN.height - card.height) / 2));
