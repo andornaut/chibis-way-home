@@ -73,7 +73,11 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   vi.spyOn(footer, "measure").mockImplementation((elements) =>
     elements.map(() => ({ height: TEXT_BUTTON.height, width })),
   );
-  const order = Object.values(buttons);
+  // Start's stack reads Achievements, Cheats, Settings; the grid's rows read Achievements and
+  // Settings, then Cheats and Back to title. The primary is last in both.
+  const { achievements, cheats, home, resume, settings } = buttons;
+  const stackOrder = [achievements, cheats, settings, home, resume];
+  const order = [achievements, settings, cheats, home, resume];
   const offset = (button: HTMLElement, axis: "x" | "y") =>
     Number(button.style.getPropertyValue(`--ui-action-${axis}`));
   showPauseMenu(TEXT, "pause", true, view);
@@ -92,11 +96,13 @@ it("keeps the title stack and gives the pinned footer row priority over its grid
   expect(third).toBe(fourth);
   expect(first).toBeLessThan(third!);
   expect(third).toBeLessThan(primary!);
+  expect(offset(settings, "x")).toBeGreaterThan(offset(achievements, "x"));
+  expect(offset(home, "x")).toBeGreaterThan(offset(cheats, "x"));
   expect(buttons.resume.textContent).toBe(TEXT.pause.close);
 
   showPauseMenu(TEXT, "menu", false, view);
   expect(dialog.querySelector("[data-start-menu-settings]")).toBe(buttons.settings);
-  expect([...menu.element.querySelectorAll("button")]).toEqual(order);
+  expect([...menu.element.querySelectorAll("button")]).toEqual(stackOrder);
   expect(footer.element.querySelector("button")).toBeNull();
 });
 

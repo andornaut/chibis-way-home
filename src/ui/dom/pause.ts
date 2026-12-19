@@ -304,15 +304,19 @@ export function showPauseMenu(
   buttons.achievements.hidden = false;
   const { achievements, cheats, home, resume, settings } = buttons;
   settings.toggleAttribute("data-start-menu-settings", mode === "menu" && !homeShown);
-  const actions = [achievements, cheats, settings, home, resume];
   menu.element.hidden = homeShown;
   if (homeShown) {
     if (!frame.frame.footer.element.contains(achievements)) {
-      frame.setFooter(actions, undefined, { cellWidth: "row-fill", columns: 2 });
+      // The grid's rows read Achievements and Settings, then Cheats and Back to title.
+      frame.setFooter([achievements, settings, cheats, home, resume], undefined, {
+        cellWidth: "row-fill",
+        columns: 2,
+      });
     }
   } else {
     if (!menu.element.contains(achievements)) {
-      menu.element.append(...actions);
+      // Start's stack reads Achievements, Cheats and Settings.
+      menu.element.append(achievements, cheats, settings, home, resume);
       frame.setFooter([]);
     }
     // The frame gives the title stack its room, then takes its height.

@@ -96,10 +96,11 @@ afterEach(() => {
   layer.dispose();
 });
 
-// The modal's buttons besides Back to title and the bottom button, alphabetical by label.
-const ALPHABETICAL = [TEXT.start.achievements, DEV_TEXT.openCheats, TEXT.pause.settings].sort(
-  (a, b) => a.localeCompare(b),
-);
+// The modal's buttons besides Back to title and the bottom button: Start's stack reads
+// Achievements, Cheats and Settings; the two-column grid's rows read Achievements and Settings,
+// then Cheats and Back to title.
+const STACK = [TEXT.start.achievements, DEV_TEXT.openCheats, TEXT.pause.settings];
+const GRID = [TEXT.start.achievements, TEXT.pause.settings, DEV_TEXT.openCheats];
 
 function menu(initial: string) {
   const active = new Set([initial, "pause"]),
@@ -202,7 +203,7 @@ it("opens the Start Menu with bottom-primary Close and returns focus without cha
   const rows = [...f.pause.dialog.querySelectorAll<HTMLButtonElement>(".ui-text-button")].filter(
     (button) => !button.hidden,
   );
-  expect(rows.map((button) => button.textContent)).toEqual([...ALPHABETICAL, TEXT.pause.close]);
+  expect(rows.map((button) => button.textContent)).toEqual([...STACK, TEXT.pause.close]);
   expect(rows.map((button) => button.classList.contains("ui-text-button-primary"))).toEqual([
     false,
     false,
@@ -216,12 +217,7 @@ it("opens the Start Menu with bottom-primary Close and returns focus without cha
       document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent
     );
   });
-  expect(names).toEqual([
-    ...ALPHABETICAL,
-    TEXT.pause.close,
-    TEXT.pause.close,
-    TEXT.start.achievements,
-  ]);
+  expect(names).toEqual([...STACK, TEXT.pause.close, TEXT.pause.close, TEXT.start.achievements]);
   f.pause.dialog.focus();
   pressKey([f.pause.keyboard], "Enter");
   f.game.events.emit("postrender");
@@ -570,7 +566,7 @@ it("opens Achievements above gameplay Pause and returns to its held context befo
   const rows = [...f.pause.dialog.querySelectorAll<HTMLButtonElement>(".ui-text-button")].filter(
     (button) => !button.hidden,
   );
-  const actions = [...ALPHABETICAL, TEXT.pause.home, TEXT.pause.resume];
+  const actions = [...GRID, TEXT.pause.home, TEXT.pause.resume];
   expect(rows.map((button) => button.textContent)).toEqual(actions);
   expect(
     actions.map(() => {
@@ -613,7 +609,7 @@ it("opens Achievements above gameplay Pause and returns to its held context befo
   expect(f.pause.dialog.querySelector(".ui-card-title")?.textContent).toBe(TEXT.menu.title);
   expect(
     [...f.pause.dialog.querySelectorAll(".ui-text-button")].map((button) => button.textContent),
-  ).toEqual([...ALPHABETICAL, TEXT.pause.home, TEXT.pause.close]);
+  ).toEqual([...GRID, TEXT.pause.home, TEXT.pause.close]);
 });
 
 it.each([
