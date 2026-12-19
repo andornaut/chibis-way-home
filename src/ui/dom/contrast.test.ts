@@ -45,8 +45,13 @@ const lockedStageLabels = textColours("src/ui/dom/stageSelect.css").filter(
   ([selector]) => selector === `${LOCKED_STAGE} [data-ui-refusal-label]`,
 );
 
-it("sets a locked entry's text colour", () => {
-  expect(achievements.map(([selector]) => selector)).toContain(".achievements-entry");
+// An earned entry's text is forest and a locked one's dslate, so the two states differ by colour.
+it("colours an earned entry's text forest and a locked one's dslate", () => {
+  const entries = achievements.filter(([selector]) => selector.startsWith(".achievements-entry"));
+  expect(entries).toEqual([
+    [".achievements-entry", "dslate"],
+    [".achievements-entry[data-earned]", "forest"],
+  ]);
 });
 
 // Text holds 4.5:1 on the card's lgrey face, locked entries' titles, descriptions and counts

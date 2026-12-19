@@ -45,8 +45,8 @@
   pointer-events: none;
 }
 
-/* The icon centred on the title's line, the text beside it; an earned entry in the primary text
-   colour, a locked one in the secondary, both holding 4.5:1 on the card's lgrey. */
+/* The icon centred on the title's line, the text beside it; an earned entry's text in forest, a
+   locked one's in the secondary text colour (dslate), both holding 4.5:1 on the card's lgrey. */
 .achievements-entry {
   display: grid;
   grid-template-columns: calc(var(--ui-unit) * var(--achievements-icon) * 1px) 1fr;
@@ -57,7 +57,7 @@
 }
 
 .achievements-entry[data-earned] {
-  color: var(--ui-colour-text-primary);
+  color: var(--colour-forest);
 }
 
 .achievements-entry[hidden] {
