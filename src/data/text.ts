@@ -255,7 +255,7 @@ export const TEXT: GameText = {
       unbuilt: "Unavailable",
       visited: "Completed",
     },
-    stageClose: "Close",
+    stageClose: "Back",
     stageLocked: "Locked",
     stageNumber: "Stage {number}",
     stagePages: { next: "Next", page: "Page {page} of {pages}", previous: "Previous" },
