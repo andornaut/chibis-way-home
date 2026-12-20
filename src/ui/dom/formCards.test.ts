@@ -274,7 +274,7 @@ it.each([0, 90, -90])("places Settings and Cheats switch rows in frame axes at %
   }
 });
 
-it("shows the install steps card named by its title and described by its steps, with or without a glyph", () => {
+it("shows the nested install steps with Back, its title and instructions, with or without a glyph", () => {
   const view = settingsCard(true);
   const { steps } = view;
   expect(steps.root.hidden).toBe(true);
@@ -289,7 +289,7 @@ it("shows the install steps card named by its title and described by its steps, 
     shown: !steps.root.hidden,
   }).toEqual({
     described: text,
-    focus: [WORDS.close],
+    focus: [WORDS.back],
     glyph: false,
     name: title,
     role: "dialog",

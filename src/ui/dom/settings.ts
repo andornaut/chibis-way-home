@@ -22,7 +22,7 @@ import { createSwitchRow, watchSwitchRows } from "./switchRows.ts";
 // rows on the kit's form rows, the touch settings left and the display settings right, the
 // Graphics and build status, and a centred footer with Install and Back while the game can be
 // installed or Back alone. The same view holds the close X and, hidden until needed, the install
-// steps card over it, with its title, the browser's steps beside their glyph and its own close X.
+// steps card over it, with its title, the browser's steps beside their glyph and its own Back X.
 // A switch row is one button and its whole press area (role switch, aria-checked, named by its
 // label and described by its note): its icons, its label over its note and the switch over
 // its state word. Touch rows draw the controls they show or hide as inline control icons; FPS
@@ -222,7 +222,7 @@ export function createSettingsCard(
   const steps = createCardFrame(document, {
     bodyOutset: 0,
     className: "settings-steps",
-    close: words.close,
+    close: words.back,
     id: `${id}-steps`,
     title: "",
     width: "medium",

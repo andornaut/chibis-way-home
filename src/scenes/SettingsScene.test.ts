@@ -533,7 +533,7 @@ it("dismisses outside the card only within the fitted tap distance", async () =>
   expect(owner.settingsClosed).toHaveBeenCalledOnce();
 });
 
-it("keeps Settings painted beneath the install steps, which Escape, back and its X close in turn", async () => {
+it("keeps Settings painted beneath install steps and restores Install from the Back action", async () => {
   const { control, dialog, focused, hidden, key, name, owner, scene, steps } = await openCard(
     "pause",
     true,
@@ -550,7 +550,7 @@ it("keeps Settings painted beneath the install steps, which Escape, back and its
     showing: showing(),
     text: document.getElementById(steps.getAttribute("aria-describedby") ?? "")?.textContent,
   }).toEqual({
-    focused: WORDS.close,
+    focused: WORDS.back,
     glyph: "blob:icon-ios-share",
     name: title,
     showing: { settings: true, steps: true },
@@ -571,6 +571,7 @@ it("keeps Settings painted beneath the install steps, which Escape, back and its
     closed: 0,
     showing: { settings: true, steps: false },
   });
+  expect(focused()).toBe(WORDS.install);
   expect(gate.invalidate).toHaveBeenCalledTimes(6);
   scene.back();
   expect(owner.settingsClosed).toHaveBeenCalledOnce();
