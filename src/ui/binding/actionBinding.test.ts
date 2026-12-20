@@ -120,6 +120,46 @@ it("dispatches the standard button once through the current native and delegated
   expect(activate).toHaveBeenCalledTimes(2);
 });
 
+it("blocks a closing card's touch compatibility click on the newly exposed control", () => {
+  const card = document.createElement("section");
+  const close = document.createElement("button");
+  const underlying = document.createElement("button");
+  const activate = vi.fn();
+  card.append(close);
+  document.body.append(underlying, card);
+  underlying.addEventListener("click", activate);
+  const { root } = bind({}, [], card);
+  const touch = (type: string) =>
+    close.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        button: 0,
+        cancelable: true,
+        clientX: 10,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: "touch",
+      }),
+    );
+  touch("pointerdown");
+  touch("pointerup");
+  root.dispose();
+  card.remove();
+
+  const click = new MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    clientX: 10,
+    detail: 1,
+  });
+  Object.defineProperty(click, "sourceCapabilities", { value: { firesTouchEvents: true } });
+  underlying.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+  expect(activate).not.toHaveBeenCalled();
+  underlying.click();
+  expect(activate).toHaveBeenCalledOnce();
+});
+
 it("keeps coordinate actions observational and refuses a replaced logical identity", () => {
   vi.useFakeTimers();
   const root = document.createElement("section");
