@@ -20,7 +20,6 @@ const WORDS = TEXT.settings;
 const SWITCHES: readonly SettingsSwitch[] = [...TOUCH_SETTINGS, "fps", "reducedMotion"];
 const CHEATS: CheatsCardWords = {
   back: TEXT.achievements.back,
-  close: DEV_TEXT.cheats.close,
   invulnerable: DEV_TEXT.invulnerable,
   invulnerableNote: DEV_TEXT.invulnerableNote,
   state: WORDS.state,
@@ -86,7 +85,7 @@ it.each([true, false])(
       WORDS.reducedMotion,
       ...(install ? [WORDS.install] : []),
       WORDS.back,
-      WORDS.close,
+      WORDS.back,
     ]);
   },
 );
@@ -315,7 +314,7 @@ it("moves the Cheats focus through the unlocks, the switch, Back and the close X
     CHEATS.unlockAllZones,
     CHEATS.invulnerable,
     CHEATS.back,
-    CHEATS.close,
+    CHEATS.back,
   ]);
   expect(view.dialog.querySelectorAll("button:disabled")).toHaveLength(0);
 });

@@ -59,12 +59,10 @@ interface AchievementText {
 
 // The achievements card and the unlock notice.
 export interface AchievementsText {
-  // The card's return-to-parent action.
+  // The card's return-to-parent action, its Back button and close X.
   readonly back: string;
   // The Achievements card's title.
   readonly cardTitle: string;
-  // The card's close X's accessible name.
-  readonly close: string;
   // Each achievement's title and description.
   readonly entries: Readonly<Record<AchievementId, AchievementText>>;
   // A locked entry's state, its icon's text alternative.

@@ -82,6 +82,10 @@ const settle = () =>
   });
 
 // The Achievements card opened over the start screen, once its dim and icons are ready.
+// The card's close X, which shares its name with the footer's Back.
+const closeX = () =>
+  document.querySelector<HTMLButtonElement>(".achievements-card .ui-close-button")!;
+
 async function openCard() {
   const events = new EventEmitter();
   const achievementsClosed = vi.fn(),
@@ -178,12 +182,12 @@ it("moves the keyboard's focus through the enabled pager buttons, Back and the c
   expect(steps(["Tab", "ArrowRight", "Tab", "ArrowLeft"])).toEqual([
     next,
     WORDS.back,
-    WORDS.close,
+    WORDS.back,
     WORDS.back,
   ]);
   button(next).focus();
   key("Enter");
-  expect(steps(["Tab", "Tab", "Tab"])).toEqual([WORDS.back, WORDS.close, previous]);
+  expect(steps(["Tab", "Tab", "Tab"])).toEqual([WORDS.back, WORDS.back, previous]);
 });
 
 it("pages with Next and Previous, and moves the focus off Next on the last page", async () => {
@@ -207,7 +211,7 @@ it("keeps the gate's refusals: no page change or close while the gate refuses", 
   const { achievementsClosed, button, key, shown } = await openCard();
   gate.accepts.mockReturnValue(false);
   button(WORDS.pages.next).click();
-  button(WORDS.close).click();
+  closeX().click();
   button(WORDS.back).click();
   key("Escape");
   expect({ closed: achievementsClosed.mock.calls.length, shown: shown() }).toEqual({
@@ -225,8 +229,8 @@ it.each(["Escape", "P", "p"])("closes on %s", async (value) => {
 });
 
 it("closes on the close X and on back, once", async () => {
-  const { achievementsClosed, button, key, scene } = await openCard();
-  button(WORDS.close).focus();
+  const { achievementsClosed, key, scene } = await openCard();
+  closeX().focus();
   key("Enter");
   scene.back();
   expect(achievementsClosed).toHaveBeenCalledOnce();
@@ -267,7 +271,7 @@ it("closes on a tap outside the card, never on one that lands on it or travels",
 it("prevents compatibility mouse defaults only on eligible primary touch dismissals", async () => {
   const { achievementsClosed, button, shown } = await openCard();
   const back = button(WORDS.back);
-  const close = button(WORDS.close);
+  const close = closeX();
   const next = button(WORDS.pages.next);
   const backdrop = document.querySelector<HTMLElement>(".ui-modal-backdrop")!;
   const pointer = (type: string, options: PointerEventInit, target: HTMLElement) =>
@@ -375,7 +379,7 @@ it("orders its controls Previous, the polite page count, Next, Back and the clos
     countBeforeNext: order(count, button(next)),
     role: dialog.getAttribute("role"),
   }).toEqual({
-    buttons: [previous, next, WORDS.back, WORDS.close],
+    buttons: [previous, next, WORDS.back, WORDS.back],
     countAfterPrevious: true,
     countBeforeNext: true,
     role: "dialog",

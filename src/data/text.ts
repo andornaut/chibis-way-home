@@ -7,7 +7,6 @@ export const TEXT: GameText = {
   achievements: {
     back: "Back",
     cardTitle: "Achievements",
-    close: "Close",
     entries: {
       "clear-apartment": {
         description: "Clear every stage in Apartment building.",

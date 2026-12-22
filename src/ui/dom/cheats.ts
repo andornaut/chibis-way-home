@@ -15,7 +15,6 @@ export type CheatAction = "unlockAllPowerUps" | "unlockAllZones";
 
 export interface CheatsCardWords {
   readonly back: string;
-  readonly close: string;
   readonly invulnerable: string;
   readonly invulnerableNote: string;
   readonly state: { readonly off: string; readonly on: string };
@@ -48,7 +47,7 @@ export function createCheatsCard(
 ): CheatsCardView {
   const frame = createCardFrame(document, {
     className: "cheats-card",
-    close: words.close,
+    close: words.back,
     id,
     title: words.title,
     width: "small",

@@ -46,7 +46,6 @@ export interface SettingsCardColours {
 export interface SettingsCardWords {
   readonly actionButtons: string;
   readonly back: string;
-  readonly close: string;
   readonly descriptions: Readonly<Record<SettingsSwitch, string>>;
   readonly fps: string;
   readonly install: string;
@@ -145,7 +144,7 @@ export function createSettingsCard(
     // The rows are their own press targets, with no margin to clear the close X by.
     bodyOutset: 0,
     className: "settings-card",
-    close: words.close,
+    close: words.back,
     id,
     title: words.title,
     width: "large",

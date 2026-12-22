@@ -43,7 +43,6 @@ export interface AchievementsCardEntry {
 
 export interface AchievementsCardWords {
   readonly back: string;
-  readonly close: string;
   readonly locked: string;
   readonly next: string;
   readonly previous: string;
@@ -120,7 +119,7 @@ export function createAchievementsCard(
     ...ACHIEVEMENTS_FRAME_SPACING,
     bodyOutset: 0,
     className: "achievements-card",
-    close: words.close,
+    close: words.back,
     content,
     id,
     title: words.title,

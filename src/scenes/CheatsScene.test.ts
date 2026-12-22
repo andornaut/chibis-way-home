@@ -65,6 +65,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// The card's close X, which shares its name with the footer's Back.
+const closeX = () => document.querySelector<HTMLButtonElement>(".cheats-card .ui-close-button")!;
+
 function openCard(installed = false) {
   vi.spyOn(window, "matchMedia").mockImplementation(
     (query: string) =>
@@ -112,7 +115,7 @@ it.each([false, true])("shows only the current cheat controls in app mode %s", (
     DEV_TEXT.unlockAllZones,
     DEV_TEXT.invulnerable,
     TEXT.achievements.back,
-    DEV_TEXT.cheats.close,
+    TEXT.achievements.back,
   ]);
   const invincibility = control(DEV_TEXT.invulnerable);
   const note = document.getElementById(invincibility.getAttribute("aria-describedby")!);
@@ -151,7 +154,7 @@ it.each(["tap", "hold", "keyboard"] as const)(
   "returns from Cheats once by %s and restores its invoker",
   async (action) => {
     const { control, dialog, key, openCheats, owner } = openCard();
-    const close = control(DEV_TEXT.cheats.close);
+    const close = closeX();
     vi.useFakeTimers();
     try {
       if (action === "keyboard") {
@@ -201,7 +204,7 @@ it("prevents compatibility mouse focus only for an eligible touch on a Cheats di
   const action = control(DEV_TEXT.unlockAllPowerUps);
   const cheats = action.closest<HTMLElement>("[role=dialog]")!;
   const close = control(TEXT.achievements.back);
-  const closeX = cheats.querySelector<HTMLButtonElement>(".ui-close-button")!;
+  const closeButton = cheats.querySelector<HTMLButtonElement>(".ui-close-button")!;
   const prevented = (element: HTMLElement, overrides: PointerEventInit = {}) => {
     const options = {
       bubbles: true,
@@ -217,10 +220,10 @@ it("prevents compatibility mouse focus only for an eligible touch on a Cheats di
     return !accepted;
   };
   expect(prevented(close)).toBe(true);
-  expect(prevented(closeX)).toBe(true);
-  expect(prevented(closeX, { pointerType: "mouse" })).toBe(false);
-  expect(prevented(closeX, { isPrimary: false })).toBe(false);
+  expect(prevented(closeButton)).toBe(true);
+  expect(prevented(closeButton, { pointerType: "mouse" })).toBe(false);
+  expect(prevented(closeButton, { isPrimary: false })).toBe(false);
   expect(prevented(action)).toBe(false);
   gate.accepts.mockReturnValue(false);
-  expect(prevented(closeX)).toBe(false);
+  expect(prevented(closeButton)).toBe(false);
 });

@@ -1,6 +1,5 @@
 export const DEV_TEXT = {
   cheats: {
-    close: "Close",
     title: "Cheats",
   },
   invulnerable: "Invincibility",

@@ -21,7 +21,6 @@ export interface CheatsOpener {
 
 const CHEATS_WORDS: CheatsCardWords = {
   back: TEXT.achievements.back,
-  close: DEV_TEXT.cheats.close,
   invulnerable: DEV_TEXT.invulnerable,
   invulnerableNote: DEV_TEXT.invulnerableNote,
   state: TEXT.settings.state,

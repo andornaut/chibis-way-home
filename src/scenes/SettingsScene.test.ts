@@ -93,6 +93,9 @@ const settle = () =>
 
 // The settings card opened by opener, once its dim and icons are ready, with the Install row
 // where the game can be installed.
+// The card's close X, which shares its name with the footer's Back.
+const closeX = () => document.querySelector<HTMLButtonElement>(".settings-card .ui-close-button")!;
+
 async function openCard(opener = "start", install = false) {
   offer.state.mockReturnValue(install ? "steps" : "installed");
   const events = new EventEmitter();
@@ -308,9 +311,9 @@ it("keeps secondary Install before primary Back in the footer and wraps keyboard
     COPY_DIAGNOSTICS,
     WORDS.install,
     WORDS.back,
-    WORDS.close,
+    WORDS.back,
     WORDS.moveControls,
-    WORDS.close,
+    WORDS.back,
   ]);
 });
 
@@ -474,7 +477,7 @@ it("keeps the gate's refusals: no toggle or close while the gate refuses", async
   const motion = reducedMotion(window);
   gate.accepts.mockReturnValue(false);
   control(WORDS.reducedMotion).click();
-  control(WORDS.close).click();
+  closeX().click();
   control(WORDS.back).click();
   key("Escape");
   expect({ closed: owner.settingsClosed.mock.calls.length, motion: reducedMotion(window) }).toEqual(
@@ -491,8 +494,8 @@ it.each(["Escape", "P", "p"])("closes on %s, once", async (value) => {
 });
 
 it("closes on the close X and on back, once", async () => {
-  const { control, key, owner, scene } = await openCard();
-  control(WORDS.close).focus();
+  const { key, owner, scene } = await openCard();
+  closeX().focus();
   key("Enter");
   scene.back();
   expect(owner.settingsClosed).toHaveBeenCalledOnce();
@@ -599,7 +602,7 @@ it("keeps the Cheats entry outside Settings", async () => {
 
 it("prevents compatibility mouse defaults only for an eligible current Settings dismissal", async () => {
   const { control, owner, scene } = await openCard("pause", true);
-  const close = control(WORDS.close);
+  const close = closeX();
   const backdrop = document.querySelector<HTMLElement>(".ui-modal-backdrop")!;
   const prevented = (element: HTMLElement, options: PointerEventInit = {}) => {
     const event = new PointerEvent("pointerdown", {
