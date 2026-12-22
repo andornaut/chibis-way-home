@@ -76,8 +76,8 @@ Every ordinary modal takes its width family's width and fits its nine-slice fram
 
 | Family | Width | Cards                                                                                      |
 | ------ | ----- | ------------------------------------------------------------------------------------------ |
-| Large  | 688   | Achievements, death/retry, room gift card, Settings, Skill details, Stage select           |
-| Medium | 500   | Install steps, Pause and Menu                                                              |
+| Large  | 688   | Achievements, room gift card, Settings, Skill details, Stage select                        |
+| Medium | 500   | Death/retry, Install steps, Pause and Menu                                                 |
 | Small  | 400   | Celebration placeholder, Cheats, connect status, required dialogue choice, Restart, Update |
 
 Each card is assigned the smallest family whose width fits its measured content and whose height fits the view less the 16px screen margin above and below. Keep height content-fitted, with no minimum height. The close face is a positioning exception: it sits exactly 6px from the panel's top and right edges. Measure visible text ink at its existing font size, plus icons, switches, the full positioned close press target and button faces. Include required gaps in the content layout before adding body padding. Do not reserve a fixed height, absent rows or empty footer space. Measure close-target reservations from the panel edge without adding outer padding twice.
@@ -98,7 +98,7 @@ Stage selectors use three 208x162 image-backed faces in a centred large-family H
 
 ### Retry actions
 
-The retry card is an HTML alert dialog in the large-family pale steel frame, with ordinary secondary and primary action styles. It has no close control. It remains modal until the player chooses an action; back, Escape, P and outside taps do nothing and activate nothing underneath.
+The retry card is an HTML alert dialog in the medium-family pale steel frame, with ordinary secondary and primary action styles. It has no close control. It remains modal until the player chooses an action; back, Escape, P and outside taps do nothing and activate nothing underneath.
 
 The browser fits the death/retry card's height at full font size and centres it in the logical viewport. Do not move or narrow it around the bird. Before the first death pose, visibly pan the paused world so the final 48x42 sprite frame is horizontally centred and its bottom reaches y348, leaving the configured 12px inset in the 720x360 view. Use shared `sineInOut` easing at 360px/s, with duration derived from camera distance and clamped to 0.5 through 2 seconds; exactly zero distance completes immediately. Simulation, input and active-play statistics remain frozen through the pan. Only after it finishes does the one death sequence begin, followed by the modal. Shutdown cancels late pan completion. Preserve authored transparent padding. A void fall starts 96px above the final presentation floor, resolved once at the planned post-recoil position. Only the presentation sprite moves; rules state stays frozen. Keep that camera framing through the one death sequence and modal snapshot, without a second reframe or replay when the modal opens. The world restores original camera scroll and bounds idempotently on retry, title return or shutdown, cancelling contact-feedback offsets first. Physics and retry behaviour remain unchanged.
 
