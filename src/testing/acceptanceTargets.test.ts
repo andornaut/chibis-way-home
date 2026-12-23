@@ -8,7 +8,7 @@ import {
   acceptanceProblems,
   type AcceptanceTarget,
   missedTargets,
-} from "./arenaAcceptance.ts";
+} from "./acceptanceTargets.ts";
 import { summariseArenaEvidence } from "./arenaCertify.ts";
 import {
   ACCEPTANCE_CONNECTORS,

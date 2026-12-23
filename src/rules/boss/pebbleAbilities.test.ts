@@ -8,12 +8,14 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { CATALOGUE, HITBOXES, TILESETS } from "../../testing/walkSuite.ts";
 import { startBird, stepBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 // Pebble's graph states, each entered engaged against a Chibi who walks onto Pebble's sampled
 // approach target, reach the targeted flights, overhead pursuit, supported landing, committed
-// attack and spawn that the zone scenarios do not reach.
+// attack and spawn that the zone scenarios do not reach. The sweep over every state, cover and
+// start also claims that no state throws.
 const CHARACTERS = ["pigeon-antagonist"] as const;
 // Pebble's graph with plain pursuit in place of the overhead approach: no production boss chases
 // that way.

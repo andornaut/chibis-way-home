@@ -7,7 +7,8 @@ import { bossSample } from "../sim/bossSimulator.ts";
 import { arenaLayout, gameArenaCase } from "./arenas.ts";
 import { ARENA_SAMPLES } from "./arenaSamples.ts";
 import { ORDINARY } from "./encounterLayouts.ts";
-import { boundaryInput, launchStepSafe, observeProjectileFrame } from "./evade.ts";
+import { observeProjectileFrame } from "./evade.ts";
+import { boundaryInput, launchStepSafe } from "./evadeFollow.ts";
 import { createProjectileAvoidance, type ProjectileFrame } from "./evadeProjectileAvoidance.ts";
 import { type ObservedProjectile, projectileGravityModels } from "./evadeProjectiles.ts";
 

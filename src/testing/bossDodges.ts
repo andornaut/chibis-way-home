@@ -18,7 +18,7 @@ import { DODGES } from "./dodges.ts";
 // ended (its tell cancelled or its committed phase done) and the recovery bound has passed, or
 // when he leaves the area first. The scenario's placements still apply in a fork.
 
-export interface DodgeFork {
+interface DodgeFork {
   readonly attack: string;
   readonly boss: string;
   readonly kind: string;

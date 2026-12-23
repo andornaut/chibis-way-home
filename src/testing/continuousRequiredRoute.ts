@@ -41,9 +41,7 @@ type RouteReason =
   | "intent-unavailable"
   | "missing-targets"
   | "turned-back";
-export interface ContinuousRouteResult<
-  Controller extends string = typeof REQUIRED_ROUTE_CONTROLLER,
-> {
+interface ContinuousRouteResult<Controller extends string = typeof REQUIRED_ROUTE_CONTROLLER> {
   readonly assistWitnesses: readonly {
     readonly area: string;
     readonly requiredIndex: number;
@@ -85,7 +83,7 @@ export function continuousRequiredRoute(
   return controlledRequiredRoute(undefined, layout, targets);
 }
 // Qualification controllers cannot produce the native certification Proof shape.
-export type QualificationCurrent = RouteIntentCurrent & { readonly bird: ZoneState["bird"] };
+type QualificationCurrent = RouteIntentCurrent & { readonly bird: ZoneState["bird"] };
 
 export interface QualificationDecision {
   // Current state has completed preStepTick. appliedTick exists only after a returned native step.

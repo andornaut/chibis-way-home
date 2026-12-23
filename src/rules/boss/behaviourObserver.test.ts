@@ -29,7 +29,7 @@ import {
   type ZoneInput,
   type ZoneState,
 } from "../zone/zone.ts";
-import { type BehaviourState, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import { mapReachable, mapRecoveryGoal, planMapLeg } from "./behaviourMapPursuit.ts";
 import {
   type BehaviourObservation,
@@ -38,7 +38,9 @@ import {
   createBehaviourObserver,
 } from "./behaviourObserver.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
-import { probeRearm, traversalGoal } from "./behaviourTraversal.ts";
+import { probeRearm } from "./behaviourRearm.ts";
+import type { BehaviourState } from "./behaviourState.ts";
+import { traversalGoal } from "./behaviourTraversalGoals.ts";
 import { stepEncounter } from "./encounter.ts";
 import { pursuitGroundMap } from "./movementMaps.ts";
 

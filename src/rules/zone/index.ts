@@ -7,11 +7,9 @@ export {
   areaOf,
   enterArea,
   leaveRoom,
-  type ObservedZoneStep,
   preparedZone,
   retryZone,
   roomOf,
-  standsOn,
   startZone,
   stepZone,
   stepZoneBodies,
@@ -29,11 +27,5 @@ export {
   zoneStoryForStage,
 } from "./zoneFlow.ts";
 export { zoneStepRecord } from "./zoneRecords.ts";
-export {
-  zoneDecisionStreams,
-  type ZoneDraws,
-  zoneStream,
-  zoneStreamName,
-  type ZoneStreamPurpose,
-} from "./zoneStreams.ts";
+export { zoneDecisionStreams, zoneStream } from "./zoneStreams.ts";
 export { stepTips, tipsInView } from "./zoneTips.ts";

@@ -27,7 +27,6 @@ import {
   shifted,
   SKILL_BUTTON,
   skillHud,
-  type TouchControlsState,
   touchIntent,
   touchLayout,
 } from "../ui/index.ts";
@@ -71,6 +70,7 @@ vi.mock("./save.ts", () => ({
   triggerZoneTips: vi.fn(),
 }));
 
+import { ZoneHud } from "./zoneHud.ts";
 import { ZoneScene } from "./ZoneScene.ts";
 
 // The touch controls clear of the notched phone's insets in fit's canvas.
@@ -223,22 +223,11 @@ function touchFixture() {
     game: { canvas },
     playCovered: () => state.covered,
     scale: { gameSize: fit.backing, zoom: 1 / fit.r },
-    scene: { isActive: () => state.active },
+    scene: { isActive: () => state.active, isVisible: () => true },
     skillState: () => ({ shown: state.hudShown }),
-    touchVisuals: Object.fromEntries(
-      ["knob", "move"].map((key) => [
-        key,
-        {
-          centre: { x: 0, y: 0 },
-          expanded: false,
-          pose: "rest",
-          shown: false,
-        },
-      ]),
-    ),
   }) as unknown as {
     buttonTouches: Set<number>;
-    touchVisuals: TouchControlsState["controls"];
+    hud: ZoneHud;
     heldMouse: Set<string>;
     heldTouches: Map<number, HeldTouch>;
     clearControls(): void;
@@ -248,6 +237,25 @@ function touchFixture() {
     drawMoveHint(touches: readonly HeldTouch[]): void;
     showTouchControls(settings: { actionButtons: boolean; moveControls: boolean }): void;
   };
+  const idle = { held: () => false, release: () => {} };
+  scene.hud = new ZoneHud(
+    {
+      buttonTouches: scene.buttonTouches,
+      heldTouches: scene.heldTouches,
+      loading: () => false,
+      playCovered: () => state.covered,
+    },
+    scene as never,
+    {
+      holds: { jump: idle, use: idle },
+      progress: { place: () => {}, setVisible: () => {}, update: () => {} },
+      touch: {
+        discs: { jump: { element: {} }, use: { element: {} } },
+        render: () => {},
+        root: { hidden: false } as HTMLElement,
+      } as never,
+    },
+  );
   scene.watchTouches();
   const send = (
     type: string,
@@ -270,7 +278,7 @@ function touchFixture() {
   };
   const draw = () => {
     scene.drawMoveHint([...scene.heldTouches.values()]);
-    return scene.touchVisuals.move.shown;
+    return scene.hud.controls.move.shown;
   };
   const mouse = (
     type: string,
@@ -439,7 +447,7 @@ it.each([...SKILL_IDS, "pause", "use", "jump", "page button"])(
     expect(f.scene.heldTouches.has(1)).toBe(false);
     expect(f.draw()).toBe(false);
     f.scene.showTouchControls({ actionButtons: true, moveControls: true });
-    expect(f.scene.touchVisuals.move.shown).toBe(false);
+    expect(f.scene.hud.controls.move.shown).toBe(false);
     f.send("pointerup", 1, { x: 250, y: 180 }, target);
     expect(f.scene.heldTouches.size).toBe(0);
     expect(f.scene.buttonTouches.size).toBe(0);
@@ -458,7 +466,7 @@ it("retains the movement finger's joystick while another finger holds or release
   f.send("pointerdown", 3, hud, PAGE_BUTTON);
   expect(touchIntent(TOUCH, UNHELD, [...f.scene.heldTouches.values()]).move).toBe(1);
   expect(f.draw()).toBe(true);
-  expect(f.scene.touchVisuals.move.centre).toEqual(start);
+  expect(f.scene.hud.controls.move.centre).toEqual(start);
   f.send("pointerup", 2, use, PAGE_BUTTON);
   expect(f.scene.heldTouches.has(1)).toBe(true);
   expect(f.draw()).toBe(true);
@@ -514,13 +522,10 @@ it("keeps blocked modal and room presses out of movement and clears their lifeti
   expect(f.scene.heldTouches.size).toBe(0);
 });
 
-it("updates the DOM progress strip with the game area's bottom rect and current fraction", () => {
-  const progress = {
-    place: vi.fn(),
-    update: vi.fn(),
-  };
+it("draws the HUD progress with the current fraction", () => {
+  const drawProgress = vi.fn();
   const scene = Object.assign(Object.create(ZoneScene.prototype), {
-    hud: { progress },
+    hud: { drawProgress },
     layout: {
       areas: { main: { entries: { start: { x: 0 } }, exitX: SCREEN.width } },
       start: { area: "main", entry: "start" },
@@ -529,11 +534,5 @@ it("updates the DOM progress strip with the game area's bottom rect and current 
     zone: { area: "main", bird: { x: SCREEN.width / 4 - BIRD.width / 2 }, cleared: false },
   }) as { drawProgress(): void };
   scene.drawProgress();
-  expect(progress.place).toHaveBeenCalledExactlyOnceWith({
-    height: 4,
-    width: SCREEN.width,
-    x: 0,
-    y: SCREEN.height - 4,
-  });
-  expect(progress.update).toHaveBeenCalledExactlyOnceWith(0.25);
+  expect(drawProgress).toHaveBeenCalledExactlyOnceWith(0.25);
 });

@@ -1,4 +1,4 @@
-/* Logical geometry is shared with the canvas fallback, scaled by the play view's --ui-unit. */
+/* Logical geometry is scaled by the play view's --ui-unit. */
 .start-box {
   position: absolute;
   left: calc(var(--ui-unit) * var(--start-x) * 1px);
@@ -38,4 +38,23 @@
   --ui-frame-image: var(--ui-nav-bar-image);
   --ui-frame-slice: var(--ui-nav-bar-slice);
   --ui-frame-width: var(--ui-nav-bar-border);
+}
+
+/* The status line below the action row: cream on ink, centred, as wide as its text up to the
+   layout's box. It is out of flow, so showing it moves nothing, and empty it draws nothing. */
+.start-notice {
+  --start-notice-width: 0;
+  --start-notice-y: 0;
+
+  position: absolute;
+  top: calc(var(--ui-unit) * var(--start-notice-y) * 1px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(var(--ui-unit) * var(--start-notice-width) * 1px);
+  margin: 0;
+  translate: -50% 0;
+  background: var(--colour-ink);
+  color: var(--colour-cream);
+  text-align: center;
+  pointer-events: none;
 }

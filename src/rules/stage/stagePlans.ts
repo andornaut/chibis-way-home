@@ -1,23 +1,18 @@
-import type { RoomPlan, StageRecipe, ZoneMap, ZonePlan } from "../../data/types/index.ts";
-import {
-  assembleZoneAvoiding,
-  type Avoidance,
-  type AvoidEntries,
-  type ChunkLibrary,
-  type NothingFits,
-} from "./assemble.ts";
-import type { StageAssemblyContext } from "./assemblyContext.ts";
+import type { RoomPlan, ZoneMap, ZonePlan, ZoneRecipe } from "../../data/types/index.ts";
+import type { NothingFits } from "./assemble.ts";
+import type { ChunkLibrary, StageAssemblyContext } from "./assemblyContext.ts";
+import { assembleZoneAvoiding, type Avoidance, type AvoidEntries } from "./avoidance.ts";
 
 // What a stage plan is assembled from.
 export interface StageContext {
   readonly library: ChunkLibrary;
   readonly map: ZoneMap;
-  readonly recipes: Readonly<Record<string, StageRecipe>>;
+  readonly recipes: Readonly<Record<string, ZoneRecipe>>;
   readonly rooms?: Readonly<Record<string, RoomPlan>>;
 }
 
 // The stage to plan: a map node, which plays its zone's recipe, or a recipe by its key.
-export type StageTarget = { readonly node: string } | { readonly recipe: string };
+type StageTarget = { readonly node: string } | { readonly recipe: string };
 
 // One stage to plan: the middle chunks to avoid, as the zone's recent stage entries newest first,
 // the assembly seed and the target.
@@ -41,7 +36,7 @@ export interface PlannedStage {
 }
 
 // A stage request's outcome: its planned stage, or that nothing fits even with every pool whole.
-export type StagePlan = NothingFits | PlannedStage;
+type StagePlan = NothingFits | PlannedStage;
 
 // A planned outcome, or else the nothing-fits reason thrown, for a caller with nothing to degrade
 // to, such as the scene starting a stage the certified lists prove feasible.
@@ -106,9 +101,7 @@ export function planStage(context: StageContext, request: StageRequest): StagePl
     if (request.giftRoom !== null && rooms[request.giftRoom]?.grant === undefined) {
       throw new Error("Selected gift room grants no skill");
     }
-    const doors =
-      "sections" in recipe ? recipe.sections.flatMap((section) => section.doors) : recipe.doors;
-    const reservations = doors.filter(({ room }) => rooms[room]?.grant !== undefined);
+    const reservations = recipe.doors.filter(({ room }) => rooms[room]?.grant !== undefined);
     if (reservations.length !== 1 || reservations[0]!.count !== 1) {
       throw new Error("Stage requires exactly one nominated gift reservation");
     }

@@ -4,7 +4,7 @@ import {
 } from "./behaviourObservations.ts";
 import { type EvadeContext, type EvadeRun, evadeRun, type EvadeStart } from "./evade.ts";
 
-export interface ObservedEvadeRun {
+interface ObservedEvadeRun {
   readonly episodes: {
     readonly boss: BehaviourObservationReport;
     readonly free: BehaviourObservationReport;

@@ -2,7 +2,6 @@
 // static asset. The kit's securityHeadersPlugin adds the hashes of each page's inline <script>
 // and <style> blocks to its rule's policy, so this module names only the sources a page loads.
 import {
-  BITMAP_FONT_RULE,
   CLOUDFLARE_ANALYTICS_DIRECTIVES,
   GAME_FILE_RULES,
   type HeadersRule,
@@ -11,9 +10,9 @@ import {
   PLAY_PAGE_RULE,
 } from "@andornaut/game-kit/build/securityHeaders";
 
-// The kit's game file rules (common headers, the playable game, hashed output and its
-// /.game-kit/ transport files) and the bitmap font descriptors the game ships.
-export const FILE_RULES: readonly HeadersRule[] = [...GAME_FILE_RULES, BITMAP_FONT_RULE];
+// The kit's game file rules: common headers, the playable game, hashed output and its
+// /.game-kit/ transport files.
+export const FILE_RULES: readonly HeadersRule[] = GAME_FILE_RULES;
 
 // Each built HTML page must match exactly one of these, or the build fails: two matching
 // policies would join into one header and the browser would enforce both. Analytics are

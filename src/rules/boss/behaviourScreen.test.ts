@@ -11,9 +11,11 @@ import type { Archetype, BehaviourPlan, Rect } from "../../data/types/index.ts";
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
 import { screenBand, screenClamp } from "./behaviourScreen.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 const archetype: Archetype = {
   collision: "hazard",
@@ -128,4 +130,26 @@ it.each([
     expect(x).toBeLessThanOrEqual(band.high + EDGE);
   }
   expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(TILE - EDGE);
+});
+
+const WALK = DOG_BEHAVIOUR.wander!.walk!;
+const walkWander = (walk: typeof WALK): BehaviourPlan => ({
+  ...DOG_BEHAVIOUR,
+  wander: { ...DOG_BEHAVIOUR.wander!, walk },
+});
+function leashless(): BehaviourPlan {
+  const plan = { ...DOG_BEHAVIOUR };
+  delete (plan as { pursuit?: unknown }).pursuit;
+  return plan;
+}
+
+it.each([
+  { name: "without a pursuit leash", plan: leashless() },
+  { name: "with no speed", plan: walkWander({ ...WALK, speed: 0 }) },
+  {
+    name: "with no least distance",
+    plan: walkWander({ ...WALK, distance: { ...WALK.distance, min: 0 } }),
+  },
+])("rejects a walk wander $name at layout", ({ plan }) => {
+  expect(() => layoutBehaviour(TILE, plan)).toThrow("Invalid wander");
 });

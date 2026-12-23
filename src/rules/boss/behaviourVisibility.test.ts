@@ -6,7 +6,8 @@ import type { Archetype, BehaviourPlan } from "../../data/types/index.ts";
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 
 const archetype: Archetype = {
   collision: "hazard",

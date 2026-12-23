@@ -60,7 +60,9 @@ export interface BehaviourTraversalFrame {
 export interface BehaviourWorld {
   readonly observation?: BehaviourObservationContext;
   readonly targetedAttackWindow?: TargetedAttackWindow;
-  // Object-local decision streams; equal keys replay equal draws.
+  // Object-local decision streams; equal keys replay equal draws. Without them a scored
+  // decision, a chase relief draw and a pace pause throw, wander is skipped, a varied flight
+  // selection stays pending, and idle recovery tries only its fixed destinations, sorted.
   readonly decisions?: RandomStreams;
   readonly chunks?: AreaLayout["chunks"];
   readonly traversalFrame?: BehaviourTraversalFrame;
@@ -80,6 +82,26 @@ export interface BehaviourWorld {
 export type BehaviourGeometry = readonly Rect[] | BehaviourWorld;
 export function behaviourWorld(geometry: BehaviourGeometry): BehaviourWorld {
   return "solids" in geometry ? geometry : { solids: geometry };
+}
+
+// An object that never moves or changes: static, with no behaviour, orbit or reaction.
+export function fixedObject(object: ObjectLayout): boolean {
+  return (
+    object.motion.algorithm === "static" &&
+    !object.behaviour &&
+    !object.orbit &&
+    object.reaction.kind === "none"
+  );
+}
+
+// The box the object's whole frame sweeps on a straight leg between two points.
+export function sweptFrame(object: ObjectLayout, from: Point, to: Point): Rect {
+  return {
+    height: object.height + Math.abs(to.y - from.y),
+    width: object.width + Math.abs(to.x - from.x),
+    x: Math.min(from.x, to.x),
+    y: Math.min(from.y, to.y),
+  };
 }
 
 export interface BehaviourTrack {
@@ -270,12 +292,7 @@ export function flightContactApproach(
   for (let index = 1; index < points.length; index++) {
     const from = points[index - 1]!,
       to = points[index]!;
-    const sweep = {
-      height: object.height + Math.abs(to.y - from.y),
-      width: object.width + Math.abs(to.x - from.x),
-      x: Math.min(from.x, to.x),
-      y: Math.min(from.y, to.y),
-    };
+    const sweep = sweptFrame(object, from, to);
     if (
       (world.hazards ?? []).some(({ owner, rect }) => owner !== object && rectsOverlap(sweep, rect))
     ) {
@@ -384,12 +401,7 @@ export function overheadFlightRoute(
       }
       const from = points[index - 1]!;
       const axis = from.x === to.x ? "y" : "x";
-      const sweep = {
-        height: object.height + Math.abs(to.y - from.y),
-        width: object.width + Math.abs(to.x - from.x),
-        x: Math.min(from.x, to.x),
-        y: Math.min(from.y, to.y),
-      };
+      const sweep = sweptFrame(object, from, to);
       return (
         Math.abs(flightAxis(object, world, from, axis, to[axis]) - to[axis]) <= EDGE &&
         !(world.hazards ?? []).some(

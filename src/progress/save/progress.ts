@@ -60,7 +60,7 @@ export const PROGRESS_KEYS = {
   save: "chibis-way-home.save",
 } as const;
 
-// Common map fields are preserved by entry, introduction and completion writes and decoding.
+// Common map fields are preserved by entry, introduction and completion writes.
 export function mapProgressBase(progress: ProgressProfile) {
   return {
     activeSkill: progress.activeSkill,
@@ -138,155 +138,99 @@ function recentChunks(
   return kept;
 }
 
-// The progress save's format on map, zones and the chunk ids: a save that no longer fits the map
-// or zones (a renamed node, a path not built, a zone removed) is refused, and the player starts
-// from the beginning; unknown recent chunk ids are dropped.
-function giftProblem(map: ZoneMap, progress: Progress): string | undefined {
-  if (progress.giftVisit !== null && !isGiftVisit(map, progress.giftVisit)) {
-    return "the save has an invalid gift visit";
-  }
-  if (
-    !Array.isArray(progress.journeyGiftSkills) ||
-    !progress.journeyGiftSkills.every(isSkillId) ||
-    new Set(progress.journeyGiftSkills).size !== progress.journeyGiftSkills.length
-  ) {
-    return "the save has an invalid journey gift list";
-  }
-  return undefined;
+const RECENT_REASON = "the save's recent chunks are not lists of chunk ids";
+
+// Whether value lists each of its items once, all of them passing is.
+function isSet<T>(is: (item: unknown) => item is T, value: unknown): value is T[] {
+  return Array.isArray(value) && value.every(is) && new Set(value).size === value.length;
 }
 
+// Why the fields every progress has do not make a profile, or undefined when they do.
+function profileProblem(map: ZoneMap, stored: StoredObject): string | undefined {
+  const { activeSkill, giftVisit, skills } = stored;
+  if (typeof stored.allZonesUnlocked !== "boolean") {
+    return "the save does not say whether every zone is unlocked";
+  }
+  if (typeof stored.openingSeen !== "boolean") {
+    return "the save has no opening acknowledgement";
+  }
+  if (!isSet(isSeenTip, stored.seenTips)) {
+    return "the save has an invalid seen tip list";
+  }
+  if (!isSet(isSkillId, skills)) {
+    return "the save has an invalid skill list";
+  }
+  if (activeSkill !== null && (!isSkillId(activeSkill) || !skills.includes(activeSkill))) {
+    return "the save has an invalid active skill";
+  }
+  if (giftVisit !== null && !isGiftVisit(map, giftVisit)) {
+    return "the save has an invalid gift visit";
+  }
+  return isSet(isSkillId, stored.journeyGiftSkills)
+    ? undefined
+    : "the save has an invalid journey gift list";
+}
+
+// The progress save's format on map, zones and the chunk ids: a save that no longer fits the map
+// or zones (a renamed node, a path not built, a zone removed) is refused, and the player starts
+// from the beginning; unknown recent chunk ids are dropped. checked owns every rule, for a stored
+// save and a save to store alike.
 export function progressFormat(
   map: ZoneMap,
   zones: Readonly<Record<string, unknown>>,
   chunks: ReadonlySet<string>,
 ): SaveFormat<Progress> {
-  const checked = (progress: Progress): Checked<Progress> => {
-    const giftIssue = giftProblem(map, progress);
-    if (giftIssue !== undefined) {
-      return { ok: false, reason: giftIssue };
+  const mapProblem = (stored: StoredObject): string | undefined => {
+    const { completed, recent, seenZoneIntros, stand } = stored;
+    if (!isNames(completed)) {
+      return "the save's completed zones are not a list of map nodes";
+    }
+    if (typeof stand !== "string") {
+      return "the save does not say where he stands";
     }
     if (
-      !Array.isArray(progress.skills) ||
-      !progress.skills.every(isSkillId) ||
-      new Set(progress.skills).size !== progress.skills.length
+      !isSet((id): id is string => map.destinations.some((each) => each.id === id), seenZoneIntros)
     ) {
-      return { ok: false, reason: "the save has an invalid skill list" };
+      return "the save names invalid zone introductions";
     }
-    if (
-      progress.activeSkill !== null &&
-      (!isSkillId(progress.activeSkill) || !progress.skills.includes(progress.activeSkill))
-    ) {
-      return { ok: false, reason: "the save has an invalid active skill" };
+    if (recent !== undefined && recentChunks(map, chunks, recent) === undefined) {
+      return RECENT_REASON;
     }
-    if (typeof progress.allZonesUnlocked !== "boolean") {
-      return { ok: false, reason: "the save does not say whether every zone is unlocked" };
+    return progressProblem(map, zones, stored.allZonesUnlocked === true, completed, stand);
+  };
+  const checked = (stored: StoredObject): Checked<Progress> => {
+    if (stored.at !== "beginning" && stored.at !== "map") {
+      return { ok: false, reason: "the save does not say where he is" };
     }
-    if (typeof progress.openingSeen !== "boolean") {
-      return { ok: false, reason: "the save has no opening acknowledgement" };
-    }
-    if (
-      !Array.isArray(progress.seenTips) ||
-      !progress.seenTips.every(isSeenTip) ||
-      new Set(progress.seenTips).size !== progress.seenTips.length
-    ) {
-      return { ok: false, reason: "the save has an invalid seen tip list" };
-    }
-    if (progress.at === "beginning") {
-      return { ok: true, value: progress };
-    }
-    const seen = progress.seenZoneIntros;
-    if (
-      new Set(seen).size !== seen.length ||
-      seen.some((id) => !map.destinations.some((destination) => destination.id === id))
-    ) {
-      return { ok: false, reason: "the save names invalid zone introductions" };
-    }
-    if (progress.recent !== undefined && recentChunks(map, chunks, progress.recent) === undefined) {
-      return { ok: false, reason: "the save's recent chunks are not lists of chunk ids" };
-    }
-    const problem = progressProblem(
-      map,
-      zones,
-      progress.allZonesUnlocked,
-      progress.completed,
-      progress.stand,
-    );
-    return problem === undefined ? { ok: true, value: progress } : { ok: false, reason: problem };
+    const problem =
+      profileProblem(map, stored) ?? (stored.at === "map" ? mapProblem(stored) : undefined);
+    return problem === undefined
+      ? { ok: true, value: stored as unknown as Progress }
+      : { ok: false, reason: problem };
   };
   return {
-    decode: ({
-      activeSkill,
-      allZonesUnlocked,
-      at,
-      completed,
-      giftVisit,
-      journeyGiftSkills,
-      openingSeen,
-      recent,
-      seenTips,
-      seenZoneIntros,
-      skills,
-      stand,
-    }: StoredObject): Checked<Progress> => {
-      if (typeof allZonesUnlocked !== "boolean") {
-        return { ok: false, reason: "the save does not say whether every zone is unlocked" };
-      }
-      if (typeof openingSeen !== "boolean") {
-        return { ok: false, reason: "the save has no opening acknowledgement" };
-      }
-      if (!Array.isArray(seenTips) || !seenTips.every(isSeenTip)) {
-        return { ok: false, reason: "the save has no valid seen tip list" };
-      }
-      if (!Array.isArray(skills) || !skills.every(isSkillId)) {
-        return { ok: false, reason: "the save has no valid skill list" };
-      }
-      if (giftVisit !== null && !isGiftVisit(map, giftVisit)) {
-        return { ok: false, reason: "the save has no valid gift visit" };
-      }
-      if (!Array.isArray(journeyGiftSkills) || !journeyGiftSkills.every(isSkillId)) {
-        return { ok: false, reason: "the save has no valid journey gift list" };
-      }
-      if (activeSkill !== null && !isSkillId(activeSkill)) {
-        return { ok: false, reason: "the save has no valid active skill" };
-      }
-      if (at === "beginning") {
-        return checked({
-          activeSkill,
-          allZonesUnlocked,
-          at,
-          giftVisit,
-          journeyGiftSkills,
-          openingSeen,
-          seenTips,
-          skills,
-        });
-      }
-      if (at !== "map") {
-        return { ok: false, reason: "the save does not say where he is" };
-      }
-      if (!isNames(completed)) {
-        return { ok: false, reason: "the save's completed zones are not a list of map nodes" };
-      }
-      if (typeof stand !== "string") {
-        return { ok: false, reason: "the save does not say where he stands" };
-      }
-      if (!isNames(seenZoneIntros)) {
-        return { ok: false, reason: "the save has no zone introduction list" };
+    // The stored fields in the order progress keeps them, a beginning without the map's.
+    decode: (stored: StoredObject): Checked<Progress> => {
+      const { completed, recent, seenZoneIntros, stand } = stored;
+      const profile = {
+        activeSkill: stored.activeSkill,
+        allZonesUnlocked: stored.allZonesUnlocked,
+        at: stored.at,
+        giftVisit: stored.giftVisit,
+        journeyGiftSkills: stored.journeyGiftSkills,
+        openingSeen: stored.openingSeen,
+        seenTips: stored.seenTips,
+        skills: stored.skills,
+      };
+      if (stored.at !== "map") {
+        return checked(profile);
       }
       const kept = recent === undefined ? {} : recentChunks(map, chunks, recent);
       if (kept === undefined) {
-        return { ok: false, reason: "the save's recent chunks are not lists of chunk ids" };
+        return { ok: false, reason: RECENT_REASON };
       }
       return checked({
-        ...mapProgressBase({
-          activeSkill,
-          allZonesUnlocked,
-          giftVisit,
-          journeyGiftSkills,
-          openingSeen,
-          seenTips,
-          skills,
-        }),
+        ...profile,
         completed,
         ...(Object.keys(kept).length > 0 && { recent: kept }),
         seenZoneIntros,
@@ -294,7 +238,7 @@ export function progressFormat(
       });
     },
     encode: (progress: Progress): Checked<StoredObject> => {
-      const valid = checked(progress);
+      const valid = checked({ ...progress });
       return valid.ok ? { ok: true, value: { ...valid.value } } : valid;
     },
     fresh: () => BEGINNING,

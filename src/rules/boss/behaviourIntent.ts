@@ -2,7 +2,7 @@ import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { collisionCandidates } from "../../core/index.ts";
 import type { ObjectLayout, Point, Rect } from "../../data/types/index.ts";
-import type { BehaviourWorld } from "./behaviourReach.ts";
+import { type BehaviourWorld, fixedObject } from "./behaviourReach.ts";
 
 export interface PursuitIntentState {
   readonly target: Rect;
@@ -64,11 +64,7 @@ export function safeIntentHover(
     if (rectsOverlap(body, rect)) {
       return true;
     }
-    const dynamic =
-      owner.orbit !== undefined ||
-      owner.behaviour !== undefined ||
-      owner.motion.algorithm !== "static" ||
-      owner.reaction.kind !== "none";
+    const dynamic = !fixedObject(owner);
     const future = dynamic ? boundsAt?.(frame.timeSeconds + seconds) : rect;
     return !future || !Object.values(future).every(Number.isFinite) || rectsOverlap(body, future);
   });

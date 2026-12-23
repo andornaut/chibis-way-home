@@ -6,10 +6,8 @@ import type {
   ChunkPool,
   FilledSlot,
   Instance,
-  OrderedZoneRecipe,
   PlacedChunk,
   SlotKind,
-  StageRecipe,
   TerrainRect,
   TilePoint,
   ZonePlan,
@@ -32,10 +30,8 @@ import {
   type RunSearch,
   useChunk,
 } from "./runSearch.ts";
-import { bindGiftSlots, slotFills, validateGiftReservation } from "./slotGiftBinding.ts";
+import { bindGiftSlots, slotFills } from "./slotGiftBinding.ts";
 import { applyStageGeometry, chunkRows, validRows } from "./stageGeometry.ts";
-
-export type { ChunkLibrary } from "./assemblyContext.ts";
 
 // A stage's assembled plan.
 export interface PlannedAssembly {
@@ -49,7 +45,7 @@ export interface NothingFits {
   readonly reason: string;
 }
 
-export type StageAssembly = NothingFits | PlannedAssembly;
+type StageAssembly = NothingFits | PlannedAssembly;
 
 const nothingFits = (reason: string): NothingFits => ({ outcome: "nothing-fits", reason });
 const planned = (plan: ZonePlan): PlannedAssembly => ({ outcome: "planned", plan });
@@ -63,7 +59,7 @@ export function themesOf(chunk: ChunkPlan): readonly string[] {
   return typeof chunk.theme === "string" ? [chunk.theme] : chunk.theme;
 }
 
-function chunkOf(library: ChunkLibrary, id: string): ChunkPlan {
+export function chunkOf(library: ChunkLibrary, id: string): ChunkPlan {
   const chunk = library.chunks[id];
   if (!chunk) {
     throw new Error(`No chunk ${id}`);
@@ -71,7 +67,7 @@ function chunkOf(library: ChunkLibrary, id: string): ChunkPlan {
   return chunk;
 }
 
-// Authored pools retain their order; implicit flat pools retain the legacy sorted theme order.
+// Authored pools retain their order; an implicit flat pool is its theme's chunks sorted by id.
 // An implicit pool never holds an arena.
 export function recipeChunkPool(library: ChunkLibrary, recipe: ZoneRecipe): ChunkPool {
   const arenas = new Set(Object.values(library.arenas ?? {}));
@@ -170,19 +166,6 @@ function drawWeights(
   );
 }
 
-// The chunks in an order drawn from random, each placed ahead of another as likely as its
-// draw weight is to the other's (weighted sampling without replacement).
-function weightedOrder(
-  random: Random,
-  weights: ReadonlyMap<string, number>,
-  ids: readonly string[],
-): string[] {
-  return ids
-    .map((id) => ({ id, key: random() ** (1 / weights.get(id)!) }))
-    .sort((a, b) => b.key - a.key)
-    .map(({ id }) => id);
-}
-
 export function difficultyWeightProblems(
   library: ChunkLibrary,
   recipe: Pick<ZoneRecipe, "difficulty" | "difficultyWeights">,
@@ -258,29 +241,13 @@ function minimumEncounterGap(
 const quietAfter = (minimum: number, quietChunks: number, encounters: number) =>
   encounters === 0 ? Math.min(minimum, quietChunks + 1) : 0;
 
-function encounterFits(
-  library: ChunkLibrary,
-  remaining: number | undefined,
-  previous: string | undefined,
-  id: string,
-): boolean {
-  if (remaining === undefined) {
-    return true;
-  }
-  const count = chunkOf(library, id).encounters;
-  return (
-    count <= remaining &&
-    (count === 0 || previous === undefined || chunkOf(library, previous).encounters === 0)
-  );
-}
-
 // The exact search's bounds: the most limited chunks in its pool and the most nodes it visits
 // before it gives way to the class search. Its key holds every limited chunk's uses, so its
 // states grow with their number. Then the nodes the class search visits before it fails loudly
 // rather than exhaust memory.
-export const EXACT_LIMITED_CHUNKS = 32;
-export const EXACT_NODE_LIMIT = 1_000_000;
-export const SEARCH_NODE_LIMIT = 2_000_000;
+const EXACT_LIMITED_CHUNKS = 32;
+const EXACT_NODE_LIMIT = 400_000;
+const SEARCH_NODE_LIMIT = 2_000_000;
 
 // The exact search's answer when its pool or its nodes exceed its bounds.
 const EXCEEDED = "exceeded";
@@ -300,7 +267,7 @@ export function runLoops(library: ChunkLibrary, start: string, run: readonly str
 // whose seams join, never the same chunk twice in a row, each chunk at most its maxPerZone
 // times, within the difficulty band, with slots enough for the recipe's events and doors,
 // and the whole zone within the recipe's length. It aims for a length drawn from the seed, tries
-// the chunks in a seeded weighted order (as weightedOrder), and backtracks when stuck. Undefined
+// the chunks in a seeded weighted order (candidateOrder), and backtracks when stuck. Undefined
 // when none exists.
 //
 // The exact search remembers a failed state by its last chunk and every limited chunk's uses,
@@ -607,7 +574,11 @@ function seededRun(
       return run;
     }
     const fallback = attempt(false);
-    return fallback === EXCEEDED ? undefined : fallback;
+    if (fallback === EXCEEDED) {
+      // Only the exact search answers EXCEEDED; a spent budget is unknown, never "nothing fits".
+      throw new Error(`Class search of ${recipe.start} to ${recipe.finish} answered ${EXCEEDED}`);
+    }
+    return fallback;
   };
   const run = search(undefined);
   const { loopCap } = recipe;
@@ -855,367 +826,6 @@ export function zonePlanOf(
   };
 }
 
-// Section length includes its global caps and at least one generated chunk.
-export function orderedRecipeProblems(library: ChunkLibrary, recipe: OrderedZoneRecipe): string[] {
-  const problems: string[] = [];
-  if (recipe.sections.length === 0) {
-    return ["ordered stage has no sections"];
-  }
-  if (
-    new Set(recipe.sections.map(({ id }) => id)).size !== recipe.sections.length ||
-    recipe.sections.some(({ id }) => id.length === 0)
-  ) {
-    problems.push("section ids must be unique and nonempty");
-  }
-  for (const id of [recipe.start, recipe.finish]) {
-    if (!library.chunks[id]) {
-      problems.push(`no chunk ${id}`);
-    }
-  }
-  const first = recipe.sections[0];
-  const last = recipe.sections.at(-1);
-  for (const [id, section] of [
-    [recipe.start, first],
-    [recipe.finish, last],
-  ] as const) {
-    const cap = library.chunks[id];
-    if (
-      cap &&
-      section &&
-      (!Number.isInteger(cap.cols) ||
-        cap.cols < library.rules.cols.min ||
-        cap.cols > library.rules.cols.max ||
-        !themesOf(cap).includes(section.theme) ||
-        chunkRows(library, cap) !== (section.rows ?? library.rows))
-    ) {
-      problems.push(`invalid cap ${id} for section ${section.id}`);
-    }
-  }
-  for (const [index, section] of recipe.sections.entries()) {
-    if (!validRows(section.rows ?? library.rows)) {
-      problems.push(`invalid height for section ${section.id}`);
-    }
-    if (!library.themes[section.theme]) {
-      problems.push(`no theme ${section.theme}`);
-    }
-    problems.push(
-      ...chunkPoolProblems(
-        library,
-        {
-          finish: recipe.finish,
-          ...(section.rows !== undefined && { rows: section.rows }),
-          start: recipe.start,
-          theme: section.theme,
-        },
-        section.chunks,
-      ),
-    );
-    if (
-      !Number.isSafeInteger(section.length.min) ||
-      !Number.isSafeInteger(section.length.max) ||
-      section.length.min <= 0 ||
-      section.length.min > section.length.max
-    ) {
-      problems.push(`invalid length for section ${section.id}`);
-    }
-    problems.push(
-      ...difficultyWeightProblems(
-        library,
-        section,
-        section.chunks.filter((id) => library.chunks[id] !== undefined),
-      ),
-    );
-    const widths = section.chunks.flatMap((id) => {
-      const chunk = library.chunks[id];
-      return chunk &&
-        themesOf(chunk).includes(section.theme) &&
-        chunk.difficulty >= section.difficulty.min &&
-        chunk.difficulty <= section.difficulty.max &&
-        (section.difficultyWeights?.[chunk.difficulty] ?? 1) > 0
-        ? [chunk.cols]
-        : [];
-    });
-    const capWidth =
-      (index === 0 ? (library.chunks[recipe.start]?.cols ?? 0) : 0) +
-      (index === recipe.sections.length - 1 ? (library.chunks[recipe.finish]?.cols ?? 0) : 0);
-    if (widths.length > 0 && section.length.min < capWidth + Math.min(...widths)) {
-      problems.push(`length for section ${section.id} must include its caps and a generated chunk`);
-    }
-    if (!Number.isInteger(section.spawnCol) || section.spawnCol <= 1) {
-      problems.push(`invalid spawn column for section ${section.id}`);
-    }
-    if (
-      !Number.isInteger(section.difficulty.min) ||
-      !Number.isInteger(section.difficulty.max) ||
-      section.difficulty.min < 1 ||
-      section.difficulty.max > 5 ||
-      section.difficulty.min > section.difficulty.max
-    ) {
-      problems.push(`invalid difficulty for section ${section.id}`);
-    }
-    for (const { count } of [...section.doors, ...section.events]) {
-      if (!Number.isInteger(count) || count < 0) {
-        problems.push(`invalid fill count for section ${section.id}`);
-      }
-    }
-  }
-  return problems;
-}
-
-function assembleOrdered(
-  library: StageAssemblyContext,
-  seed: number,
-  key: string,
-  recipe: OrderedZoneRecipe,
-): StageAssembly {
-  const problems = orderedRecipeProblems(library, recipe);
-  if (problems.length > 0) {
-    throw new Error(problems.join("; "));
-  }
-  const start = chunkOf(library, recipe.start);
-  const finish = chunkOf(library, recipe.finish);
-  const first = recipe.sections[0];
-  const last = recipe.sections.at(-1);
-  if (
-    !first ||
-    !last ||
-    !themesOf(start).includes(first.theme) ||
-    !themesOf(finish).includes(last.theme)
-  ) {
-    throw new Error("Stage caps do not match their section themes");
-  }
-  const counts = new Map<string, number>();
-  for (const id of [recipe.start, recipe.finish]) {
-    counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
-  if ([...counts].some(([id, count]) => count > (chunkOf(library, id).maxPerZone ?? Infinity))) {
-    throw new Error("Stage caps exceed maxPerZone");
-  }
-  const pools = recipe.sections.map((section) => eligibleChunks(library, section, section.chunks));
-  const weights = recipe.sections.map((section, index) =>
-    drawWeights(library, section.difficultyWeights, pools[index]!),
-  );
-  const quota = encounterQuota(library, recipe.encounters, [
-    recipe.start,
-    recipe.finish,
-    ...pools.flat(),
-  ]);
-  const minimumGap = minimumEncounterGap(library, recipe.minEncounterGap, [
-    recipe.start,
-    recipe.finish,
-    ...pools.flat(),
-  ]);
-  const remaining = quota === undefined ? undefined : quota - start.encounters - finish.encounters;
-  const selected: (readonly string[])[] = [];
-  const failed = new Set<string>();
-  const limited = [...new Set(recipe.sections.flatMap((section) => section.chunks))]
-    .filter((id) => chunkOf(library, id).maxPerZone !== undefined)
-    .sort();
-  const randoms = recipe.sections.map((section) =>
-    randomStream(seed, `section:${key}:${section.id}`),
-  );
-  const targets = recipe.sections.map((section) =>
-    randomInt(
-      randomStream(seed, `length:${key}:${section.id}`),
-      section.length.min,
-      section.length.max + 1,
-    ),
-  );
-  const choose = (
-    quietChunks: number,
-    index: number,
-    previous: string | undefined,
-    remaining: number | undefined,
-  ): boolean => {
-    const section = recipe.sections[index];
-    if (!section) {
-      return remaining === undefined || remaining === 0;
-    }
-    const cap = index === 0 ? start : undefined;
-    const end = index === recipe.sections.length - 1 ? finish : undefined;
-    const needDoors = wanted(section.doors);
-    const needEvents = wanted(section.events);
-    const search = (
-      quietChunks: number,
-      ids: readonly string[],
-      width: number,
-      doors: number,
-      events: number,
-      remaining: number | undefined,
-    ): boolean => {
-      const prev = ids.at(-1) ?? (cap ? recipe.start : previous);
-      const seam =
-        ids.length > 0 || cap !== undefined ? chunkOf(library, prev ?? "").exit.row : undefined;
-      const state = [
-        index,
-        width,
-        prev ?? "",
-        Math.min(doors, needDoors),
-        Math.min(events, needEvents),
-        ...(remaining === undefined
-          ? []
-          : [remaining, prev !== undefined && chunkOf(library, prev).encounters > 0]),
-        ...(minimumGap > 0 ? [quietChunks] : []),
-        ...limited.map((id) => counts.get(id) ?? 0),
-      ].join(":");
-      if (failed.has(state)) {
-        return false;
-      }
-      const total = width + (end?.cols ?? 0);
-      const finishSection = () => {
-        if (
-          ids.length === 0 ||
-          total < section.length.min ||
-          total > section.length.max ||
-          (end !== undefined && seam !== end.entry.row) ||
-          (end !== undefined && end.encounters > 0 && quietChunks < minimumGap) ||
-          (end !== undefined &&
-            remaining !== undefined &&
-            (remaining !== 0 || !encounterFits(library, finish.encounters, prev, recipe.finish))) ||
-          doors + (end ? slotCount(end, "door") : 0) < needDoors ||
-          events + (end ? slotCount(end, "event") : 0) < needEvents
-        ) {
-          return false;
-        }
-        selected[index] = ids;
-        return choose(quietChunks, index + 1, ids.at(-1), remaining);
-      };
-      if (total >= (targets[index] ?? section.length.min) && finishSection()) {
-        return true;
-      }
-      const next = (pools[index] ?? []).filter((id) => {
-        const chunk = chunkOf(library, id);
-        return (
-          id !== prev &&
-          encounterFits(library, remaining, prev, id) &&
-          (chunk.encounters === 0 || quietChunks >= minimumGap) &&
-          (seam === undefined || chunk.entry.row === seam) &&
-          (counts.get(id) ?? 0) < (chunk.maxPerZone ?? Infinity) &&
-          width + chunk.cols + (end?.cols ?? 0) <= section.length.max &&
-          (ids.length > 0 || cap !== undefined || section.spawnCol < chunk.cols)
-        );
-      });
-      for (const id of weightedOrder(randoms[index]!, weights[index]!, next)) {
-        const chunk = chunkOf(library, id);
-        const count = counts.get(id) ?? 0;
-        counts.set(id, count + 1);
-        if (
-          search(
-            quietAfter(minimumGap, quietChunks, chunk.encounters),
-            [...ids, id],
-            width + chunk.cols,
-            doors + slotCount(chunk, "door"),
-            events + slotCount(chunk, "event"),
-            remaining === undefined ? undefined : remaining - chunk.encounters,
-          )
-        ) {
-          return true;
-        }
-        counts.set(id, count);
-      }
-      if (total < (targets[index] ?? section.length.min) && finishSection()) {
-        return true;
-      }
-      failed.add(state);
-      return false;
-    };
-    return search(
-      quietChunks,
-      [],
-      cap?.cols ?? 0,
-      cap ? slotCount(cap, "door") : 0,
-      cap ? slotCount(cap, "event") : 0,
-      remaining,
-    );
-  };
-  if (
-    (remaining !== undefined && remaining < 0) ||
-    !choose(start.encounters > 0 ? 0 : minimumGap, 0, undefined, remaining)
-  ) {
-    return nothingFits(`No ordered assembly of stage ${key} fits its section pools and lengths`);
-  }
-  const order = recipe.sections.map(({ id }) => id);
-  const areas = Object.fromEntries(
-    recipe.sections.map((section, index) => {
-      const middle = selected[index];
-      if (!middle || middle.length === 0) {
-        throw new Error(`No selected chunk for ${section.id}`);
-      }
-      const ids = [
-        ...(index === 0 ? [recipe.start] : []),
-        ...middle,
-        ...(index === order.length - 1 ? [recipe.finish] : []),
-      ];
-      const single = applyStageGeometry(
-        section,
-        zonePlanOf(
-          library,
-          randomStream(seed, `slots:${key}:${section.id}`),
-          slotFills(library.giftBinding, section),
-          section.theme,
-          section.spawnCol,
-          ids,
-        ),
-      ).areas[ASSEMBLED_AREA];
-      if (!single) {
-        throw new Error(`No assembled section ${section.id}`);
-      }
-      const previous = order[index - 1];
-      const next = order[index + 1];
-      const marker = (side: "left" | "right"): Instance => {
-        const instance = bindElement(library.themes[section.theme]?.bindings ?? {}, {
-          character: "",
-          col: 0,
-          role: recipe.transitionRoles[side],
-          row: 0,
-        });
-        const character = library.characters[instance.character];
-        if (
-          !character ||
-          character.cols > library.rules.footing ||
-          character.rows > library.rules.headroom
-        ) {
-          throw new Error(`Transition marker ${instance.character} exceeds safe seam dimensions`);
-        }
-        const row =
-          side === "left"
-            ? chunkOf(library, ids[0] ?? "").entry.row
-            : chunkOf(library, ids.at(-1) ?? "").exit.row;
-        return {
-          ...instance,
-          col: side === "left" ? 0 : single.cols - character.cols,
-          row: row - character.rows,
-        };
-      };
-      return [
-        section.id,
-        {
-          ...single,
-          entries: {
-            ...single.entries,
-            return: { col: single.cols - 2, row: chunkOf(library, ids.at(-1) ?? "").exit.row },
-          },
-          objects: [
-            ...single.objects,
-            ...(previous !== undefined ? [marker("left")] : []),
-            ...(next !== undefined ? [marker("right")] : []),
-          ],
-          walkLinks: {
-            ...(previous !== undefined ? { left: { area: previous, entry: "return" } } : {}),
-            ...(next !== undefined ? { right: { area: next, entry: START_ENTRY } } : {}),
-          },
-        },
-      ];
-    }),
-  );
-  return planned(
-    applyStageGeometry(
-      { ...(recipe.stageExit && { stageExit: recipe.stageExit }) },
-      { areaOrder: order, areas, start: { area: order[0] ?? "", entry: START_ENTRY } },
-    ),
-  );
-}
-
 // The zone key's recipe assembled for a seed: its start chunk, a seeded run of its
 // theme's chunks (searchRun), and its finish chunk, with the recipe's events and doors in
 // seeded slots, or that nothing fits. The same seed always gives the same outcome.
@@ -1223,22 +833,8 @@ export function assembleStage(
   library: StageAssemblyContext,
   seed: number,
   key: string,
-  recipe: StageRecipe,
+  recipe: ZoneRecipe,
 ): StageAssembly {
-  validateGiftReservation(library.giftBinding, recipe);
-  if ("sections" in recipe) {
-    const themes = Object.fromEntries(recipe.sections.map(({ id, theme }) => [id, theme]));
-    const ordered = assembleOrdered(library, seed, key, recipe);
-    return ordered.outcome === "nothing-fits"
-      ? ordered
-      : planned(
-          withRoomBuildings(
-            library,
-            themes,
-            withBackgroundSections(library, seed, key, themes, ordered.plan),
-          ),
-        );
-  }
   if (recipe.chunks !== undefined) {
     const problems = chunkPoolProblems(library, recipe, recipe.chunks);
     if (problems.length > 0) {
@@ -1297,184 +893,4 @@ export function assembleStage(
       withBackgroundSections(library, seed, key, themes, applyStageGeometry(recipe, zone)),
     ),
   );
-}
-
-// The seam steps every run of the zone key's recipe takes, each as its sources: the pool chunks
-// able to make it, in pool order. Judged on seam rows alone. A run is a walk over seam rows from
-// the start's exit row to the finish's entry row, each chunk one step from its entry row to its
-// exit row. A stage with an arena also walks to the arena's entry row, through one of its
-// approach predecessors when it names them, and on from the arena's exit row. A step is required
-// when such a walk exists with its chunks and none without them, such as each step of a single
-// loop of rows and the chain that reaches an arena's approach. Its sources are those of its
-// chunks that alone restore a walk: all of them, or only the approach predecessors where the step
-// leads into the arena. Lengths, slots, encounters and maxPerZone are ignored, so every run
-// holds a source of every step named. The cost is one pass over the pool for each step and each
-// chunk of a required one.
-export function requiredSteps(
-  library: ChunkLibrary,
-  key: string,
-  recipe: ZoneRecipe,
-): readonly (readonly string[])[] {
-  const arenaId = library.arenas?.[key];
-  const arena = arenaId === undefined ? undefined : chunkOf(library, arenaId);
-  const predecessors = recipe.arenaApproach?.predecessors;
-  const start = chunkOf(library, recipe.start);
-  const finish = chunkOf(library, recipe.finish);
-  // An arena's run draws only chunks without encounters (arenaRun).
-  const steps = eligibleChunks(library, recipe, recipeChunkPool(library, recipe)).flatMap((id) => {
-    const { encounters, entry, exit } = chunkOf(library, id);
-    return arena !== undefined && (id === arenaId || encounters > 0)
-      ? []
-      : [{ entryRow: entry.row, exitRow: exit.row, id }];
-  });
-  type Step = (typeof steps)[number];
-  // Whether the caps alone make a run: they join and fill the least length.
-  const bare =
-    recipe.start !== recipe.finish &&
-    start.exit.row === finish.entry.row &&
-    start.cols + finish.cols >= recipe.length.min - (arena?.cols ?? 0);
-  // The rows a walk from row reaches, or with backward the rows a walk reaches row from.
-  const reach = (walk: readonly Step[], backward: boolean, row: number) => {
-    const rows = new Set([row]);
-    for (let grew = true; grew;) {
-      grew = false;
-      for (const { entryRow, exitRow } of walk) {
-        const [from, to] = backward ? [exitRow, entryRow] : [entryRow, exitRow];
-        if (rows.has(from) && !rows.has(to)) {
-          rows.add(to);
-          grew = true;
-        }
-      }
-    }
-    return rows;
-  };
-  const fits = (walk: readonly Step[]) => {
-    const fromStart = reach(walk, false, start.exit.row);
-    const toFinish = reach(walk, true, finish.entry.row);
-    if (
-      !bare &&
-      !walk.some(({ entryRow, exitRow }) => fromStart.has(entryRow) && toFinish.has(exitRow))
-    ) {
-      return false;
-    }
-    if (arena === undefined) {
-      return true;
-    }
-    return (
-      toFinish.has(arena.exit.row) &&
-      (predecessors === undefined
-        ? fromStart.has(arena.entry.row)
-        : walk.some(
-            ({ entryRow, exitRow, id }) =>
-              predecessors.includes(id) && fromStart.has(entryRow) && exitRow === arena.entry.row,
-          ))
-    );
-  };
-  if (!fits(steps)) {
-    return [];
-  }
-  const sharing = new Map<string, Step[]>();
-  for (const step of steps) {
-    const rows = `${step.entryRow}>${step.exitRow}`;
-    sharing.set(rows, [...(sharing.get(rows) ?? []), step]);
-  }
-  return [...sharing.values()].flatMap((members) => {
-    const others = steps.filter((step) => !members.includes(step));
-    if (fits(others)) {
-      return [];
-    }
-    const sources = members.filter((member) => fits([...others, member])).map(({ id }) => id);
-    return sources.length > 0 ? [sources] : [];
-  });
-}
-
-// The avoided chunks the narrowed pool of the zone key's recipe keeps: for each required step
-// (requiredSteps) whose every source is avoided, the source avoided least recently, which is the
-// one whose newest entry is oldest, the lowest id among equals.
-function keptSources(
-  library: ChunkLibrary,
-  avoid: AvoidEntries,
-  key: string,
-  recipe: ZoneRecipe,
-): ReadonlySet<string> {
-  // The index of the newest entry that names each avoided chunk.
-  const newest = new Map<string, number>();
-  for (const [index, entry] of avoid.entries()) {
-    for (const id of entry) {
-      if (!newest.has(id)) {
-        newest.set(id, index);
-      }
-    }
-  }
-  const kept = new Set<string>();
-  for (const sources of requiredSteps(library, key, recipe)) {
-    if (sources.every((id) => newest.has(id))) {
-      kept.add(
-        sources.reduce((oldest, id) => {
-          const order = newest.get(id)! - newest.get(oldest)!;
-          return order > 0 || (order === 0 && id < oldest) ? id : oldest;
-        }),
-      );
-    }
-  }
-  return kept;
-}
-
-// Whether a stage's avoided chunks were left out of its plan ("honoured"), or no assembly fitted
-// without them and every pool was used whole ("fallback").
-export type Avoidance = "fallback" | "honoured";
-
-// The chunks to avoid: the middle chunk ids of a zone's recent stage entries, one list an entry,
-// newest first.
-export type AvoidEntries = readonly (readonly string[])[];
-
-// A zone assembled with chunks to avoid, or that nothing fits even with every pool whole.
-export type AvoidingAssembly = NothingFits | (PlannedAssembly & { readonly avoidance: Avoidance });
-
-// assembleStage, first with the avoided chunks left out of every middle pool, then, when no
-// assembly fits without them, with every pool whole. Where every source of a step a flat recipe
-// cannot do without is avoided, the pool keeps the one avoided least recently (keptSources), so
-// a step with one source always keeps it and a step with several takes them in turn. An ordered
-// stage's section pools keep none. Deterministic in (seed, avoid). Recency across stages passes
-// the zone's recent stage entries; no entry, or none that names a chunk, assembles as
-// assembleStage and counts as honoured. Only the outcome that nothing fits falls back: a narrowed
-// pool that is no valid pool, or nothing fitting the narrowed pools. Errors are thrown on.
-export function assembleZoneAvoiding(
-  library: StageAssemblyContext,
-  avoid: AvoidEntries,
-  seed: number,
-  key: string,
-  recipe: StageRecipe,
-): AvoidingAssembly {
-  const avoided = new Set(avoid.flat());
-  const whole = (avoidance: Avoidance): AvoidingAssembly => {
-    const assembly = assembleStage(library, seed, key, recipe);
-    return assembly.outcome === "planned" ? { ...assembly, avoidance } : assembly;
-  };
-  if (avoided.size === 0) {
-    return whole("honoured");
-  }
-  let narrowed: StageRecipe;
-  let valid: boolean;
-  if ("sections" in recipe) {
-    narrowed = {
-      ...recipe,
-      sections: recipe.sections.map((section) => ({
-        ...section,
-        chunks: section.chunks.filter((id) => !avoided.has(id)),
-      })),
-    };
-    valid = orderedRecipeProblems(library, narrowed).length === 0;
-  } else {
-    const kept = keptSources(library, avoid, key, recipe);
-    const chunks = recipeChunkPool(library, recipe).filter(
-      (id) => !avoided.has(id) || kept.has(id),
-    );
-    narrowed = { ...recipe, chunks };
-    valid = chunks.length > 0;
-  }
-  const honoured = valid ? assembleStage(library, seed, key, narrowed) : undefined;
-  return honoured?.outcome === "planned"
-    ? { ...honoured, avoidance: "honoured" }
-    : whole("fallback");
 }

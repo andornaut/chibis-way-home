@@ -4,21 +4,20 @@ import type {
   ChunkPlan,
   ChunkRules,
   Instance,
-  StageRecipe,
   TileRect,
+  ZoneRecipe,
 } from "../../data/types/index.ts";
 import { sceneryParallax, worldScenery } from "../../stage/index.ts";
 import { orbitBounds, resolveOrbits } from "../bird/index.ts";
 import { unacquiredBehaviourNodes } from "../boss/index.ts";
 import { arenaApproachPolicyProblems } from "./arenaApproaches.ts";
 import {
-  type ChunkLibrary,
   chunkPoolProblems,
   difficultyWeightProblems,
-  orderedRecipeProblems,
   recipeChunkPool,
   themesOf,
 } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
 import { bindElement } from "./elementBinding.ts";
 import { chunkRows, validRows } from "./stageGeometry.ts";
 import { type Catalogue, objectLayout } from "./tiles.ts";
@@ -206,6 +205,49 @@ export function seamRuleProblems(
   return problems;
 }
 
+// Why a chunk's scenery instance breaks the scenery rules, if it does: it must not orbit, must be
+// static parallax or autonomous world motion, and finite playback must be plain linear or hop
+// travel.
+function sceneryProblems(catalogue: Catalogue, instance: Instance): string[] {
+  if (instance.orbit !== undefined) {
+    return [`scenery ${instance.character} cannot orbit another object`];
+  }
+  const problems: string[] = [];
+  try {
+    // Canonical checks need no visual metadata; the renderer validates sprite art and contact.
+    const physical = { ...instance };
+    delete physical.skin;
+    const object = {
+      ...objectLayout(1, catalogue, {}, undefined, {}, physical),
+      scenerySource: "chunk" as const,
+    };
+    if (!sceneryParallax(object) && !worldScenery(object)) {
+      problems.push(
+        `scenery ${instance.character} requires static parallax or autonomous world motion`,
+      );
+    }
+    if (
+      object.motion.playback !== undefined &&
+      (!["linear", "hop"].includes(object.motion.algorithm) ||
+        object.phase !== 0 ||
+        object.motion.pause !== 0 ||
+        object.motion.distance <= 0 ||
+        object.motion.speed <= 0 ||
+        !Number.isFinite(object.motion.distance) ||
+        !Number.isFinite(object.motion.speed))
+    ) {
+      problems.push(
+        `scenery ${instance.character} requires finite linear/hop travel with zero phase/pause`,
+      );
+    }
+  } catch (error) {
+    problems.push(
+      `scenery ${instance.character}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return problems;
+}
+
 // Why a chunk breaks the chunk rules, if it does: its width, its seams' rows and the seam rule
 // at each, its themes and its terrain's looks in each, every placed thing a real character
 // inside it, its slots inside it with unique ids, and a positive weight and
@@ -297,42 +339,7 @@ export function chunkProblems(
       }
     }
     for (const instance of variant.scenery ?? []) {
-      if (instance.orbit !== undefined) {
-        problems.push(`scenery ${instance.character} cannot orbit another object`);
-        continue;
-      }
-      try {
-        // Canonical checks need no visual metadata; the renderer validates sprite art and contact.
-        const physical = { ...instance };
-        delete physical.skin;
-        const object = {
-          ...objectLayout(1, catalogue, {}, undefined, {}, physical),
-          scenerySource: "chunk" as const,
-        };
-        if (!sceneryParallax(object) && !worldScenery(object)) {
-          problems.push(
-            `scenery ${instance.character} requires static parallax or autonomous world motion`,
-          );
-        }
-        if (
-          object.motion.playback !== undefined &&
-          (!["linear", "hop"].includes(object.motion.algorithm) ||
-            object.phase !== 0 ||
-            object.motion.pause !== 0 ||
-            object.motion.distance <= 0 ||
-            object.motion.speed <= 0 ||
-            !Number.isFinite(object.motion.distance) ||
-            !Number.isFinite(object.motion.speed))
-        ) {
-          problems.push(
-            `scenery ${instance.character} requires finite linear/hop travel with zero phase/pause`,
-          );
-        }
-      } catch (error) {
-        problems.push(
-          `scenery ${instance.character}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
+      problems.push(...sceneryProblems(catalogue, instance));
     }
     // The seam rule reads each placed thing's character.
     if (resolved) {
@@ -390,10 +397,7 @@ export function chunkProblems(
 // exist, both chunks are drawn in its theme, its length range holds them, and its counts are
 // whole numbers, and its difficulty is an ordered band from 1 to 5. Whether any assembly fits
 // is assembleStage's to find.
-export function recipeProblems(library: ChunkLibrary, recipe: StageRecipe): string[] {
-  if ("sections" in recipe) {
-    return orderedRecipeProblems(library, recipe);
-  }
+export function recipeProblems(library: ChunkLibrary, recipe: ZoneRecipe): string[] {
   const problems: string[] =
     recipe.arenaApproach === undefined ? [] : arenaApproachPolicyProblems(recipe.arenaApproach);
   const rows = recipe.rows ?? library.rows;

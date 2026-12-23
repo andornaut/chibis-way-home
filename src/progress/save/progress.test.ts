@@ -2,6 +2,7 @@ import { encodeSave, loadSave } from "@andornaut/game-kit/runtime/save/versioned
 import { describe, expect, it } from "vitest";
 
 import { ZONE_MAP } from "../../data/map.ts";
+import { RECENT_STAGES } from "../../data/stageProgress.ts";
 import { TEXT } from "../../data/text.ts";
 import type { MapNode, ZoneMap } from "../../data/types/index.ts";
 import { RECIPES } from "../../data/zones.ts";
@@ -165,6 +166,54 @@ describe("progressFormat", () => {
     ["a power-up tip without its skill", stored({ at: "beginning", seenTips: ["powerUp"] })],
     ["a power-up tip of an unknown skill", stored({ at: "beginning", seenTips: ["powerUp:fly"] })],
     ["a skill on another tip", stored({ at: "beginning", seenTips: ["doors:dash"] })],
+    ["no place", stored({})],
+    ["seen tips that are not a list", stored({ at: "beginning", seenTips: "doors" })],
+    ["skills that are not a list", stored({ at: "beginning", skills: "dash" })],
+    ["a gift visit that is not a record", stored({ at: "beginning", giftVisit: 3 })],
+    [
+      "a fractional gift seed",
+      stored({ at: "beginning", giftVisit: { seed: 1.5, zone: "test-zone" } }),
+    ],
+    [
+      "a gift seed past 32 bits",
+      stored({ at: "beginning", giftVisit: { seed: 2 ** 32, zone: "test-zone" } }),
+    ],
+    ["missing journey gifts", stored({ at: "beginning", journeyGiftSkills: undefined })],
+    ["an unknown journey gift", stored({ at: "beginning", journeyGiftSkills: ["fly"] })],
+    [
+      "an invalid zone unlock on the map",
+      stored({ allZonesUnlocked: 1, at: "map", completed: [], stand: "start" }),
+    ],
+    [
+      "a duplicate skill on the map",
+      stored({ at: "map", completed: [], skills: ["dash", "dash"], stand: "start" }),
+    ],
+    ["a stand that is not a name", stored({ at: "map", completed: [], stand: 3 })],
+    [
+      "an introduction that is not a name",
+      stored({ at: "map", completed: [], seenZoneIntros: [3], stand: "start" }),
+    ],
+    [
+      "recent chunks that are not a record",
+      stored({ at: "map", completed: [], recent: ["a"], stand: "start" }),
+    ],
+    [
+      "recent chunks of an unknown zone",
+      stored({ at: "map", completed: [], recent: { missing: [] }, stand: "start" }),
+    ],
+    [
+      "recent chunks that are not lists of names",
+      stored({ at: "map", completed: [], recent: { "test-zone": [[3]] }, stand: "start" }),
+    ],
+    [
+      "more recent entries than are kept",
+      stored({
+        at: "map",
+        completed: [],
+        recent: { "test-zone": Array.from({ length: RECENT_STAGES + 1 }, () => []) },
+        stand: "start",
+      }),
+    ],
     ["not JSON", "{not json"],
     ["no version", JSON.stringify({ at: "map", completed: [], stand: "start" })],
     ["version 1", stored({ at: "map", route: ["start"] }, 1)],
@@ -215,8 +264,36 @@ describe("progressFormat", () => {
     expect(loadSave(FORMAT, raw)).toMatchObject({ save: BEGINNING, status: "newer" });
   });
 
-  it("refuses to store a stand that is not open", () => {
-    expect(encodeSave(FORMAT, at("built")).ok).toBe(false);
+  it.each<[string, object]>([
+    ["a stand that is not open", at("built")],
+    ["a completed zone named twice", at("start", ["start", "start"])],
+    ["a completed zone not open", at("start", ["built"])],
+    ["a duplicate skill", { ...BEGINNING, skills: ["dash", "dash"] }],
+    ["an unknown skill", { ...BEGINNING, skills: ["fly"] }],
+    ["an unowned active skill", { ...BEGINNING, activeSkill: "dash" }],
+    ["a duplicate seen tip", { ...BEGINNING, seenTips: ["doors", "doors"] }],
+    ["a duplicate journey gift", { ...BEGINNING, journeyGiftSkills: ["dash", "dash"] }],
+    ["an unknown gift zone", { ...BEGINNING, giftVisit: { seed: 1, zone: "missing" } }],
+    ["an unknown introduction", { ...at("start"), seenZoneIntros: ["unknown"] }],
+    ["a duplicate introduction", { ...at("start"), seenZoneIntros: ["test-zone", "test-zone"] }],
+    ["recent chunks of an unknown zone", { ...at("start"), recent: { missing: [] } }],
+  ])("refuses to store %s", (_, progress) => {
+    expect(encodeSave(FORMAT, progress as Progress).ok).toBe(false);
+  });
+
+  it("drops a beginning's map fields, unknown recent chunk ids and an empty recent record", () => {
+    const format = progressFormat(MAP, ZONE_KEYS, new Set(["known"]));
+    const map = { at: "map", completed: [], stand: "start" };
+    expect(
+      loadSave(format, stored({ at: "beginning", completed: ["start"], stand: "built" })),
+    ).toEqual({ save: BEGINNING, status: "loaded" });
+    expect(
+      loadSave(format, stored({ ...map, recent: { "test-zone": [["known", "gone"]] } })),
+    ).toEqual({ save: { ...at("start"), recent: { "test-zone": [["known"]] } }, status: "loaded" });
+    expect(loadSave(format, stored({ ...map, recent: {} }))).toEqual({
+      save: at("start"),
+      status: "loaded",
+    });
   });
 
   it("takes the game's map start, nothing completed, as a place to stand", () => {

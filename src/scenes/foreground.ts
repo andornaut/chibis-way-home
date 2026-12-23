@@ -93,7 +93,7 @@ export function registerSceneForeground(scene: Scene, root: HTMLElement): () => 
 }
 
 // The world owns bare keys; an actual focused HUD control owns discrete UI aliases.
-export function preserveGameplayKey(root: HTMLElement, event: KeyboardEvent): boolean {
+function preserveGameplayKey(root: HTMLElement, event: KeyboardEvent): boolean {
   const document = root.ownerDocument;
   const host = document.getElementById("game");
   return (

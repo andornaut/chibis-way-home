@@ -10,17 +10,26 @@ import {
   type TraversalResult,
   type TraversalSafety,
   type TraversalState,
-  type TraversalStepResult,
 } from "@andornaut/game-kit/runtime/terrain/traversal";
 
 import { collisionCandidates, EDGE, STEP_SECONDS } from "../../core/index.ts";
 import { BEHAVIOUR_TRAVERSAL_SEARCH } from "../../data/behaviours.ts";
 import type { BehaviourMotion, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { recordBehaviourWork } from "./behaviourObserver.ts";
-import type { BehaviourPlatformFrame, BehaviourWorld } from "./behaviourReach.ts";
+import { type BehaviourPlatformFrame, type BehaviourWorld, fixedObject } from "./behaviourReach.ts";
+import { hitboxBody } from "./behaviourTrack.ts";
+import {
+  ascentWaypoint,
+  intersects,
+  preferredAscentInputs,
+  preferredDescentInputs,
+  supportedWaypoint,
+  traversalGoal,
+  type TraversalSupport,
+  waypointInputs,
+} from "./behaviourTraversalGoals.ts";
 import { timedHazardSafe } from "./timedHazard.ts";
 
-export type TraversalSupport = ObjectLayout | Rect;
 export interface BehaviourTraversalState {
   readonly preparation?: {
     readonly startedAtSeconds: number;
@@ -35,9 +44,9 @@ export interface BehaviourTraversalState {
   readonly geometry: string;
   readonly status: TraversalResult<TraversalSupport>["status"];
 }
-type GroundMotion = Extract<BehaviourMotion, { mode: "ground" }>;
+export type GroundMotion = Extract<BehaviourMotion, { mode: "ground" }>;
 
-function observeTraversalWork(
+export function observeTraversalWork(
   world: BehaviourWorld,
   result: TraversalResult<TraversalSupport>,
 ): void {
@@ -47,12 +56,6 @@ function observeTraversalWork(
     recordBehaviourWork(observation, "traversal_states", result.work.states);
     recordBehaviourWork(observation, "traversal_steps", result.work.steps);
   }
-}
-
-function intersects(a: Rect, b: Rect): boolean {
-  return (
-    a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y
-  );
 }
 
 interface PlatformProjection {
@@ -115,11 +118,7 @@ export function traversalContext(
     object.origin.x + distance + object.width,
   );
   return {
-    body: {
-      height: object.hitbox?.height ?? object.height,
-      offset: { x: object.hitbox?.x ?? 0, y: object.hitbox?.y ?? 0 },
-      width: object.hitbox?.width ?? object.width,
-    },
+    body: hitboxBody(object),
     bounds: { ...frame.bounds, width: right - left, x: left },
     dtSeconds: seconds,
     epsilon: EDGE,
@@ -181,10 +180,7 @@ export function traversalContext(
           (timedContacts
             ? timedContacts(time, time + dt) === undefined
             : time > frame.timeSeconds &&
-              (owner.orbit !== undefined ||
-                owner.behaviour !== undefined ||
-                owner.motion.algorithm !== "static" ||
-                owner.reaction.kind !== "none") &&
+              !fixedObject(owner) &&
               (() => {
                 const bounds = boundsAt?.(time + dt);
                 return (
@@ -213,425 +209,6 @@ export function traversalContext(
       };
     },
   };
-}
-
-interface SupportSpan {
-  readonly left: number;
-  readonly right: number;
-}
-// Static terrain shares collisionCandidates' immutable array and rectangle contract.
-const SUPPORT_SPANS = new WeakMap<readonly Rect[], Map<number, ReadonlyMap<Rect, SupportSpan>>>();
-
-function staticSupportSpan(solids: readonly Rect[], support: Rect): SupportSpan {
-  let heights = SUPPORT_SPANS.get(solids);
-  if (!heights) {
-    heights = new Map();
-    SUPPORT_SPANS.set(solids, heights);
-  }
-  const cached = heights.get(support.y);
-  if (cached) {
-    return cached.get(support) ?? { left: support.x, right: support.x + support.width };
-  }
-  const spans = new Map<Rect, SupportSpan>();
-  let span: { left: number; right: number } | undefined;
-  for (const rect of solids
-    .filter((rect) => Math.abs(rect.y - support.y) <= EDGE)
-    .sort((a, b) => a.x - b.x)) {
-    if (!span || rect.x > span.right + EDGE) {
-      span = { left: rect.x, right: rect.x + rect.width };
-    } else {
-      span.right = Math.max(span.right, rect.x + rect.width);
-    }
-    spans.set(rect, span);
-  }
-  heights.set(support.y, spans);
-  return spans.get(support) ?? { left: support.x, right: support.x + support.width };
-}
-
-function stationaryPlatforms(world: BehaviourWorld): readonly Rect[] {
-  return (world.platforms ?? [])
-    .filter(
-      ({ owner }) =>
-        owner.motion.algorithm === "static" &&
-        !owner.behaviour &&
-        !owner.orbit &&
-        owner.reaction.kind === "none",
-    )
-    .map(({ rect }) => rect);
-}
-
-function stationarySupport(
-  world: BehaviourWorld,
-  supportId: TraversalSupport | undefined,
-): Rect | undefined {
-  return (
-    world.solids.find((rect) => rect === supportId) ??
-    (world.platforms ?? []).find(
-      ({ owner, rect }) => owner === supportId && stationaryPlatforms(world).includes(rect),
-    )?.rect
-  );
-}
-
-function supportedSpan(world: BehaviourWorld, support: Rect): SupportSpan {
-  let span = world.solids.includes(support)
-    ? staticSupportSpan(world.solids, support)
-    : { left: support.x, right: support.x + support.width };
-  const stationary = stationaryPlatforms(world);
-  if (
-    (!world.solids.includes(support) && !stationary.includes(support)) ||
-    !stationary.some(
-      (rect) =>
-        Math.abs(rect.y - support.y) <= EDGE &&
-        rect.x <= span.right + EDGE &&
-        rect.x + rect.width >= span.left - EDGE,
-    )
-  ) {
-    return span;
-  }
-  const surfaces = [...world.solids, ...stationary].filter(
-    (rect) => Math.abs(rect.y - support.y) <= EDGE,
-  );
-  let expanded = true;
-  while (expanded) {
-    expanded = false;
-    for (const rect of surfaces) {
-      if (rect.x <= span.right + EDGE && rect.x + rect.width >= span.left - EDGE) {
-        const left = Math.min(span.left, rect.x);
-        const right = Math.max(span.right, rect.x + rect.width);
-        expanded ||= left !== span.left || right !== span.right;
-        span = { left, right };
-      }
-    }
-  }
-  return span;
-}
-
-// The target envelope contains the native collision body on actual support.
-export function traversalGoal(
-  world: BehaviourWorld,
-  object: ObjectLayout,
-  at: Point,
-  target: Rect,
-): Rect | undefined {
-  const floor = target.y + target.height;
-  const supports = [
-    ...collisionCandidates(world.solids, { ...target, height: Infinity }),
-    ...(world.platforms ?? []).filter(({ owner }) => owner !== object).map(({ rect }) => rect),
-  ]
-    .filter(
-      (rect) =>
-        rect.y >= floor - EDGE &&
-        rect.x <= target.x + target.width &&
-        rect.x + rect.width >= target.x,
-    )
-    .sort((a, b) => a.y - b.y);
-  const support = supports[0];
-  if (!support) {
-    return undefined;
-  }
-  const span = supportedSpan(world, support);
-  const width = object.hitbox?.width ?? object.width;
-  const height = object.hitbox?.height ?? object.height;
-  const left = at.x + (object.hitbox?.x ?? 0);
-  const rightward = target.x + target.width / 2 >= left + width / 2;
-  const x = rightward ? Math.max(span.left, left + width) : span.left;
-  const right = rightward ? span.right : Math.min(span.right, left);
-  return right - x < width
-    ? undefined
-    : {
-        height: height + 2 * EDGE,
-        width: right - x,
-        x,
-        y: support.y - height - EDGE,
-      };
-}
-
-export function preferredDescentInputs(
-  world: BehaviourWorld,
-  context: TraversalContext<TraversalSupport>,
-  request: TraversalRequest<TraversalSupport>,
-  direct: TraversalStepResult<TraversalSupport>,
-): readonly TraversalCommand[] | undefined {
-  const { goal, start } = request;
-  if (!start.grounded || direct.status !== "ok" || direct.state.grounded) {
-    return undefined;
-  }
-  const support = stationarySupport(world, start.supportId);
-  if (!support) {
-    return undefined;
-  }
-  const { body, epsilon } = context;
-  const departure = supportedSpan(world, support);
-  const left = start.x + body.offset.x;
-  const right = left + body.width;
-  const foot = start.y + body.offset.y + body.height;
-  if (
-    Math.abs(foot - support.y) > epsilon ||
-    left < departure.left - epsilon ||
-    right > departure.right + epsilon
-  ) {
-    return undefined;
-  }
-  const move = Math.sign(direct.state.x - start.x);
-  if (
-    (move !== -1 && move !== 1) ||
-    (move === 1 ? goal.x < right - epsilon : goal.x + goal.width > left + epsilon)
-  ) {
-    return undefined;
-  }
-  const landing = world.solids.find(
-    (rect) =>
-      rect.y > foot + epsilon &&
-      Math.abs(rect.y - (goal.y + goal.height - epsilon)) <= epsilon &&
-      Math.abs(move === 1 ? rect.x - departure.right : rect.x + rect.width - departure.left) <=
-        epsilon,
-  );
-  const span = landing && staticSupportSpan(world.solids, landing);
-  return span &&
-    goal.x >= span.left - epsilon &&
-    goal.x + goal.width <= span.right + epsilon &&
-    Math.abs(move === 1 ? span.left - departure.right : span.right - departure.left) <= epsilon
-    ? waypointInputs(context, request, move)
-    : undefined;
-}
-
-const fixedOwner = (owner: ObjectLayout) =>
-  owner.motion.algorithm === "static" &&
-  !owner.behaviour &&
-  !owner.orbit &&
-  owner.reaction.kind === "none";
-
-// The highest face of the nearest wall ahead that one jump can clear: touching the body, or
-// beyond a fixed hazard strip along its floor within one jump's horizontal reach.
-function wallAhead(
-  world: BehaviourWorld,
-  context: TraversalContext<TraversalSupport>,
-  start: TraversalState<TraversalSupport>,
-  move: -1 | 1,
-): Rect | undefined {
-  const { body, epsilon, profile } = context;
-  const left = start.x + body.offset.x;
-  const right = left + body.width;
-  const top = start.y + body.offset.y;
-  const foot = top + body.height;
-  const maximumRise = (profile.jumpSpeed * profile.jumpSpeed) / (2 * profile.gravity);
-  const reach = (profile.walkSpeed * 2 * profile.jumpSpeed) / profile.gravity;
-  const gap = (rect: Rect) => (move === 1 ? rect.x - right : left - rect.x - rect.width);
-  // Whether a fixed hazard lies on the floor between the body and the face.
-  const hazardStrip = (rect: Rect) => {
-    const strip = {
-      height: 2 * epsilon,
-      width: gap(rect),
-      x: move === 1 ? right : rect.x + rect.width,
-      y: foot - epsilon,
-    };
-    return (world.hazards ?? []).some(
-      ({ owner, rect: hazard, timedContacts }) =>
-        !timedContacts && fixedOwner(owner) && intersects(hazard, strip),
-    );
-  };
-  const faces = world.solids.filter(
-    (rect) =>
-      gap(rect) >= -epsilon &&
-      (gap(rect) <= epsilon || (gap(rect) <= reach && hazardStrip(rect))) &&
-      rect.y < foot - epsilon &&
-      rect.y + rect.height > top + epsilon,
-  );
-  const nearest = Math.min(...faces.map(gap));
-  const wall = faces.filter((rect) => gap(rect) <= nearest + epsilon).sort((a, b) => a.y - b.y)[0];
-  return wall && foot - wall.y <= maximumRise ? wall : undefined;
-}
-
-// A touching wall can require an ascent before the final landing corridor gets nearer.
-// These commands are suggestions; the native search charges and validates every step.
-export function preferredAscentInputs(
-  world: BehaviourWorld,
-  context: TraversalContext<TraversalSupport>,
-  request: TraversalRequest<TraversalSupport>,
-): readonly TraversalCommand[] | undefined {
-  const { goal, start } = request;
-  if (!start.grounded) {
-    return undefined;
-  }
-  const { body, epsilon, profile } = context;
-  const left = start.x + body.offset.x;
-  const right = left + body.width;
-  const top = start.y + body.offset.y;
-  const foot = top + body.height;
-  const move = goal.x >= right - epsilon ? 1 : goal.x + goal.width <= left + epsilon ? -1 : 0;
-  if (move === 0) {
-    return undefined;
-  }
-  const maximumRise = (profile.jumpSpeed * profile.jumpSpeed) / (2 * profile.gravity);
-  // An upper landing can intercept the straight jump before its lower goal corridor.
-  // Leave that route to the independent search without charging an unsuitable preference.
-  const intercepted = [...world.solids, ...(world.platforms ?? []).map(({ rect }) => rect)].some(
-    (rect) =>
-      rect.x < goal.x + goal.width &&
-      rect.x + rect.width > goal.x &&
-      rect.y >= foot - maximumRise - epsilon &&
-      rect.y < goal.y + body.height - epsilon,
-  );
-  if (intercepted) {
-    return undefined;
-  }
-  if (wallAhead(world, context, request.start, move)) {
-    return Array.from({ length: request.horizonSteps }, (_, index) => ({
-      jump: index === 0,
-      move,
-    }));
-  }
-  const support = stationarySupport(world, start.supportId);
-  if (!support || Math.abs(foot - support.y) > epsilon) {
-    return undefined;
-  }
-  const departure = supportedSpan(world, support);
-  if (left < departure.left - epsilon || right > departure.right + epsilon) {
-    return undefined;
-  }
-  const landingFloor = goal.y + goal.height - epsilon;
-  const bridge = stationaryPlatforms(world).find((rect) => {
-    const rise = foot - rect.y;
-    if (
-      rise <= epsilon ||
-      rise > maximumRise ||
-      Math.abs(rect.y - landingFloor) > epsilon ||
-      Math.abs(move === 1 ? rect.x - departure.right : rect.x + rect.width - departure.left) >
-        epsilon
-    ) {
-      return false;
-    }
-    const span = supportedSpan(world, rect);
-    return goal.x >= span.left - epsilon && goal.x + goal.width <= span.right + epsilon;
-  });
-  return bridge ? waypointInputs(context, request, move, true) : undefined;
-}
-
-// Routes can require several supported landings within separate native horizons.
-function supportedWaypoint(
-  world: BehaviourWorld,
-  context: TraversalContext<TraversalSupport>,
-  direct: TraversalStepResult<TraversalSupport>,
-  start: TraversalState<TraversalSupport>,
-  goal: Rect,
-): { readonly goal: Rect; readonly jump: boolean } | undefined {
-  if (!start.grounded || direct.status !== "ok" || direct.state.grounded) {
-    return undefined;
-  }
-  const support = stationarySupport(world, start.supportId);
-  if (!support) {
-    return undefined;
-  }
-  const { body, epsilon } = context;
-  const departure = supportedSpan(world, support);
-  const left = start.x + body.offset.x;
-  const right = left + body.width;
-  const foot = start.y + body.offset.y + body.height;
-  const move = Math.sign(direct.state.x - start.x);
-  if (
-    (move !== -1 && move !== 1) ||
-    Math.abs(foot - support.y) > epsilon ||
-    left < departure.left - epsilon ||
-    right > departure.right + epsilon ||
-    (move === 1 ? goal.x < right - epsilon : goal.x + goal.width > left + epsilon)
-  ) {
-    return undefined;
-  }
-  const landing = world.solids
-    .filter(
-      (rect) =>
-        rect.y > foot + epsilon &&
-        rect.y <= goal.y + goal.height + epsilon &&
-        Math.abs(move === 1 ? rect.x - departure.right : rect.x + rect.width - departure.left) <=
-          epsilon,
-    )
-    .sort((a, b) => a.y - b.y)[0];
-  const maximumRise =
-    (context.profile.jumpSpeed * context.profile.jumpSpeed) / (2 * context.profile.gravity);
-  const upper =
-    !landing &&
-    stationaryPlatforms(world)
-      .filter((rect) => {
-        const rise = foot - rect.y;
-        return (
-          rise > epsilon &&
-          rise <= maximumRise &&
-          Math.abs(move === 1 ? rect.x - departure.right : rect.x + rect.width - departure.left) <=
-            epsilon
-        );
-      })
-      .sort((a, b) => b.y - a.y)[0];
-  const next = landing ?? upper;
-  if (!next) {
-    return undefined;
-  }
-  const span = supportedSpan(world, next);
-  const sameLanding = goal.x >= span.left - epsilon && goal.x + goal.width <= span.right + epsilon;
-  if (span.right - span.left < body.width || (!upper && sameLanding)) {
-    return undefined;
-  }
-  return {
-    goal:
-      upper && sameLanding
-        ? goal
-        : {
-            height: body.height + 2 * epsilon,
-            width: span.right - span.left,
-            x: span.left,
-            y: next.y - body.height - epsilon,
-          },
-    jump: Boolean(upper),
-  };
-}
-
-// A clearable wall's top surface stages a climb whose whole route exceeds one native horizon.
-function ascentWaypoint(
-  world: BehaviourWorld,
-  context: TraversalContext<TraversalSupport>,
-  start: TraversalState<TraversalSupport>,
-  goal: Rect,
-): Rect | undefined {
-  if (!start.grounded) {
-    return undefined;
-  }
-  const { body, epsilon } = context;
-  const left = start.x + body.offset.x;
-  const right = left + body.width;
-  const move = goal.x >= right - epsilon ? 1 : goal.x + goal.width <= left + epsilon ? -1 : 0;
-  if (move === 0) {
-    return undefined;
-  }
-  const wall = wallAhead(world, context, start, move);
-  if (!wall) {
-    return undefined;
-  }
-  const span = supportedSpan(world, wall);
-  const sameLanding = goal.x >= span.left - epsilon && goal.x + goal.width <= span.right + epsilon;
-  return span.right - span.left < body.width || sameLanding
-    ? undefined
-    : {
-        height: body.height + 2 * epsilon,
-        width: span.right - span.left,
-        x: span.left,
-        y: wall.y - body.height - epsilon,
-      };
-}
-
-function waypointInputs(
-  context: TraversalContext<TraversalSupport>,
-  request: TraversalRequest<TraversalSupport>,
-  move: -1 | 1,
-  jump = false,
-): readonly TraversalCommand[] {
-  const { body, dtSeconds, epsilon, profile } = context;
-  const left = request.start.x + body.offset.x;
-  const distance =
-    move === 1 ? request.goal.x + request.goal.width - left - body.width : left - request.goal.x;
-  const steps = Math.max(0, Math.floor((distance + epsilon) / (profile.walkSpeed * dtSeconds)));
-  return Array.from({ length: request.horizonSteps }, (_, index) => ({
-    jump: jump && index === 0,
-    move: index < steps ? move : 0,
-  }));
 }
 
 function originSegments(
@@ -694,6 +271,18 @@ export function supportFall(
   };
 }
 
+// One step's advance. `failed` reports that this step's proof of a map leg (its search or its
+// re-proof after takeoff preparation) found no route. `consumed` counts the witness commands the
+// found takeoff covers when it lands before the witness ends, so the rest continues as the next
+// leg.
+export interface TraversalAdvance {
+  readonly at: Point;
+  readonly consumed?: number;
+  readonly failed?: boolean;
+  readonly segments?: readonly TraversalSafety[];
+  readonly traversal?: BehaviourTraversalState;
+}
+
 export function advanceTraversal(
   world: BehaviourWorld,
   object: ObjectLayout,
@@ -702,11 +291,7 @@ export function advanceTraversal(
   prior: BehaviourTraversalState | undefined,
   at: Point,
   target: Rect,
-): {
-  readonly at: Point;
-  readonly segments?: readonly TraversalSafety[];
-  readonly traversal?: BehaviourTraversalState;
-} {
+): TraversalAdvance {
   return advanceTraversalStep(
     world,
     object,
@@ -727,7 +312,7 @@ export function advanceTraversalTo(
   prior: BehaviourTraversalState,
   goal: Rect,
   at: Point,
-) {
+): TraversalAdvance {
   return advanceTraversalStep(world, object, motion, seconds, prior, () => goal, at, goal);
 }
 
@@ -788,9 +373,6 @@ function legPrefix(
   };
 }
 
-// `failed` reports that this step's proof of the leg (its search or its re-proof after takeoff
-// preparation) found no route. `consumed` counts the witness commands the found takeoff covers
-// when it lands before the witness ends, so the rest continues as the next leg.
 export function advanceTraversalLeg(
   world: BehaviourWorld,
   object: ObjectLayout,
@@ -799,7 +381,7 @@ export function advanceTraversalLeg(
   prior: BehaviourTraversalState | undefined,
   leg: TraversalLeg,
   at: Point,
-) {
+): TraversalAdvance {
   return advanceTraversalStep(
     world,
     object,
@@ -813,6 +395,105 @@ export function advanceTraversalLeg(
   );
 }
 
+// A takeoff preparation in progress: hold on the support until the wait ends, then prove the
+// takeoff again and launch. A lost support or failed proof drops the prepared inputs.
+function advancePreparation(
+  world: BehaviourWorld,
+  object: ObjectLayout,
+  context: TraversalContext<TraversalSupport>,
+  frame: NonNullable<BehaviourWorld["traversalFrame"]>,
+  seconds: number,
+  prior: BehaviourTraversalState,
+  physical: BehaviourTraversalState["physical"],
+  at: Point,
+  leg: TraversalLeg | undefined,
+): TraversalAdvance {
+  const preparation = prior.preparation!;
+  const previous = { ...prior };
+  delete (previous as { preparation?: unknown }).preparation;
+  const waited = stepTraversal(
+    context,
+    { jump: false, move: 0, timeSeconds: frame.timeSeconds },
+    physical,
+  );
+  const hold = (state: BehaviourTraversalState) => ({
+    at: waited.status === "ok" ? waited.state : at,
+    ...(waited.status === "ok" && {
+      segments: originSegments(object, context.body.offset, waited.segments),
+    }),
+    traversal: { ...state, physical: waited.status === "ok" ? waited.state : physical },
+  });
+  if (
+    waited.status !== "ok" ||
+    !waited.state.grounded ||
+    waited.state.supportId !== preparation.supportId
+  ) {
+    return hold({
+      ...previous,
+      inputs: [],
+      status: waited.status === "geometry-unavailable" ? "geometry-unavailable" : previous.status,
+    });
+  }
+  if (preparation.remainingSeconds > EDGE) {
+    return hold({
+      ...previous,
+      preparation: {
+        ...preparation,
+        remainingSeconds: Math.max(0, preparation.remainingSeconds - seconds),
+      },
+    });
+  }
+  // The tell's wait invalidates timed mover predictions; prove the prepared takeoff again now.
+  const searchContext = { ...context, dtSeconds: STEP_SECONDS };
+  const prefix = leg?.commands.length
+    ? legPrefix(searchContext, frame.timeSeconds, physical, leg)
+    : undefined;
+  const request: TraversalRequest<TraversalSupport> = {
+    ...BEHAVIOUR_TRAVERSAL_SEARCH.budget,
+    goal: prior.target,
+    start: physical,
+    timeSeconds: frame.timeSeconds,
+  };
+  const preferredInputs = prefix
+    ? prefix.commands
+    : preferredAscentInputs(world, searchContext, request);
+  const proof = findTraversal(searchContext, {
+    ...request,
+    ...(preferredInputs && { preferredInputs }),
+  });
+  observeTraversalWork(world, proof);
+  const launch = proof.status === "found" ? proof.inputs[0] : undefined;
+  if (!launch?.jump || launch.move !== preparation.move) {
+    return {
+      ...hold({
+        ...previous,
+        inputs: proof.status === "found" ? proof.inputs : [],
+        status: proof.status,
+      }),
+      failed: true,
+    };
+  }
+  const advanced = stepTraversal(context, { ...launch, timeSeconds: frame.timeSeconds }, physical);
+  if (advanced.status !== "ok") {
+    return hold({
+      ...previous,
+      inputs: [],
+      status: advanced.status === "geometry-unavailable" ? "geometry-unavailable" : previous.status,
+    });
+  }
+  return {
+    at: advanced.state,
+    ...(prefix && prefix.consumed < leg!.commands.length && { consumed: prefix.consumed }),
+    segments: originSegments(object, context.body.offset, advanced.segments),
+    traversal: {
+      ...previous,
+      inputs: proof.status === "found" ? proof.inputs.slice(1) : [],
+      physical: advanced.state,
+      status: "found" as const,
+    },
+  };
+}
+
 function advanceTraversalStep(
   world: BehaviourWorld,
   object: ObjectLayout,
@@ -823,13 +504,7 @@ function advanceTraversalStep(
   at: Point,
   target: Rect,
   leg?: TraversalLeg,
-): {
-  readonly at: Point;
-  readonly consumed?: number;
-  readonly failed?: boolean;
-  readonly segments?: readonly TraversalSafety[];
-  readonly traversal?: BehaviourTraversalState;
-} {
+): TraversalAdvance {
   const context = traversalContext(world, seconds, object, motion);
   const frame = world.traversalFrame;
   if (!context || !frame) {
@@ -845,95 +520,7 @@ function advanceTraversalStep(
           ...at,
         };
   if (prior?.preparation) {
-    const preparation = prior.preparation;
-    const previous = { ...prior };
-    delete (previous as { preparation?: unknown }).preparation;
-    const waited = stepTraversal(
-      context,
-      { jump: false, move: 0, timeSeconds: frame.timeSeconds },
-      physical,
-    );
-    const hold = (state: BehaviourTraversalState) => ({
-      at: waited.status === "ok" ? waited.state : at,
-      ...(waited.status === "ok" && {
-        segments: originSegments(object, context.body.offset, waited.segments),
-      }),
-      traversal: { ...state, physical: waited.status === "ok" ? waited.state : physical },
-    });
-    if (
-      waited.status !== "ok" ||
-      !waited.state.grounded ||
-      waited.state.supportId !== preparation.supportId
-    ) {
-      return hold({
-        ...previous,
-        inputs: [],
-        status: waited.status === "geometry-unavailable" ? "geometry-unavailable" : previous.status,
-      });
-    }
-    if (preparation.remainingSeconds > EDGE) {
-      return hold({
-        ...previous,
-        preparation: {
-          ...preparation,
-          remainingSeconds: Math.max(0, preparation.remainingSeconds - seconds),
-        },
-      });
-    }
-    // The tell's wait invalidates timed mover predictions; prove the prepared takeoff again now.
-    const searchContext = { ...context, dtSeconds: STEP_SECONDS };
-    const prefix = leg?.commands.length
-      ? legPrefix(searchContext, frame.timeSeconds, physical, leg)
-      : undefined;
-    const request: TraversalRequest<TraversalSupport> = {
-      ...BEHAVIOUR_TRAVERSAL_SEARCH.budget,
-      goal: prior.target,
-      start: physical,
-      timeSeconds: frame.timeSeconds,
-    };
-    const preferredInputs = prefix
-      ? prefix.commands
-      : preferredAscentInputs(world, searchContext, request);
-    const proof = findTraversal(searchContext, {
-      ...request,
-      ...(preferredInputs && { preferredInputs }),
-    });
-    observeTraversalWork(world, proof);
-    const launch = proof.status === "found" ? proof.inputs[0] : undefined;
-    if (!launch?.jump || launch.move !== preparation.move) {
-      return {
-        ...hold({
-          ...previous,
-          inputs: proof.status === "found" ? proof.inputs : [],
-          status: proof.status,
-        }),
-        failed: true,
-      };
-    }
-    const advanced = stepTraversal(
-      context,
-      { ...launch, timeSeconds: frame.timeSeconds },
-      physical,
-    );
-    if (advanced.status !== "ok") {
-      return hold({
-        ...previous,
-        inputs: [],
-        status:
-          advanced.status === "geometry-unavailable" ? "geometry-unavailable" : previous.status,
-      });
-    }
-    return {
-      at: advanced.state,
-      ...(prefix && prefix.consumed < leg!.commands.length && { consumed: prefix.consumed }),
-      segments: originSegments(object, context.body.offset, advanced.segments),
-      traversal: {
-        ...previous,
-        inputs: proof.status === "found" ? proof.inputs.slice(1) : [],
-        physical: advanced.state,
-        status: "found" as const,
-      },
-    };
+    return advancePreparation(world, object, context, frame, seconds, prior, physical, at, leg);
   }
   let goal = prior?.inputs.length ? prior.target : resolveGoal();
   const key =
@@ -1144,121 +731,5 @@ function advanceTraversalStep(
       status: result.status === "geometry-unavailable" ? "geometry-unavailable" : status,
       target: goal ?? target,
     },
-  };
-}
-
-export interface BehaviourRearmState {
-  readonly searchedAt?: Point;
-  readonly visible: boolean;
-  readonly stateKey: string;
-  readonly supports: readonly TraversalSupport[];
-  readonly goal?: Rect;
-  readonly geometry: string;
-  readonly inputs: readonly TraversalInput[];
-  readonly status: TraversalResult<TraversalSupport>["status"];
-}
-
-// Retry a jump-only reach proof on scene/graph/support events, never each patrol position. An
-// exhausted proof is unknown, not unreachable. Pursuers with a movement map rearm from its path
-// instead; this direct search serves fixtures and predictions without one.
-export function probeRearm(
-  world: BehaviourWorld,
-  seconds: number,
-  object: ObjectLayout,
-  motion: GroundMotion,
-  anchor: Point,
-  stateKey: string,
-  visible: boolean,
-  previous: BehaviourRearmState | undefined,
-  at: Point,
-  target: Rect,
-): { readonly rearm: BehaviourRearmState; readonly reachable?: boolean } {
-  const context = traversalContext(world, seconds, object, motion);
-  const frame = world.traversalFrame;
-  const body = { ...at, height: object.height, width: object.width };
-  const geometry = context?.sampleColliders(frame!.timeSeconds, seconds, body);
-  const supports =
-    geometry?.colliders
-      .filter(
-        ({ before }) =>
-          Math.abs(before.y - at.y - object.height) <= EDGE &&
-          before.x < at.x + object.width &&
-          before.x + before.width > at.x,
-      )
-      .map(({ supportId }) => supportId) ?? [];
-  const goal = traversalGoal(world, object, anchor, target);
-  const local = goal
-    ? {
-        height: Math.max(at.y + object.height, goal.y + goal.height) - Math.min(at.y, goal.y),
-        width: Math.max(at.x + object.width, goal.x + goal.width) - Math.min(at.x, goal.x),
-        x: Math.min(at.x, goal.x),
-        y: Math.min(at.y, goal.y),
-      }
-    : body;
-  const key =
-    (frame?.platforms ?? [])
-      .filter(({ after, before }) => intersects(before, local) || intersects(after, local))
-      .map(({ after, before }) => [before.x, before.y, after.x, after.y].join(":"))
-      .join(";") + (frame?.crumbling?.key ?? "");
-  const changed =
-    !previous ||
-    !previous.visible ||
-    previous.stateKey !== stateKey ||
-    previous.geometry !== key ||
-    previous.supports.length !== supports.length ||
-    supports.some((support, index) => support !== previous.supports[index]) ||
-    !goal ||
-    !previous.goal ||
-    (["x", "y", "width", "height"] as const).some((axis) => goal[axis] !== previous.goal![axis]);
-  let inputs = previous?.inputs ?? [];
-  let status = previous?.status ?? "geometry-unavailable";
-  let searchedAt = previous?.searchedAt;
-  if (changed) {
-    status = "geometry-unavailable";
-    inputs = [];
-  }
-  if (visible && changed && context && frame && goal && geometry?.complete) {
-    const start = { ...at, fallFromY: at.y + object.height, grounded: true, vy: 0 };
-    const result = findTraversal(context, {
-      ...BEHAVIOUR_TRAVERSAL_SEARCH.budget,
-      goal,
-      start,
-      timeSeconds: frame.timeSeconds,
-    });
-    observeTraversalWork(world, result);
-    inputs = result.status === "found" ? result.inputs : [];
-    status = result.status;
-    searchedAt = at;
-  }
-  let reachable: boolean | undefined;
-  if (visible && status === "found" && context && frame && goal && geometry?.complete) {
-    const first = inputs[0];
-    // A cached witness is eligible only if its actual first movement still validates.
-    const checked = stepTraversal(
-      context,
-      { jump: first?.jump ?? false, move: first?.move ?? 0, timeSeconds: frame.timeSeconds },
-      { ...at, fallFromY: at.y + object.height, grounded: true, vy: 0 },
-    );
-    if (checked.status === "ok") {
-      reachable = true;
-    } else {
-      status =
-        checked.status === "geometry-unavailable" ? "geometry-unavailable" : "budget-exhausted";
-    }
-  } else if (visible && status === "unreachable" && goal && geometry?.complete) {
-    reachable = false;
-  }
-  return {
-    rearm: {
-      geometry: key,
-      ...(goal && { goal }),
-      inputs,
-      ...(searchedAt && { searchedAt }),
-      stateKey,
-      status,
-      supports,
-      visible,
-    },
-    ...(reachable !== undefined && { reachable }),
   };
 }

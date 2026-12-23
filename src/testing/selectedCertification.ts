@@ -19,7 +19,7 @@ import {
   zoneCandidates,
 } from "./pairCertify.ts";
 
-export interface PairProposalPlan {
+interface PairProposalPlan {
   readonly current: CertifiedChunks;
   readonly data: string;
   readonly selected: readonly {

@@ -109,3 +109,25 @@ it("shows Restart on the left and Continue on the right, 16 px apart, centred as
     outset: { left: gap / 2, right: MARGIN },
   });
 });
+
+it("shows a notice in a polite status line without moving the focus or the buttons", () => {
+  const view = createStart(document, TEXT.start, startScreenLayout(LOGO, true, true));
+  document.body.append(view.root);
+  const start = view.buttons.get("start")!;
+  start.focus();
+  const order = [...view.root.querySelectorAll("button")];
+  expect(view.notice.getAttribute("role")).toBe("status");
+  expect(view.notice.textContent).toBe("");
+  view.showNotice("Save failed");
+  expect(view.notice.textContent).toBe("Save failed");
+  expect(view.actions.element.contains(view.notice)).toBe(false);
+  expect(Number(view.notice.style.getPropertyValue("--start-notice-y"))).toBe(
+    startScreenLayout(LOGO, true, true).notice.y,
+  );
+  expect(document.activeElement).toBe(start);
+  expect([...view.root.querySelectorAll("button")]).toEqual(order);
+  view.showNotice(undefined);
+  expect(view.notice.textContent).toBe("");
+  expect(document.activeElement).toBe(start);
+  view.root.remove();
+});

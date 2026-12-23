@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { gitSourceState } from "@andornaut/game-kit/build/gitHead";
-import { isNonEmptyString, isPositive } from "@andornaut/game-kit/runtime/json";
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -26,27 +25,35 @@ import {
   zoneLayout,
 } from "../rules/stage/index.ts";
 import { areaOf, enterArea, startZone } from "../rules/zone/index.ts";
-import { nodeArt } from "../sim/index.ts";
+import {
+  choiceOption,
+  nodeArt,
+  parseCommand,
+  readJson,
+  requiredOption,
+  runMain,
+  UsageError,
+} from "../sim/index.ts";
 
-export interface CaptureFile {
+interface CaptureFile {
   readonly path: string;
   readonly bytes: number;
   readonly sha256: string;
 }
-export interface CaptureBuild {
+interface CaptureBuild {
   readonly source: string;
   readonly artifact: { readonly treeSha256: string };
 }
-export interface BuildReceipt extends CaptureBuild {
+interface BuildReceipt extends CaptureBuild {
   readonly artifact: { readonly files: number; readonly path: "dist"; readonly treeSha256: string };
 }
 // explicit: the caller's previewX/previewY. start: the game's own start scroll, which prepare
 // computes and the frozen page must report as its startScroll.
-export type CaptureCamera = "explicit" | "start";
+type CaptureCamera = "explicit" | "start";
 // git: prepare read HEAD and a clean tracked tree itself. caller: the caller named the source and
 // attested a clean tracked tree, for a checkout without git such as the check container.
-export type CaptureSourceCheck = "caller" | "git";
-export interface PreviewMetadata {
+type CaptureSourceCheck = "caller" | "git";
+interface PreviewMetadata {
   readonly area: string;
   readonly areaSize: { readonly width: number; readonly height: number };
   readonly assemblySeed: number;
@@ -79,7 +86,7 @@ export interface CaptureObservation {
   };
   readonly resources: readonly { readonly url: string; readonly sha256: string }[];
 }
-export interface CaptureRequest {
+interface CaptureRequest {
   readonly status: "prepared";
   readonly source: string;
   readonly sourceCheck: CaptureSourceCheck;
@@ -129,7 +136,7 @@ export function startPreviewScroll(preview: Omit<StagePreview, "scroll">): Point
 }
 
 // This recipe matches the owner build receipt's sorted dist/ file manifest.
-export function captureDist(directory: string): readonly CaptureFile[] {
+function captureDist(directory: string): readonly CaptureFile[] {
   const files: CaptureFile[] = [];
   const visit = (relative: string) => {
     for (const name of readdirSync(join(directory, relative))) {
@@ -359,9 +366,6 @@ export function verifyCapture(
   }
   const rawSha256 = digest(png);
   const image = decodePng(png);
-  if (digest(png) !== rawSha256) {
-    throw new Error("Raw PNG changed during validation");
-  }
   if (image.width !== SCREEN.width || image.height !== SCREEN.height) {
     throw new Error("Raw preview PNG must remain 720x360");
   }
@@ -394,25 +398,33 @@ Without --source, the tool reads HEAD and requires a clean tracked tree with git
 --clean-tree attests both for a checkout without git; inside the check container, CHECK_REVISION
 must equal SHA and CHECK_SOURCE_DIRTY must be false. --camera start uses the game's own start scroll.
 Prepare does not capture. Run observe.js in the existing browser and capture its canvas as a 720x360 PNG.
-Then verify. No browser is launched.`;
+Then verify. No browser is launched.
+Exits 1 when verify's observation fails its checks, and 2 on a usage error or when a command cannot run.`;
 
-const STRING_OPTIONS = [
-  "area",
-  "assembly",
-  "build-receipt",
-  "camera",
-  "dist",
-  "observation",
-  "origin",
-  "out",
-  "png",
-  "request",
-  "seed",
-  "source",
-  "stage",
-  "x",
-  "y",
-] as const;
+const SOURCE = { "clean-tree": { type: "boolean" }, source: { type: "string" } } as const;
+const COMMANDS = {
+  "build-receipt": { ...SOURCE, dist: { type: "string" }, out: { type: "string" } },
+  prepare: {
+    ...SOURCE,
+    area: { type: "string" },
+    assembly: { type: "string" },
+    "build-receipt": { type: "string" },
+    camera: { type: "string" },
+    dist: { type: "string" },
+    origin: { type: "string" },
+    out: { type: "string" },
+    seed: { type: "string" },
+    stage: { type: "string" },
+    x: { type: "string" },
+    y: { type: "string" },
+  },
+  verify: {
+    observation: { type: "string" },
+    out: { type: "string" },
+    png: { type: "string" },
+    request: { type: "string" },
+  },
+} as const;
 
 // The checkout's source and how it was checked: git where it exists, otherwise the caller's
 // attestation, cross-checked against the check container's own revision and dirty flag.
@@ -443,60 +455,46 @@ export function checkoutSource(
   return { source: values.source, sourceCheck: "caller" };
 }
 
-function main() {
+const writeNewJson = (path: string, value: unknown) =>
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx" });
+
+// Runs the command args name: 0, or 1 when verify's observation fails its checks. A usage error
+// or a command that could not run throws.
+function main(args: readonly string[]): number {
   const root = fileURLToPath(new URL("../../", import.meta.url));
-  if (process.argv.includes("--help")) {
+  const parsed = parseCommand(COMMANDS, args);
+  if (parsed.values.help) {
     console.log(USAGE);
-    return;
+    return 0;
   }
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    options: {
-      ...(Object.fromEntries(STRING_OPTIONS.map((key) => [key, { type: "string" }])) as Record<
-        (typeof STRING_OPTIONS)[number],
-        { type: "string" }
-      >),
-      "clean-tree": { type: "boolean" },
-    },
-  });
-  const required = (name: (typeof STRING_OPTIONS)[number]) => {
-    const value = values[name];
-    if (!isNonEmptyString(value)) {
-      throw new Error(`Missing --${name}`);
-    }
-    return value;
-  };
-  const json = (name: (typeof STRING_OPTIONS)[number]) =>
-    JSON.parse(readFileSync(required(name), "utf8"));
-  const checked = () =>
+  const checked = (values: { readonly "clean-tree"?: boolean; readonly source?: string }) =>
     checkoutSource(
       { env: process.env, root },
       {
         cleanTree: values["clean-tree"] === true,
-        ...(typeof values.source === "string" && { source: values.source }),
+        ...(values.source !== undefined && { source: values.source }),
       },
     );
-  if (positionals[0] === "build-receipt" && positionals.length === 1) {
-    const receipt = buildReceipt(checked().source, captureDist(required("dist")));
-    writeFileSync(required("out"), `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  if (parsed.command === "build-receipt") {
+    const { source } = checked(parsed.values);
+    const receipt = buildReceipt(source, captureDist(requiredOption("dist", parsed.values.dist)));
+    writeNewJson(requiredOption("out", parsed.values.out), receipt);
     console.log(JSON.stringify(receipt));
-  } else if (positionals[0] === "prepare" && positionals.length === 1) {
-    const { source, sourceCheck } = checked();
-    const receipt = readFileSync(required("build-receipt"));
-    const camera = values.camera === undefined ? "explicit" : required("camera");
-    if (camera !== "start" && camera !== "explicit") {
-      throw new Error("--camera accepts only start");
-    }
+  } else if (parsed.command === "prepare") {
+    const values = parsed.values;
+    const { source, sourceCheck } = checked(values);
+    const receipt = readFileSync(requiredOption("build-receipt", values["build-receipt"]));
+    const camera = choiceOption("--camera", CAMERAS, values.camera ?? "explicit");
     if (camera === "start" && (values.x !== undefined || values.y !== undefined)) {
-      throw new Error("--camera start replaces --x and --y");
+      throw new UsageError("--camera start replaces --x and --y");
     }
     const params = new URLSearchParams({
-      assembly: required("assembly"),
-      seed: required("seed"),
-      stagePreview: required("stage"),
+      assembly: requiredOption("assembly", values.assembly),
+      seed: requiredOption("seed", values.seed),
+      stagePreview: requiredOption("stage", values.stage),
     });
     if (values.area !== undefined) {
-      params.set("previewArea", required("area"));
+      params.set("previewArea", values.area);
     }
     // The start scroll is computed from the same validated stage, seeds and area.
     const scroll =
@@ -504,7 +502,7 @@ function main() {
         ? startPreviewScroll(
             askedStagePreview(Object.keys(STAGE_PREVIEWS), `?${params}&previewX=0&previewY=0`)!,
           )
-        : { x: required("x"), y: required("y") };
+        : { x: requiredOption("x", values.x), y: requiredOption("y", values.y) };
     params.set("previewX", String(scroll.x));
     params.set("previewY", String(scroll.y));
     const request = prepareCapture(
@@ -512,18 +510,16 @@ function main() {
         build: JSON.parse(receipt.toString()),
         buildReceiptSha256: digest(receipt),
         camera,
-        dist: captureDist(required("dist")),
-        origin: required("origin"),
+        dist: captureDist(requiredOption("dist", values.dist)),
+        origin: requiredOption("origin", values.origin),
         source,
         sourceCheck,
       },
       `?${params}`,
     );
-    const out = required("out");
+    const out = requiredOption("out", values.out);
     mkdirSync(out);
-    writeFileSync(join(out, "request.json"), `${JSON.stringify(request, null, 2)}\n`, {
-      flag: "wx",
-    });
+    writeNewJson(join(out, "request.json"), request);
     writeFileSync(join(out, "observe.js"), `(${observePreviewCapture.toString()})\n`, {
       flag: "wx",
     });
@@ -538,13 +534,19 @@ function main() {
         url: request.url,
       }),
     );
-  } else if (positionals[0] === "verify" && positionals.length === 1) {
-    const receipt = verifyCapture(
-      json("request"),
-      json("observation"),
-      readFileSync(required("png")),
-    );
-    writeFileSync(required("out"), `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
+  } else if (parsed.command === "verify") {
+    const { observation, out, png, request } = parsed.values;
+    const asked = readJson(requiredOption("request", request)) as CaptureRequest;
+    const observed = readJson(requiredOption("observation", observation)) as CaptureObservation;
+    const image = readFileSync(requiredOption("png", png));
+    let receipt;
+    try {
+      receipt = verifyCapture(asked, observed, image);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+    writeNewJson(requiredOption("out", out), receipt);
     console.log(
       JSON.stringify({
         camera: receipt.camera,
@@ -553,15 +555,7 @@ function main() {
         status: receipt.status,
       }),
     );
-  } else {
-    throw new Error(USAGE);
   }
+  return 0;
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-  }
-}
+runMain(import.meta.url, USAGE, main);

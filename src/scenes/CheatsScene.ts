@@ -64,7 +64,7 @@ export class CheatsScene extends Scene {
           element,
         })),
         { activate: () => this.toggleInvincibility(), element: cheats.invincibility },
-        ...[cheats.back, cheats.closeX].map((element) => ({
+        ...[cheats.back, cheats.close].map((element) => ({
           activate: () => this.back(),
           element,
           ...dismiss,

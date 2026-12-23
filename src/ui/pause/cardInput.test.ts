@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardBackAction, cardKeyAction, cardTurnAction, startBackAction } from "./cardInput.ts";
+import { cardBackAction, cardKeyAction, cardTurnAction } from "./cardInput.ts";
 
 describe("cardKeyAction", () => {
   it.each([
@@ -25,20 +25,6 @@ describe("cardBackAction", () => {
   ])("with the card open $open: $action", ({ action, open }) => {
     expect(cardBackAction(open)).toBe(action);
   });
-});
-
-describe("startBackAction", () => {
-  it.each([
-    { action: "closeCard", canLeave: true, cardOpen: true },
-    { action: "closeCard", canLeave: false, cardOpen: true },
-    { action: "leave", canLeave: true, cardOpen: false },
-    { action: undefined, canLeave: false, cardOpen: false },
-  ])(
-    "with a card open $cardOpen, back leaving $canLeave: $action",
-    ({ action, canLeave, cardOpen }) => {
-      expect(startBackAction(cardOpen, canLeave)).toBe(action);
-    },
-  );
 });
 
 describe("cardTurnAction", () => {

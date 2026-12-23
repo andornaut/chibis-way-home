@@ -11,13 +11,12 @@ import type {
   ZoneLayout,
 } from "../data/types/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
-import { orbitBounds, startBird, stepBird } from "../rules/bird/index.ts";
+import { orbitBounds, standsOn, startBird, stepBird } from "../rules/bird/index.ts";
 import {
   activateBehaviour,
   areaOf,
   enterArea,
   preparedZone,
-  standsOn,
   startZone,
   stepZone as stepActualZone,
   type ZoneInput,
@@ -1145,7 +1144,7 @@ export interface RequiredRouteWalk extends ZoneWalk {
   readonly complete: boolean;
 }
 
-export interface RequiredRouteObservation {
+interface RequiredRouteObservation {
   readonly bodyLeft: number;
   readonly bodyRight: number;
   readonly support: Surface;

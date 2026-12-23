@@ -6,7 +6,7 @@ export {
   ACCEPTANCE_FAILURES,
   acceptanceProblems,
   missedTargets,
-} from "./arenaAcceptance.ts";
+} from "./acceptanceTargets.ts";
 export { canonicalApproachTrace } from "./arenaApproaches.ts";
 export {
   ARENA_COST,

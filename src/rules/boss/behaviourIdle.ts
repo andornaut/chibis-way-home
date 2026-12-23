@@ -2,8 +2,6 @@ import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import { insideWithin } from "@andornaut/game-kit/runtime/rect";
 import {
   findTraversal,
-  type TraversalCommand,
-  type TraversalContext,
   type TraversalRequest,
   type TraversalResult,
   type TraversalSafety,
@@ -20,13 +18,13 @@ import type {
 } from "../../data/types/index.ts";
 import { supportedDestinations } from "./behaviourDestinations.ts";
 import { mapRecoveryGoal } from "./behaviourMapPursuit.ts";
-import type { BehaviourWorld } from "./behaviourReach.ts";
+import { type BehaviourWorld, fixedObject } from "./behaviourReach.ts";
 import {
   advanceTraversalTo,
   type BehaviourTraversalState,
   traversalContext,
-  type TraversalSupport,
 } from "./behaviourTraversal.ts";
+import type { TraversalSupport } from "./behaviourTraversalGoals.ts";
 import {
   flyLandingPath,
   flyLandingRoute,
@@ -34,13 +32,13 @@ import {
   supportContact,
   supportedLanding,
 } from "./flyLanding.ts";
+import { supports } from "./landingContact.ts";
 
 type PursuitMotion = Extract<BehaviourMotion, { kind: "pursue" }>;
 type IdleStatus = TraversalResult<TraversalSupport>["status"] | "invalidated";
 type Recovery =
   | {
       readonly kind: "ground";
-      readonly footprint?: TraversalContext<TraversalSupport>["body"];
       readonly traversal: BehaviourTraversalState;
     }
   | {
@@ -101,10 +99,7 @@ function groundGoal(
   const dy = target.y - at.y;
   const radius = Math.sqrt(Math.max(0, config.distance ** 2 - dy ** 2));
   const minimum = config.minMovement;
-  const support = [
-    ...world.solids,
-    ...(world.platforms ?? []).filter(({ owner }) => owner !== object).map(({ rect }) => rect),
-  ].find(
+  const support = supports(object, world).find(
     (rect) =>
       Math.abs(rect.y - target.y - object.height) <= EDGE &&
       rect.x <= target.x + EDGE &&
@@ -135,7 +130,8 @@ function groundGoal(
 }
 
 // A mapped ground pursuer recovers towards the map position nearest Chibi (or a pace end
-// there); other actors choose among seeded supported destinations.
+// there), a ground goal envelope tried once; other actors choose among seeded supported
+// destinations. Native traversal validates and charges every tick before accepting the landing.
 export function planIdleRecovery(
   world: BehaviourWorld,
   hers: Rect,
@@ -146,74 +142,19 @@ export function planIdleRecovery(
   prior: BehaviourIdleState,
   at: Point,
 ): BehaviourIdleState {
-  const watchdog = object.behaviour!.idleWatchdog!;
+  const config = object.behaviour!.idleWatchdog!;
   const pace = object.behaviour!.pursuit?.pace;
   const entry = motion.mode === "ground" && pace ? world.groundMap : undefined;
-  const goal =
+  const chosenGoal =
     entry &&
     mapRecoveryGoal(
       world,
       object,
       entry,
-      { distance: pace!.distance, minMovement: watchdog.minMovement },
+      { distance: pace!.distance, minMovement: config.minMovement },
       at,
       hers,
     );
-  return planSupportedRecovery(
-    undefined,
-    watchdog,
-    world,
-    object,
-    motion,
-    seconds,
-    facing,
-    prior,
-    at,
-    goal,
-  );
-}
-
-// Native traversal validates and charges every suggested tick before accepting the landing.
-export function preferredGroundWalk(
-  context: TraversalContext<TraversalSupport>,
-  request: TraversalRequest<TraversalSupport>,
-): readonly TraversalCommand[] | undefined {
-  const { goal, start } = request;
-  if (
-    !start.grounded ||
-    Math.abs(goal.y + context.epsilon - start.y - context.body.offset.y) > context.epsilon
-  ) {
-    return undefined;
-  }
-  const centre = start.x + context.body.offset.x + context.body.width / 2;
-  const target = goal.x + goal.width / 2;
-  if (centre === target) {
-    return undefined;
-  }
-  const move = target < centre ? (-1 as const) : (1 as const);
-  return Array.from({ length: request.horizonSteps }, () => ({ jump: false, move }));
-}
-
-export function planSupportedRecovery(
-  prefer:
-    | ((
-        context: TraversalContext<TraversalSupport>,
-        request: TraversalRequest<TraversalSupport>,
-      ) => readonly TraversalCommand[] | undefined)
-    | undefined,
-  config: Pick<BehaviourIdleWatchdog, "distance" | "maxAttempts" | "minMovement"> & {
-    readonly fullFrameGoal?: boolean;
-  },
-  world: BehaviourWorld,
-  object: ObjectLayout,
-  motion: PursuitMotion,
-  seconds: number,
-  facing: -1 | 1,
-  prior: BehaviourIdleState,
-  at: Point,
-  // A ground goal envelope chosen by the caller, tried once in place of seeded destinations.
-  chosenGoal?: Rect,
-): BehaviourIdleState {
   const attempted = { ...prior, attemptedAt: prior.seconds };
   if (!world.traversalFrame) {
     return { ...attempted, status: "geometry-unavailable" };
@@ -235,14 +176,7 @@ export function planSupportedRecovery(
       );
   const uncertain =
     world.traversalFrame.platforms.length > 0 ||
-    (world.hazards ?? []).some(
-      ({ owner }) =>
-        owner !== object &&
-        (owner.orbit !== undefined ||
-          owner.behaviour !== undefined ||
-          owner.motion.algorithm !== "static" ||
-          owner.reaction.kind !== "none"),
-    );
+    (world.hazards ?? []).some(({ owner }) => owner !== object && !fixedObject(owner));
   let status: IdleStatus =
     targets.length > config.maxAttempts
       ? "budget-exhausted"
@@ -273,35 +207,20 @@ export function planSupportedRecovery(
       return { ...chosen, status: "geometry-unavailable" };
     }
     const start = { ...at, fallFromY: at.y + object.height, grounded: true, vy: 0 };
-    const frameGoal =
+    const goal =
       chosenGoal ?? groundGoal(config, motion.speed * seconds, object, world, at, target);
-    // Convert the frame-origin landing interval into the native body's coordinate envelope.
-    const footprint = config.fullFrameGoal && !chosenGoal ? context.body : undefined;
-    const goal = footprint
-      ? {
-          height: frameGoal.height - object.height + footprint.height,
-          width: frameGoal.width - object.width + footprint.width,
-          x: frameGoal.x + footprint.offset.x,
-          y: frameGoal.y + footprint.offset.y,
-        }
-      : frameGoal;
     const request: TraversalRequest<TraversalSupport> = {
       ...BEHAVIOUR_TRAVERSAL_SEARCH.budget,
       goal,
       start,
       timeSeconds: world.traversalFrame.timeSeconds,
     };
-    const preferredInputs = prefer?.(context, request);
-    const result = findTraversal(context, {
-      ...request,
-      ...(preferredInputs && { preferredInputs }),
-    });
+    const result = findTraversal(context, request);
     if (result.status === "found") {
       return {
         ...chosen,
         recovery: {
           kind: "ground",
-          ...(footprint && { footprint }),
           traversal: {
             geometry: "",
             inputs: result.inputs,
@@ -333,31 +252,7 @@ export function advanceIdleRecovery(
   readonly segments: readonly IdleSegment[];
   readonly finished: boolean;
 } {
-  return advanceSupportedRecovery(
-    object.behaviour!.idleWatchdog!,
-    world,
-    object,
-    motion,
-    seconds,
-    prior,
-    at,
-  );
-}
-
-export function advanceSupportedRecovery(
-  config: Pick<BehaviourIdleWatchdog, "minMovement">,
-  world: BehaviourWorld,
-  object: ObjectLayout,
-  motion: PursuitMotion,
-  seconds: number,
-  prior: BehaviourIdleState,
-  at: Point,
-): {
-  readonly at: Point;
-  readonly idle: BehaviourIdleState;
-  readonly segments: readonly IdleSegment[];
-  readonly finished: boolean;
-} {
+  const config = object.behaviour!.idleWatchdog!;
   const recovery = prior.recovery!;
   const clear = (status: IdleStatus): BehaviourIdleState => {
     const rest = { ...prior, status };
@@ -456,14 +351,7 @@ export function advanceSupportedRecovery(
   const timeSeconds = world.traversalFrame.timeSeconds;
   const physical = traversal.physical;
   const goal = recovery.traversal.target;
-  const box = recovery.footprint
-    ? {
-        height: recovery.footprint.height,
-        width: recovery.footprint.width,
-        x: physical.x + recovery.footprint.offset.x,
-        y: physical.y + recovery.footprint.offset.y,
-      }
-    : { ...physical, height: object.height, width: object.width };
+  const box = { ...physical, height: object.height, width: object.width };
   const reached = physical.grounded && insideWithin(EDGE, goal, box);
   const exhausted = traversal.inputs.length === 0 && physical.grounded && !traversal.preparation;
   const finished = (reached || exhausted) && supportContact(object, world, physical);

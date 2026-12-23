@@ -20,7 +20,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
-/* Use the shared transparent band with the existing whole-pixel ink stroke. */
+/* The shared transparent band holds the whole-pixel ink stroke. */
 .ui-run-stats[data-divider] > .ui-run-stats-divider {
   width: var(--run-stats-divider-band);
 }

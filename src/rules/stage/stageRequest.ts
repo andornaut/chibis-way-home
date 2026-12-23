@@ -1,5 +1,5 @@
 import type { ZoneMap } from "../../data/types/index.ts";
-import type { AvoidEntries } from "./assemble.ts";
+import type { AvoidEntries } from "./avoidance.ts";
 import { askedRecipe, askedSeed } from "./pageParams.ts";
 import { type StageRequest, stageTarget } from "./stagePlans.ts";
 import { askedStagePreview, type StagePreview } from "./stagePreview.ts";
@@ -18,14 +18,14 @@ export interface StageEntryContext {
 }
 
 // What the zone scene starts with: the start screen's backdrop, or the map node to play.
-export interface StageStart {
+interface StageStart {
   readonly backdrop?: boolean;
   readonly node?: string;
 }
 
 // How a stage is entered: the start screen's backdrop, a map node, the opening stage outside the
 // map, a frozen preview or a ?zone= trial.
-export type StageMode = "backdrop" | "map" | "opening" | "preview" | "trial";
+type StageMode = "backdrop" | "map" | "opening" | "preview" | "trial";
 
 // One stage entry: its mode, the stage to plan, and what the page fixes. record names the map
 // stage whose destination remembers the plan's middle chunks, on a map entry alone.

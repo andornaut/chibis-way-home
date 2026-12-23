@@ -142,7 +142,7 @@ export const hashOf = (value: unknown): string =>
 // The flat game recipes a zone's frame draws.
 export function zoneRecipes(zone: ZoneKey): readonly (readonly [string, ZoneRecipe])[] {
   return Object.entries(RECIPES).flatMap(([key, recipe]) =>
-    "sections" in recipe || zoneOfTheme(recipe.theme) !== zone ? [] : [[key, recipe] as const],
+    zoneOfTheme(recipe.theme) !== zone ? [] : [[key, recipe] as const],
   );
 }
 
@@ -460,7 +460,7 @@ export function dataHash(
     archetypes: ARCHETYPES,
     arenas: ARENAS.filter(({ stage }) => {
       const recipe = RECIPES[stage];
-      return recipe && !("sections" in recipe) && zoneOfTheme(recipe.theme) === zone;
+      return recipe && zoneOfTheme(recipe.theme) === zone;
     }),
     bird: BIRD,
     candidates: candidates.map((candidate) => ({

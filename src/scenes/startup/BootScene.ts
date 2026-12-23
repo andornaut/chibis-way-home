@@ -36,6 +36,7 @@ import { ACHIEVEMENT_NOTICE } from "../achievementNotice.ts";
 import { mountSceneView, prepareDomUi } from "../domUi.ts";
 import { loadProgress, probeSaveAge } from "../save.ts";
 import { addAtlasArt, ATLAS, queueAtlasPages } from "./atlasArt.ts";
+import { noteMissingArt } from "./stageArt.ts";
 import { filterLoadedArt } from "./textureFilters.ts";
 
 // The manifest ships inside the hashed bundle rather than loading from /art/, so a copy an earlier
@@ -149,6 +150,7 @@ export class BootScene extends Scene {
       });
     }
     filterLoadedArt(this, MANIFEST, ATLAS);
+    noteMissingArt(this.loaderWatch?.failures() ?? []);
     for (const { key, once } of MANIFEST.sprites) {
       const sheet = this.cache.json.get(key) as AsepriteSheet;
       createSheetAnimations(this.anims, { once, textureKey: key }, sheet);
@@ -159,9 +161,8 @@ export class BootScene extends Scene {
     if (ATLAS === null) {
       return;
     }
-    const keys = new Set(UI_FRAMES.map(({ art }) => art));
-    const textures = ATLAS.textures.filter(({ key }) => keys.has(key));
-    for (const key of keys) {
+    const textures = ATLAS.textures.filter(({ key }) => REQUIRED_UI_KEYS.has(key));
+    for (const key of REQUIRED_UI_KEYS) {
       if (!textures.some((texture) => texture.key === key)) {
         throw new Error(`Missing required UI atlas texture ${key}`);
       }

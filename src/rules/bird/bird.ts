@@ -164,7 +164,7 @@ function ascentCurve(tuning: BirdTuning): AscentCurve {
   const full = tuning.jumpSpeed ** 2 / (2 * tuning.gravity);
   const gravity = (2 * full) / tuning.jumpRiseTime ** 2;
   const frames = Math.max(0, Math.ceil(tuning.jumpRiseTime / STEP_SECONDS) - 1);
-  // Retain the existing fixed-step full-height target while integrating the new curve exactly.
+  // Keep the fixed-step full-height target while integrating the curve exactly.
   const height =
     ((frames * 2 * full) / tuning.jumpRiseTime) * STEP_SECONDS -
     (gravity * STEP_SECONDS ** 2 * frames * (frames + 1)) / 2;

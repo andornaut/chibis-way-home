@@ -21,7 +21,7 @@ import type {
 import { SKILL_PROFILES } from "../../progress/index.ts";
 import { objectLayout } from "../stage/tiles.ts";
 import { enterArea, preparedZone, retryZone, startZone, stepZone } from "../zone/zone.ts";
-import { layoutBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import {
   currentScreen,
   targetInCurrentView,

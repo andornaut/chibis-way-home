@@ -27,10 +27,10 @@ it("records a stage entry's middle chunks, avoids them in its zone and clears th
   });
   const reopened = openSave();
   await reopened.loadProgress();
-  const kept = reopened.savedRecentMiddleChunks(zone.id);
+  const kept = reopened.recentStageChunks(zone.stages[0]!);
   const avoided = zone.stages.map((stage) => reopened.recentStageChunks(stage));
   reopened.clearProgress();
-  expect({ avoided, cleared: reopened.savedRecentMiddleChunks(zone.id), kept }).toEqual({
+  expect({ avoided, cleared: reopened.recentStageChunks(zone.stages[0]!), kept }).toEqual({
     avoided: zone.stages.map(() => [[known]]),
     cleared: [],
     kept: [[known]],

@@ -42,7 +42,7 @@ export const ACCEPTANCE_TARGETS: Readonly<Record<AcceptanceTarget, string>> = {
 // ACCEPTANCE FAILURES: the targets an arena or connector currently misses, each with what its
 // proof shows. A failure never weakens its target; a fix that meets one fails the batch until it
 // is removed.
-export interface AcceptanceFailure {
+interface AcceptanceFailure {
   readonly cause: string;
   // The arena or connector id.
   readonly subject: string;

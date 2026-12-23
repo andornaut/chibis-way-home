@@ -40,9 +40,7 @@ export function chunkWalkPlan(
   const plan = chunkThemePlan({ fills, theme: themesOf(chunk)[0] ?? "" }, library, chunk);
   const spawnRows = new Set(
     ALL_RECIPES.flatMap(([, source, recipe]) =>
-      source === library && !("sections" in recipe) && source.chunks[recipe.start] === chunk
-        ? [recipe.spawnRow]
-        : [],
+      source === library && source.chunks[recipe.start] === chunk ? [recipe.spawnRow] : [],
     ),
   );
   if (spawnRows.size > 1) {

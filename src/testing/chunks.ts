@@ -29,7 +29,6 @@ import type {
   Character,
   ChunkPlan,
   Instance,
-  StageRecipe,
   TerrainRect,
   ThemePlan,
   ZoneRecipe,
@@ -216,7 +215,7 @@ export const FIXTURE_LIBRARY: ChunkLibrary = {
 // The crosswalk engine's fixture, outside the shared fixture pool until its characters reach
 // CHARACTERS with their art: a strip on the road top between flat kerbs on row 50, with a signal on
 // the near kerb that follows the strip's state.
-export const CROSSWALK_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const CROSSWALK_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-crosswalk-signal": {
     archetype: "scenery",
     art: "crosswalk-signal",
@@ -268,7 +267,7 @@ export const CROSSWALK_FIXTURE_LIBRARY: ChunkLibrary = {
 // exit run, over a lower street (row 58) whose step rejoins the exit. The first starts out and the
 // others retracted, so each reads out while Chibi stands on the one before. A second chunk hangs
 // one awning at standing height over flat ground.
-export const AWNING_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const AWNING_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-awning": {
     archetype: "ledge",
     art: "homecity-awning-ledge",
@@ -337,7 +336,7 @@ export const AWNING_FIXTURE_LIBRARY: ChunkLibrary = {
 // the near bank, its lid level with both bank tops, under a rail 8 rows up. Its first dock pause
 // runs 2 s (wait-far's pause at the near dock, then wait-near's) so it meets Chibi's arrival from
 // chunk entry.
-export const CRANE_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const CRANE_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-crane-container": {
     archetype: "ledge",
     art: "freight-crane-container",
@@ -413,7 +412,7 @@ export const CRANE_FIXTURE_LIBRARY: ChunkLibrary = {
 // 24-col band (cols 20 to 44, rows 46 to 50), blowing left against the route. It starts at its
 // warning, so its first gust meets Chibi's arrival at the band from chunk entry. A second chunk
 // mirrors the emitter to blow right from the near side.
-export const GUST_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const GUST_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-gust-emitter": {
     archetype: "scenery",
     art: "woodland-gust-emitter",
@@ -481,7 +480,7 @@ export const GUST_FIXTURE_LIBRARY: ChunkLibrary = {
 // stands level and flush with it, and the sail stopped at the bottom 3 rows above the approach.
 // The hub's footprint centres on the art's hub pixel (72, 72 in its 144x240 backdrop): 12 cols
 // and 28 rows, the backdrop standing on its bottom edge.
-export const WINDMILL_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const WINDMILL_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-windmill": {
     archetype: "scenery",
     art: "countryside-windmill",
@@ -561,7 +560,7 @@ export const WINDMILL_FIXTURE_LIBRARY: ChunkLibrary = {
 // 2 rows lower (a hop) beneath the far half lies beyond a jump of the far bank, so the ride is
 // required. The chandelier starts swinging back toward the near end, which it reaches in time for
 // Chibi walking from the chunk's entry.
-export const CHANDELIER_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
+const CHANDELIER_FIXTURE_CHARACTERS: Readonly<Record<string, Character>> = {
   "test-chandelier": {
     archetype: "ledge",
     art: "apartment-chandelier",
@@ -671,7 +670,7 @@ export const ALL_THEMES: readonly (readonly [string, ThemePlan])[] = [
 ];
 
 // Every recipe, by zone key, with its library.
-export const ALL_RECIPES: readonly (readonly [string, ChunkLibrary, StageRecipe])[] = [
+export const ALL_RECIPES: readonly (readonly [string, ChunkLibrary, ZoneRecipe])[] = [
   ["fixture", FIXTURE_LIBRARY, FIXTURE_RECIPE],
   ...Object.entries(STAGE_RECIPES).map(([key, recipe]) => [key, CHUNK_LIBRARY, recipe] as const),
 ];

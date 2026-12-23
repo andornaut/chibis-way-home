@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { EventEmitter } from "node:events";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { mountFixtureForeground } from "./foregroundFixture.ts";
 
-const native = vi.hoisted(() => ({ cancel: vi.fn(), layer: vi.fn(), reveal: vi.fn() }));
+const native = vi.hoisted(() => ({ cancel: vi.fn(), reveal: vi.fn() }));
 const requestUpdateCheck = vi.hoisted(() => vi.fn());
 vi.mock("phaser", () => ({ Scene: class {} }));
 vi.mock("../pwa/index.ts", () => ({
@@ -15,8 +15,18 @@ vi.mock("../pwa/index.ts", () => ({
   leavePlatformBack: vi.fn(async () => false),
   requestUpdateCheck,
 }));
+const storage = vi.hoisted(() => ({
+  listeners: new Set<(state: "available" | "unavailable") => void>(),
+  state: "available" as "available" | "unavailable",
+}));
 vi.mock("./save.ts", () => ({
   savedProgress: () => ({ at: "map" }),
+  // Calls at once, then on each change, as the page save's watch does.
+  watchStorageState: (listener: (state: "available" | "unavailable") => void) => {
+    storage.listeners.add(listener);
+    listener(storage.state);
+    return () => storage.listeners.delete(listener);
+  },
 }));
 vi.mock("./keyboardCapture.ts", () => ({ captureTab: vi.fn() }));
 vi.mock("./scenePalette.ts", () => ({ paletteColour: () => 0 }));
@@ -28,17 +38,29 @@ vi.mock("./domUi.ts", () => ({
     mountFixtureForeground(scene, "start", view);
   },
   revealSceneView: native.reveal,
-  sceneDomUi: native.layer,
+  sceneDomUi: () => ({ element: document.body }),
 }));
 
-import { START_EXIT_TEXT } from "../data/text.ts";
+import { START_EXIT_TEXT, TEXT } from "../data/text.ts";
 import { leavePlatformBack } from "../pwa/index.ts";
+import type { StartView } from "../ui/index.ts";
 import { modalInput } from "./modalInput.ts";
 import { type StartData, StartScene } from "./StartScene.ts";
 
+// The view stays unrevealed unless a test settles its own reveal.
+beforeEach(() => {
+  native.reveal.mockReset();
+  storage.listeners.clear();
+  storage.state = "available";
+  native.reveal.mockReturnValue({
+    cancel: native.cancel,
+    revealed: new Promise<boolean>(() => {}),
+  });
+});
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+  document.body.replaceChildren();
 });
 
 it.each([false, true])(
@@ -160,7 +182,6 @@ it("keeps only the static background on the Start canvas", () => {
 
 it("enables Start input only after the native view decodes, then cancels on shutdown", async () => {
   let reveal!: (ready: boolean) => void;
-  native.layer.mockReturnValue({ element: document.body });
   native.reveal.mockImplementation((_scene, root: HTMLElement) => {
     root.hidden = true;
     return {
@@ -221,13 +242,10 @@ it("enables Start input only after the native view decodes, then cancels on shut
   expect(requestUpdateCheck).toHaveBeenCalledOnce();
   events.emit("shutdown");
   expect(native.cancel).toHaveBeenCalledOnce();
-  root.remove();
-  native.layer.mockReset();
 });
 
 it("does not hand off a cancelled reveal after Start shuts down", async () => {
   let reveal!: (ready: boolean) => void;
-  native.layer.mockReturnValue({ element: document.body });
   native.reveal.mockReturnValue({
     cancel: native.cancel,
     revealed: new Promise<boolean>((resolve) => {
@@ -249,6 +267,43 @@ it("does not hand off a cancelled reveal after Start shuts down", async () => {
   events.emit("shutdown");
   reveal(true);
   await Promise.resolve();
-  document.querySelector(".start-scene")?.remove();
-  native.layer.mockReset();
+});
+
+function startWithView() {
+  vi.stubGlobal("window", new EventTarget());
+  const events = new EventEmitter();
+  const scene = Object.assign(new StartScene(), {
+    draw: vi.fn(),
+    events,
+    game: {},
+    input: { keyboard: new EventEmitter() },
+    scene: { key: "start" },
+    sys: { isActive: () => true },
+    textures: { getFrame: () => ({ realHeight: 239, realWidth: 558 }) },
+  }) as unknown as { create(): void; view: StartView };
+  scene.create();
+  const line = document.querySelector<HTMLElement>(".start-notice")!;
+  const report = (state: "available" | "unavailable") => {
+    storage.state = state;
+    [...storage.listeners].forEach((listener) => listener(state));
+  };
+  return { events, line, report, scene };
+}
+
+it("says the save failed while storage is unavailable and clears it after a successful write", () => {
+  storage.state = "unavailable";
+  const { events, line, report } = startWithView();
+  expect(line.textContent).toBe(TEXT.start.unsaved);
+  report("available");
+  expect(line.textContent).toBe("");
+  report("unavailable");
+  expect(line.textContent).toBe(TEXT.start.unsaved);
+  events.emit("shutdown");
+});
+
+it("stops watching storage when Start shuts down", () => {
+  const { events } = startWithView();
+  expect(storage.listeners.size).toBe(1);
+  events.emit("shutdown");
+  expect(storage.listeners.size).toBe(0);
 });

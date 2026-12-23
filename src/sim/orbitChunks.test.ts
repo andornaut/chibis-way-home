@@ -11,9 +11,10 @@ import type { ZoneLayout } from "../data/types/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
 import { birdBox } from "../rules/bird/bird.ts";
 import { orbitPosition } from "../rules/bird/orbit.ts";
-import { contactBox } from "../rules/boss/behaviour.ts";
+import { standsOn } from "../rules/bird/platformBird.ts";
+import { contactBox } from "../rules/boss/behaviourTrack.ts";
 import { areaLayout } from "../rules/stage/tiles.ts";
-import { preparedZone, standsOn, startZone, stepZone } from "../rules/zone/zone.ts";
+import { preparedZone, startZone, stepZone } from "../rules/zone/zone.ts";
 import { TILESETS } from "../testing/walkSuite.ts";
 
 const chunks = createOrbitHazardChunks("test");

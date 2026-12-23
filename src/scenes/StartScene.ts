@@ -13,11 +13,9 @@ import {
 } from "../pwa/index.ts";
 import {
   createStart,
-  focusKeyAction,
   type StartScreenLayout,
   startScreenLayout,
   type StartView,
-  stepFocus,
 } from "../ui/index.ts";
 import { bindSceneActions } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, revealSceneView, sceneDomUi } from "./domUi.ts";
@@ -26,7 +24,7 @@ import { captureTab } from "./keyboardCapture.ts";
 import { modalInput } from "./modalInput.ts";
 import { fitPlayCamera } from "./playCamera.ts";
 import type { RestartData, RestartOpener, RestartScene } from "./RestartScene.ts";
-import { savedProgress } from "./save.ts";
+import { savedProgress, watchStorageState } from "./save.ts";
 import { paletteColour } from "./scenePalette.ts";
 
 const BACKGROUND = "start-background";
@@ -82,9 +80,6 @@ export class StartScene extends Scene implements RestartOpener {
     this.mountNative();
     this.showPressed(undefined);
     modalInput(this).subscribe(() => this.showPressed(undefined));
-    if (sceneDomUi(this) === undefined) {
-      this.input.keyboard?.on("keydown", (event: KeyboardEvent) => this.key(event));
-    }
     const onBack = (event: Event) => {
       if (this.card !== undefined) {
         const card = this.cardScene();
@@ -136,9 +131,6 @@ export class StartScene extends Scene implements RestartOpener {
 
   private mountNative(): void {
     const layer = sceneDomUi(this);
-    if (layer === undefined) {
-      return;
-    }
     const view = createStart(layer.element.ownerDocument, TEXT.start, this.layout);
     this.view = view;
     const input = modalInput(this);
@@ -169,18 +161,6 @@ export class StartScene extends Scene implements RestartOpener {
         show: (control) => this.showPressed(control),
       },
     );
-    const key = (event: KeyboardEvent) => {
-      if (
-        !live() ||
-        !input.accepts(event) ||
-        focusKeyAction(event.key, event.shiftKey, false) === undefined
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      this.key(event);
-    };
     const focus = () => {
       for (const [control, button] of view.buttons) {
         if (button === view.root.ownerDocument.activeElement) {
@@ -189,9 +169,6 @@ export class StartScene extends Scene implements RestartOpener {
       }
     };
     const keep = (event: Event) => event.preventDefault();
-    if (sceneDomUi(this) === undefined) {
-      view.root.addEventListener("keydown", key);
-    }
     view.root.addEventListener("focusin", focus);
     view.root.addEventListener("touchstart", keep, { capture: true, passive: false });
     view.root.addEventListener("touchend", keep, { capture: true, passive: false });
@@ -200,13 +177,17 @@ export class StartScene extends Scene implements RestartOpener {
       return [url];
     });
     const reveal = revealSceneView(this, view.root, logo);
+    // The status line says so while the device refuses the save.
+    const stopStorage = watchStorageState((state) =>
+      view.showNotice(state === "unavailable" ? TEXT.start.unsaved : undefined),
+    );
     mountSceneView(this, view.root, view);
     let active = true;
     this.events.once("shutdown", () => {
       active = false;
       reveal.cancel();
       stop();
-      view.root.removeEventListener("keydown", key);
+      stopStorage();
       view.root.removeEventListener("focusin", focus);
       view.root.removeEventListener("touchstart", keep, true);
       view.root.removeEventListener("touchend", keep, true);
@@ -228,34 +209,6 @@ export class StartScene extends Scene implements RestartOpener {
         button.toggleAttribute("data-pressed", name === control);
       }
     }
-  }
-
-  // Tab and the arrows move the keyboard's focus through Restart, Start and the nav's buttons; Enter
-  // and Space press the focused one, or Start with nothing focused.
-  private key(event: KeyboardEvent): void {
-    // The cards take their keys in the page (src/ui/dom).
-    if (!this.native || this.card !== undefined) {
-      return;
-    }
-    if (!modalInput(this).accepts(event)) {
-      return;
-    }
-    const action = focusKeyAction(event.key, event.shiftKey, event.repeat);
-    if (action === "next" || action === "previous") {
-      this.focus = stepFocus(this.targets(), this.focus, action);
-      this.drawFocus();
-    } else if (action === "press") {
-      this.act(this.focus ?? "start");
-    }
-  }
-
-  // The controls the keyboard's focus moves through, in order.
-  private targets(): Control[] {
-    return [
-      ...(this.layout.saved ? ["restart" as const] : []),
-      "start",
-      ...(this.layout.exit === undefined ? [] : ["exit" as const]),
-    ];
   }
 
   private drawFocus(): void {

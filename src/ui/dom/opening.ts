@@ -8,8 +8,8 @@ import { CARD_CONTENT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { declareDefaultAction } from "../binding/index.ts";
 import { measuredActions } from "./actions.ts";
-import { textButton } from "./card.ts";
 import { rendered, watchLayout } from "./refit.ts";
+import { textButton } from "./textButton.ts";
 
 export type OpeningAction = "continue" | "previous" | "skip";
 

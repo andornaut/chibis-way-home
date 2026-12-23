@@ -8,20 +8,20 @@ export interface ProjectileFrame {
   readonly observation: ProjectileObservation;
   readonly tick: number;
 }
-export interface ProjectileSupport {
+interface ProjectileSupport {
   readonly id: number;
   readonly left: number;
   readonly right: number;
   readonly y: number;
 }
-export interface ProjectileAvoidanceContext {
+interface ProjectileAvoidanceContext {
   readonly bird: BirdState;
   readonly frame?: ProjectileFrame | undefined;
   readonly guard: (body: Rect, input: ZoneInput) => ZoneInput;
   readonly support: () => ProjectileSupport | undefined;
   readonly tick: number;
 }
-export interface ProjectileAvoidanceResult {
+interface ProjectileAvoidanceResult {
   readonly controllerFailure?: { readonly kind: "unknown"; readonly problem: string };
   readonly input: ZoneInput;
   readonly override: boolean;

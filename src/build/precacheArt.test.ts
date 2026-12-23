@@ -7,7 +7,6 @@ import { artUrls, bootArtUrls } from "./precacheArt.ts";
 const EMPTY: ArtManifest = {
   backdrops: [],
   data: [],
-  fonts: [],
   images: [],
   sprites: [],
   tilesets: [],
@@ -19,11 +18,6 @@ describe("artUrls", () => {
     [
       "a sprite",
       { ...EMPTY, sprites: [{ json: "s/a.json", key: "a", once: [], png: "s/a.png" }] },
-      [],
-    ],
-    [
-      "a preview bitmap font",
-      { ...EMPTY, fonts: [{ fnt: "f/b.fnt", key: "b", png: "f/b.png" }] },
       [],
     ],
     ["a data file", { ...EMPTY, data: [{ json: "c.json", key: "c" }] }, ["c.json"]],

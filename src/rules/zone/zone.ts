@@ -1,23 +1,16 @@
-import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
-import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import {
   collisionCandidates,
-  contactFrameAt,
   EDGE,
   rectAt,
-  silhouetteContact,
   spriteFrameOrigin,
   STEP_SECONDS,
-  sweptContact,
 } from "../../core/index.ts";
-import { BEHAVIOUR_TRAVERSAL_SEARCH } from "../../data/behaviours.ts";
 import type {
   AreaLayout,
   AreaLink,
   BirdTuning,
-  DeathContact,
   DialogueLine,
   ObjectLayout,
   Point,
@@ -27,7 +20,6 @@ import type {
   ZoneLayout,
 } from "../../data/types/index.ts";
 import {
-  axisOf,
   beginCrumblingFrame,
   birdBox,
   birdFrameRect,
@@ -40,11 +32,8 @@ import {
   initialCrumblingWorld,
   motionTrack,
   orbitHostLegs,
-  type OrbitLeg,
   orbitPosition,
-  orbitSweptContact,
   ordinaryJumpApexFeetY,
-  pathLedge,
   preparePlatformBird,
   type SceneryPlaybackState,
   standsOn,
@@ -60,17 +49,13 @@ import {
   type BehaviourState,
   type BehaviourWorld,
   bossDeath,
-  clockedSupport,
   clockPresent,
   contactBox,
   type CrumblingPrediction,
   currentScreen,
-  effectiveCollision,
-  effectiveHazardPhase,
   type EncounterEvent,
   type EncounterStep,
   hazardOccupancy,
-  isBoss,
   type PreparedZone,
   prepareZone,
   settleEncounter,
@@ -78,10 +63,11 @@ import {
   stepEncounter,
   stepTransients,
   type SupportSampler,
-  timedHazardRect,
   type Transient,
 } from "../boss/index.ts";
+import { type AreaObjects, areaObjects, type ObjectFrame } from "./areaObjects.ts";
 import { behaviourEffect } from "./behaviourEffects.ts";
+import { birdContact, liveHazards } from "./birdContact.ts";
 import { deathSupport } from "./death.ts";
 import {
   forcedTransitBankAdmissions,
@@ -95,12 +81,12 @@ import {
   forecastForcedTransit,
 } from "./forcedTransitForecast.ts";
 import { ordinaryTransitControl } from "./forcedTransitProfile.ts";
-export { standsOn } from "../bird/index.ts";
+import { centreOf, objectStep, pathAt } from "./objectPaths.ts";
+import { futureSupportSampler } from "./supportSampler.ts";
 export { preparedZone } from "../boss/index.ts";
 import { validateWalkEntries } from "../stage/index.ts";
 import {
   clockedSupportPrediction,
-  crumblingActorIndices,
   crumblingActors,
   crumblingPrediction,
   joinedPrediction,
@@ -109,162 +95,6 @@ import {
   type ZoneCrumblingWorld,
 } from "./zoneCrumbling.ts";
 import { zoneDecisionStreams, zoneStream } from "./zoneStreams.ts";
-
-interface ObjectFrame {
-  readonly orbitLegs?: readonly OrbitLeg[];
-  readonly after: Rect;
-  readonly before: Rect;
-  readonly behaviour: EncounterStep | undefined;
-  readonly object: ObjectLayout;
-}
-interface AreaObjects {
-  // Supports whose behaviour clock decides their presence.
-  readonly clockedSupports: readonly number[];
-  readonly crumblingActors: readonly number[];
-  readonly crumblingObjects: readonly number[];
-  readonly forcedTransit: readonly number[];
-  readonly perception: boolean;
-  // Per object: whether its future platform frames can be sampled by re-stepping it, and
-  // whether its behaviour perceives the traversal frame.
-  readonly predictable: readonly boolean[];
-  readonly traversal: readonly boolean[];
-  readonly behaviours: readonly number[];
-  readonly emptyBehaviours: readonly (BehaviourState | undefined)[];
-  readonly fixed: readonly (ObjectFrame | undefined)[];
-  readonly fixedHazards: readonly (Rect | undefined)[];
-  readonly fixedLedges: readonly Rect[] | undefined;
-  readonly fixedSolids: readonly Rect[] | undefined;
-  readonly geometry: BehaviourWorld | undefined;
-  readonly hazards: readonly number[];
-  readonly ledges: readonly number[];
-  // Ledges on an orbit's path about a static host.
-  readonly pathLedges: readonly number[];
-  readonly platforms: readonly number[];
-  readonly solids: readonly number[];
-}
-const AREA_OBJECTS = new WeakMap<AreaLayout, AreaObjects>();
-const FIXED_TRACKS = new WeakSet<Track>();
-
-function areaObjects(area: AreaLayout): AreaObjects {
-  return getOrInsertComputed(area, buildAreaObjects, AREA_OBJECTS);
-}
-
-function buildAreaObjects(area: AreaLayout): AreaObjects {
-  const fixed = area.objects.map((object): ObjectFrame | undefined => {
-    const motion = object.motion;
-    if (
-      object.orbit ||
-      object.behaviour ||
-      object.reaction.kind !== "none" ||
-      (motion.algorithm !== "static" && motion.distance !== 0 && motion.speed !== 0)
-    ) {
-      return undefined;
-    }
-    const rect = rectAt(object, object.origin);
-    return { after: rect, before: rect, behaviour: undefined, object };
-  });
-  const indices = (collision: string) =>
-    area.objects.flatMap((object, index) => (object.collision === collision ? [index] : []));
-  const solids = indices("solid");
-  const ledges = indices("ledge");
-  const platforms = area.objects.flatMap((object, index) =>
-    object.collision === "solid" || object.collision === "ledge" ? [index] : [],
-  );
-  const fixedRects = (entries: readonly number[]) =>
-    entries.every((index) => fixed[index])
-      ? entries.map((index) => fixed[index]!.after)
-      : undefined;
-  const solidRects = fixedRects(solids);
-  const geometry = platforms.every((index) => fixed[index])
-    ? {
-        ...(platforms.length > 0 && {
-          platforms: platforms.map((index) => ({
-            collision: area.objects[index]!.collision as "solid" | "ledge",
-            owner: area.objects[index]!,
-            rect: fixed[index]!.before,
-          })),
-        }),
-        solids: area.solids,
-      }
-    : undefined;
-  return {
-    behaviours: area.objects.flatMap((object, index) => (object.behaviour ? [index] : [])),
-    clockedSupports: platforms.filter((index) => clockedSupport(area.objects[index]!)),
-    crumblingActors: area.crumbling ? crumblingActorIndices(area) : [],
-    crumblingObjects: area.objects.flatMap((object, index) =>
-      area.crumbling?.some(({ supportId }) => supportId === object) ? [index] : [],
-    ),
-    emptyBehaviours: area.objects.map(() => undefined),
-    fixed,
-    fixedHazards: fixed.map((frame) =>
-      frame && frame.object.collision === "hazard"
-        ? frame.object.hitbox
-          ? {
-              ...frame.object.hitbox,
-              x: frame.after.x + frame.object.hitbox.x,
-              y: frame.after.y + frame.object.hitbox.y,
-            }
-          : frame.after
-        : undefined,
-    ),
-    fixedLedges: fixedRects(ledges),
-    fixedSolids:
-      solidRects && (solidRects.length > 0 ? [...area.solids, ...solidRects] : area.solids),
-    forcedTransit: area.objects.flatMap((object, index) => (object.forcedTransit ? [index] : [])),
-    geometry,
-    hazards: indices("hazard"),
-    ledges,
-    pathLedges: ledges.filter((index) => pathLedge(area.objects[index]!)),
-    perception: area.objects.some((object) => {
-      const plan = object.behaviour;
-      return (
-        plan !== undefined &&
-        (plan.spotted !== undefined ||
-          Object.values(plan.states).some((node) =>
-            node.transitions.some((transition) =>
-              transition.when.some((condition) => condition.kind === "visible"),
-            ),
-          ))
-      );
-    }),
-    platforms,
-    predictable: area.objects.map((object) => {
-      if (object.orbit || object.reaction.kind !== "none") {
-        return false;
-      }
-      if (!object.behaviour) {
-        return (
-          object.motion.variance === 0 &&
-          ["static", "linear", "ease"].includes(object.motion.algorithm)
-        );
-      }
-      return (
-        !object.behaviour.pursuit &&
-        Object.values(object.behaviour.states).every(
-          ({ motion, onEnter, transitions }) =>
-            !onEnter?.length &&
-            (motion.kind === "wait" ||
-              (motion.kind === "move" && typeof motion.direction === "number")) &&
-            transitions.every(({ when }) =>
-              when.every(({ kind }) => kind === "elapsed" || kind === "boundary"),
-            ),
-        )
-      );
-    }),
-    solids,
-    traversal: area.objects.map(
-      (object) =>
-        object.behaviour !== undefined &&
-        object.collision !== "solid" &&
-        object.collision !== "ledge" &&
-        Object.values(object.behaviour.states).some(
-          ({ motion }) =>
-            motion.kind === "pursue" &&
-            (motion.mode === "fly" || (motion.mode === "ground" && motion.traversal !== undefined)),
-        ),
-    ),
-  };
-}
 
 function behaviourGeometry(
   area: AreaLayout,
@@ -382,11 +212,6 @@ export function areaOf(layout: ZoneLayout, area: string): AreaLayout {
   return found;
 }
 
-function pathAt(object: ObjectLayout, track: Track, seconds: number): Point {
-  const offset = track.at(seconds);
-  return { x: object.origin.x + offset.x, y: object.origin.y + offset.y };
-}
-
 // He arrives at the entry `link` names, the area's objects at the start of their tracks. The
 // tracks draw from the attempt's motion streams, so each attempt rolls them afresh.
 export function enterArea(
@@ -405,15 +230,6 @@ export function enterArea(
   const tracks = area.objects.map((object, index) =>
     motionTrack(object.motion, object.phase, zoneStream(zone, "motion", link.area, index)),
   );
-  tracks.forEach((track, index) => {
-    const motion = area.objects[index]!.motion;
-    if (
-      !area.objects[index]!.orbit &&
-      (motion.algorithm === "static" || motion.distance === 0 || motion.speed === 0)
-    ) {
-      FIXED_TRACKS.add(track);
-    }
-  });
   const positions = area.objects.map((object, index) =>
     object.behaviour ? object.origin : pathAt(object, tracks[index]!, 0),
   );
@@ -480,11 +296,6 @@ export function activateBehaviour(index: number, zone: ZoneState): ZoneState {
         behaviours: zone.behaviours.map((state, at) => (at === index ? active : state)),
       };
 }
-
-const centreOf = (rect: Rect): Point => ({
-  x: rect.x + rect.width / 2,
-  y: rect.y + rect.height / 2,
-});
 
 // The door Use opens: of the doors (Use objects) whose drawn rect, placed at, his drawn frame
 // intersects at all, the one whose centre is nearest his; undefined where none is. A door is
@@ -634,36 +445,6 @@ function transitObservation(
     },
     zone.forcedTransit,
   );
-}
-
-// Where an object goes this step. Without a reaction, it follows its track. Within its reaction's
-// range of him it moves along its motion's axis, away from him or toward him; out of range it
-// heads back to its track, at the reaction's speed either way.
-export function objectStep(
-  tuning: BirdTuning,
-  object: ObjectLayout,
-  seconds: number,
-  path: Point,
-  bird: BirdState,
-  at: Point,
-): Point {
-  const { reaction } = object;
-  if (reaction.kind === "none") {
-    return path;
-  }
-  const reach = reaction.speed * seconds;
-  const mine = centreOf(rectAt(object, at));
-  const hers = centreOf(birdBox(tuning, bird));
-  if (Math.hypot(hers.x - mine.x, hers.y - mine.y) <= reaction.range) {
-    const axis = axisOf(object.motion.direction);
-    const toward = (hers.x - mine.x) * axis.x + (hers.y - mine.y) * axis.y >= 0 ? 1 : -1;
-    const sign = reaction.kind === "approach" ? toward : -toward;
-    return { x: at.x + axis.x * sign * reach, y: at.y + axis.y * sign * reach };
-  }
-  const dx = path.x - at.x;
-  const dy = path.y - at.y;
-  const away = Math.hypot(dx, dy);
-  return away <= reach ? path : { x: at.x + (dx / away) * reach, y: at.y + (dy / away) * reach };
 }
 
 // The physical part of one live zone step: object frames, with every behaviour object's perceive,
@@ -1183,12 +964,7 @@ function resolveObjectFrames(
       }
 
       const fixed = kinds.fixed[index];
-      if (
-        fixed &&
-        FIXED_TRACKS.has(zone.tracks[index]!) &&
-        before.x === object.origin.x &&
-        before.y === object.origin.y
-      ) {
+      if (fixed && before.x === object.origin.x && before.y === object.origin.y) {
         return fixed;
       }
       // Perceive once per object per tick; deciding and acting read only this snapshot. A dead
@@ -1239,154 +1015,6 @@ function resolveObjectFrames(
   return { objects: area.objects.map((_, index) => resolveFrame(index)), supportSampler };
 }
 
-// The present supports' future frames for traversal search, re-stepped tick by tick from their
-// frames and states this step, clipped to the asked interval and memoized by start and duration.
-// Undefined past the search horizon, and past this tick when a support is not predictable.
-function futureSupportSampler(
-  tuning: BirdTuning,
-  seconds: number,
-  area: AreaLayout,
-  kinds: AreaObjects,
-  geometry: StepWorld["geometry"],
-  presentPlatforms: readonly number[],
-  supportFrames: readonly BehaviourPlatformFrame[],
-  initialStates: readonly (BehaviourState | undefined)[],
-  zone: ZoneState,
-): SupportSampler {
-  const samples = [supportFrames];
-  let states = initialStates;
-  const predictable = presentPlatforms.every((index) => kinds.predictable[index]);
-  const atTime = (frame: BehaviourPlatformFrame, at: number): Rect => {
-    const legs = frame.segments;
-    if (!legs?.length) {
-      const fraction = clamp01((at - zone.seconds) / seconds);
-      return {
-        ...frame.before,
-        x: lerp(frame.before.x, frame.after.x, fraction),
-        y: lerp(frame.before.y, frame.after.y, fraction),
-      };
-    }
-    const leg = legs.find(({ endSeconds }) => at <= endSeconds) ?? legs.at(-1)!;
-    const fraction = clamp01((at - leg.startSeconds) / (leg.endSeconds - leg.startSeconds));
-    return {
-      ...leg.from,
-      x: lerp(leg.from.x, leg.to.x, fraction),
-      y: lerp(leg.from.y, leg.to.y, fraction),
-    };
-  };
-  const sample = (start: number, dt: number) => {
-    const offset = (start - zone.seconds) / seconds;
-    const tick = Math.floor(offset + EDGE);
-    if (
-      tick < 0 ||
-      tick > BEHAVIOUR_TRAVERSAL_SEARCH.budget.horizonSteps ||
-      dt <= 0 ||
-      start + dt > zone.seconds + (tick + 1) * seconds + EDGE
-    ) {
-      return undefined;
-    }
-    if (tick > 0 && !predictable) {
-      return undefined;
-    }
-    while (samples.length <= tick) {
-      const previous = samples.at(-1)!;
-      const time = zone.seconds + samples.length * seconds;
-      const futureGeometry = {
-        ...geometry,
-        platforms: previous.map(({ after, collision, owner }) => ({
-          collision,
-          owner,
-          rect: after,
-        })),
-      };
-      const nextStates: (BehaviourState | undefined)[] = [];
-      samples.push(
-        presentPlatforms.map((index, slot) => {
-          const object = area.objects[index]!;
-          const before = previous[slot]!.after;
-          const state = states[slot];
-          const behaviour =
-            object.behaviour && state
-              ? stepEncounter({ object, tuning }, state, {
-                  at: before,
-                  kind: "tick",
-                  seconds,
-                  target: zone.bird,
-                  world: futureGeometry,
-                })
-              : undefined;
-          nextStates.push(behaviour?.state);
-          const after = rectAt(
-            object,
-            behaviour?.at ??
-              objectStep(
-                tuning,
-                object,
-                seconds,
-                pathAt(object, zone.tracks[index]!, time + seconds),
-                zone.bird,
-                before,
-              ),
-          );
-          return {
-            after,
-            before,
-            collision: object.collision as "solid" | "ledge",
-            owner: object,
-            segments: behaviour
-              ? behaviour.segments.map((leg) => ({
-                  endSeconds: time + leg.end,
-                  from: rectAt(object, leg.from),
-                  startSeconds: time + leg.start,
-                  to: rectAt(object, leg.to),
-                }))
-              : [{ endSeconds: time + seconds, from: before, startSeconds: time, to: after }],
-          };
-        }),
-      );
-      states = nextStates;
-    }
-    return samples[tick]!.map((frame) => {
-      const startTick = zone.seconds + tick * seconds;
-      const whole = frame.segments ?? [
-        {
-          endSeconds: startTick + seconds,
-          from: frame.before,
-          startSeconds: startTick,
-          to: frame.after,
-        },
-      ];
-      // Clip the exact fixed-step chords at animation/graph slice boundaries.
-      const framed = { ...frame, segments: whole };
-      const before = atTime(framed, start);
-      const after = atTime(framed, start + dt);
-      const legs = whole
-        .filter((leg) => leg.endSeconds > start && leg.startSeconds < start + dt)
-        .map((leg) => ({
-          endSeconds: Math.min(start + dt, leg.endSeconds),
-          from: atTime(framed, Math.max(start, leg.startSeconds)),
-          startSeconds: Math.max(start, leg.startSeconds),
-          to: atTime(framed, Math.min(start + dt, leg.endSeconds)),
-        }));
-      return { ...frame, after, before, segments: legs };
-    });
-  };
-  const clipped = new Map<number, Map<number, readonly BehaviourPlatformFrame[] | undefined>>();
-  return (start: number, dt: number) => {
-    let durations = clipped.get(start);
-    if (durations?.has(dt)) {
-      return durations.get(dt);
-    }
-    const result = sample(start, dt);
-    if (!durations) {
-      durations = new Map();
-      clipped.set(start, durations);
-    }
-    durations.set(dt, result);
-    return result;
-  };
-}
-
 // Each behaviour object's state after its step; a zone without behaviours keeps its empty list.
 function steppedBehaviours(
   kinds: AreaObjects,
@@ -1401,30 +1029,6 @@ function steppedBehaviours(
     next[index] = objects[index]!.behaviour?.state;
   }
   return next;
-}
-
-// The hazards Chibi can touch at the end of a step and their objects' indices: a timed hazard in
-// its active phase, a fixed hazard's cached rect, a behaviour object's contact box, or its hitbox.
-function liveHazards(kinds: AreaObjects, objects: readonly ObjectFrame[]) {
-  const hazardIndices = kinds.hazards.filter((index) => {
-    const { behaviour, object } = objects[index]!;
-    return !object.contact && effectiveCollision(object, behaviour?.state) === "hazard";
-  });
-  const hazards = hazardIndices.map((index) => {
-    const { after, behaviour, object } = objects[index]!;
-    return (
-      (effectiveHazardPhase(object, behaviour?.state) !== undefined
-        ? timedHazardRect(object, after)
-        : undefined) ??
-      (objects[index] === kinds.fixed[index] ? kinds.fixedHazards[index] : undefined) ??
-      (behaviour
-        ? contactBox(object, after, behaviour.state.facing, behaviour.state.axis)
-        : object.hitbox
-          ? { ...object.hitbox, x: after.x + object.hitbox.x, y: after.y + object.hitbox.y }
-          : after)
-    );
-  });
-  return { hazardIndices, hazards };
 }
 
 // A boss on a red hazard or below the level dies as Chibi does; its pursuit ends without an
@@ -1501,160 +1105,6 @@ function emitEffects(
   return { nextPulseId, pulses, spawns };
 }
 
-// What Chibi touched this step: a boss's silhouette, a transient, a hazard swept between its
-// frames or one he overlaps at the end. A crush or a fall leaves no contact.
-function birdContact(
-  tuning: BirdTuning,
-  area: AreaLayout,
-  kinds: AreaObjects,
-  objects: readonly ObjectFrame[],
-  hazardIndices: readonly number[],
-  hazards: readonly Rect[],
-  transientContact: DeathContact | undefined,
-  crushed: boolean,
-  dashing: boolean,
-  seconds: number,
-  bird: BirdState,
-  zone: ZoneState,
-) {
-  const box = birdBox(tuning, bird);
-  const beforeBox = birdBox(tuning, zone.bird);
-  const birdAt = (time: number): Rect => ({
-    ...beforeBox,
-    x: beforeBox.x + ((box.x - beforeBox.x) * time) / seconds,
-    y: beforeBox.y + ((box.y - beforeBox.y) * time) / seconds,
-  });
-  const swept =
-    seconds > 0
-      ? sweptHazard(area, kinds, objects, dashing, beforeBox, box, birdAt, zone)
-      : undefined;
-  const bodyContact = silhouetteContactOf(kinds, objects, box);
-  const overlap = hazards.findIndex((hazard) => rectsOverlap(box, hazard));
-  const objectContact = (index: number): DeathContact => {
-    const { contactCue } = objects[index]!.object;
-    return { index, kind: "object", ...(contactCue && { contactCue }) };
-  };
-  const contact =
-    crushed || bird.y > area.height
-      ? undefined
-      : bodyContact !== undefined
-        ? objectContact(bodyContact)
-        : (transientContact ??
-          (swept !== undefined
-            ? objectContact(swept)
-            : overlap >= 0
-              ? objectContact(hazardIndices[overlap]!)
-              : undefined));
-  // A boss's body, or a transient a boss emitted, is boss contact; every other contact is a hazard.
-  const bossContact =
-    contact !== undefined &&
-    isBoss(objects[contact.kind === "object" ? contact.index : contact.emitter]!.object);
-  return { bodyContact, bossContact, contact, overlap, swept };
-}
-
-// The first hazard whose contact sweeps through Chibi's box during the step: an orbiter along its
-// legs, a dash through a still hazard, or a behaviour object along its segments.
-function sweptHazard(
-  area: AreaLayout,
-  kinds: AreaObjects,
-  objects: readonly ObjectFrame[],
-  dashing: boolean,
-  beforeBox: Rect,
-  box: Rect,
-  birdAt: (time: number) => Rect,
-  zone: ZoneState,
-): number | undefined {
-  return kinds.hazards.find((index) => {
-    const { behaviour, object, orbitLegs } = objects[index]!;
-    if (behaviour?.state.defeat) {
-      return false;
-    }
-    if (object.orbit && orbitLegs) {
-      const host = area.objects[object.orbit.host]!;
-      return orbitLegs.some((leg) =>
-        orbitSweptContact(
-          object,
-          host,
-          leg,
-          birdAt(leg.start - zone.seconds),
-          birdAt(leg.end - zone.seconds),
-        ),
-      );
-    }
-    if (!behaviour && dashing) {
-      const { after, before } = objects[index]!;
-      return sweptContact(
-        contactBox(object, before, 1),
-        contactBox(object, after, 1),
-        beforeBox,
-        box,
-      );
-    }
-    return behaviour?.segments.some((segment) => {
-      if (segment.hazardPhase !== undefined) {
-        return (
-          segment.hazardPhase === "active" &&
-          sweptContact(
-            timedHazardRect(object, segment.from),
-            timedHazardRect(object, segment.to),
-            birdAt(segment.start),
-            birdAt(segment.end),
-          )
-        );
-      }
-      if (object.contact) {
-        if (!segment.frame) {
-          throw new Error(`Missing silhouette sweep frame for ${object.art}`);
-        }
-        return silhouetteContact(
-          object,
-          segment.frame,
-          (segment.axis ?? object.behaviour?.axis) === "x" && segment.facing === -1,
-          segment.from,
-          segment.to,
-          birdAt(segment.start),
-          birdAt(segment.end),
-        );
-      }
-      const before = contactBox(object, segment.from, segment.facing, segment.axis);
-      const after = contactBox(object, segment.to, segment.facing, segment.axis);
-      return sweptContact(before, after, birdAt(segment.start), birdAt(segment.end));
-    });
-  });
-}
-
-// The first live boss whose current silhouette pose overlaps Chibi's box.
-function silhouetteContactOf(
-  kinds: AreaObjects,
-  objects: readonly ObjectFrame[],
-  box: Rect,
-): number | undefined {
-  return kinds.hazards.find((index) => {
-    const { after, behaviour, object } = objects[index]!;
-    if (!object.contact || behaviour?.state.defeat) {
-      return false;
-    }
-    const state = behaviour?.state;
-    if (!state?.animationTag) {
-      throw new Error(`Missing silhouette pose for ${object.art}`);
-    }
-    const frame = contactFrameAt(
-      object.contact,
-      state.animationTag,
-      state.animationSeconds ?? 0,
-    ).frame;
-    return silhouetteContact(
-      object,
-      frame,
-      (state.axis ?? object.behaviour?.axis) === "x" && state.facing === -1,
-      after,
-      after,
-      box,
-      box,
-    );
-  });
-}
-
 // One fixed step of the zone. Pure, so the game and a headless simulator run the same rules.
 // Solid objects block like terrain and ledge objects only from above; standing on a moving one,
 // he moves with it, and leaving it by a jump or a walk off its edge he keeps its speed along x
@@ -1680,7 +1130,7 @@ export function stepZone(
 }
 
 // A zone step with the behaviour diagnostics it gathered, in the order they arose.
-export interface ObservedZoneStep {
+interface ObservedZoneStep {
   readonly observations: readonly BehaviourObservation[];
   readonly zone: ZoneState;
 }

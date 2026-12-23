@@ -8,7 +8,7 @@ import { CHARACTERS } from "../../data/characters.ts";
 import { TILE } from "../../data/screen.ts";
 import type { Archetype, BehaviourAction, ObjectLayout, Rect } from "../../data/types/index.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { layoutBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import { type SpawnEvent, stepTransients, type Transient } from "./transients.ts";
 
 const archetype: Archetype = {

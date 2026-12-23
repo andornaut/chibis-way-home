@@ -78,14 +78,14 @@ export function validateOrbitReferences(
     const orbit = instances[index]!.orbit;
     if (orbit) {
       if (!orbit.host.trim() || !orbitFieldsValid(orbit)) {
-        throw new Error("Invalid orbit configuration");
+        throw new Error(`Invalid orbit configuration on ${instances[index]!.character}`);
       }
       const host = ids.get(orbit.host);
       if (host === undefined) {
         throw new Error(`Missing orbit host ${orbit.host}`);
       }
       if (host === index) {
-        throw new Error("An orbit cannot reference itself");
+        throw new Error(`An orbit cannot reference itself: ${orbit.host}`);
       }
       visit(host);
     }
@@ -122,7 +122,7 @@ export function namespaceOrbitInstances(
 
 // The orbit's angle seconds after area entry. With stops it holds still for each stop's seconds,
 // then turns at angularSpeed to the next stop, a 1 / count turn on.
-export function orbitAngle(seconds: number, orbit: CircleOrbit<number>): number {
+function orbitAngle(seconds: number, orbit: CircleOrbit<number>): number {
   const stops = orbit.stops;
   if (!stops) {
     return orbit.phase + orbit.angularSpeed * seconds;
@@ -194,10 +194,10 @@ export function resolveOrbits(
     const hostIndex = ids.get(authored.host)!;
     const host = objects[hostIndex]!;
     if (object.collision !== "ledge" && authored.kind === "pendulum") {
-      throw new Error("A pendulum orbit requires a ledge");
+      throw new Error(`A pendulum orbit requires a ledge: ${object.character}`);
     }
     if (object.collision !== "ledge" && authored.kind === "circle" && authored.stops) {
-      throw new Error("Orbit stops require a ledge");
+      throw new Error(`Orbit stops require a ledge: ${object.character}`);
     }
     if (object.collision === "ledge") {
       validatePathLedge(instances[hostIndex]!, host, authored, object);
@@ -225,7 +225,9 @@ export function resolveOrbits(
       object.reaction.kind !== "none" ||
       object.phase !== 0
     ) {
-      throw new Error("Orbit requires an inert non-silhouette hazard or ledge");
+      throw new Error(
+        `Orbit requires an inert non-silhouette hazard or ledge: ${object.character}`,
+      );
     }
     const orbit: Orbit<number> =
       authored.kind === "circle"
@@ -236,7 +238,7 @@ export function resolveOrbits(
       Math.abs(expected.x - object.origin.x) > EDGE ||
       Math.abs(expected.y - object.origin.y) > EDGE
     ) {
-      throw new Error("Orbit reference pose does not match authored col/row");
+      throw new Error(`Orbit reference pose does not match authored col/row: ${object.character}`);
     }
     return { ...object, orbit };
   });
@@ -269,7 +271,7 @@ function validatePathLedge(
     object.reaction.kind !== "none" ||
     object.phase !== 0
   ) {
-    throw new Error("Orbit requires an inert non-silhouette hazard or ledge");
+    throw new Error(`Orbit requires an inert non-silhouette hazard or ledge: ${object.character}`);
   }
 }
 

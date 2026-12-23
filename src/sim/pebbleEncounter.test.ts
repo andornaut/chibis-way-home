@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
 
 import { EDGE, STEP_SECONDS } from "../core/index.ts";
+import { PIGEON_BEHAVIOUR } from "../data/behaviours.ts";
 import { SCREEN } from "../data/screen.ts";
 import { chunkLayout, ENCOUNTER_SCRIPTS, ORDINARY } from "../testing/encounterLayouts.ts";
 import { scriptedChibi, simulateBosses } from "./bossSimulator.ts";
@@ -22,23 +23,34 @@ beforeAll(() => {
   ticks = freightTerminal();
 });
 
-it("gives Pebble a tell every 6 to 10 s of engagement, each committed", () => {
+it("gives Pebble a tell within every 10 s of engagement, each committed and after its cooldown", () => {
+  const cooldown = PIGEON_BEHAVIOUR.attackCooldownSeconds!;
   let engaged = 0,
     tells = 0,
     commits = 0,
-    previous: string | undefined;
-  for (const { agents } of ticks) {
+    waits = 0,
+    previous: string | undefined,
+    // The last tick of the attack before, with its episode.
+    finished: { episode: number; tick: number } | undefined;
+  for (const { agents, episode, tick } of ticks) {
     const attack = agents[0]?.attack;
     const phase = attack && `${attack.id}:${attack.phase}`;
     engaged += agents[0]?.pursuit === "engaged" ? STEP_SECONDS : 0;
     if (attack && phase !== previous) {
       tells += attack.phase === "tell" ? 1 : 0;
       commits += attack.phase === "committed" ? 1 : 0;
+      if (attack.phase === "tell" && finished?.episode === episode) {
+        waits += 1;
+        expect((tick - finished.tick - 1) * STEP_SECONDS).toBeGreaterThanOrEqual(cooldown - EDGE);
+      }
+    }
+    if (attack && attack.phase !== "tell") {
+      finished = { episode, tick };
     }
     previous = phase;
   }
   expect(engaged).toBeGreaterThan(50);
-  expect(engaged / tells).toBeGreaterThanOrEqual(6 - EDGE);
+  expect(waits).toBeGreaterThan(0);
   expect(engaged / tells).toBeLessThanOrEqual(10 + EDGE);
   expect(commits).toBe(tells);
 });

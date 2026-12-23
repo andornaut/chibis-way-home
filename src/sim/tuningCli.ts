@@ -1,13 +1,7 @@
-import {
-  closeSync as closeOutput,
-  existsSync,
-  openSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { closeSync as closeOutput, existsSync, openSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { parseOptions, runMain, UsageError } from "./command.ts";
+import { parseOptions, readJson, runMain, UsageError } from "./command.ts";
 import type { PlayabilityReport } from "./playability.ts";
 import {
   assessTuning,
@@ -22,8 +16,9 @@ export function writeTuningOutputs(prefix: string, report: ReturnType<typeof ass
     [`${prefix}.csv`, formatTuningCsv(report)],
     [`${prefix}.md`, formatTuningMarkdown(report)],
   ] as const;
-  if (outputs.some(([file]) => existsSync(file))) {
-    throw new Error("Output already exists");
+  const existing = outputs.map(([file]) => file).filter((file) => existsSync(file));
+  if (existing.length > 0) {
+    throw new Error(`Output already exists: ${existing.join(", ")}`);
   }
   // Exclusive creation also protects against concurrent writers.
   const descriptors: number[] = [];
@@ -41,7 +36,7 @@ const HELP = `node src/sim/tuningCli.ts --cases MANIFEST --structural JSON --out
 Post-processes saved case artifacts and a saved structural playability report into
 PATH.json, PATH.csv and PATH.md. No physics, navigation or replay.
 The manifest is a JSON array of {stage, path} entries, each path relative to the manifest.
-Refuses any existing output. Exits 2 on a usage error.`;
+Refuses any existing output. Exits 2 on a usage error or when it cannot run.`;
 const OPTIONS = {
   cases: { type: "string" },
   "out-prefix": { type: "string" },
@@ -61,7 +56,7 @@ export function tuningCli(args: readonly string[]): number {
     throw new UsageError(`Missing ${missing.map((name) => `--${name}`).join(", ")}`);
   }
   const manifest = resolve(casesPath);
-  const paths: { stage: string; path: string }[] = JSON.parse(readFileSync(manifest, "utf8"));
+  const paths = readJson(manifest) as { stage: string; path: string }[];
   if (
     !Array.isArray(paths) ||
     paths.some(
@@ -73,11 +68,11 @@ export function tuningCli(args: readonly string[]): number {
   const cases = paths.map(
     ({ path, stage }) =>
       ({
-        ...JSON.parse(readFileSync(resolve(dirname(manifest), path), "utf8")),
+        ...(readJson(resolve(dirname(manifest), path)) as object),
         stage,
       }) as SavedTuningCase,
   );
-  const structural = JSON.parse(readFileSync(structuralPath, "utf8")) as PlayabilityReport;
+  const structural = readJson(structuralPath) as PlayabilityReport;
   writeTuningOutputs(prefix, assessTuning({ structural }, cases));
   return 0;
 }

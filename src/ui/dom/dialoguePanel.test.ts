@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
 
-import { SPEAKERS } from "../data/dialogues.ts";
-import { TEXT } from "../data/text.ts";
+import { SPEAKERS } from "../../data/dialogues.ts";
+import { TEXT } from "../../data/text.ts";
 import {
   createDialogueView,
   createStatusPanel,
   dialogueParagraphs,
   showConversationParagraph,
   showPanelParagraph,
-} from "../ui/index.ts";
+} from "../index.ts";
 
 const speakerParagraph = (speaker: string) =>
   dialogueParagraphs(SPEAKERS, TEXT, {

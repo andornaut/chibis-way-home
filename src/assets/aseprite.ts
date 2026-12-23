@@ -30,7 +30,6 @@ interface ArtImage {
 export interface ArtManifest {
   readonly backdrops: readonly ArtBackdrop[];
   readonly data: readonly { readonly json: string; readonly key: string }[];
-  readonly fonts: readonly { readonly fnt: string; readonly key: string; readonly png: string }[];
   readonly images: readonly ArtImage[];
   readonly sprites: readonly {
     // Where the sprite touches him as a hazard, in frame pixels, when it declares one.
@@ -61,7 +60,10 @@ export function sheetFrameSize(sheet: {
   readonly frames: Readonly<Record<string, { readonly sourceSize: { w: number; h: number } }>>;
 }): Size {
   const frame = Object.values(sheet.frames)[0];
-  return { height: frame?.sourceSize.h ?? 0, width: frame?.sourceSize.w ?? 0 };
+  if (frame === undefined) {
+    throw new Error("The sprite sheet has no frames");
+  }
+  return { height: frame.sourceSize.h, width: frame.sourceSize.w };
 }
 
 // The hit boxes the manifest's sprites declare, by sprite key, each with its sprite's frame size.

@@ -7,6 +7,7 @@ import type { ZoneLayout } from "../data/types/index.ts";
 import { BOSS_SCENARIOS } from "../testing/bossScenarios.ts";
 import { DODGES } from "../testing/dodges.ts";
 import { ORDINARY } from "../testing/encounterLayouts.ts";
+import { KIWI_DROP } from "../testing/sampleScenarios.ts";
 import {
   bossProperties,
   CHARGE_ATTACKS,
@@ -111,6 +112,23 @@ if (KNOWN_FAILURES.length > 0) {
     }
   });
 }
+
+it("allows an unsupported hold only in the tell of an attack on a vertical track", () => {
+  const { ticks } = simulateBosses(ORDINARY, KIWI_DROP);
+  const footing = bossProperties(KIWI_DROP.layout()).filter(({ id }) => id === "ground-footing");
+  const tell = ticks
+    .flatMap(({ agents }) => agents)
+    .find(({ attack, footing: supported }) => attack?.phase === "tell" && !supported)!.state;
+  expect(checkProperties(footing, ticks)[0]!.violations).toEqual([]);
+  // The same hold is a violation in a ground tell, the drop's committed fall or the chase.
+  for (const state of ["prepare-charge", "drop", "pursuit"]) {
+    const relabelled = ticks.map((tick) => ({
+      ...tick,
+      agents: tick.agents.map((agent) => (agent.state === tell ? { ...agent, state } : agent)),
+    }));
+    expect(checkProperties(footing, relabelled)[0]!.violations.length).toBeGreaterThan(0);
+  }
+});
 
 it("reads every boss's tells within the shared bounds from its data", () => {
   for (const plan of Object.values(PLANS)) {

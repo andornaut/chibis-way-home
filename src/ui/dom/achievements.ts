@@ -24,8 +24,10 @@ import {
   FONT_METRICS,
 } from "../layout/index.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
-import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE, textButton } from "./card.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
+import { elementsOf } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
+import { TEXT_BUTTON_APPEARANCE, textButton } from "./textButton.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
 // of every entry, a page at a time, and a footer with the catalogue total at the left, pager in
@@ -86,11 +88,7 @@ export function createAchievementsCard(
   paging: AchievementsPager,
   entries: readonly AchievementsCardEntry[],
 ): AchievementsCardView {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const text = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className: string,

@@ -9,7 +9,6 @@ it("keeps every manifest category and sprite metadata while resolving public sou
       { height: 20, key: "sky", png: "backdrops/sky.png", repeat: "x", width: 40, y: 720 },
     ],
     data: [{ json: "palette.json", key: "palette" }],
-    fonts: [{ fnt: "fonts/body.fnt", key: "body", png: "fonts/body.png" }],
     images: [{ height: 10, key: "logo", png: "logo.png", width: 20 }],
     sprites: [
       {
@@ -27,7 +26,6 @@ it("keeps every manifest category and sprite metadata while resolving public sou
   expect(sections.flatMap(({ items }) => items.map(({ key }) => key))).toEqual([
     "sky",
     "palette",
-    "body",
     "logo",
     "actor",
     "floor",
@@ -38,10 +36,13 @@ it("keeps every manifest category and sprite metadata while resolving public sou
     kind: "sprite",
     png: "/art/sprites/actor.png",
   });
-  expect(sections.find(({ id }) => id === "fonts")!.items[0]).toMatchObject({
-    fnt: "/art/fonts/body.fnt",
-    png: "/art/fonts/body.png",
-  });
+  expect(sections.map(({ id }) => id)).toEqual([
+    "backdrops",
+    "data",
+    "images",
+    "sprites",
+    "tilesets",
+  ]);
   expect(sections.find(({ id }) => id === "tilesets")!.items[0]).toMatchObject({
     json: "/art/tilesets/floor.json",
     kind: "image",

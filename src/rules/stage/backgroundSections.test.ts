@@ -13,7 +13,7 @@ import { chunkBackdropSpan } from "../../presentation/index.ts";
 import { SKILL_PROFILES } from "../../progress/index.ts";
 import { assembleZone } from "../../testing/stageAssembly.ts";
 import { enterArea, preparedZone, retryZone, startZone, stepZone } from "../zone/zone.ts";
-import type { ChunkLibrary } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
 import { withBackgroundSections } from "./backgroundSections.ts";
 import { objectLayout, zoneLayout } from "./tiles.ts";
 
@@ -191,37 +191,6 @@ it("rejects physical characters as backdrop spans even at world scroll speed", (
       { backdropSpan: true, character: "mover", col: 0, row: 0 },
     ),
   ).toThrow(/nonphysical static scenery/);
-});
-
-it("appends section-area coverage after physical transition markers in ordered stages", () => {
-  const section = {
-    chunks: ["a", "b"],
-    difficulty: recipe.difficulty,
-    doors: [],
-    events: [],
-    length: { max: 120, min: 120 },
-    spawnCol: 2,
-    theme: "t",
-  };
-  const ordered = {
-    finish: "finish",
-    sections: [
-      { ...section, id: "first" },
-      { ...section, id: "last" },
-    ],
-    start: "start",
-    transitionRoles: { left: "door", right: "door" },
-  };
-  const plain = assembleZone(library, 1, "ordered", ordered);
-  const decorated = assembleZone(depthLibrary, 1, "ordered", ordered);
-  expect(decorated.areaOrder).toEqual(plain.areaOrder);
-  for (const id of plain.areaOrder!) {
-    const old = plain.areas[id]!;
-    const current = decorated.areas[id]!;
-    expect({ ...current, objects: current.objects.slice(0, old.objects.length) }).toEqual(old);
-    const weather = current.objects[old.objects.length]!;
-    expect(weather).toMatchObject({ backdropSpan: true, col: 0, cols: current.cols });
-  }
 });
 
 it("preserves complete authored depth stacks and fills only their uncovered horizontal complement", () => {

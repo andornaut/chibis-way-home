@@ -1,10 +1,12 @@
 import { rectContains } from "@andornaut/game-kit/runtime/rect";
+import { pressedArea } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import { describe, expect, it } from "vitest";
 
-import { TEXT_BUTTON } from "../../data/layout.ts";
+import { TEXT_BUTTON, THEME_TEXT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect } from "../../data/types/index.ts";
-import { hitMargin, pressedArea } from "./hitAreas.ts";
+import { DIALOGUE_SCREEN } from "./dialogueScreen.ts";
+import { hitMargin } from "./hitAreas.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
 import { startScreenLayout } from "./startScreen.ts";
 
@@ -73,4 +75,17 @@ it.each([
   );
   expect(rectContains(SCREEN_RECT, logo)).toBe(true);
   expect({ ...layout, logo: baseline.logo }).toEqual(baseline);
+});
+
+it("fits two status lines below the buttons, inside the view and clear of the top notice panel", () => {
+  const { actionY, notice } = startScreenLayout({ height: 239, width: 558 }, true, true);
+  const bottom = notice.y + notice.height;
+  expect(notice.height).toBe(2 * THEME_TEXT.body.lineHeight);
+  expect(notice.y).toBeGreaterThanOrEqual(actionY + TEXT_BUTTON.height);
+  expect(bottom).toBeLessThanOrEqual(SCREEN.height);
+  expect(notice.x).toBeGreaterThanOrEqual(0);
+  expect(notice.x + notice.width).toBeLessThanOrEqual(SCREEN.width);
+  const panel = DIALOGUE_SCREEN.box;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(actionY);
+  expect(notice.y).toBeGreaterThanOrEqual(panel.y + panel.height);
 });

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { CHUNK_RULES } from "../../data/chunks.ts";
-import type { ChunkPlan, StageRecipe, ZonePlan } from "../../data/types/index.ts";
-import { requiredSteps, runLoops } from "./assemble.ts";
+import type { ChunkPlan, ZonePlan, ZoneRecipe } from "../../data/types/index.ts";
+import { runLoops } from "./assemble.ts";
+import { requiredSteps } from "./avoidance.ts";
 import { planStage, requirePlanned } from "./stagePlans.ts";
 import { CHUNK_LIBRARY, STAGE_CONTEXT, STAGE_RECIPES } from "./zonePlans.ts";
 
@@ -23,17 +24,16 @@ const chunkOf = (id: string): ChunkPlan => {
 const plan = (key: string, seed: number, avoid: readonly (readonly string[])[] = []) =>
   requirePlanned(planStage(STAGE_CONTEXT, { avoid, seed, target: { recipe: key } }));
 
-// Each area's placed chunks with its difficulty band: a flat stage's one area, or each section.
-function areasOf(recipe: StageRecipe, zone: ZonePlan) {
-  const order = zone.areaOrder ?? Object.keys(zone.areas);
-  return order.map((area, index) => ({
-    band: "sections" in recipe ? recipe.sections[index]!.difficulty : recipe.difficulty,
-    chunks: zone.areas[area]!.chunks!,
+// Each area's placed chunks with the recipe's difficulty band.
+function areasOf(recipe: ZoneRecipe, zone: ZonePlan) {
+  return Object.values(zone.areas).map((area) => ({
+    band: recipe.difficulty,
+    chunks: area.chunks!,
   }));
 }
 
 // Why a plan breaks the assembly rules, if it does.
-function planProblems(key: string, recipe: StageRecipe, zone: ZonePlan): string[] {
+function planProblems(key: string, recipe: ZoneRecipe, zone: ZonePlan): string[] {
   const problems: string[] = [];
   const uses = new Map<string, number>();
   for (const { band, chunks } of areasOf(recipe, zone)) {
@@ -70,7 +70,7 @@ function planProblems(key: string, recipe: StageRecipe, zone: ZonePlan): string[
       problems.push(`${id} placed ${count} times, over its maxPerZone`);
     }
   }
-  if (!("sections" in recipe) && recipe.loopCap !== undefined) {
+  if (recipe.loopCap !== undefined) {
     const run = zone.areas.main!.chunks!.slice(1, -1).map(({ chunk }) => chunk);
     const loops = runLoops(CHUNK_LIBRARY, recipe.start, run);
     if (loops > recipe.loopCap) {
@@ -104,14 +104,10 @@ describe.each(RECIPES)(
 
     it("leaves out the avoided chunks it honours, but the arena and required step sources", () => {
       const avoided = replayBaselines()[0]!.middle;
-      const kept = new Set<string>(
-        "sections" in recipe
-          ? []
-          : [
-              ...requiredSteps(CHUNK_LIBRARY, key, recipe).flat(),
-              CHUNK_LIBRARY.arenas?.[key] ?? "",
-            ],
-      );
+      const kept = new Set<string>([
+        ...requiredSteps(CHUNK_LIBRARY, key, recipe).flat(),
+        CHUNK_LIBRARY.arenas?.[key] ?? "",
+      ]);
       for (const seed of SEEDS) {
         const again = plan(key, seed, [avoided]);
         expect(planProblems(key, recipe, again.plan), `seed ${seed}`).toEqual([]);

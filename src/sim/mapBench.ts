@@ -192,6 +192,9 @@ function mapBench(args: readonly string[]): number {
   }
   const seeds = count("seeds", options.seeds, 3);
   if (options.decisions) {
+    if (options.repeats !== undefined || options.window !== undefined) {
+      throw new UsageError("--decisions takes only --seeds");
+    }
     return decisionBench(seeds);
   }
   const repeats = count("repeats", options.repeats, 5);

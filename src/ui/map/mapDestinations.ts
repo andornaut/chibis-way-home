@@ -1,4 +1,4 @@
-import type { MapDestination, Point, Size, ZoneMap } from "../../data/types/index.ts";
+import type { MapDestination, Point, ZoneMap } from "../../data/types/index.ts";
 import { destinationStages, nodeOf, type OpenMap } from "../../progress/index.ts";
 import type { PathLook } from "../layout/index.ts";
 
@@ -31,29 +31,6 @@ export function destinationState(
     return "current";
   }
   return destination.stages.every((id) => completed.has(id)) ? "visited" : "normal";
-}
-
-export function destinationAtTap(
-  tile: number,
-  hit: Size,
-  plans: ReadonlySet<string>,
-  map: ZoneMap,
-  open: OpenMap,
-  point: Point,
-): string | undefined {
-  return map.destinations
-    .filter((item) => destinationStages(plans, map, open, item).length > 0)
-    .map((item) => ({ centre: destinationCentre(tile, item), id: item.id }))
-    .filter(
-      ({ centre }) =>
-        Math.abs(centre.x - point.x) <= hit.width / 2 &&
-        Math.abs(centre.y - point.y) <= hit.height / 2,
-    )
-    .sort(
-      (a, b) =>
-        Math.hypot(a.centre.x - point.x, a.centre.y - point.y) -
-        Math.hypot(b.centre.x - point.x, b.centre.y - point.y),
-    )[0]?.id;
 }
 
 export function destinationPathLook(

@@ -36,11 +36,13 @@ import type {
   Rect,
   ZoneLayout,
 } from "../../data/types/index.ts";
-import type { BehaviourPlatformFrame, BehaviourWorld } from "./behaviourReach.ts";
-import { contactBox } from "./behaviourTrack.ts";
+import { pursuitKinds } from "./behaviourProfile.ts";
+import { type BehaviourPlatformFrame, type BehaviourWorld, fixedObject } from "./behaviourReach.ts";
+import { contactBox, hitboxBody } from "./behaviourTrack.ts";
 import { clockedSupport } from "./effectiveCollision.ts";
 import { supportedLanding } from "./flyLanding.ts";
 import { hazardBoundsAt } from "./hazardOccupancy.ts";
+import { supports } from "./landingContact.ts";
 import { timedHazardRect } from "./timedHazard.ts";
 
 // A support or hazard: a terrain rectangle or the object that owns a platform or hazard.
@@ -71,15 +73,6 @@ const AIR_BUILD_OPTIONS: AirBuildOptions = { axisChangeSeconds: 0.25, tileSize: 
 type BossMovementProfile =
   | { readonly key: string; readonly kind: "ground"; readonly profile: MovementProfile }
   | { readonly key: string; readonly kind: "air"; readonly profile: FlightProfile };
-
-function bodyOf(object: ObjectLayout): MovementProfile["body"] {
-  const box = object.hitbox;
-  return {
-    height: box?.height ?? object.height,
-    offset: { x: box?.x ?? 0, y: box?.y ?? 0 },
-    width: box?.width ?? object.width,
-  };
-}
 
 function groundKey(profile: MovementProfile): string {
   const { body, climb } = profile;
@@ -127,7 +120,7 @@ export function bossMovementProfiles(object: ObjectLayout): readonly BossMovemen
     if (motion.mode === "ground" && motion.traversal) {
       const { gravity, jumpSpeed, maxFallSpeed, speed } = motion.traversal;
       const profile: MovementProfile = {
-        body: bodyOf(object),
+        body: hitboxBody(object),
         gravity,
         jumpSpeed,
         maxFallSpeed,
@@ -245,15 +238,6 @@ function rectGrid(rects: readonly (Rect | undefined)[]): RectGrid {
   };
 }
 
-function fixed(object: ObjectLayout): boolean {
-  return (
-    object.motion.algorithm === "static" &&
-    !object.behaviour &&
-    !object.orbit &&
-    object.reaction.kind === "none"
-  );
-}
-
 function hazardRect(object: ObjectLayout): Rect {
   return object.contact
     ? { ...spriteFrameOrigin(object.contact.frame, object, object.origin), ...object.contact.frame }
@@ -294,7 +278,8 @@ export function mapTerrain(options: MapTerrainOptions, area: AreaLayout): MapTer
   pads.forEach((rect, index) => keys.set(rect, `pad:${index}`));
   area.objects.forEach((object, index) => keys.set(object, `object:${index}`));
   const platforms = area.objects.filter(
-    (object) => (object.collision === "solid" || object.collision === "ledge") && fixed(object),
+    (object) =>
+      (object.collision === "solid" || object.collision === "ledge") && fixedObject(object),
   );
   const platformRect = (object: ObjectLayout): Rect => ({
     ...object.origin,
@@ -318,7 +303,7 @@ export function mapTerrain(options: MapTerrainOptions, area: AreaLayout): MapTer
     if (object.collision !== "hazard" || object.behaviour?.pursuit) {
       continue;
     }
-    if (fixed(object)) {
+    if (fixedObject(object)) {
       hazards.push({ owner: object, rect: hazardRect(object) });
     } else if (
       object.behaviour &&
@@ -422,11 +407,7 @@ export function groundMap(
 // Perches: every tile-spaced landing on a static support top that the supported-landing rule
 // accepts for this flyer, plus each support's right-most landing.
 function flightPerches(terrain: MapTerrain, object: ObjectLayout): readonly Rect[] {
-  const { platforms = [], solids } = terrain.world;
-  const tops = [
-    ...solids,
-    ...platforms.filter(({ owner }) => owner !== object).map(({ rect }) => rect),
-  ];
+  const tops = supports(object, terrain.world);
   const perches: Rect[] = [];
   const seen = new Set<string>();
   for (const top of tops) {
@@ -492,16 +473,6 @@ export interface PursuitGroundMap {
   readonly terrain: MapTerrain;
 }
 
-// The first ground pursuit with traversal physics in state order, as pursuit reads it.
-function groundPursuitMotion(object: ObjectLayout) {
-  for (const { motion } of Object.values(object.behaviour?.states ?? {})) {
-    if (motion.kind === "pursue" && motion.mode === "ground" && motion.traversal) {
-      return { ...motion, traversal: motion.traversal };
-    }
-  }
-  return undefined;
-}
-
 // A ground pursuer's route map: its pursuit physics without climbing, which pursuit never uses,
 // clipped to the columns its leash allows (the whole area when the leash covers it). Memoized per
 // area, profile and window, so every boss sharing them shares one map. A map is a pure function
@@ -510,7 +481,7 @@ export function pursuitGroundMap(
   area: AreaLayout,
   object: ObjectLayout,
 ): PursuitGroundMap | undefined {
-  const motion = groundPursuitMotion(object);
+  const motion = object.behaviour && pursuitKinds(object.behaviour).groundTraversalMotion;
   const leash = object.behaviour?.pursuit?.distance;
   if (!motion || leash === undefined) {
     return undefined;
@@ -522,7 +493,7 @@ export function pursuitGroundMap(
   }
   const { gravity, jumpSpeed, maxFallSpeed, speed } = motion.traversal;
   const profile: MovementProfile = {
-    body: bodyOf(object),
+    body: hitboxBody(object),
     gravity,
     jumpSpeed,
     maxFallSpeed,

@@ -4,7 +4,6 @@ vi.mock("phaser", () => ({ Input: {}, Scale: {}, Scene: class {}, Scenes: {} }))
 vi.mock("./save.ts", () => ({ grantSkill: vi.fn() }));
 vi.mock("../data/rooms.ts", () => ({ ROOMS: { gift: { grant: "dash" }, ordinary: {} } }));
 
-import type { RoomEvent } from "../ui/index.ts";
 import { RoomScene } from "./RoomScene.ts";
 import { grantSkill } from "./save.ts";
 
@@ -23,14 +22,14 @@ it.each(["gift", "ordinary"])(
   (room) => {
     const controller = { resume: vi.fn(), setVisible: vi.fn(), stop: vi.fn() };
     const scene = Object.assign(new RoomScene(), { scene: controller }) as unknown as {
-      act(event: RoomEvent): void;
+      act(event: { down: "leave" | undefined; up: "leave" | undefined }): void;
       init(data: { room: string; stage: string }): void;
     };
     scene.init({ room, stage: "street" });
-    scene.act({ down: undefined, kind: "press", up: "leave" });
+    scene.act({ down: undefined, up: "leave" });
     expect(controller.resume).not.toHaveBeenCalled();
-    scene.act({ down: "leave", kind: "press", up: "leave" });
-    scene.act({ down: "leave", kind: "press", up: "leave" });
+    scene.act({ down: "leave", up: "leave" });
+    scene.act({ down: "leave", up: "leave" });
     expect(controller.setVisible).toHaveBeenCalledExactlyOnceWith(true, "zone");
     expect(controller.resume).toHaveBeenCalledExactlyOnceWith("zone");
     expect(controller.stop).toHaveBeenCalledOnce();

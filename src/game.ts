@@ -102,7 +102,19 @@ function retireGame(game: Game): Promise<void> {
   });
 }
 
+// The page has no #game element for the canvas and the HTML UI to mount in.
+export class MissingGameHostError extends Error {
+  constructor() {
+    super("The page has no #game element");
+    this.name = "MissingGameHostError";
+  }
+}
+
 function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
+  const gameHost = document.getElementById("game");
+  if (gameHost === null) {
+    throw new MissingGameHostError();
+  }
   const startup = new AbortController();
   let owned: Game | undefined;
   attempt.onCancel(() => {
@@ -169,10 +181,7 @@ function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
     width: SCREEN.width,
   });
   owned = game;
-  const gameHost = document.getElementById("game");
-  if (gameHost) {
-    game.events.once("destroy", mountDomUi(game, gameHost));
-  }
+  game.events.once("destroy", mountDomUi(game, gameHost));
   installUpdateModalBridge(game);
   // The FPS counter, on the page outside the game's view.
   game.events.once(
@@ -182,18 +191,15 @@ function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
   // Phaser fits the canvas to #game and measures and maps pointers through the frame's turn, and
   // the page is kept to the visible area with the fit refreshed whenever it or the turn may have
   // changed (the kit's followFrameTurn).
-  const parent = document.getElementById("game");
-  if (parent !== null) {
-    followFrameTurn(
-      {
-        deviceResolution: { max: MAX_RENDER_SCALE },
-        gameSize: game.scale.gameSize,
-        parent,
-        watch: turn,
-      },
-      game,
-    );
-  }
+  followFrameTurn(
+    {
+      deviceResolution: { max: MAX_RENDER_SCALE },
+      gameSize: game.scale.gameSize,
+      parent: gameHost,
+      watch: turn,
+    },
+    game,
+  );
   // Menus draw at most about MENU_FPS frames a second; gameplay and the animated opening draw
   // every display frame.
   capFrameRate(MENU_FPS, () => game.scene.isActive("zone") || game.scene.isActive("opening"), game);

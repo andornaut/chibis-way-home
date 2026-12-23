@@ -10,8 +10,11 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { CATALOGUE, HITBOXES, TILESETS } from "../../testing/walkSuite.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, contactBox, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
+import { contactBox } from "./behaviourTrack.ts";
 
 // Trixi's committed charge leftwards along a floor at y 600, with Chibi on the same floor.
 const trixi = objectLayout(

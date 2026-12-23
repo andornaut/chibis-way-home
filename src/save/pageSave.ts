@@ -5,7 +5,6 @@ import {
   type StoreSaveResult,
 } from "@andornaut/game-kit/runtime/save/saveStore";
 import type { SaveStorage } from "@andornaut/game-kit/runtime/save/storage";
-import { loadSave, type SaveFormat } from "@andornaut/game-kit/runtime/save/versionedSave";
 
 import { BOSS_CHARACTERS } from "../data/achievements.ts";
 import { CHUNKS } from "../data/chunks.ts";
@@ -15,16 +14,13 @@ import type { AchievementId, BossId, SkillId } from "../data/types/index.ts";
 import { RECIPES } from "../data/zones.ts";
 import {
   ACHIEVEMENT_IDS,
-  ACHIEVEMENT_KEYS,
   achievementEntries,
   type AchievementEntry,
   type AchievementFacts,
-  ACHIEVEMENTS_FORMAT,
   type AchievementScope,
   achievementsStore,
   BEGINNING,
   earnedAt,
-  hasRecordedStats,
   mapProgress,
   mapProgressBase,
   openMap,
@@ -41,32 +37,30 @@ import {
   SKILL_IDS,
   stageDestinationId,
   stageStatsStore,
-  STATS_KEYS,
-  statsFormat,
   type WholeRunStatsSummary,
   withRecentMiddleChunks,
   zoneEndingAt,
   type ZoneStatsSummary,
 } from "../progress/index.ts";
 import { createGiftVisitSave } from "./giftVisit.ts";
-import { skillGrantEffects, withGrantedSkill } from "./skillGrant.ts";
+import { probeSaveAge, type SaveAge } from "./saveAge.ts";
+import { skillGrantAwards, withGrantedSkill } from "./skillGrant.ts";
+import { watchedStorage } from "./storageState.ts";
 
 // What one createPageSave holds: the stores over its storage, the loaded progress and what the
 // page has queued. Every operation below reads and writes it and nothing else.
 type PageState = {
-  achievements: ReturnType<typeof achievementsStore>;
+  readonly achievements: ReturnType<typeof achievementsStore>;
   readonly bossesByCharacter: ReadonlyMap<string, BossId>;
   // The earned ids, including awards whose write is still queued, so a later call in the same
   // frame does not award or announce them again.
   earnedIds: readonly AchievementId[];
-  readonly format: SaveFormat<Progress>;
   leavingWatched: boolean;
   // Unlock notices not shown yet: the stored unannounced ones, then each award.
   notices: CelebrationQueue<AchievementId>;
   progress: Progress;
   readonly stages: ReadonlySet<string>;
   readonly stats: ReturnType<typeof stageStatsStore>;
-  readonly storage: SaveStorage;
   readonly store: SaveStore<Progress>;
   // The first-time tips triggered and not shown yet, in trigger order. They are not saved; a tip is
   // saved as seen once it starts.
@@ -82,65 +76,6 @@ function inFlight<T>(page: PageState, write: Promise<T>): Promise<T> {
   return tracked;
 }
 
-// Whether the saves on the device are this version's or older ("current"), or any was written by
-// a newer version ("newer").
-export type SaveAge = "current" | "newer";
-
-// These reads do not call SaveStore.load, so even a corrupt record leaves its backup alone.
-async function readStoredSave<S>(
-  source: Pick<SaveStorage, "read">,
-  saved: SaveFormat<S>,
-  key: string,
-) {
-  try {
-    return loadSave(saved, await source.read(key));
-  } catch {
-    return { status: "unavailable" } as const;
-  }
-}
-
-async function probeStoredGame(
-  page: PageState,
-  source: Pick<SaveStorage, "read">,
-): Promise<{ readonly age: SaveAge | "unavailable"; readonly canReset: boolean }> {
-  const [player, earned, statistics] = await Promise.all([
-    readStoredSave(source, page.format, PROGRESS_KEYS.save),
-    readStoredSave(source, ACHIEVEMENTS_FORMAT, ACHIEVEMENT_KEYS.save),
-    readStoredSave(source, statsFormat(page.stages, ZONE_MAP.destinations), STATS_KEYS.save),
-  ]);
-  const statuses = [player.status, earned.status, statistics.status];
-  if (statuses.includes("newer")) {
-    return { age: "newer", canReset: false };
-  }
-  if (statuses.includes("unavailable")) {
-    return { age: "unavailable", canReset: false };
-  }
-  const canReset =
-    (player.status === "loaded" &&
-      (player.save.at === "map" ||
-        player.save.allZonesUnlocked ||
-        player.save.openingSeen ||
-        player.save.skills.length > 0 ||
-        player.save.seenTips.length > 0)) ||
-    (earned.status === "loaded" && earned.save.earned.length > 0) ||
-    (statistics.status === "loaded" && hasRecordedStats(statistics.save));
-  return { age: "current", canReset };
-}
-
-async function probeSaveAge(
-  page: PageState,
-  source: Pick<SaveStorage, "read"> = page.storage,
-): Promise<SaveAge | "unavailable"> {
-  return (await probeStoredGame(page, source)).age;
-}
-
-async function resetSaveAvailable(
-  page: PageState,
-  source: Pick<SaveStorage, "read"> = page.storage,
-): Promise<boolean> {
-  return (await probeStoredGame(page, source)).canReset;
-}
-
 // Reads the stored progress into savedProgress. Where a newer version wrote any store, it writes
 // nothing, not even an older store's upgrade, and returns "newer" before the session begins.
 async function loadProgress(page: PageState): Promise<SaveAge> {
@@ -149,8 +84,22 @@ async function loadProgress(page: PageState): Promise<SaveAge> {
   if ([loaded.status, statsStatus, earned.status].includes("newer")) {
     return "newer";
   }
+  if (loaded.status === "corrupt") {
+    startOver(page);
+  }
   openLoaded(page, loaded.save, earned.save);
   return "current";
+}
+
+// A progress record that was refused, an older version's included, starts a new playthrough as
+// Restart does: the whole-run statistics are reset, and the beginning replaces the refused record
+// only once they are stored. A page that ends between the two writes, or whose statistics write
+// failed, finds the record refused again on its next load and resets both.
+function startOver(page: PageState): void {
+  page.stats.resetWholeRun();
+  const begin = ({ status }: StoreSaveResult) =>
+    status === "saved" ? page.store.save(BEGINNING) : undefined;
+  void inFlight(page, page.stats.flush().then(begin));
 }
 
 // Takes up what a load read: the progress, the earned achievements and their unshown notices.
@@ -294,14 +243,8 @@ function recordActiveStageStep(
   }
 }
 
-function clearStageTime(page: PageState, stage: string): void {
-  if (page.stages.has(stage)) {
-    page.stats.clearStage(stage);
-  }
-}
-
-function flushStats(page: PageState): Promise<void> {
-  return page.stats.flush();
+async function flushStats(page: PageState): Promise<void> {
+  await page.stats.flush();
 }
 
 // Flushes the statistics and waits until every progress and achievement write has settled, so
@@ -346,13 +289,13 @@ function grantSkill(page: PageState, skill: SkillId): boolean {
   if (granted === page.progress) {
     return false;
   }
-  const effects = skillGrantEffects(page.earnedIds, page.stats.skillUsed(), granted);
+  const awarded = skillGrantAwards(page.earnedIds, page.stats.skillUsed(), granted);
   write(page, granted);
   queueGrantTips(page, skill);
-  if (effects.awarded.length > 0) {
-    page.earnedIds = [...page.earnedIds, ...effects.awarded];
-    page.notices.push(effects.awarded);
-    void inFlight(page, page.achievements.award(effects.awarded));
+  if (awarded.length > 0) {
+    page.earnedIds = [...page.earnedIds, ...awarded];
+    page.notices.push(awarded);
+    void inFlight(page, page.achievements.award(awarded));
   }
   return true;
 }
@@ -392,11 +335,6 @@ function savedRecent(page: PageState): { readonly recent?: RecentChunks } {
   return page.progress.at === "map" && page.progress.recent !== undefined
     ? { recent: page.progress.recent }
     : {};
-}
-
-// The middle chunk ids of the zone's latest stage entries (recentMiddleChunks).
-function savedRecentMiddleChunks(page: PageState, zone: string): readonly (readonly string[])[] {
-  return recentMiddleChunks(page.progress, zone);
 }
 
 // The middle chunk ids a fresh entry of a catalogued stage avoids: its destination's recent
@@ -489,44 +427,6 @@ function persist(page: PageState, next: Progress): Promise<StoreSaveResult> {
   return inFlight(page, page.store.save(next));
 }
 
-// Reset save: progress, statistics and achievements go back to a new game's, each written, and
-// nothing is queued. Settings outside the save stay. The first failed write's result, otherwise
-// saved.
-async function resetSave(page: PageState): Promise<StoreSaveResult> {
-  const { age, canReset } = await probeStoredGame(page, page.storage);
-  if (age !== "current") {
-    return {
-      reason: age === "newer" ? "a newer version wrote the save" : "the save could not be read",
-      status: "unavailable",
-    };
-  }
-  if (!canReset) {
-    return { reason: "there is no stored game to reset", status: "invalid" };
-  }
-  const [saved, awarded, statistics] = await Promise.all(writeNewGame(page));
-  await reopenAchievements(page).load();
-  return [saved, awarded, statistics].find((result) => result.status !== "saved") ?? saved;
-}
-
-// Empties what the page holds and starts the three writes of a new game.
-function writeNewGame(page: PageState) {
-  page.tips = [];
-  page.progress = BEGINNING;
-  page.earnedIds = [];
-  page.notices = new CelebrationQueue<AchievementId>();
-  const earned = saveStore(page.storage, ACHIEVEMENT_KEYS, ACHIEVEMENTS_FORMAT);
-  return [
-    persist(page, BEGINNING),
-    inFlight(page, earned.save({ earned: [], unannounced: [] })),
-    page.stats.reset(),
-  ] as const;
-}
-
-function reopenAchievements(page: PageState): ReturnType<typeof achievementsStore> {
-  page.achievements = achievementsStore(page.storage);
-  return page.achievements;
-}
-
 // Restart: progress goes back to the beginning, with no tip seen, and the map opens on the first
 // zone with nothing completed. Only progress is cleared.
 function clearProgress(page: PageState): void {
@@ -592,20 +492,19 @@ export type PageSave = ReturnType<typeof createPageSave>;
 export function createPageSave(storage: SaveStorage, watchLeaving: (flush: () => void) => boolean) {
   const format = progressFormat(ZONE_MAP, RECIPES, new Set(Object.keys(CHUNKS)));
   const stages = new Set(ZONE_MAP.destinations.flatMap(({ stages: ids }) => ids));
+  const watched = watchedStorage(storage);
   const page: PageState = {
-    achievements: achievementsStore(storage),
+    achievements: achievementsStore(watched.storage),
     bossesByCharacter: new Map(
       Object.entries(BOSS_CHARACTERS).map(([boss, character]) => [character, boss as BossId]),
     ),
     earnedIds: [],
-    format,
     leavingWatched: false,
     notices: new CelebrationQueue<AchievementId>(),
     progress: BEGINNING,
     stages,
-    stats: stageStatsStore(storage, stages, ZONE_MAP.destinations),
-    storage,
-    store: saveStore(storage, PROGRESS_KEYS, format),
+    stats: stageStatsStore(watched.storage, stages, ZONE_MAP.destinations),
+    store: saveStore(watched.storage, PROGRESS_KEYS, format),
     tips: [],
     watchLeaving,
     writesInFlight: new Set(),
@@ -621,7 +520,6 @@ export function createPageSave(storage: SaveStorage, watchLeaving: (flush: () =>
     beginStageRun: bound(page, beginStageRun),
     beginZoneVisit: (zone: string) => page.stats.beginVisit(zone),
     clearProgress: bound(page, clearProgress),
-    clearStageTime: bound(page, clearStageTime),
     completeRunLinkStage: bound(page, completeRunLinkStage),
     completeStageRun: bound(page, completeStageRun),
     flushStats: bound(page, flushStats),
@@ -630,13 +528,12 @@ export function createPageSave(storage: SaveStorage, watchLeaving: (flush: () =>
     loadProgress: bound(page, loadProgress),
     nextAchievementNotice: bound(page, nextAchievementNotice),
     nextTip: bound(page, nextTip),
-    probeSaveAge: bound(page, probeSaveAge),
+    probeSaveAge: (source: Pick<SaveStorage, "read"> = storage) =>
+      probeSaveAge(source, format, stages),
     recentStageChunks: bound(page, recentStageChunks),
     recordActiveStageStep: bound(page, recordActiveStageStep),
     recordStageChunks: bound(page, recordStageChunks),
     recordStageStepAchievements: bound(page, recordStageStepAchievements),
-    resetSave: bound(page, resetSave),
-    resetSaveAvailable: bound(page, resetSaveAvailable),
     resetWholeRunStats: bound(page, resetWholeRunStats),
     retryStageRun: bound(page, retryStageRun),
     saveCompleted: bound(page, saveCompleted),
@@ -645,14 +542,15 @@ export function createPageSave(storage: SaveStorage, watchLeaving: (flush: () =>
     saveZoneIntro: bound(page, saveZoneIntro),
     savedMap: bound(page, savedMap),
     savedProgress: bound(page, savedProgress),
-    savedRecentMiddleChunks: bound(page, savedRecentMiddleChunks),
     savedSkills: () => page.progress.skills,
     seenZoneIntros: bound(page, seenZoneIntros),
     selectActiveSkill: bound(page, selectActiveSkill),
     settleWrites: bound(page, settleWrites),
     stageRunStats: bound(page, stageRunStats),
+    storageState: watched.state,
     triggerTips: bound(page, triggerTips),
     unlockAllZones: bound(page, unlockAllZones),
+    watchStorageState: watched.watch,
     wholeRunStats: bound(page, wholeRunStats),
     zoneVisitStats: bound(page, zoneVisitStats),
   };

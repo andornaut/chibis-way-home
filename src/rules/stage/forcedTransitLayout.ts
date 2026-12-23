@@ -13,7 +13,7 @@ import type {
 
 function identifier(value: string): void {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9:_-]*$/.test(value)) {
-    throw new Error("Invalid forced-transit identifier");
+    throw new Error(`Invalid forced-transit identifier ${value}`);
   }
 }
 
@@ -23,11 +23,11 @@ function interval(
   value: ForcedTransitInterval,
 ): ForcedTransitInterval {
   if (value.length !== 2 || !value.every(Number.isFinite) || value[0] > value[1]) {
-    throw new Error("Invalid forced-transit interval");
+    throw new Error(`Invalid forced-transit interval ${String(value)}`);
   }
   const resolved = [offset + tile * value[0], offset + tile * value[1]] as const;
   if (!resolved.every(Number.isFinite)) {
-    throw new Error("Invalid resolved forced-transit interval");
+    throw new Error(`Invalid resolved forced-transit interval ${String(value)}`);
   }
   return resolved;
 }
@@ -46,7 +46,9 @@ export function resolveForcedTransit(
   transit: ForcedTransit,
 ): ForcedTransitLayout {
   if (!isPositive(tile) || ![origin.x, origin.y].every(Number.isFinite)) {
-    throw new Error("Invalid forced-transit coordinate frame");
+    throw new Error(
+      `Invalid forced-transit coordinate frame: tile ${tile} at ${origin.x},${origin.y}`,
+    );
   }
   identifier(transit.group);
   identifier(transit.leg);
@@ -59,7 +61,7 @@ export function resolveForcedTransit(
       ![bank.col, bank.cols, bank.row].every(Number.isFinite) ||
       bank.cols <= 0
     ) {
-      throw new Error("Invalid forced-transit bank");
+      throw new Error(`Invalid forced-transit bank ${bank.id}`);
     }
     ids.add(bank.id);
     const resolved = {
@@ -70,7 +72,7 @@ export function resolveForcedTransit(
       y: origin.y + bank.row * tile,
     };
     if (![resolved.x, resolved.y, resolved.width].every(Number.isFinite)) {
-      throw new Error("Invalid resolved forced-transit bank");
+      throw new Error(`Invalid resolved forced-transit bank ${bank.id}`);
     }
     return resolved;
   });
@@ -79,7 +81,7 @@ export function resolveForcedTransit(
     new Set(transit.boardingBanks).size !== transit.boardingBanks.length ||
     transit.boardingBanks.some((id) => !ids.has(id))
   ) {
-    throw new Error("Invalid forced-transit boarding bank references");
+    throw new Error(`Invalid forced-transit boarding bank references in ${transit.group}`);
   }
   const windows = transit.windows.map((window) => {
     if (
@@ -87,7 +89,7 @@ export function resolveForcedTransit(
       (window.result.kind !== "forced" && window.result.kind !== "egress") ||
       (window.result.kind === "egress" && !ids.has(window.result.bankId))
     ) {
-      throw new Error("Invalid forced-transit window result");
+      throw new Error(`Invalid forced-transit window result in ${transit.group}`);
     }
     return {
       certification: window.certification,
@@ -140,7 +142,9 @@ export function validateForcedTransitGroups(objects: readonly ObjectLayout[]): v
     for (const bank of transit.banks) {
       const prior = banks.get(bank.id);
       if (prior && (prior.x !== bank.x || prior.y !== bank.y || prior.width !== bank.width)) {
-        throw new Error("Conflicting forced-transit group bank geometry");
+        throw new Error(
+          `Conflicting forced-transit group bank geometry ${transit.group}:${bank.id}`,
+        );
       }
       banks.set(bank.id, bank);
     }

@@ -10,7 +10,6 @@ export const FONT_ROLES = {
   heading: "font-title",
 } as const;
 
-export const FONT_NATIVE_SIZE = 16;
 export const FONT_METRICS = {
   body: { lineHeight: THEME_TEXT.body.lineHeight, size: THEME_TEXT.body.size },
   compactMainHeading: { lineHeight: 20, size: 17 },

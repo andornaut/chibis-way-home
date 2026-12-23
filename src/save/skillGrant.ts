@@ -10,17 +10,15 @@ export function withGrantedSkill(progress: Progress, skill: SkillId): Progress {
     ? progress
     : { ...progress, journeyGiftSkills, skills };
 }
-export function skillGrantEffects(
+
+// The achievements earned by the grant that produced progress.
+export function skillGrantAwards(
   earned: readonly AchievementId[],
   skillUsed: boolean,
   progress: Progress,
-): {
-  readonly awarded: readonly AchievementId[];
-  readonly skillUsed: boolean;
-} {
-  const used = skillUsed || progress.activeSkill === "speedy";
-  return {
-    awarded: earnedAt(earned, "skill", { skillUsed: used, skills: progress.journeyGiftSkills }),
-    skillUsed: used,
-  };
+): readonly AchievementId[] {
+  return earnedAt(earned, "skill", {
+    skillUsed: skillUsed || progress.activeSkill === "speedy",
+    skills: progress.journeyGiftSkills,
+  });
 }

@@ -18,8 +18,9 @@ import type { DialogueSpeaker } from "../../data/types/index.ts";
 import type { DialogueControl, DialogueParagraph } from "../dialogue/conversation.ts";
 import { DIALOGUE_PORTRAIT_SIZE, DIALOGUE_SCREEN, dialogueSpeakerLayout } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
-import { textButton } from "./card.ts";
+import { createElement } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
+import { textButton } from "./textButton.ts";
 
 // The dialogue panel in the HTML UI (dialogue.css, on ui.css): art's ui-dialogue-box at the
 // panel's alpha across the top of the view, the portrait in art's ui-portrait-frame at the
@@ -58,7 +59,7 @@ export const DIALOGUE_PANEL_LAYOUT: LayoutValues = {
   "--dialogue-y": box.y,
 };
 
-// Every dialogue action row shares the existing bottom page inset.
+// Every dialogue action row shares the bottom page inset.
 export const DIALOGUE_FOOTER_LAYOUT: LayoutValues = {
   "--dialogue-action-height": TEXT_BUTTON.height,
   "--dialogue-footer-bottom": DIALOGUE_LAYOUT.departureInset,
@@ -92,19 +93,9 @@ export interface DialoguePanelView {
   readonly tab: HTMLElement;
 }
 
-const element = <K extends keyof HTMLElementTagNameMap>(
-  document: Document,
-  tag: K,
-  className: string,
-) => {
-  const created = document.createElement(tag);
-  created.className = className;
-  return created;
-};
-
 // The portrait image in its frame, for the caller to set.
 function createPortrait(document: Document, frame: HTMLElement): HTMLImageElement {
-  const portrait = element(document, "img", "dialogue-portrait");
+  const portrait = createElement(document, "img", "dialogue-portrait");
   portrait.alt = "";
   frame.append(portrait);
   return portrait;
@@ -119,23 +110,23 @@ function nameTabPart(id: string, tab: HTMLElement): void {
 
 // An empty panel without paging, its parts identified by id.
 export function createDialoguePanel(document: Document, id: string): DialoguePanelView {
-  const panel = element(document, "div", "dialogue-panel");
-  const frame = element(document, "div", "dialogue-portrait-frame");
+  const panel = createElement(document, "div", "dialogue-panel");
+  const frame = createElement(document, "div", "dialogue-portrait-frame");
   const portrait = createPortrait(document, frame);
-  const tab = element(document, "h2", "");
+  const tab = createElement(document, "h2", "");
   nameTabPart(id, tab);
   tab.hidden = true;
-  const words = element(document, "div", "dialogue-words");
-  const heading = element(document, "p", "dialogue-heading");
+  const words = createElement(document, "div", "dialogue-words");
+  const heading = createElement(document, "p", "dialogue-heading");
   setTextRole("dialogueHeading", heading);
   heading.hidden = true;
-  const line = element(document, "p", "dialogue-line");
+  const line = createElement(document, "p", "dialogue-line");
   setTextRole("dialogueLine", line);
   line.id = `${id}-line`;
   words.append(heading, line);
-  const column = element(document, "div", "dialogue-text");
+  const column = createElement(document, "div", "dialogue-text");
   column.append(words);
-  panel.append(element(document, "div", "dialogue-box"), frame, tab, column);
+  panel.append(createElement(document, "div", "dialogue-box"), frame, tab, column);
   return { element: panel, heading, line, portrait, tab };
 }
 
@@ -204,14 +195,14 @@ export function createDialogueView(
   id: string,
   words: DialogueWords,
 ): DialogueView {
-  const root = element(document, "div", "dialogue-scene");
+  const root = createElement(document, "div", "dialogue-scene");
   writeLayoutProperties({ ...DIALOGUE_PANEL_LAYOUT, ...DIALOGUE_FOOTER_LAYOUT }, root);
-  const backdrop = element(document, "div", "ui-backdrop");
-  const view = element(document, "div", "ui-view");
-  const preview = element(document, "img", "dialogue-preview");
+  const backdrop = createElement(document, "div", "ui-backdrop");
+  const view = createElement(document, "div", "ui-view");
+  const preview = createElement(document, "img", "dialogue-preview");
   preview.alt = "";
   preview.hidden = !departure;
-  const dialog = element(document, "section", "dialogue-region");
+  const dialog = createElement(document, "section", "dialogue-region");
   dialog.id = id;
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-label", words.label);
@@ -224,9 +215,9 @@ export function createDialogueView(
   buttons.previous.dataset.control = "previous";
   buttons.previous.hidden = true;
   buttons.skip.dataset.control = "skip";
-  const host = element(document, "div", "dialogue-panel");
-  host.append(element(document, "div", "dialogue-box"));
-  const footer = element(document, "div", "dialogue-footer");
+  const host = createElement(document, "div", "dialogue-panel");
+  host.append(createElement(document, "div", "dialogue-box"));
+  const footer = createElement(document, "div", "dialogue-footer");
   const panel = createHostedDialoguePanel(
     {
       next: buttons.continue,
@@ -243,7 +234,7 @@ export function createDialogueView(
   panel.words.classList.add("dialogue-text");
   setTextRole("dialogueLine", panel.words);
   // The words hold the line in a span that trims its text box (.dialogue-words).
-  const line = element(document, "span", "dialogue-words dialogue-line");
+  const line = createElement(document, "span", "dialogue-words dialogue-line");
   line.id = `${id}-line`;
   panel.words.append(line);
   const topActions = createActions(document, [buttons.skip], {
@@ -298,10 +289,10 @@ export interface StatusPanelView {
 // A bark's or an unlock notice's view: a polite status region holding the panel, which starts
 // hidden. The panel takes no presses itself; its scene reads taps on it from the page.
 export function createStatusPanel(document: Document, id: string): StatusPanelView {
-  const root = element(document, "div", "dialogue-status-scene");
+  const root = createElement(document, "div", "dialogue-status-scene");
   writeLayoutProperties(DIALOGUE_PANEL_LAYOUT, root);
-  const view = element(document, "div", "ui-view");
-  const status = element(document, "div", "dialogue-status");
+  const view = createElement(document, "div", "ui-view");
+  const status = createElement(document, "div", "dialogue-status");
   status.setAttribute("role", "status");
   const panel = createDialoguePanel(document, id);
   panel.element.hidden = true;

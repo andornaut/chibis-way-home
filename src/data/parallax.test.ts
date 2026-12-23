@@ -60,22 +60,13 @@ it("retains reusable exterior variants without adding duplicate pool families", 
     expect(CHUNKS[alias]!.theme).toBe("apartment-exterior");
   }
   for (const recipe of Object.values(RECIPES)) {
-    if ("sections" in recipe) {
-      for (const section of recipe.sections) {
-        expect(section.chunks.some((id) => canonical(id) !== id)).toBe(false);
-      }
-    } else {
-      expect(recipe.chunks?.some((id) => canonical(id) !== id) ?? false).toBe(false);
-    }
+    expect(recipe.chunks?.some((id) => canonical(id) !== id) ?? false).toBe(false);
   }
 });
 
 it("guarantees a framed depth window in every Apartment finish while keeping ordinary chunks opaque", () => {
   for (const id of apartmentStages) {
     const recipe = RECIPES[id]!;
-    if ("sections" in recipe) {
-      throw new Error("Apartment floors are individual continuous stages");
-    }
     const finish = CHUNKS[recipe.finish]!;
     const start = CHUNKS[recipe.start]!;
     expect((finish.backdrops ?? []).filter(depth)).toHaveLength(3);
@@ -148,11 +139,7 @@ describe.each(ZONE_MAP.destinations.flatMap(({ stages }) => stages))(
       let cols = 0;
       let encounters = 0;
       for (const [areaId, area] of Object.entries(prepared.layout.areas)) {
-        const themeId =
-          "sections" in recipe
-            ? recipe.sections.find((section) => section.id === areaId)!.theme
-            : recipe.theme;
-        const theme = THEMES[themeId]!;
+        const theme = THEMES[recipe.theme]!;
         const authored = area.objects.filter((object) => depth(object) && !object.backdropSpan);
         if (theme.background) {
           const planes = [
@@ -170,15 +157,16 @@ describe.each(ZONE_MAP.destinations.flatMap(({ stages }) => stages))(
               .sort((a, b) => a[0] - b[0]);
             let covered = 0;
             for (const [start, end] of spans) {
-              expect(start, `${themeId}:${JSON.stringify(plane.parallax)}`).toBeLessThanOrEqual(
-                covered,
-              );
+              expect(
+                start,
+                `${recipe.theme}:${JSON.stringify(plane.parallax)}`,
+              ).toBeLessThanOrEqual(covered);
               covered = Math.max(covered, end);
             }
             expect(covered).toBeGreaterThanOrEqual(area.width);
           }
         } else {
-          expect(themeId.startsWith("apartment-")).toBe(true);
+          expect(recipe.theme.startsWith("apartment-")).toBe(true);
           expect(authored).toHaveLength(3);
           expect(
             area.objects
@@ -200,10 +188,8 @@ describe.each(ZONE_MAP.destinations.flatMap(({ stages }) => stages))(
           encounters += CHUNK_LIBRARY.chunks[chunkId]!.encounters;
         }
       }
-      const lengths =
-        "sections" in recipe ? recipe.sections.map(({ length }) => length) : [recipe.length];
-      expect(cols).toBeGreaterThanOrEqual(lengths.reduce((sum, { min }) => sum + min, 0));
-      expect(cols).toBeLessThanOrEqual(lengths.reduce((sum, { max }) => sum + max, 0));
+      expect(cols).toBeGreaterThanOrEqual(recipe.length.min);
+      expect(cols).toBeLessThanOrEqual(recipe.length.max);
       expect(encounters).toBe(recipe.encounters);
     });
   },
@@ -223,9 +209,6 @@ it("uses Woodland depth variants for horizontal challenges while preserving plai
   }
   const pools = themes.map((theme) => {
     const recipe = RECIPES[theme]!;
-    if ("sections" in recipe) {
-      throw new Error("Woodland stages are continuous");
-    }
     const background = THEMES[recipe.theme]!.background;
     expect(background).toBeDefined();
     const factors = new Map(

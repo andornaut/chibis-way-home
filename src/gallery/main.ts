@@ -2,7 +2,6 @@ import "./page.css";
 import "./viewer.css";
 
 import { frameAtMs, sheetTags } from "@andornaut/game-kit/runtime/art/aseprite";
-import { parseBitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { watchVisibility } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 import { createDecodedImageCache } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
@@ -12,7 +11,7 @@ import manifestJson from "../../public/art/manifest.json" with { type: "json" };
 import palette from "../../public/art/palette.json" with { type: "json" };
 import type { ArtManifest } from "../assets/index.ts";
 import { galleryCatalogue, type GalleryItem } from "./catalogue.ts";
-import { type Crop, fontPreview } from "./preview.ts";
+import type { Crop } from "./preview.ts";
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -208,30 +207,6 @@ async function drawItem(card: HTMLElement, item: GalleryItem): Promise<void> {
       stripBody.append(frameCanvas);
     }
     card.append(strip);
-  } else {
-    const xml = await (await response(item.fnt)).text();
-    const font = parseBitmapFont(xml);
-    const doc = new DOMParser().parseFromString(xml, "application/xml");
-    const crops = new Map(
-      [...doc.querySelectorAll("char")].map((node) => {
-        const value = (name: string) => Number(node.getAttribute(name));
-        return [
-          String.fromCodePoint(value("id")),
-          { h: value("height"), w: value("width"), x: value("x"), y: value("y") },
-        ] as const;
-      }),
-    );
-    const preview = fontPreview(font, (char) => crops.get(char), [
-      "Chibi's Way Home",
-      "THE QUICK BROWN FOX",
-      "the quick brown fox",
-      "0123456789 !?+-",
-    ]);
-    const drawing = canvas(preview.width, preview.height);
-    for (const glyph of preview.glyphs) {
-      crop(drawing.getContext("2d")!, source, glyph.crop, glyph.x, glyph.y);
-    }
-    view.append(drawing);
   }
   const link = element("a", item.png);
   link.href = item.png;

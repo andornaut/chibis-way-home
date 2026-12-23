@@ -120,10 +120,8 @@ function fixture(data: RoomData = { room: "dash-gift", stage: "street" }) {
   const scene = room as unknown as {
     createDomView(): void;
     view: RoomView;
-    watchInput(): void;
   };
   modalInput(room).ready(false);
-  scene.watchInput();
   scene.createDomView();
   shutdowns.push(() => {
     events.emit("shutdown");

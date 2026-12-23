@@ -47,3 +47,24 @@ export function addAtlasArt(scene: Scene, { textures }: AtlasManifest): void {
     addAtlasTexture(scene, texture);
   }
 }
+
+// Points every texture made on page pageKey at the page's source: a page that failed at boot
+// left them on Phaser's placeholder source, and frames and animations made since keep their
+// frame objects.
+export function repointAtlasPage(scene: Scene, { textures }: AtlasManifest, pageKey: string): void {
+  if (!scene.textures.exists(pageKey)) {
+    return;
+  }
+  const source = itemAt(scene.textures.get(pageKey).source, 0);
+  for (const { key, page } of textures) {
+    if (atlasPageKey(page) !== pageKey || !scene.textures.exists(key)) {
+      continue;
+    }
+    const texture = scene.textures.get(key);
+    texture.source[0] = source;
+    for (const frame of Object.values(texture.frames)) {
+      frame.source = source;
+      frame.updateUVs();
+    }
+  }
+}

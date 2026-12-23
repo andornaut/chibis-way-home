@@ -18,8 +18,6 @@ export {
   foregroundSkip,
   foregroundTargets,
   type GameAction,
-  type GameActionRootOptions,
-  type GamePager,
   isDefaultAction,
 } from "./actionBinding.ts";
 export {

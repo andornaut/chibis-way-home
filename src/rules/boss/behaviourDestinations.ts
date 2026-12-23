@@ -4,6 +4,7 @@ import { type Random, shuffled } from "@andornaut/game-kit/runtime/random";
 import { EDGE } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
+import { supports } from "./landingContact.ts";
 
 export function supportedDestinations(
   supported: (target: Point) => boolean,
@@ -25,10 +26,7 @@ export function supportedDestinations(
   const bounds = world.traversalFrame!.bounds;
   const leash = Math.min(object.behaviour!.pursuit!.distance, config.home ?? Infinity);
   const positions: Point[] = [];
-  for (const support of [
-    ...world.solids,
-    ...(world.platforms ?? []).filter(({ owner }) => owner !== object).map(({ rect }) => rect),
-  ]) {
+  for (const support of supports(object, world)) {
     const y = support.y - object.height;
     const dy = y - at.y;
     if (

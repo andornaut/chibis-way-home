@@ -14,8 +14,6 @@ import {
 import {
   canvasInk,
   createStageSummary,
-  focusKeyAction,
-  pauseKey,
   runStatLabels,
   STAGE_METRICS,
   type StageSummaryView,
@@ -41,7 +39,7 @@ export interface CutsceneData {
 // The summary's words for data: the cleared stage's zone, number, name and progress, its metrics
 // and the stage, zone and run totals, and the antagonist's clear statement unless the stage was
 // turned back from.
-export function stageSummaryWords(data: CutsceneData): StageSummaryWords {
+function stageSummaryWords(data: CutsceneData): StageSummaryWords {
   const identity = deathSummary(TEXT.death, {
     ...deathLabels(ZONE_MAP, TEXT.map, data.clearedStage, data.clearedStage),
     activeSeconds: data.runStats.attemptSeconds,
@@ -104,16 +102,13 @@ export class CutsceneScene extends Scene {
       "stage-summary",
       stageSummaryWords(this.summary),
     );
-    const stops = [
-      this.watchPresses(view),
-      sceneDomUi(this) === undefined ? this.watchKeys(view) : () => {},
-    ];
+    const stop = this.watchPresses(view);
     let shown = true;
     this.events.once("shutdown", () => {
       shown = false;
       this.closeModal?.();
       this.closeModal = undefined;
-      stops.forEach((stop) => stop());
+      stop();
     });
     void artFrameUrl(this, preview)
       .then((url) => {
@@ -124,7 +119,7 @@ export class CutsceneScene extends Scene {
       .catch((error: unknown) => console.warn("The stage preview failed to load", error));
     modalInput(this).open();
     mountSceneView(this, view.root, view);
-    this.closeModal = sceneDomUi(this)?.modals.open(
+    this.closeModal = sceneDomUi(this).modals.open(
       {
         foreground: defaultForeground(modalInput(this), () => this.continue(), view.dialog),
         isolation: "dialog",
@@ -157,39 +152,6 @@ export class CutsceneScene extends Scene {
     );
     return () => {
       stopTaps();
-    };
-  }
-  // The summary's keys, seen on its view before the modal layer and Phaser.
-  private watchKeys(view: StageSummaryView): () => void {
-    const onKeyDown = (event: KeyboardEvent) => {
-      // P and Escape never continue the required summary.
-      if (pauseKey(event.key) || !modalInput(this).accepts(event)) {
-        return;
-      }
-      event.stopPropagation();
-      const action = focusKeyAction(event.key, event.shiftKey, event.repeat);
-      if (action === "next" || action === "previous") {
-        event.preventDefault();
-        focusTarget(view.continue);
-      } else if (action === "press") {
-        event.preventDefault();
-        this.continue();
-      }
-    };
-    // Space would press Continue again as it lifts.
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (!pauseKey(event.key)) {
-        event.stopPropagation();
-      }
-      if (event.key === " ") {
-        event.preventDefault();
-      }
-    };
-    view.root.addEventListener("keydown", onKeyDown);
-    view.root.addEventListener("keyup", onKeyUp);
-    return () => {
-      view.root.removeEventListener("keydown", onKeyDown);
-      view.root.removeEventListener("keyup", onKeyUp);
     };
   }
   // Whether the pause card may open over this screen: Continue has not been activated.

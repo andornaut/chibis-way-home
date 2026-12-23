@@ -4,14 +4,9 @@ import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModalit
 import { Scene } from "phaser";
 
 import { TEXT } from "../data/text.ts";
-import {
-  type CelebrationView,
-  createCelebrationView,
-  focusKeyAction,
-  stepFocus,
-} from "../ui/index.ts";
+import { type CelebrationView, createCelebrationView } from "../ui/index.ts";
 import { bindSceneActions } from "./domTaps.ts";
-import { artFrameUrl, mountSceneView, revealSceneView, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, mountSceneView, revealSceneView } from "./domUi.ts";
 import { captureTab } from "./keyboardCapture.ts";
 import { modalInput } from "./modalInput.ts";
 import { fitPlayCamera } from "./playCamera.ts";
@@ -30,13 +25,12 @@ const CONTROLS: readonly Control[] = ["restart", "continue"];
 // with Continue, which opens the map with him on that zone, and Restart, which asks on the
 // restart card and passes it back while it shows. A button acts when a press lands
 // on it and lifts on it; Tab and the arrows move the keyboard's focus, and Enter and Space press
-// the focused one, or Continue with nothing focused.
+// the focused one.
 export class CelebrationScene extends Scene implements RestartOpener {
   private domReady = false;
   private view: CelebrationView | undefined;
   private finished = false;
   private generation = 0;
-  private focus: Control | undefined;
   private restartOpen = false;
 
   constructor() {
@@ -49,7 +43,6 @@ export class CelebrationScene extends Scene implements RestartOpener {
     this.view = undefined;
     this.finished = false;
     const generation = ++this.generation;
-    this.focus = undefined;
     this.restartOpen = false;
     const words = TEXT.celebration;
     this.cameras.main.setBackgroundColor(this.colour("ink"));
@@ -76,34 +69,12 @@ export class CelebrationScene extends Scene implements RestartOpener {
       }
       this.domReady = true;
       input.ready(true);
-      if (this.focus !== undefined && !this.restartOpen) {
-        focusTarget(view.buttons[this.focus]);
-      }
       this.watchPresses(view);
     });
-    const onKey = (event: KeyboardEvent) => this.key(event);
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (
-        !this.restartOpen &&
-        input.accepts(event) &&
-        (event.key === " " || event.key === "Enter")
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    if (sceneDomUi(this) === undefined) {
-      document.addEventListener("keydown", onKey);
-    }
-    if (sceneDomUi(this) === undefined) {
-      document.addEventListener("keyup", onKeyUp);
-    }
     this.events.once("shutdown", () => {
       ++this.generation;
       reveal.cancel();
       this.view = undefined;
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("keyup", onKeyUp);
     });
 
     const onBack = (event: Event) => {
@@ -147,33 +118,6 @@ export class CelebrationScene extends Scene implements RestartOpener {
     this.events.once("shutdown", () => {
       stop();
     });
-  }
-
-  private key(event: KeyboardEvent): void {
-    // The restart card takes its keys in the page (src/ui/dom).
-    if (this.restartOpen) {
-      return;
-    }
-    if (!modalInput(this).accepts(event)) {
-      return;
-    }
-    const action = focusKeyAction(event.key, event.shiftKey, event.repeat);
-    if (action !== undefined || event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    const view = this.domReady ? this.view : undefined;
-    if (view !== undefined) {
-      this.focus = CONTROLS.find((key) => view.buttons[key] === document.activeElement);
-    }
-    if (action === "next" || action === "previous") {
-      this.focus = stepFocus([...CONTROLS], this.focus, action);
-      if (view !== undefined) {
-        focusTarget(view.buttons[this.focus!]);
-      }
-    } else if (action === "press") {
-      this.act(this.focus ?? "continue");
-    }
   }
 
   private act(control: Control): void {

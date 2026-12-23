@@ -43,7 +43,7 @@ export type TouchHintKind = "knob" | "move";
 export interface TouchControlVisual {
   // The current canvas-base centre, including the play view's shift.
   readonly centre: Point;
-  // Only the first frame of the existing press animation expands the ring.
+  // Only the first frame of the press animation expands the ring.
   readonly expanded: boolean;
   readonly pose: TouchChromePose;
   readonly shown: boolean;

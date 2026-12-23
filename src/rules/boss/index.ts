@@ -1,11 +1,6 @@
 // Behaviour-driven objects: the perceive, decide and act executor, encounters, perception, movement
 // maps, boss defeat, and the hazards, collision phases and transients those objects drive.
-export {
-  type BehaviourEvent,
-  type BehaviourState,
-  type BehaviourStep,
-  layoutBehaviour,
-} from "./behaviour.ts";
+export { layoutBehaviour } from "./behaviourLayout.ts";
 export { planMapLeg } from "./behaviourMapPursuit.ts";
 export {
   type BehaviourChoiceObservation,
@@ -16,7 +11,6 @@ export {
   type BehaviourPursuitObservation,
   type BehaviourWorkMetric,
   createBehaviourObserver,
-  recordBehaviourWork,
 } from "./behaviourObserver.ts";
 export {
   type BehaviourGeometry,
@@ -28,6 +22,7 @@ export {
   type SupportSampler,
 } from "./behaviourReach.ts";
 export { unacquiredBehaviourNodes } from "./behaviourScope.ts";
+export type { BehaviourEvent, BehaviourState, BehaviourStep } from "./behaviourState.ts";
 export { contactBox, nodeOf } from "./behaviourTrack.ts";
 export { traversalContext } from "./behaviourTraversal.ts";
 export { bossDeath, isBoss, removalProgress } from "./bossDefeat.ts";

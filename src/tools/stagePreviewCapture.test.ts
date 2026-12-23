@@ -1,6 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Script } from "node:vm";
 
 import { encodeRgbaPng } from "@andornaut/art-kit/build/png";
@@ -207,4 +210,30 @@ it("provides a standalone public browser probe and native CLI help without captu
   );
   expect(help).toContain("Prepare does not capture");
   expect(help).toContain("--build-receipt");
+});
+
+it("exits 2 for another command's option and 1 for an observation that fails verify", () => {
+  const cli = fileURLToPath(new URL("./stagePreviewCapture.ts", import.meta.url));
+  const run = (args: readonly string[]) =>
+    spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  const usage = run(["verify", "--dist", "anywhere"]);
+  expect(usage.status).toBe(2);
+  expect(usage.stderr).toContain("Unknown option '--dist'");
+  expect(usage.stderr).toContain("Usage:");
+  const directory = mkdtempSync(join(tmpdir(), "capture-cli-"));
+  const file = (name: string, contents: string) => {
+    writeFileSync(join(directory, name), contents);
+    return join(directory, name);
+  };
+  const evidence = [
+    ...["--request", file("request.json", "{}")],
+    ...["--observation", file("observation.json", '{"canvas":{}}')],
+    ...["--png", file("frame.png", "")],
+  ];
+  const failed = run(["verify", ...evidence, "--out", join(directory, "receipt.json")]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain("Missing or mismatched actual frozen-preview observation");
+  const missing = run(["verify", ...evidence.slice(2), "--request", join(directory, "none.json")]);
+  expect(missing.status).toBe(2);
+  expect(missing.stderr).toContain("Cannot read");
 });

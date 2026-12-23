@@ -13,9 +13,6 @@ export const PAUSE_DISC = {
   restDiameter,
 } as const;
 
-// Visible diameter of the native Pause rest disc, excluding its transparent frame inset.
-export const PAUSE_VISIBLE_DIAMETER = PAUSE_DISC.restDiameter;
-
 // The kit's control glyph box on the entry and Exit discs: its 16 unit view box at 21 base px
 // draws Pause's bars 13 px tall, as art's pressed frames draw them.
 const NAVIGATION_GLYPH = 21;

@@ -21,7 +21,7 @@ import type { Rect } from "../../data/types/index.ts";
 import { createGameCloseButton } from "../binding/index.ts";
 import { type CardWidth, FONT_METRICS, hitMargin, UI_FONT_FACE } from "../layout/index.ts";
 import { type ActionsContext, measuredActions } from "./actions.ts";
-import { rendered, watchLayout } from "./refit.ts";
+import { rendered, warnLayoutMiss, watchLayout } from "./refit.ts";
 
 // A modal card in the HTML UI on the kit's modal frame (modalFrame.css), fitted by the kit's
 // modal card (mountModalCard): the frame's backdrop covers the whole viewport, letterbox bars
@@ -222,7 +222,7 @@ export function kitCardFrame(family: CardWidth, host: HTMLElement) {
       families: CARD_WIDTH,
       family,
       frame: { ...context, close: CLOSE },
-      onMiss: (error: RangeError) => console.warn("A UI layout does not fit", error),
+      onMiss: (error: RangeError) => warnLayoutMiss(host, error),
       parts: () => {
         const title = host.querySelector<HTMLElement>(`.${CARD_APPEARANCE.titleClassName}`);
         const placed = place(
@@ -303,7 +303,7 @@ export function createCardFrame(document: Document, options: CardFrameOptions): 
       family: options.width,
       // The kit's card sets the content rect, width families and family over the context's.
       frame: context,
-      onMiss: (error) => console.warn("A UI layout does not fit", error),
+      onMiss: (error) => warnLayoutMiss(frame.card, error),
       parts: () => ({
         ...(bodyOutset === undefined ? {} : { bodyOutset }),
         ...(close === undefined ? {} : { close }),

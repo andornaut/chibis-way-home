@@ -49,7 +49,7 @@ type EvaluatedEvidence<T> =
 interface ProblemEvidence {
   readonly problems: readonly string[];
 }
-export interface ArenaEvidence {
+interface ArenaEvidence {
   readonly static: ProblemEvidence & { readonly status: EvidenceStatus };
   readonly functional: {
     readonly requiredRoutes: EvaluatedEvidence<ProblemEvidence & { readonly profiles: number }>;

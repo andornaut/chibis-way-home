@@ -17,7 +17,7 @@ export interface DodgeView {
   readonly target: AgentTick["target"];
 }
 
-export type DodgeScript = () => (view: DodgeView) => ZoneInput;
+type DodgeScript = () => (view: DodgeView) => ZoneInput;
 
 const STILL: ZoneInput = { jumpHeld: false, move: 0, useHeld: false };
 const JUMP_SECONDS = ORDINARY.jumpRiseTime;

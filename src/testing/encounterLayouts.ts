@@ -23,7 +23,7 @@ export const ORDINARY: BirdTuning = (() => {
 
 const STILL: ZoneInput = { jumpHeld: false, move: 0, useHeld: false };
 
-export type EncounterScript = (tick: number) => ZoneInput;
+type EncounterScript = (tick: number) => ZoneInput;
 export const ENCOUNTER_SCRIPTS: Readonly<Record<string, EncounterScript>> = {
   // Runs right with a periodic held jump, so pursuers chase, attack and cross.
   forward: (tick) => ({ jumpHeld: tick % 90 < 24, move: 1, useHeld: false }),

@@ -10,7 +10,7 @@ import {
 } from "../ui/index.ts";
 import { type SceneInput, trackActionBinding } from "./modalInput.ts";
 
-export interface ActionRoute<Control> {
+interface ActionRoute<Control> {
   readonly controls: readonly Control[];
   element(control: Control): HTMLElement;
   controlAt(event: PointerEvent): Control | null;
@@ -26,7 +26,7 @@ export interface ActionRoute<Control> {
   activate(control: Control): void;
 }
 
-export interface ActionTarget {
+interface ActionTarget {
   readonly preventDefault: boolean;
   readonly target: HTMLElement | Document;
   readonly view: HTMLElement;

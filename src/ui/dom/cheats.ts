@@ -3,9 +3,9 @@ import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import { SWITCH_ROWS } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
-import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createSwitchRow, watchSwitchRows } from "./switchRows.ts";
+import { textButton } from "./textButton.ts";
 
 // The small Cheats card stacks the unlock buttons, centred at the widest face's width, above the
 // Invincibility switch. Focus moves through the unlock actions top to bottom, the switch, Back and
@@ -26,7 +26,7 @@ export interface CheatsCardWords {
 export interface CheatsCardView {
   readonly actions: Readonly<Record<CheatAction, HTMLButtonElement>>;
   readonly back: HTMLButtonElement;
-  readonly closeX: HTMLButtonElement;
+  readonly close: HTMLButtonElement;
   readonly dialog: HTMLElement;
   // Releases its fits and frames; the scene calls it at shutdown.
   dispose(): void;
@@ -89,7 +89,7 @@ export function createCheatsCard(
   return {
     actions,
     back,
-    closeX: frame.close!,
+    close: frame.close!,
     dialog: frame.dialog,
     dispose() {
       stopRows();

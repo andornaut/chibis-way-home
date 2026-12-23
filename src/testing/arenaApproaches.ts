@@ -19,7 +19,7 @@ import {
   type SimulationStart,
 } from "../sim/index.ts";
 
-export interface ColdEncounter {
+interface ColdEncounter {
   readonly area: string;
   readonly arenaId: string;
   readonly arenaIndex: number;

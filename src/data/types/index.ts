@@ -5,6 +5,7 @@ export type * from "./arena.ts";
 export type * from "./art.ts";
 export type * from "./behaviour.ts";
 export type * from "./bird.ts";
+export type * from "./bossScorer.ts";
 export type * from "./geometry.ts";
 export type * from "./map.ts";
 export type * from "./module.ts";

@@ -1,4 +1,6 @@
 import { encodeLosslessWebp } from "@andornaut/art-kit/build/webp";
+import { contentHash } from "@andornaut/game-kit/build/contentHash";
+import { hashedIconUrl } from "@andornaut/game-kit/build/hashedIcons";
 import type { Plugin } from "vite";
 
 import {
@@ -9,12 +11,16 @@ import {
 } from "../../assets/index.ts";
 import { STAGE_PREVIEWS } from "../../data/stagePreviews.ts";
 import { buildAtlas } from "./atlasBuild.ts";
-import { atlasPageFileName } from "./hashedArt.ts";
 
 // The module whose default export is the build's AtlasManifest, or null on the dev server.
 export const ATLAS_MODULE = "virtual:atlas-manifest";
 // Vite's prefix for a module id that names no file.
 const RESOLVED_ATLAS_MODULE = `\0${ATLAS_MODULE}`;
+
+// An atlas page's file name in the build output, with its content hash.
+function atlasPageFileName(page: number, extension: string, bytes: Uint8Array): string {
+  return hashedIconUrl("assets", `/art/atlas-${page}.${extension}`, contentHash(bytes)).slice(1);
+}
 
 interface AtlasPluginApi {
   // The URLs of the build's atlas pages, once buildStart has run.

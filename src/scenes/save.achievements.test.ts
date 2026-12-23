@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACHIEVEMENTS } from "../data/achievements.ts";
 import { ZONE_MAP } from "../data/map.ts";
 import type { ZoneLayout } from "../data/types/index.ts";
-import type { BehaviourState } from "../rules/boss/behaviour.ts";
+import type { BehaviourState } from "../rules/boss/behaviourState.ts";
 import type { ZoneState } from "../rules/zone/zone.ts";
 import { createPageSave } from "../save/index.ts";
 import { createSave } from "./save.ts";

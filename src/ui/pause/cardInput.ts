@@ -1,4 +1,4 @@
-// What the player's keys and back do to the pause card, and what back does on the start screen.
+// What the player's keys and back do to the pause card.
 export type CardAction = "close" | "open";
 
 // The keys that open the card during play and close it when open.
@@ -26,16 +26,4 @@ export function cardBackAction(open: boolean): CardAction {
 // the card during play, as P does, and leaves an open card as it is.
 export function cardTurnAction(open: boolean): CardAction | undefined {
   return open ? undefined : "open";
-}
-
-// What back does on the start screen.
-type StartBackAction = "closeCard" | "leave";
-
-// Back closes the card that shows (the restart card), and otherwise leaves the game where back can
-// (backLeavesGame in src/pwa), and does nothing elsewhere.
-export function startBackAction(cardOpen: boolean, canLeave: boolean): StartBackAction | undefined {
-  if (cardOpen) {
-    return "closeCard";
-  }
-  return canLeave ? "leave" : undefined;
 }

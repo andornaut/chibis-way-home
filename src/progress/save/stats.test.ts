@@ -37,7 +37,7 @@ describe("persistent active stage clocks", () => {
     await reopened.load(true);
     expect(reopened.seconds("street")).toBeCloseTo(6);
   });
-  it("retains independent unfinished clocks across reopen and resets each clear", async () => {
+  it("retains independent unfinished clocks across reopen", async () => {
     const storage = storageFixture();
     const first = stageStatsStore(storage, STAGES);
     await first.load(true);
@@ -48,13 +48,6 @@ describe("persistent active stage clocks", () => {
     const reopened = stageStatsStore(storage, STAGES);
     await reopened.load(true);
     expect([reopened.seconds("street"), reopened.seconds("park")]).toEqual([2, 2]);
-    reopened.clearStage("street");
-    reopened.addActiveTime("street", 3);
-    reopened.clearStage("street");
-    await reopened.flush();
-    const again = stageStatsStore(storage, STAGES);
-    await again.load(true);
-    expect([again.seconds("street"), again.seconds("park")]).toEqual([0, 2]);
   });
 
   it.each([
@@ -105,7 +98,6 @@ describe("persistent active stage clocks", () => {
       runSeconds: 5,
     });
     expect(clock.completeStage("street").bestSeconds).toBe(2);
-    clock.clearStage("street");
     clock.beginRun("park");
     clock.addActiveTime("park", 4);
     clock.completeStage("park");

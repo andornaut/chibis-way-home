@@ -19,7 +19,7 @@ export function applyStageGeometry(
     !validRows(start.rows) ||
     (options.rows !== undefined && options.rows !== start.rows)
   ) {
-    throw new Error("Stage height must match its authored chunks");
+    throw new Error(`Stage height must match its authored chunks in ${plan.start.area}`);
   }
   let areas = plan.areas;
   if (options.spawnRow !== undefined) {
@@ -40,7 +40,9 @@ export function applyStageGeometry(
           solid.col < opening.cols,
       )
     ) {
-      throw new Error("Spawn row must stand on authored opening-cap terrain inside its height");
+      throw new Error(
+        `Spawn row must stand on authored opening-cap terrain inside its height: row ${row}`,
+      );
     }
     areas = {
       ...areas,
@@ -68,7 +70,7 @@ export function applyStageGeometry(
     rect.col + rect.cols > cap.cols ||
     rect.row + rect.rows > finish.rows
   ) {
-    throw new Error("Stage exit must fit inside its authored final cap");
+    throw new Error(`Stage exit must fit inside its authored final cap in ${area}`);
   }
   return { ...plan, areas, stageExit: { area, rect: { ...rect, col: rect.col + cap.col } } };
 }

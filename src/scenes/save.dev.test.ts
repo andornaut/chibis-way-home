@@ -12,9 +12,6 @@ import { createSave } from "./save.ts";
 const openSave = () => createSave(createPageSave(localSaveStorage(), () => false));
 
 const PROGRESS_KEY = "chibis-way-home.save";
-const ACHIEVEMENTS_KEY = "chibis-way-home.achievements";
-const INVINCIBILITY_KEY = "chibis-way-home.invincibility";
-const REDUCED_MOTION_KEY = "chibis-way-home.reduced-motion";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -107,52 +104,5 @@ it("returns to a new save on Restart and keeps Invincibility on", async () => {
     progress: "beginning",
     skills: [],
     stored: false,
-  });
-});
-
-it("resets progress, statistics and achievements and keeps device settings", async () => {
-  const values = storage([
-    [INVINCIBILITY_KEY, "on"],
-    [REDUCED_MOTION_KEY, "on"],
-  ]);
-  const first = await page();
-  await first.save.loadProgress();
-  first.save.beginZoneVisit(ZONE_MAP.destinations[0]!.id);
-  first.save.beginStageRun(ZONE_MAP.start);
-  first.save.recordActiveStageStep(
-    ZONE_MAP.start,
-    4,
-    { steps: 0 } as ZoneState,
-    { death: {}, steps: 1 } as ZoneState,
-  );
-  first.save.unlockAllPowerUps();
-  first.save.unlockAllZones();
-  first.save.saveCompleted(ZONE_MAP.start);
-  await first.save.flushStats();
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-  expect(JSON.parse(values.get(ACHIEVEMENTS_KEY)!).earned).not.toEqual([]);
-
-  expect((await first.save.resetSave()).status).toBe("saved");
-  vi.resetModules();
-  const reloaded = await page();
-  await reloaded.save.loadProgress();
-  expect({
-    earned: reloaded.save.achievementCard().filter(({ earned }) => earned),
-    invulnerable: reloaded.mode.invulnerabilityEnabled(),
-    open: reloaded.save.mapFullyOpen(),
-    progress: reloaded.save.savedProgress().at,
-    reducedMotion: values.get(REDUCED_MOTION_KEY),
-    skills: reloaded.save.savedSkills(),
-    stats: reloaded.save.wholeRunStats(),
-  }).toEqual({
-    earned: [],
-    invulnerable: true,
-    open: false,
-    progress: "beginning",
-    reducedMotion: "on",
-    skills: [],
-    stats: { activeSeconds: 0, deaths: 0 },
   });
 });

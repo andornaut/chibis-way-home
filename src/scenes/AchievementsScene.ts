@@ -25,7 +25,7 @@ export interface AchievementsOpener {
   achievementsClosed(): void;
 }
 
-export interface AchievementsData {
+interface AchievementsData {
   readonly opener: string;
 }
 

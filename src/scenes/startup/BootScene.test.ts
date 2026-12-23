@@ -12,7 +12,6 @@ const art = vi.hoisted(() => ({ add: vi.fn(), atlas: null as null | object }));
 const manifest = vi.hoisted(() => ({
   backdrops: [],
   data: [],
-  fonts: [{ fnt: "fonts/body.fnt", key: "font-body", png: "fonts/body.png" }],
   images: [{ key: "standalone-image", png: "images/standalone.png" }],
   sprites: [],
   tilesets: [],
@@ -47,6 +46,8 @@ vi.mock("../../ui/index.ts", async (importOriginal) => ({
     return startup.message;
   },
 }));
+const stageArt = vi.hoisted(() => ({ noteMissingArt: vi.fn() }));
+vi.mock("./stageArt.ts", () => stageArt);
 vi.mock("./atlasArt.ts", () => ({
   get ATLAS() {
     return art.atlas;
@@ -291,6 +292,31 @@ it("keeps stage previews independent of startup and saved progress", () => {
   scene.create();
   expect(scene.scene.start).toHaveBeenCalledExactlyOnceWith("zone");
   expect(startup.load).not.toHaveBeenCalled();
+});
+
+it("hands the files that failed to load to the stage art record as it leaves", () => {
+  art.atlas = null;
+  vi.stubGlobal("window", {
+    clearTimeout,
+    location: { search: "?stagePreview=street" },
+    setTimeout,
+  });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const scene = bootScene();
+  scene.preload();
+  Object.assign(scene.load, { list: new Set([loaderFile("a")]) });
+  scene.load.emit("start");
+  scene.load.emit("loaderror", loaderFile("a"));
+  scene.load.emit("complete");
+  expect(stageArt.noteMissingArt).not.toHaveBeenCalled();
+  scene.create();
+  expect(stageArt.noteMissingArt).toHaveBeenCalledExactlyOnceWith([
+    expect.objectContaining({ key: "a", type: "image", url: "a.png" }),
+  ]);
+  expect(stageArt.noteMissingArt.mock.invocationCallOrder[0]).toBeLessThan(
+    vi.mocked(scene.scene.start).mock.invocationCallOrder[0]!,
+  );
+  warn.mockRestore();
 });
 
 // Boot with a save a newer version wrote, the game loop's sleep recorded.

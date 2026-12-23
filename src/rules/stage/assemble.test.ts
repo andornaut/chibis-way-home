@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { RECENT_STAGES } from "../../data/stageProgress.ts";
-import type { AreaPlan, ChunkPlan, OrderedZoneRecipe, ZoneRecipe } from "../../data/types/index.ts";
+import type { AreaPlan, ChunkPlan, ZoneRecipe } from "../../data/types/index.ts";
 import { FIXTURE_LIBRARY, FIXTURE_RECIPE } from "../../testing/chunks.ts";
 import { assembleZone } from "../../testing/stageAssembly.ts";
-import {
-  ASSEMBLED_AREA,
-  assembleStage,
-  assembleZoneAvoiding,
-  type ChunkLibrary,
-  requiredSteps,
-  runLoops,
-  zonePlanOf,
-} from "./assemble.ts";
+import { ASSEMBLED_AREA, assembleStage, runLoops, zonePlanOf } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
+import { assembleZoneAvoiding, requiredSteps } from "./avoidance.ts";
 import { recipeProblems } from "./chunk.ts";
 import { requirePlanned } from "./stagePlans.ts";
 
@@ -729,135 +723,25 @@ describe("flat recipe chunk pools", () => {
   });
 });
 
-describe("ordered section assembly", () => {
-  const base = library({ a: chunk(50, 50), b: chunk(50, 50) });
-  const theme = base.themes.t;
-  if (!theme) {
-    throw new Error("Missing fixture theme");
-  }
-  const lib: ChunkLibrary = {
-    ...base,
-    characters: {
-      ...base.characters,
-      stairDown: { cols: 4, rows: 6 },
-      stairUp: { cols: 4, rows: 6 },
-    },
-    themes: {
-      t: {
-        ...theme,
-        bindings: {
-          ...theme.bindings,
-          down: { character: "stairDown" },
-          up: { character: "stairUp" },
-        },
-      },
-    },
-  };
-  const section = (id: string) => ({
-    chunks: ["a", "b"],
-    difficulty: { max: 1 as const, min: 1 as const },
-    doors: [],
-    events: [],
-    id,
-    length: { max: 60, min: 60 },
-    spawnCol: 2,
-    theme: "t",
-  });
-  const ordered: OrderedZoneRecipe = {
-    finish: "finish",
-    sections: [
-      { ...section("lobby"), length: { max: 120, min: 120 } },
-      section("landing"),
-      { ...section("home"), length: { max: 120, min: 120 } },
-    ],
-    start: "start",
-    transitionRoles: { left: "down", right: "up" },
-  };
-  it("chooses one generated chunk per section, adds only global caps and places directional stairs", () => {
-    const plan = assembleZone(lib, 42, "stage", ordered);
-    expect(plan).toEqual(assembleZone(lib, 42, "stage", ordered));
-    expect(plan.areaOrder).toEqual(["lobby", "landing", "home"]);
-    expect(Object.values(plan.areas).map(({ chunks }) => chunks?.length)).toEqual([2, 1, 2]);
-    expect(plan.areas.landing?.walkLinks).toEqual({
-      left: { area: "lobby", entry: "return" },
-      right: { area: "home", entry: "start" },
-    });
-    expect(
-      plan.areas.landing?.objects.filter(({ role }) => role === "down" || role === "up"),
-    ).toMatchObject([
-      { character: "stairDown", col: 0, row: 44 },
-      { character: "stairUp", col: 56, row: 44 },
-    ]);
-    expect(plan.areas.landing?.entries.return).toEqual({ col: 58, row: 50 });
-  });
-  it("assembles multiple middles within whole-section bounds without repeating adjacent chunks", () => {
-    const longer = {
-      ...ordered,
-      sections: ordered.sections.map((section, index) => ({
-        ...section,
-        doors: index === 1 ? [{ count: 2, room: "test" }] : section.doors,
-        length: { max: section.length.max + 60, min: section.length.min + 60 },
-      })),
-    };
-    const slots = [
-      { area: { col: 10, cols: 4, row: 45, rows: 5 }, id: "door", kind: "door" as const },
-    ];
-    const withSlots = {
-      ...lib,
-      chunks: { ...lib.chunks, a: { ...lib.chunks.a!, slots }, b: { ...lib.chunks.b!, slots } },
-    };
-    const plan = assembleZone(withSlots, 42, "longer", longer);
-    const all = Object.values(plan.areas).flatMap((area) =>
-      (area.chunks ?? []).map(({ chunk }) => chunk),
-    );
-    expect(Object.values(plan.areas).map(({ cols }) => cols)).toEqual([180, 120, 180]);
-    expect(all.filter((id) => id === ordered.start)).toHaveLength(1);
-    expect(all.filter((id) => id === ordered.finish)).toHaveLength(1);
-    expect(all.every((id, index) => index === 0 || id !== all[index - 1])).toBe(true);
-    expect(plan.areas.landing?.entries.return?.col).toBe(118);
-    expect(plan.areas.landing?.slots?.filter(({ fill }) => fill === "test")).toHaveLength(2);
-  });
-  it("counts both global caps in a one-section stage and enforces global generated limits", () => {
-    const one = { ...ordered, sections: [{ ...section("one"), length: { max: 180, min: 180 } }] };
-    expect(assembleZone(lib, 42, "one", one).areas.one?.cols).toBe(180);
-    expect(() =>
-      assembleZone(lib, 42, "short", {
-        ...one,
-        sections: [{ ...one.sections[0]!, length: { max: 180, min: 120 } }],
-      }),
-    ).toThrow("must include its caps");
-    const limited = {
-      ...lib,
-      chunks: {
-        ...lib.chunks,
-        a: { ...lib.chunks.a!, maxPerZone: 1 },
-        b: { ...lib.chunks.b!, maxPerZone: 1 },
-      },
-    };
-    expect(() => assembleZone(limited, 42, "limited", ordered)).toThrow("No ordered assembly");
-  });
-  it("applies difficulty weights to generated pools and rejects invalid weights in either recipe shape", () => {
+describe("difficulty weights", () => {
+  it("applies them to the pool and rejects invalid weights", () => {
+    const base = library({ a: chunk(50, 50), b: chunk(50, 50) });
     const weightedLib = {
-      ...lib,
-      chunks: { ...lib.chunks, b: { ...lib.chunks.b!, difficulty: 2 as const } },
+      ...base,
+      chunks: { ...base.chunks, b: { ...base.chunks.b!, difficulty: 2 as const } },
     };
-    const recipe = {
-      ...ordered,
-      sections: [
-        {
-          ...section("weighted"),
-          difficulty: { max: 2 as const, min: 1 as const },
-          difficultyWeights: { 1: 0 },
-          length: { max: 180, min: 180 },
-        },
-      ],
+    const flat: ZoneRecipe = {
+      chunks: ["a", "b"],
+      difficulty: { max: 2, min: 1 },
+      difficultyWeights: { 1: 0 },
+      doors: [],
+      events: [],
+      finish: "finish",
+      length: { max: 180, min: 180 },
+      spawnCol: 2,
+      start: "start",
+      theme: "t",
     };
-    expect(
-      assembleZone(weightedLib, 42, "weighted", recipe).areas.weighted?.chunks?.map(
-        ({ chunk }) => chunk,
-      ),
-    ).toEqual(["start", "b", "finish"]);
-    const flat: ZoneRecipe = { ...recipe.sections[0]!, finish: "finish", start: "start" };
     expect(middleIds(areaOf(assembleZone(weightedLib, 42, "flat", flat)))).toEqual(["b"]);
     expect(
       recipeProblems(weightedLib, { ...flat, difficultyWeights: { 1: 0, 2: 0 } }).join(" "),
@@ -865,97 +749,6 @@ describe("ordered section assembly", () => {
     expect(
       recipeProblems(weightedLib, { ...flat, difficultyWeights: { 1: -1 } }).join(" "),
     ).toContain("finite nonnegative");
-    expect(() =>
-      assembleZone(weightedLib, 42, "invalid", {
-        ...recipe,
-        sections: [{ ...recipe.sections[0]!, difficultyWeights: { 2: Infinity } }],
-      }),
-    ).toThrow("finite nonnegative");
-  });
-  it("carries one quota and cap spacing across all ordered sections", () => {
-    const quotaLib = {
-      ...lib,
-      chunks: {
-        ...lib.chunks,
-        a: chunk(50, 50, { encounters: 1, maxPerZone: 1, weight: 1000 }),
-        finish: chunk(50, 50, { encounters: 1 }),
-        start: chunk(50, 50, { encounters: 1 }),
-      },
-    };
-    const recipe = { ...ordered, encounters: 3 };
-    const plan = assembleZone(quotaLib, 42, "whole-stage", recipe);
-    const ids = plan.areaOrder?.flatMap(
-      (id) => plan.areas[id]?.chunks?.map(({ chunk }) => chunk) ?? [],
-    );
-    expect(ids).toEqual(["start", "b", "a", "b", "finish"]);
-  });
-
-  it("carries three quiet chunks across section boundaries and includes hostile global caps", () => {
-    const spaced: ChunkLibrary = {
-      ...lib,
-      chunks: {
-        ...lib.chunks,
-        a: chunk(50, 50, { encounters: 1, maxPerZone: 1, weight: 1000 }),
-        c: chunk(50, 50),
-        finish: chunk(50, 50, { encounters: 1 }),
-        start: chunk(50, 50, { encounters: 1 }),
-      },
-    };
-    const selected = {
-      ...ordered,
-      encounters: 3,
-      sections: ordered.sections.map((part) => ({
-        ...part,
-        chunks: ["a", "b", "c"],
-        length: { max: 180, min: 180 },
-      })),
-    };
-    const plan = assembleZone(spaced, 42, "ordered-spaced", { ...selected, minEncounterGap: 3 });
-    const ids = plan.areaOrder!.flatMap((id) => plan.areas[id]!.chunks!.map(({ chunk }) => chunk));
-    expect(plan.areaOrder).toEqual(["lobby", "landing", "home"]);
-    expect(ids).toHaveLength(9);
-    expect(ids.flatMap((id, index) => (spaced.chunks[id]!.encounters > 0 ? [index] : []))).toEqual([
-      0, 4, 8,
-    ]);
-    expect(assembleZone(spaced, 42, "ordered-legacy", { ...selected, minEncounterGap: 0 })).toEqual(
-      assembleZone(spaced, 42, "ordered-legacy", selected),
-    );
-    expect(() =>
-      assembleZone(spaced, 42, "ordered-invalid", { ...selected, minEncounterGap: -1 }),
-    ).toThrow("Minimum encounter gap");
-  });
-
-  it("requires a quiet chunk across section boundaries only for quota recipes", () => {
-    const encounters = {
-      ...lib,
-      chunks: {
-        ...lib.chunks,
-        a: chunk(50, 50, { encounters: 1 }),
-        b: chunk(50, 50, { encounters: 1 }),
-      },
-    };
-    const pair = { ...ordered, sections: [ordered.sections[0]!, ordered.sections[2]!] };
-    expect(assembleZone(encounters, 42, "unconstrained", pair).areaOrder).toEqual([
-      "lobby",
-      "home",
-    ]);
-    expect(() => assembleZone(encounters, 42, "adjacent", { ...pair, encounters: 2 })).toThrow(
-      "No ordered assembly",
-    );
-  });
-
-  it("rejects invalid section ids, missing pools and impossible cap seams without searching live physics", () => {
-    expect(() =>
-      assembleZone(lib, 42, "stage", { ...ordered, sections: [section("same"), section("same")] }),
-    ).toThrow("unique");
-    expect(() =>
-      assembleZone(lib, 42, "stage", {
-        ...ordered,
-        sections: [{ ...section("one"), chunks: ["missing"] }],
-      }),
-    ).toThrow("no chunk");
-    const badCap = { ...lib, chunks: { ...lib.chunks, finish: chunk(30, 30) } };
-    expect(() => assembleZone(badCap, 42, "stage", ordered)).toThrow("No ordered assembly");
   });
 });
 

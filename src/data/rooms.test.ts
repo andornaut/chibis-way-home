@@ -48,8 +48,7 @@ it("repeats the three skill gifts through existing catalogue doors", () => {
   for (const destination of ZONE_MAP.destinations) {
     destination.stages.forEach((stage, index) => {
       const recipe = RECIPES[stage]!;
-      const doors =
-        "sections" in recipe ? recipe.sections.flatMap(({ doors }) => doors) : recipe.doors;
+      const { doors } = recipe;
       expect(doors, stage).toHaveLength(1);
       expect(doors[0]!.count, stage).toBe(1);
       const grant = ROOMS[doors[0]!.room]?.grant;

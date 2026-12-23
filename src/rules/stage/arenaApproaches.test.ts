@@ -9,7 +9,8 @@ import type {
 import { FIXTURE_LIBRARY, FIXTURE_RECIPE } from "../../testing/chunks.ts";
 import { assembleZone } from "../../testing/stageAssembly.ts";
 import { arenaApproachPolicyProblems, arenaApproachRelations } from "./arenaApproaches.ts";
-import { assembleZoneAvoiding, type ChunkLibrary } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
+import { assembleZoneAvoiding } from "./avoidance.ts";
 import { requirePlanned } from "./stagePlans.ts";
 
 const policy: ArenaApproachPolicy = { predecessors: ["qualified"], profile: "cold-encounter-v1" };

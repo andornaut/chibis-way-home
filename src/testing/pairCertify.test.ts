@@ -80,8 +80,8 @@ describe("certified lists", () => {
   // Every middle chunk a stage draws is certified for its zone, and nothing else is drawn.
   it.each(
     Object.entries(STAGE_RECIPES).flatMap(([key, recipe]) => {
-      const zone = "sections" in recipe ? undefined : zoneOfTheme(recipe.theme);
-      return zone ? [[key, zone, recipe as ZoneRecipe] as const] : [];
+      const zone = zoneOfTheme(recipe.theme);
+      return zone ? [[key, zone, recipe] as const] : [];
     }),
   )("%s draws exactly its zone's certified middles", (_, zone, recipe) => {
     const { connectors } = ZONE_FRAMES[zone];

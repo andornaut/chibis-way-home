@@ -6,31 +6,19 @@ export {
   createGameActionRoot,
   declareFocusOrder,
   type GameAction,
-  type GameActionRootOptions,
 } from "./binding/index.ts";
 export { actionHelpParts } from "./chrome/actionHelp.ts";
-export { helpChromeLayers, helpChromeSvg } from "./chrome/helpChrome.ts";
+export { helpChromeSvg } from "./chrome/helpChrome.ts";
 export { moveHintView } from "./chrome/moveHint.ts";
-export { skillChromeLayers } from "./chrome/skillChrome.ts";
-export {
-  type TouchChromeKind,
-  touchChromeLayers,
-  type TouchChromePose,
-} from "./chrome/touchChrome.ts";
 export { requiredUiFonts, UI_FONT_RESOURCES } from "./chrome/uiFonts.ts";
 export {
   type DialogueAction,
   dialogueChoice,
-  dialogueChoiceKey,
   type DialogueControl,
-  dialogueKeyAction,
   type DialogueParagraph,
   dialogueParagraphs,
-  type DialoguePress,
   dialogueProgress,
   dialogueSkipAvailable,
-  dialogueTapAction,
-  moveDialoguePress,
   type ResolvedDialogueChoice,
 } from "./dialogue/conversation.ts";
 export { statsStatement } from "./dialogue/statsStatement.ts";
@@ -41,23 +29,10 @@ export {
   showAchievementsPage,
 } from "./dom/achievements.ts";
 export { createSkillActionHelp } from "./dom/actionHelp.ts";
-export { BUTTON_FACE_INSETS, BUTTON_TOKENS } from "./dom/buttonLayout.ts";
-export { canvasInk, type TextInk, type TextInkMeasure } from "./dom/canvasInk.ts";
-export {
-  type CardFrame,
-  type CardView,
-  createCard,
-  createMessageCard,
-  kitCardFrame,
-  TEXT_BUTTON_APPEARANCE,
-  textButton,
-} from "./dom/card.ts";
-export {
-  type CelebrationControl,
-  type CelebrationView,
-  type CelebrationWords,
-  createCelebrationView,
-} from "./dom/celebration.ts";
+export { canvasInk } from "./dom/canvasInk.ts";
+export { type CardView, createCard, createMessageCard } from "./dom/card.ts";
+export { type CardFrame, kitCardFrame } from "./dom/cardFrame.ts";
+export { type CelebrationView, createCelebrationView } from "./dom/celebration.ts";
 export {
   type CheatAction,
   type CheatsCardView,
@@ -67,12 +42,8 @@ export {
 export { type ChoiceCardView, createChoiceCard } from "./dom/choice.ts";
 export { createDeathCard, type DeathCardView } from "./dom/death.ts";
 export {
-  createDialoguePanel,
   createDialogueView,
   createStatusPanel,
-  DIALOGUE_FOOTER_LAYOUT,
-  DIALOGUE_PANEL_LAYOUT,
-  type DialoguePanelView,
   type DialogueView,
   onPanel,
   type PanelParagraph,
@@ -81,36 +52,17 @@ export {
   type StatusPanelView,
 } from "./dom/dialogue.ts";
 export { mountFpsCounter } from "./dom/fpsCounter.ts";
-export { createUiLayer, loadUiFonts, UI_DIMMED, UI_LAYOUT, type UiLayer } from "./dom/layer.ts";
-export {
-  createMap,
-  type DestinationLook,
-  type MapFace,
-  type MapView,
-  type MapWords,
-} from "./dom/map.ts";
+export { createUiLayer, loadUiFonts, UI_DIMMED, type UiLayer } from "./dom/layer.ts";
+export { createMap, type MapView } from "./dom/map.ts";
 export {
   createOpeningView,
   type OpeningAction,
   type OpeningView,
   showOpeningCaption,
 } from "./dom/opening.ts";
-export {
-  createPauseView,
-  PAUSE_LAYOUT,
-  type PauseEntryMode,
-  type PauseView,
-  showPauseMenu,
-  showSkillButton,
-} from "./dom/pause.ts";
+export { createPauseView, type PauseView, showPauseMenu, showSkillButton } from "./dom/pause.ts";
 export { refuseControl } from "./dom/refusal.ts";
-export {
-  createRoomView,
-  roomPortraitProperties,
-  type RoomView,
-  type RoomViewColours,
-  type RoomViewWords,
-} from "./dom/room.ts";
+export { createRoomView, roomPortraitProperties, type RoomView } from "./dom/room.ts";
 export {
   createSettingsCard,
   type SettingsCardView,
@@ -118,29 +70,26 @@ export {
   type SettingsSwitch,
   showSteps,
 } from "./dom/settings.ts";
-export { createSkillDetailsCard, type SkillDetailsView } from "./dom/skillDetails.ts";
+export { createSkillDetailsCard } from "./dom/skillDetails.ts";
 export { filledFrame } from "./dom/skillDisc.ts";
 export { applySkin, UI_FRAMES } from "./dom/skin.ts";
 export { createStageProgress, type StageProgressView } from "./dom/stageProgress.ts";
 export { createStageSelect, type StageFace, type StageSelectView } from "./dom/stageSelect.ts";
 export {
   createStageSummary,
-  type InkMeasure,
-  STAGE_SUMMARY_LAYOUT,
-  stageSummaryGaps,
   type StageSummaryView,
   type StageSummaryWords,
 } from "./dom/stageSummary.ts";
-export { createStart, type StartControl, type StartView, type StartWords } from "./dom/start.ts";
+export { createStart, type StartView } from "./dom/start.ts";
+export { TEXT_BUTTON_APPEARANCE } from "./dom/textButton.ts";
 export {
   createTouchControls,
   onTouchDisc,
   type TouchControlsState,
   type TouchControlsView,
-  type TouchControlVisual,
 } from "./dom/touchControls.ts";
 export { focusKeyAction, stepFocus } from "./focus/index.ts";
-export { DEATH_ACTIONS, type DeathAction, deathKeyAction } from "./input/deathInput.ts";
+export { DEATH_ACTIONS, type DeathAction } from "./input/deathInput.ts";
 export { frameTurn } from "./input/frameTurn.ts";
 export {
   combineIntents,
@@ -149,7 +98,7 @@ export {
   keyIntent,
   touchIntent,
 } from "./input/intent.ts";
-export { MAP_ACTIONS, type MapAction, mapKeyAction } from "./input/mapInput.ts";
+export { type MapAction, mapKeyAction } from "./input/mapInput.ts";
 export { listenMouseActions } from "./input/mouseActions.ts";
 export {
   GAMEPLAY_SHORTCUT_KEYS,
@@ -157,52 +106,36 @@ export {
   PAGE_SHORTCUT_KEYS,
 } from "./input/shortcutKeys.ts";
 export { stagePickerKey } from "./input/stageSelectInput.ts";
-export { achievementsCardProperties, achievementsPerPage } from "./layout/index.ts";
+export { achievementsPerPage } from "./layout/index.ts";
 export { ACTION_HELP } from "./layout/index.ts";
-export { buttonFace, type ButtonFaceState } from "./layout/index.ts";
 export {
   contactBorder,
   contactCueOn,
   contactOverscan,
   contactWorldOffset,
 } from "./layout/index.ts";
-export { PAUSE_VISIBLE_DIAMETER } from "./layout/index.ts";
 export {
   DIALOGUE_PORTRAIT_SIZE,
   DIALOGUE_SCREEN,
   dialogueNameTab,
   dialogueSpeakerLayout,
 } from "./layout/index.ts";
-export { FONT_ROLES, FONT_SCALE } from "./layout/index.ts";
-export { type PressArea, pressedArea } from "./layout/index.ts";
-export { MAP_PATH_LOOKS, MAP_SCREEN, mapLabel, type PathLook } from "./layout/index.ts";
+export { MAP_PATH_LOOKS, MAP_SCREEN, type PathLook } from "./layout/index.ts";
 export { PAUSE_BUTTON } from "./layout/index.ts";
 export { areaPoint, areaShift, gameArea, hudClearance, shifted } from "./layout/index.ts";
 export { ROOM_SCREEN } from "./layout/index.ts";
 export {
-  RUN_STAT_KEYS,
   runStatLabels,
   STAGE_METRICS,
   statsTotalRows,
   type StatsTotalsSnapshot,
 } from "./layout/index.ts";
-export { SETTINGS_LAYOUT } from "./layout/index.ts";
-export { SKILL_ROOM } from "./layout/index.ts";
-export { SKILL_ART, SKILL_BUTTON, skillButton, skillHud } from "./layout/index.ts";
+export { SKILL_ART, SKILL_BUTTON, skillHud } from "./layout/index.ts";
 export { STAGE_PROGRESS_RECT } from "./layout/index.ts";
 export { stagePageOf, STAGES_PER_PAGE } from "./layout/index.ts";
-export {
-  type IconButtonLayout,
-  type StartScreenLayout,
-  startScreenLayout,
-} from "./layout/index.ts";
+export { type StartScreenLayout, startScreenLayout } from "./layout/index.ts";
 export { type TouchControl, type TouchLayout, touchLayout } from "./layout/index.ts";
-export {
-  destinationAtTap,
-  destinationCentre,
-  destinationPathLook,
-  destinationState,
-} from "./map/mapDestinations.ts";
+export { destinationCentre, destinationPathLook, destinationState } from "./map/mapDestinations.ts";
 export { bentCurve, curveWalk, pathRects } from "./map/mapPath.ts";
 export {
   type CardAction,
@@ -210,9 +143,7 @@ export {
   cardKeyAction,
   cardTurnAction,
   pauseKey,
-  startBackAction,
 } from "./pause/cardInput.ts";
-export { type RoomEvent, roomEvent } from "./pause/roomInput.ts";
 export { fpsCounterShown, setFpsCounterShown } from "./settings/fpsCounter.ts";
 export { reducedMotion, setReducedMotion } from "./settings/reducedMotion.ts";
 export {

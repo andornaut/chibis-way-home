@@ -11,13 +11,11 @@ import {
   createDialogueView,
   type DialogueAction,
   type DialogueControl,
-  dialogueKeyAction,
   type DialogueParagraph,
   dialogueParagraphs,
   dialogueProgress,
   dialogueSkipAvailable,
   type DialogueView,
-  pauseKey,
   showConversationParagraph,
   stepFocus,
 } from "../ui/index.ts";
@@ -118,23 +116,20 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
     view.root.hidden = true;
     this.view = view;
     this.showParagraph();
-    const stops = [
-      this.watchPresses(view),
-      sceneDomUi(this) === undefined ? this.watchKeys(view) : () => {},
-    ];
+    const stop = this.watchPresses(view);
     let shown = true;
     this.events.once("shutdown", () => {
       shown = false;
       this.closeModal?.();
       this.closeModal = undefined;
-      stops.forEach((stop) => stop());
+      stop();
     });
     mountSceneView(this, view.root, view);
     const open = () => {
       if (shown && !this.finished) {
         view.root.hidden = false;
         modalInput(this).open();
-        this.closeModal = sceneDomUi(this)?.modals.open(
+        this.closeModal = sceneDomUi(this).modals.open(
           { backdrop: view.backdrop, isolation: "dialog" },
           view.dialog,
         );
@@ -318,37 +313,6 @@ export class DialogueScene extends Scene implements DialogueChoiceOpener {
       barEvents.forEach((type) => view.root.removeEventListener(type, keepBars, true));
       view.root.removeEventListener("touchstart", keep, true);
       view.root.removeEventListener("touchend", keep, true);
-    };
-  }
-
-  // P and Escape never advance the conversation. Other accepted keys stop before Phaser.
-  private watchKeys(view: DialogueView): () => void {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (pauseKey(event.key) || !modalInput(this).accepts(event)) {
-        return;
-      }
-      event.stopPropagation();
-      const action = dialogueKeyAction(this.focus(), event);
-      if (action !== undefined) {
-        event.preventDefault();
-        this.act(action);
-      }
-    };
-    // Space would press the focused button again as it lifts.
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (pauseKey(event.key)) {
-        return;
-      }
-      event.stopPropagation();
-      if (event.key === " ") {
-        event.preventDefault();
-      }
-    };
-    view.root.addEventListener("keydown", onKeyDown);
-    view.root.addEventListener("keyup", onKeyUp);
-    return () => {
-      view.root.removeEventListener("keydown", onKeyDown);
-      view.root.removeEventListener("keyup", onKeyUp);
     };
   }
 }

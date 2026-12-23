@@ -4,7 +4,7 @@ import type { Property } from "../ai/index.ts";
 import { STEP_SECONDS } from "../core/index.ts";
 import { CHARACTERS } from "../data/characters.ts";
 import { TILE } from "../data/screen.ts";
-import type { AntagonistKind, Instance, ObjectLayout, ZoneLayout } from "../data/types/index.ts";
+import type { ObjectLayout, ZoneLayout } from "../data/types/index.ts";
 import { startBird } from "../rules/bird/index.ts";
 import type { ZoneInput } from "../rules/zone/index.ts";
 import {
@@ -25,7 +25,6 @@ import {
   scriptedChibi,
   tellPauseLasts,
 } from "../sim/index.ts";
-import { sampleArenaCase } from "./arenas.ts";
 import {
   chunkLayout,
   chunksLayout,
@@ -36,6 +35,15 @@ import {
   ORDINARY,
   withInstances,
 } from "./encounterLayouts.ts";
+import {
+  BINI_MAUL_CHARGE,
+  FERT_CHARGE,
+  KIWI_DROP,
+  PEBBLE_SWOOP,
+  perched,
+  sample,
+  TRIXI_TRAP,
+} from "./sampleScenarios.ts";
 import { TELL_CAP_ARCHIE } from "./tellCapScenario.ts";
 
 // Boss scenarios: regressions from past failures, then one scenario per boss. Scenarios named
@@ -203,46 +211,8 @@ function kiwiBehind(): BossScenario {
   };
 }
 
-// Each boss's sample arena: a floor, a deck six rows up and under it a nook every boss is too
-// tall to enter, its two-row step from col 28 to col 38. Two boss-free chunks of the arena's
-// height follow, so col 140 is on the far chunk's floor.
-const SAMPLE_BOSSES: Readonly<Record<Boss, AntagonistKind>> = {
-  Archie: "dog-antagonist",
-  Bini: "bear-antagonist",
-  Fert: "ferret-antagonist",
-  Kiwi: "raccoon-antagonist",
-  Pebble: "pigeon-antagonist",
-  Trixi: "goose-antagonist",
-};
-const SAMPLE_FILLERS: Readonly<Record<Boss, string>> = {
-  Archie: "blue-vertical",
-  Bini: "woodland-vertical",
-  Fert: "apartment-tall",
-  Kiwi: "home-vertical",
-  Pebble: "industrial-tunnel",
-  Trixi: "countryside-vertical",
-};
+// The sample arena's nook (src/testing/sampleScenarios.ts).
 const NOOK = { left: 28, right: 38 } as const;
-
-interface Sample {
-  readonly floor: number;
-  readonly layout: () => ZoneLayout;
-  readonly name: string;
-}
-
-function sample(boss: Boss, extra: readonly Instance[] = []): Sample {
-  const found = sampleArenaCase(SAMPLE_BOSSES[boss]);
-  const id = found.arena.id;
-  const library = extra.length > 0 ? withInstances(id, extra, found.library) : found.library;
-  const fillers = ["broad-mesa", "low-central-crossing"].map(
-    (base) => `${SAMPLE_FILLERS[boss]}-${base}`,
-  );
-  return {
-    floor: found.arena.entry.row * TILE,
-    layout: () => chunksLayout(found.recipe.theme, [id, ...fillers], library),
-    name: `${id} ${found.recipe.theme}`,
-  };
-}
 
 // Give-up, return and rearm: Chibi engages a boss on one side of the nook, is placed at col 140
 // (beyond the escape distance) so the boss gives up where it is, and is then placed past the
@@ -316,24 +286,6 @@ const fertChecks = (): readonly Property<BossTick>[] => [
     CHARACTERS["ferret-antagonist"]!.behaviour!.attackCooldownSeconds!,
   ),
 ];
-
-// A perch eight rows above the sample arena's right deck, out of reach of any boss's jump. A
-// synthetic placement.
-const PERCH = { col: 43, cols: 4, rise: 14 } as const;
-function perched(boss: Boss, label: string): BossScenario {
-  const row = sampleArenaCase(SAMPLE_BOSSES[boss]).arena.entry.row - PERCH.rise;
-  const { layout, name } = sample(boss, [
-    { character: "platform-ledge", col: PERCH.col, cols: PERCH.cols, role: "ledge", row },
-  ]);
-  return {
-    controller: () => () => STILL,
-    layout,
-    name: `${label} perch ${name} seed 1`,
-    place: (tick) => (tick === 0 ? { x: (PERCH.col + 1) * TILE, y: row * TILE } : undefined),
-    seed: 1,
-    ticks: ENCOUNTER_TICKS,
-  };
-}
 
 // Fert throws: Chibi stands on the perch, inside Fert's throw engagement range, so map pursuit
 // paces below him without contact and Fert tells and throws.
@@ -577,5 +529,35 @@ export const BOSS_SCENARIOS: readonly BossScenarioGroup[] = [
     covers: [],
     scenario: rearmPlaced("Bini", 1, { first: { col: 14 }, stand: 46 }),
     subject: "rearm: Bini gives up left of the nook and rearms over its step to the right",
+  },
+  {
+    boss: "Kiwi",
+    covers: ["tell", "attack"],
+    scenario: KIWI_DROP,
+    subject: "dodge: Kiwi tells her drop at a Chibi above her",
+  },
+  {
+    boss: "Trixi",
+    covers: ["tell", "attack"],
+    scenario: TRIXI_TRAP,
+    subject: "dodge: Trixi tells her trap after her opening charge",
+  },
+  {
+    boss: "Fert",
+    covers: ["tell", "attack"],
+    scenario: FERT_CHARGE,
+    subject: "dodge: Fert tells his charge after his opening parcel",
+  },
+  {
+    boss: "Bini",
+    covers: ["tell", "attack"],
+    scenario: BINI_MAUL_CHARGE,
+    subject: "dodge: Bini tells his maul, then his charge",
+  },
+  {
+    boss: "Pebble",
+    covers: ["tell", "attack"],
+    scenario: PEBBLE_SWOOP,
+    subject: "dodge: Pebble tells his swoop after his opening drop burst",
   },
 ];

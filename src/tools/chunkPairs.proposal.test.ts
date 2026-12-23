@@ -37,7 +37,7 @@ it("refuses source output and selection flags on the broad certify command befor
     encoding: "utf8",
   });
   expect(broad.status).toBe(2);
-  expect(broad.stderr).toContain("Selection flags require propose");
+  expect(broad.stderr).toContain("Unknown option '--id'");
   expect(broad.stderr).not.toContain("to prove");
 });
 
@@ -61,11 +61,11 @@ function fixture(worker?: readonly string[]) {
   );
   return {
     root,
-    run: (args: readonly string[]) =>
+    run: (args: readonly string[], timeout = 5000) =>
       spawnSync(
         process.execPath,
         ["--require", trap, join(root, "src/tools/chunkPairs.ts"), ...args],
-        { cwd: root, encoding: "utf8", timeout: 5000 },
+        { cwd: root, encoding: "utf8", timeout },
       ),
   };
 }
@@ -154,7 +154,7 @@ it("reports a selected legacy no-cross failure in scratch and never writes the s
   expect(blocked).not.toHaveProperty("proposed");
   expect(readFileSync(file, "utf8")).toBe(before);
   expect(run(["certify", "--reprove-existing"]).stderr).toContain(
-    "Selection flags require propose",
+    "Unknown option '--reprove-existing'",
   );
 });
 
@@ -180,5 +180,70 @@ it("rejects conflicting selection modes and rejects new-single on broad commands
   expect(existsSync(out)).toBe(false);
   const broad = run(["certify", "--new-single"]);
   expect(broad.status).toBe(2);
-  expect(broad.stderr).toContain("Selection flags require propose");
+  expect(broad.stderr).toContain("Unknown option '--new-single'");
 });
+
+it.each([
+  [["verify", "--all"], "Unknown option '--all'"],
+  [["verify", "--sample-ms", "0"], "--sample-ms takes a positive number of milliseconds, not 0"],
+  [["verify", "--sample-ms="], "--sample-ms needs a value"],
+])("refuses %j as a usage error before any proof runs", (args, message) => {
+  const refused = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  expect(refused.status).toBe(2);
+  expect(refused.stderr).toContain(message);
+  expect(refused.stderr).toContain("Usage:");
+  expect(refused.stderr).not.toContain("proved ");
+});
+
+it("fails a verify whose requested sample proves no entry", () => {
+  const { run } = fixture([
+    'const { EventEmitter } = require("node:events");',
+    "workers.Worker = class extends EventEmitter {",
+    '  postMessage() { throw Error("No proof fits a 1 ms sample"); }',
+    "  async terminate() {}",
+    "};",
+  ]);
+  const result = run(["verify", "--zone", "blue", "--sample-ms", "1"], 60_000);
+  expect(result.stderr).toContain("The sample proved none of");
+  expect(result.status).toBe(2);
+}, 60_000);
+
+it("starts the sample's clock after the proofs of a changed set that outlasts it", () => {
+  const blue = JSON.parse(
+    readFileSync(new URL("../data/certified/blue.json", import.meta.url), "utf8"),
+  ) as CertifiedChunks;
+  const changed = blue.entries.length + (blue.arenas?.length ?? 0);
+  // Each fake proof answers with its recorded result after 60 ms, so the changed set takes
+  // longer than the 400 ms sample on four workers.
+  const sampleMs = 400;
+  expect((changed * 60) / 4).toBeGreaterThan(sampleMs);
+  const { root, run } = fixture([
+    'const { EventEmitter } = require("node:events");',
+    'const { readFileSync } = require("node:fs");',
+    "workers.Worker = class extends EventEmitter {",
+    "  postMessage({ arena, id, zone }) {",
+    '    const file = "src/data/certified/" + zone + ".json";',
+    '    const list = JSON.parse(readFileSync(file, "utf8"));',
+    "    const entry = (arena ? list.arenas : list.entries).find((found) => found.id === id);",
+    "    const proof = { work: 1, ...entry, evidence: [], problems: [] };",
+    '    setTimeout(() => this.emit("message", proof), 60);',
+    "  }",
+    "  async terminate() {}",
+    "};",
+  ]);
+  const git = (...args: readonly string[]) =>
+    spawnSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", ...args], {
+      cwd: root,
+      encoding: "utf8",
+    });
+  expect(git("init", "--quiet").status).toBe(0);
+  expect(git("commit", "--quiet", "--allow-empty", "--message", "base").status).toBe(0);
+  const result = run(
+    ["verify", "--zone", "blue", "--changed-since", "HEAD", "--sample-ms", String(sampleMs)],
+    60_000,
+  );
+  expect(result.stderr).toContain(`proving ${changed} entries changed since HEAD`);
+  expect(result.stderr).toMatch(/sampled [1-9]\d* of /);
+  expect(result.stdout).toBe("");
+  expect(result.status).toBe(0);
+}, 60_000);

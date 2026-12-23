@@ -4,7 +4,7 @@ import {
   ROOM_BUILDINGS,
 } from "../../data/roomBuildings.ts";
 import type { Instance, TerrainRect, ZonePlan } from "../../data/types/index.ts";
-import type { ChunkLibrary } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
 
 function unsupportedBase(
   solids: readonly TerrainRect[],

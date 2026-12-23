@@ -10,9 +10,9 @@ import { ZONE_MAP } from "../../data/map.ts";
 import { TEXT } from "../../data/text.ts";
 import { createGameFormRow } from "../binding/index.ts";
 import { STAGES_PER_PAGE } from "../layout/index.ts";
-import { textButton } from "./card.ts";
 import { createMap } from "./map.ts";
 import { createStageSelect } from "./stageSelect.ts";
+import { textButton } from "./textButton.ts";
 
 // The kit's stylesheets in the game's import order (src/game.ts), then the game's ui.css,
 // stageSelect.css and map.css. Vitest blanks CSS imports, so they are read from disk.

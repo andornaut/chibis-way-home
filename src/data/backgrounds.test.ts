@@ -7,11 +7,7 @@ import { RECIPES } from "./zones.ts";
 
 describe("background catalogue", () => {
   it("binds continuous outdoor sections without replacing indoor wall and window authoring", () => {
-    const themes = new Set(
-      Object.values(RECIPES).flatMap((recipe) =>
-        "sections" in recipe ? recipe.sections.map((section) => section.theme) : [recipe.theme],
-      ),
-    );
+    const themes = new Set(Object.values(RECIPES).map((recipe) => recipe.theme));
     for (const id of themes) {
       if (id === "park") {
         continue;
@@ -39,9 +35,6 @@ describe("background catalogue", () => {
     for (const destination of ZONE_MAP.destinations.filter(({ id }) => id !== "apartment")) {
       const skies = destination.stages.map((id) => {
         const recipe = RECIPES[id]!;
-        if ("sections" in recipe) {
-          throw new Error("Outdoor stages are continuous");
-        }
         const theme = THEMES[recipe.theme]!;
         return theme.background!.weather.map((layer) => {
           const binding = theme.bindings[layer.role!]!;

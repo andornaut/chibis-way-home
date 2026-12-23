@@ -10,7 +10,7 @@ import type { WalkRouteTarget } from "../sim/index.ts";
 import { controlledRequiredRoute } from "./continuousRequiredRoute.ts";
 import { ORDINARY } from "./encounterLayouts.ts";
 import { createGroundedGapController, GROUNDED_GAP_CONTROLLER } from "./groundedGapController.ts";
-export interface QualificationSource {
+interface QualificationSource {
   // Revision identity is supplied by the owner; content is independently checked below.
   readonly revision: string;
   readonly files: Readonly<Record<string, string>>;

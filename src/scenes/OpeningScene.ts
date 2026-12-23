@@ -7,14 +7,12 @@ import { TEXT } from "../data/text.ts";
 import { createOpeningPlayback } from "../progress/index.ts";
 import {
   createOpeningView,
-  focusKeyAction,
   type OpeningAction,
   type OpeningView,
   showOpeningCaption,
-  stepFocus,
 } from "../ui/index.ts";
 import { bindSceneActions } from "./domTaps.ts";
-import { mountSceneView, revealSceneView, sceneDomUi } from "./domUi.ts";
+import { mountSceneView, revealSceneView } from "./domUi.ts";
 import { captureTab } from "./keyboardCapture.ts";
 import { modalInput } from "./modalInput.ts";
 import { renderOpeningLayer } from "./openingLayer.ts";
@@ -34,7 +32,6 @@ export class OpeningScene extends Scene {
   private art!: GameObjects.Container;
   private background: GameObjects.Image | undefined;
   private layers: GameObjects.Sprite[] = [];
-  private focus: OpeningAction | undefined;
   private shot: object | undefined;
   private beat: object | undefined;
 
@@ -47,7 +44,6 @@ export class OpeningScene extends Scene {
     this.view = undefined;
     this.htmlReady = false;
     const generation = ++this.generation;
-    this.focus = undefined;
     this.shot = undefined;
     this.beat = undefined;
     this.layers = [];
@@ -63,71 +59,30 @@ export class OpeningScene extends Scene {
     input.ready(false);
     captureTab(this, true);
     this.events.once("shutdown", () => captureTab(this, false));
-    const keydown = (event: KeyboardEvent) => {
-      if (!input.accepts(event)) {
+    this.drawFrame();
+    const view = createOpeningView(document, { ...TEXT.dialogue, name: TEXT.opening.name });
+    this.view = view;
+    const frame = this.playback.frame();
+    showOpeningCaption(TEXT.lines[frame.beat.text]!, view);
+    const stop = this.watchPresses(view);
+
+    const reveal = revealSceneView(this, view.root, []);
+    this.events.once("shutdown", () => {
+      ++this.generation;
+      this.htmlReady = false;
+      reveal.cancel();
+      stop();
+      this.view = undefined;
+    });
+    mountSceneView(this, view.root, view);
+    void reveal.revealed.then((ready) => {
+      if (!ready || this.generation !== generation || this.playback.frame().finished) {
         return;
       }
-      event.stopPropagation();
-      const action = focusKeyAction(event.key, event.shiftKey, false);
-      if (action === "next" || action === "previous" || action === "press") {
-        event.preventDefault();
-      }
-      if (action === "next" || action === "previous") {
-        this.focus = stepFocus(
-          ACTIONS.filter((control) => this.actionAvailable(control)),
-          this.focusedAction(),
-          action,
-        );
-        if (this.htmlReady && this.focus !== undefined && this.view !== undefined) {
-          focusTarget(this.view.buttons[this.focus]);
-        }
-      } else if (action === "press" && !event.repeat) {
-        this.activate(this.focusedAction() ?? "continue");
-      }
-    };
-    const keyup = (event: KeyboardEvent) => {
-      event.stopPropagation();
-      if (event.key === " ") {
-        event.preventDefault();
-      }
-    };
-    if (sceneDomUi(this) === undefined) {
-      this.input.keyboard?.on("keydown", keydown);
-    }
-    if (sceneDomUi(this) === undefined) {
-      this.input.keyboard?.on("keyup", keyup);
-    }
-    this.drawFrame();
-    if (sceneDomUi(this) !== undefined) {
-      const view = createOpeningView(document, { ...TEXT.dialogue, name: TEXT.opening.name });
-      this.view = view;
-      const frame = this.playback.frame();
-      showOpeningCaption(TEXT.lines[frame.beat.text]!, view);
-      const stop = this.watchPresses(view);
-
-      const reveal = revealSceneView(this, view.root, []);
-      this.events.once("shutdown", () => {
-        ++this.generation;
-        this.htmlReady = false;
-        reveal.cancel();
-        stop();
-        view.root.removeEventListener("keydown", keydown);
-        view.root.removeEventListener("keyup", keyup);
-        this.view = undefined;
-      });
-      mountSceneView(this, view.root, view);
-      void reveal.revealed.then((ready) => {
-        if (!ready || this.generation !== generation || this.playback.frame().finished) {
-          return;
-        }
-        input.invalidate();
-        this.htmlReady = true;
-        input.ready(true);
-        if (this.focus !== undefined) {
-          focusTarget(view.buttons[this.focus]);
-        }
-      });
-    }
+      input.invalidate();
+      this.htmlReady = true;
+      input.ready(true);
+    });
   }
 
   override update(_time: number, delta: number): void {
@@ -135,16 +90,6 @@ export class OpeningScene extends Scene {
       this.playback.tick(delta / 1000);
     }
     this.drawFrame();
-  }
-
-  private focusedAction(): OpeningAction | undefined {
-    if (!this.htmlReady) {
-      return this.focus;
-    }
-    const active = this.view?.root.ownerDocument.activeElement;
-    return ACTIONS.find(
-      (action) => this.actionAvailable(action) && this.view?.buttons[action] === active,
-    );
   }
 
   private actionAvailable(action: OpeningAction): boolean {
@@ -240,11 +185,7 @@ export class OpeningScene extends Scene {
         const { buttons, root } = this.view;
         for (const control of ["previous", "skip"] as const) {
           const available = this.actionAvailable(control);
-          if (
-            !available &&
-            (this.focus === control || root.ownerDocument.activeElement === buttons[control])
-          ) {
-            this.focus = "continue";
+          if (!available && root.ownerDocument.activeElement === buttons[control]) {
             focusTarget(buttons.continue);
           }
           buttons[control].hidden = !available;

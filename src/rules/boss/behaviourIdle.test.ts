@@ -22,9 +22,11 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { birdBox, startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
 import { preparedZone, retryZone, startZone, stepZone } from "../zone/zone.ts";
-import { type BehaviourState, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import { advanceIdleRecovery, observeIdle, planIdleRecovery } from "./behaviourIdle.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { supportedLanding } from "./flyLanding.ts";
 
 const plan: BehaviourPlan = {

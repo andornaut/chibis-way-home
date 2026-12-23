@@ -5,7 +5,7 @@ import type { Archetype, BehaviourNode, BehaviourPlan } from "../../data/types/i
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import {
   advanceAttackClock,
   attackReady,
@@ -14,6 +14,7 @@ import {
   clearTellCancels,
   enterAttack,
 } from "./behaviourAttack.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 
 const archetype: Archetype = {
   collision: "hazard",

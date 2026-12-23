@@ -387,35 +387,6 @@ export interface ZoneRecipe {
   readonly theme: string;
 }
 
-// Section lengths include their applicable global caps and one or more generated pool chunks.
-interface ZoneSectionRecipe extends Pick<
-  ZoneRecipe,
-  | "difficulty"
-  | "difficultyWeights"
-  | "doors"
-  | "events"
-  | "length"
-  | "rows"
-  | "spawnCol"
-  | "spawnRow"
-  | "theme"
-> {
-  readonly chunks: ChunkPool;
-  readonly id: string;
-}
-export interface OrderedZoneRecipe {
-  readonly stageExit?: TileRect;
-  // One quota across all sections, including the global caps.
-  readonly encounters?: number;
-  // Minimum intervening chunks with encounters === 0; zero adds no constraint.
-  readonly minEncounterGap?: number;
-  readonly finish: string;
-  readonly sections: readonly ZoneSectionRecipe[];
-  readonly start: string;
-  readonly transitionRoles: { readonly left: string; readonly right: string };
-}
-export type StageRecipe = ZoneRecipe | OrderedZoneRecipe;
-
 // A sprite in a room playing one tag, looping, its frame's top-left at `at`, in base pixels.
 interface RoomAnimation {
   readonly art: string;

@@ -5,7 +5,6 @@ import { EDGE, STEP_SECONDS } from "../../core/index.ts";
 import type { Point, Rect } from "../../data/types/index.ts";
 import { birdBox } from "../bird/index.ts";
 import { withinTellClearance } from "./attackGate.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import type {
   BehaviourAbilityContext,
   BehaviourAbilityParams,
@@ -20,6 +19,7 @@ import {
   type MapPlan,
   planMapLeg,
 } from "./behaviourMapPursuit.ts";
+import { overheadPace } from "./behaviourOverheadPace.ts";
 import {
   type BehaviourWorld,
   flightAxis,
@@ -28,6 +28,7 @@ import {
   overheadFlightGoalForRect,
   overheadFlightRoute,
 } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { contactBox, pursuitTrack } from "./behaviourTrack.ts";
 import { advanceTraversal, advanceTraversalLeg } from "./behaviourTraversal.ts";
 import { flyLandingRoute } from "./flyLanding.ts";
@@ -180,6 +181,18 @@ export const OVERHEAD_SWOOP: PursuitAbility<"overhead-swoop"> = {
       object,
     );
     const route = overheadFlightRoute(perception.world, object, at, goal);
+    const paced = route && overheadPace(perception, object, at, goal, next, slice);
+    if (paced) {
+      return {
+        slice,
+        state: intentFacing(context, { ...next, flightPace: paced.direction }),
+        to: paced.to,
+      };
+    }
+    if (next.flightPace !== undefined) {
+      next = { ...next };
+      delete (next as { flightPace?: -1 | 1 }).flightPace;
+    }
     if (route) {
       let remaining = aim.travel;
       let position = at;
@@ -345,7 +358,6 @@ export const GROUND_CHASE: PursuitAbility<"ground-chase"> = {
       next = { ...next, takeoffPreparedAt: started };
     }
     if (plan) {
-      const result = advanced as { readonly consumed?: number; readonly failed?: boolean };
       next = {
         ...next,
         mapPursuit:
@@ -363,10 +375,10 @@ export const GROUND_CHASE: PursuitAbility<"ground-chase"> = {
               : plan.state
             : leg?.kind !== "edge"
               ? plan.state
-              : result.failed
+              : advanced.failed
                 ? failMapEdge(leg.edge, plan.state)
-                : result.consumed !== undefined || advanced.traversal?.inputs.length
-                  ? advanceMapEdge(leg, result.consumed, plan.state)
+                : advanced.consumed !== undefined || advanced.traversal?.inputs.length
+                  ? advanceMapEdge(leg, advanced.consumed, plan.state)
                   : plan.state,
       };
     }

@@ -71,22 +71,6 @@ const fresh = (): Stats => ({
   zones: {},
 });
 
-export function hasRecordedStats(stats: Stats): boolean {
-  const { stages, totals, visit, wholeRun, zones } = stats;
-  return (
-    wholeRun.activeSeconds > 0 ||
-    wholeRun.deaths > 0 ||
-    wholeRun.skillUsed === true ||
-    Object.values(stages).some(
-      ({ bestSeconds, run }) => bestSeconds !== undefined || run !== undefined,
-    ) ||
-    Object.keys(zones).length > 0 ||
-    Object.keys(visit?.stages ?? {}).length > 0 ||
-    Object.values(totals?.stages ?? {}).some((seconds) => seconds > 0) ||
-    Object.values(totals?.zones ?? {}).some((seconds) => seconds > 0)
-  );
-}
-
 type Destinations = readonly Pick<MapDestination, "id" | "stages">[];
 const validRun = (value: unknown): value is StageRun =>
   isRecord(value) &&
@@ -186,8 +170,8 @@ interface StageStatsStore {
   summary(stage: string): RunStatsSummary;
   visitSummary(zone: string): ZoneStatsSummary;
   addActiveTime(stage: string, seconds: number): void;
-  clearStage(stage: string): void;
-  flush(): Promise<void>;
+  // Writes pending changes; resolves with the last write's result.
+  flush(): Promise<StoreSaveResult>;
   // Reads the stored statistics and returns the store's status. An older save gains its totals,
   // written at once only where persist is set and the store is not newer.
   load(persist: boolean): Promise<StoreLoadResult<unknown>["status"]>;
@@ -196,9 +180,6 @@ interface StageStatsStore {
   skillUsed(): boolean;
   // Records that a skill was used.
   useSkill(): void;
-  pendingChanges(): boolean;
-  // Replaces the statistics with fresh ones and writes them.
-  reset(): Promise<StoreSaveResult>;
 }
 
 // A separate store keeps unfinished stage clocks independent of progress restarts. Mutations
@@ -213,7 +194,6 @@ export function stageStatsStore(
   let pending: Promise<StoreSaveResult> = Promise.resolve({ status: "saved" });
   let checkpoint: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
-  let writing = 0;
   const flush = async () => {
     if (checkpoint !== undefined) {
       clearTimeout(checkpoint);
@@ -221,10 +201,7 @@ export function stageStatsStore(
     }
     if (dirty) {
       dirty = false;
-      writing++;
-      pending = store.save(stats).finally(() => {
-        writing--;
-      });
+      pending = store.save(stats);
     }
     return pending;
   };
@@ -248,12 +225,12 @@ export function stageStatsStore(
     completed: false,
     runSeconds: 0,
   });
-  const update = (stage: string, run: StageRun | undefined) => {
+  const update = (stage: string, run: StageRun) => {
     knownStage(stage);
     const previous = stats.stages[stage] ?? {};
     const entry: StageStats = {
       ...(previous.bestSeconds !== undefined && { bestSeconds: previous.bestSeconds }),
-      ...(run && { run }),
+      run,
     };
     const visit = stats.visit;
     const belongs =
@@ -261,9 +238,7 @@ export function stageStatsStore(
     stats = {
       ...stats,
       stages: { ...stats.stages, [stage]: entry },
-      ...(visit &&
-        belongs &&
-        run && { visit: { ...visit, stages: { ...visit.stages, [stage]: run } } }),
+      ...(visit && belongs && { visit: { ...visit, stages: { ...visit.stages, [stage]: run } } }),
     };
     changed();
   };
@@ -337,10 +312,6 @@ export function stageStatsStore(
       stats = { ...stats, visit: { stages: {}, zone } };
       changed();
     },
-    clearStage(stage) {
-      update(stage, undefined);
-      void flush();
-    },
     completeStage(stage) {
       const run = stats.stages[stage]?.run;
       if (!run) {
@@ -387,9 +358,7 @@ export function stageStatsStore(
         zone: visit.zone,
       };
     },
-    async flush() {
-      await flush();
-    },
+    flush,
     async load(persist) {
       const loaded = await store.load();
       stats = loaded.save;
@@ -402,7 +371,6 @@ export function stageStatsStore(
       }
       return loaded.status;
     },
-    pendingChanges: () => dirty || writing > 0,
     recordDeath(stage) {
       knownStage(stage);
       const run = stats.stages[stage]?.run;
@@ -411,11 +379,6 @@ export function stageStatsStore(
       }
       stats = { ...stats, wholeRun: { ...stats.wholeRun, deaths: stats.wholeRun.deaths + 1 } };
       changed();
-    },
-    async reset() {
-      stats = fresh();
-      dirty = true;
-      return flush();
     },
     // Restart also ends every unfinished stage run, so its next entry starts at one attempt;
     // historical bests stay.

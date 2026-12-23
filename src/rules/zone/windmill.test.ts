@@ -34,7 +34,8 @@ import {
   groundMap,
   mapTerrain,
 } from "../boss/movementMaps.ts";
-import { type ChunkLibrary, zonePlanOf } from "../stage/assemble.ts";
+import { zonePlanOf } from "../stage/assemble.ts";
+import type { ChunkLibrary } from "../stage/assemblyContext.ts";
 import { areaLayout, zoneLayout } from "../stage/tiles.ts";
 import { windmillPlacementProblems } from "../stage/windmillPlacement.ts";
 import { CHUNK_LIBRARY } from "../stage/zonePlans.ts";

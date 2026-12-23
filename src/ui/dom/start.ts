@@ -10,7 +10,7 @@ import type { Rect } from "../../data/types/index.ts";
 import { createGameNavigationDisc, declareDefaultAction } from "../binding/index.ts";
 import { HUD_DISC_SIZES, PAUSE_DISC, type StartScreenLayout } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
-import { textButton } from "./card.ts";
+import { textButton } from "./textButton.ts";
 
 export type StartControl = "exit" | "restart" | "start";
 
@@ -31,8 +31,13 @@ export interface StartView {
   readonly buttons: ReadonlyMap<StartControl, HTMLButtonElement>;
   readonly logo: HTMLImageElement;
   readonly root: HTMLElement;
+  // The polite status line below the action row, empty while it has no notice.
+  readonly notice: HTMLElement;
   // Releases its fits and frames; the scene calls it at shutdown.
   dispose(): void;
+  // Sets or, for undefined, clears the status line's text. The focus and the buttons stay where
+  // they are.
+  showNotice(text: string | undefined): void;
 }
 
 // Each box keeps the canvas layout's logical coordinates inside the shared play view.
@@ -94,7 +99,14 @@ export function createStart(
     width: SCREEN.width,
   });
   writeLayoutProperties({ "--start-action-y": layout.actionY }, actions.element);
-  view.append(nav, logo, actions.element);
+  const notice = document.createElement("p");
+  notice.className = "start-notice ui-text-body";
+  notice.setAttribute("role", "status");
+  writeLayoutProperties(
+    { "--start-notice-width": layout.notice.width, "--start-notice-y": layout.notice.y },
+    notice,
+  );
+  view.append(nav, logo, actions.element, notice);
   const at = layout.exit;
   if (at !== undefined) {
     const { element: button, face } = createGameNavigationDisc(document, {
@@ -116,5 +128,18 @@ export function createStart(
     view.append(button);
   }
   root.append(view);
-  return { actions, buttons, dispose: () => actions.dispose(), logo, root };
+  return {
+    actions,
+    buttons,
+    dispose: () => actions.dispose(),
+    logo,
+    notice,
+    root,
+    showNotice(text) {
+      const shown = text ?? "";
+      if (notice.textContent !== shown) {
+        notice.textContent = shown;
+      }
+    },
+  };
 }

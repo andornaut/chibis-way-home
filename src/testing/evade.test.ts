@@ -16,20 +16,16 @@ import { proveArena } from "./arenaCertify.ts";
 import { arenaLayout, arenaMaps, gameArenaCase } from "./arenas.ts";
 import { ARENA_SAMPLES } from "./arenaSamples.ts";
 import { ORDINARY } from "./encounterLayouts.ts";
+import { EVADE_SEEDS, EVADE_STARTS, evadeRun } from "./evade.ts";
 import {
   boundaryInput,
-  createLaunchPreparation,
-  EVADE_SEEDS,
-  EVADE_STARTS,
-  evadeRun,
   fullJump,
   launchStepSafe,
-  prepareLaunch,
   spanGoal,
   standingPoint,
-  startsJump,
   touchesBoss,
-} from "./evade.ts";
+} from "./evadeFollow.ts";
+import { createLaunchPreparation, prepareLaunch, startsJump } from "./evadeLaunch.ts";
 import { hashOf } from "./pairCertify.ts";
 
 const GAME_KIT = (

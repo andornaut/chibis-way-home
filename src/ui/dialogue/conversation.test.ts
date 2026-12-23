@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { TOUCH } from "../../data/touch.ts";
 import type { DialoguePlan, DialogueSpeaker, GameText } from "../../data/types/index.ts";
 import {
   dialogueChoice,
-  dialogueChoiceKey,
-  dialogueKeyAction,
   dialogueParagraphs,
-  type DialoguePress,
   dialogueProgress,
   dialogueSkipAvailable,
-  dialogueTapAction,
-  moveDialoguePress,
 } from "./conversation.ts";
 
 const speakers: Readonly<Record<string, DialogueSpeaker>> = {
@@ -66,79 +60,6 @@ describe("dialogueParagraphs", () => {
       ).toThrow();
     },
   );
-});
-
-describe("dialogueKeyAction", () => {
-  it.each([
-    { action: "advance", focus: undefined, key: "Enter", repeat: false },
-    { action: undefined, focus: undefined, key: "p", repeat: false },
-    { action: undefined, focus: undefined, key: "Escape", repeat: false },
-    { action: undefined, focus: undefined, key: "q", repeat: false },
-    { action: undefined, focus: "skip", key: "q", repeat: false },
-    { action: "nextFocus", focus: undefined, key: "Tab", repeat: false },
-    { action: "nextFocus", focus: undefined, key: "ArrowRight", repeat: false },
-    { action: "skip", focus: "skip", key: "Enter", repeat: false },
-    { action: "previous", focus: "previous", key: "Enter", repeat: false },
-    { action: "previous", focus: "previous", key: " ", repeat: false },
-    { action: undefined, focus: "previous", key: "Enter", repeat: true },
-    { action: "advance", focus: "continue", key: "Enter", repeat: false },
-    { action: "skip", focus: "skip", key: " ", repeat: false },
-    { action: undefined, focus: "skip", key: "Enter", repeat: true },
-    { action: undefined, focus: undefined, key: "Shift", repeat: false },
-  ] as const)(
-    "$key with focus $focus and repeat $repeat: $action",
-    ({ action, focus, key, repeat }) => {
-      expect(dialogueKeyAction(focus, { key, repeat, shiftKey: false })).toBe(action);
-    },
-  );
-});
-
-describe("dialogueTapAction", () => {
-  const hit = { height: 48, width: 80, x: 100, y: 0 };
-  const controls = [{ art: hit, hit, key: "skip" as const }];
-  const ordinary: DialoguePress = {
-    at: { x: 10, y: 10 },
-    cancelled: false,
-    control: undefined,
-    id: 1,
-  };
-  const skip: DialoguePress = { ...ordinary, at: { x: 120, y: 10 }, control: "skip" };
-  const pointer = { id: ordinary.id, wasCanceled: false, ...ordinary.at };
-
-  it.each([
-    { action: "advance", name: "fresh ordinary tap", press: ordinary, release: pointer },
-    { action: "skip", name: "fresh Skip tap", press: skip, release: { ...pointer, ...skip.at } },
-    {
-      action: undefined,
-      name: "held pointer from before opening",
-      press: undefined,
-      release: pointer,
-    },
-    {
-      action: undefined,
-      name: "another finger",
-      press: ordinary,
-      release: { ...pointer, id: pointer.id + 1 },
-    },
-    {
-      action: undefined,
-      name: "cancelled touch",
-      press: ordinary,
-      release: { ...pointer, wasCanceled: true },
-    },
-    { action: undefined, name: "Skip press released outside", press: skip, release: pointer },
-  ])("$name", ({ action, press, release }) => {
-    expect(dialogueTapAction(controls, TOUCH.tapMaxDistance, press, release)).toBe(action);
-  });
-
-  it("does not advance when a drag returns to its starting point", () => {
-    const dragged = moveDialoguePress(
-      TOUCH.tapMaxDistance,
-      { ...ordinary.at, x: ordinary.at.x + TOUCH.tapMaxDistance + 1 },
-      ordinary,
-    );
-    expect(dialogueTapAction(controls, TOUCH.tapMaxDistance, dragged, pointer)).toBeUndefined();
-  });
 });
 
 const choice = {
@@ -209,25 +130,4 @@ describe("terminal dialogue choices", () => {
     expect(dialogueProgress(choice, count, 0, "advance")).toEqual({ index: 1, kind: "paragraph" });
     expect(dialogueProgress(choice, count, 0, "skip")).toEqual({ choice, kind: "choice" });
   });
-
-  it.each([
-    { focus: undefined, key: "Enter", repeat: false, selection: undefined, to: undefined },
-    { focus: undefined, key: " ", repeat: false, selection: undefined, to: undefined },
-    { focus: undefined, key: "Tab", repeat: false, selection: undefined, to: "wait" },
-    { focus: "wait", key: "Enter", repeat: false, selection: "wait", to: "wait" },
-    { focus: "wait", key: "Enter", repeat: true, selection: undefined, to: "wait" },
-    { focus: "wait", key: "Escape", repeat: false, selection: undefined, to: "wait" },
-    { focus: "wait", key: "p", repeat: false, selection: undefined, to: "wait" },
-  ])(
-    "$key with focus $focus selects only through explicit activation",
-    ({ focus, key, repeat, selection, to }) => {
-      expect(
-        dialogueChoiceKey(
-          choice.options.map(({ id }) => id),
-          focus,
-          { key, repeat, shiftKey: false },
-        ),
-      ).toEqual({ focus: to, selection });
-    },
-  );
 });

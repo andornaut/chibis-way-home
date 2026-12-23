@@ -2,7 +2,7 @@ import { MODULE_RULES } from "../../data/modules/index.ts";
 import type { Instance, PendulumOrbit, Point, Rect } from "../../data/types/index.ts";
 import { orbitBounds, pathLedge } from "../bird/index.ts";
 import { physicalObjects } from "./chunk.ts";
-import { ENCOUNTER_ROLES } from "./modules.ts";
+import { besideEncounterProblems } from "./modules.ts";
 import type { Catalogue } from "./tiles.ts";
 import { moduleEdgeProblems } from "./windmillPlacement.ts";
 
@@ -23,8 +23,8 @@ function chainSweep(pivot: Point, orbit: PendulumOrbit<number>, half: number): R
 // Why a chunk or module's chandeliers break the placement rules, if they do: no chandelier (a
 // ledge swinging below a static host) shares its module (the MODULE_RULES.cols span its arc lies
 // in) with an encounter-role object or a pursuing boss, which the paired module may hold; and no
-// chandelier's arc bounds or chain comes within the seam footing (4 cols) of a module edge, so it
-// stays clear of each seam's footing and the 6 rows of headroom above it.
+// chandelier's arc bounds or chain comes within CHUNK_RULES.footing cols of a module edge, so it
+// stays clear of each seam's footing and the headroom above it.
 export function chandelierPlacementProblems(
   catalogue: Catalogue,
   chunk: {
@@ -47,17 +47,13 @@ export function chandelierPlacementProblems(
     const instance = instances[index]!;
     const bounds = orbitBounds(objects, object);
     const left = Math.floor(bounds.x / MODULE_RULES.cols) * MODULE_RULES.cols;
-    for (const other of chunk.objects) {
-      if (other.col < left || other.col >= left + MODULE_RULES.cols) {
-        continue;
-      }
-      const behaviour = other.behaviour ?? catalogue.characters[other.character]?.behaviour;
-      if (other.role !== undefined && ENCOUNTER_ROLES.has(other.role)) {
-        problems.push(`chandelier module beside ${other.role} ${other.character}`);
-      } else if (behaviour?.pursuit) {
-        problems.push(`chandelier module beside pursuing ${other.character}`);
-      }
-    }
+    problems.push(
+      ...besideEncounterProblems(
+        "chandelier module",
+        catalogue.characters,
+        chunk.objects.filter(({ col }) => col >= left && col < left + MODULE_RULES.cols),
+      ),
+    );
     const host = objects[orbit.host]!;
     const pivot = { x: host.origin.x + host.width / 2, y: host.origin.y + host.height / 2 };
     const footprints: [string, Rect][] = [["bounds", bounds]];

@@ -7,7 +7,7 @@ import type { CardFrame } from "../ui/index.ts";
 import { sceneDomUi } from "./domUi.ts";
 import { modalInput, type SceneInput } from "./modalInput.ts";
 
-export interface CardModalOptions {
+interface CardModalOptions {
   // The scene's dismissal: Escape, P, back and a tap on the backdrop call it. Omit for a card the
   // player must answer, which neither those nor a tap outside it close.
   readonly close?: () => void;
@@ -74,16 +74,13 @@ function keepTouchMouse(eligible: () => boolean, backdrop: HTMLElement): () => v
 // Opens card's kit modal frame on the scene's modal layer, in dialog isolation over its backdrop,
 // under the scene's modal input. A closeable card closes on a tap on the backdrop (the kit's
 // outside tap: a press that lands there and lifts within TOUCH.tapMaxDistance). Returns the
-// frame's close, or undefined without the HTML UI.
+// frame's close.
 export function openCardModal(
   scene: Scene,
   options: CardModalOptions,
   card: CardFrame,
-): (() => void) | undefined {
-  const layer = sceneDomUi(scene)?.modals;
-  if (layer === undefined) {
-    return undefined;
-  }
+): () => void {
+  const layer = sceneDomUi(scene).modals;
   const { close, foreground } = options;
   const session = card.frame.open({
     layer:

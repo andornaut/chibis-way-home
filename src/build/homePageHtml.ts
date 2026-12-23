@@ -7,7 +7,7 @@ import type { ControlAction, GameText } from "../data/types/index.ts";
 import { actionHelpCss, actionHelpHtml, escaped } from "../homePage/index.ts";
 
 // Install and Play sit the kit's button gap apart, in CSS px.
-export function homeActionsCss(): string {
+function homeActionsCss(): string {
   return `.actions { gap:${BUTTON_GAP}px; }`;
 }
 

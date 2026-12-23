@@ -30,21 +30,6 @@ describe("Update now prompt", () => {
     expect(shown.mock.calls).toEqual([[false], [true]]);
   });
 
-  it("dismisses once, continuing play, and shows only a later offer again", () => {
-    const prompt = createUpdateOffer();
-    const shown = vi.fn();
-    watchPromptShown(prompt, shown);
-    const offer = staged();
-    prompt.offer(offer);
-    prompt.dismiss();
-    prompt.dismiss();
-    expect(offer.dismiss).toHaveBeenCalledOnce();
-    expect(offer.updateNow).not.toHaveBeenCalled();
-    expect(shown.mock.calls).toEqual([[false], [true], [false]]);
-    prompt.offer(staged());
-    expect(shown).toHaveBeenLastCalledWith(true);
-  });
-
   it("passes the save to Update now once and keeps the prompt shown while it switches", async () => {
     const prompt = createUpdateOffer();
     const shown = vi.fn();

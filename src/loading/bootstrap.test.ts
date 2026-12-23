@@ -65,6 +65,7 @@ vi.mock("../ui/input/frameTurn.ts", () => ({ frameTurn: () => ({}) }));
 
 beforeEach(() => {
   vi.resetModules();
+  document.body.innerHTML = '<div id="game"></div>';
   startup.games.length = 0;
   startup.signals.length = 0;
   startup.constructorFailure = false;
@@ -117,6 +118,25 @@ const settle = () =>
   new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+
+it("throws a named error, before making a Game, on a page without #game", async () => {
+  document.body.innerHTML = '<div id="play"></div>';
+  const { MissingGameHostError, bootstrap } = await import("../game.ts");
+  let failure: unknown;
+  const attempts = createLoadingAttempts({
+    load: (attempt) => bootstrap(attempt),
+    onState: (state) => {
+      failure = state.kind === "failed" ? state.error : failure;
+    },
+  });
+  await attempts.start();
+  expect(failure).toBeInstanceOf(MissingGameHostError);
+  expect(failure).toMatchObject({
+    message: "The page has no #game element",
+    name: "MissingGameHostError",
+  });
+  expect(startup.games).toEqual([]);
+});
 
 it("awaits actual destruction before replacement and retains only one committed Game", async () => {
   startup.bridge.mockImplementationOnce(() => {

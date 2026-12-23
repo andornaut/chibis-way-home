@@ -39,7 +39,7 @@ Section coordinates are collision-box top-left pixels. --goal-x requires --area 
 Omitting a goal runs the whole stage from the selected cold start. Tracing is off by default.
 A value starting with a dash is passed as --flag=VALUE. --out refuses an existing file.
 Output is JSON with per-run and aggregate metrics. Runtime includes no rendering.
-Exits 1 when --require-full-pass is not met and 2 on a usage error.
+Exits 1 when --require-full-pass is not met and 2 on a usage error or when it cannot run.
 Only run bounded batches in the project container; coordinate larger batches with gameplay.`;
 
 const OPTIONS = {

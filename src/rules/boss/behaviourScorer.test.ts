@@ -17,7 +17,8 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { CATALOGUE, HITBOXES, TILESETS } from "../../testing/walkSuite.ts";
 import { birdBox, startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import {
   type BossScorerValues,
   decideScored,
@@ -25,6 +26,7 @@ import {
   moveIntent,
   scorerPressure,
 } from "./behaviourScorer.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 // A level Chibi 6 tiles out, standing still, just after an attack.
 const LEVEL: BossScorerValues = {

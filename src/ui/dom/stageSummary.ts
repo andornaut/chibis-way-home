@@ -10,9 +10,10 @@ import { CARD_CONTENT, DEATH_CARD, STAGE_PREVIEW, STAGE_SUMMARY } from "../../da
 import type { DialogueSpeaker } from "../../data/types/index.ts";
 import { FONT_METRICS, PAGE_FRAME, type StatsMetricRow, UI_FONT_FACE } from "../layout/index.ts";
 import { measuredActions } from "./actions.ts";
-import { textButton } from "./card.ts";
+import { elementsOf } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
 import { createRunStats } from "./runStats.ts";
+import { textButton } from "./textButton.ts";
 
 // The full-page stage summary in the HTML UI (stageSummary.css, after runStats.css), a page on the
 // kit's modal frame over a black view: the zone's name as its title, the stage and progress lines,
@@ -131,11 +132,7 @@ export function createStageSummary(
   id: string,
   words: StageSummaryWords,
 ): StageSummaryView {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const text = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className: string,

@@ -246,7 +246,7 @@ function obstacleAhead(
   };
 }
 
-export interface JumpHoldBounds {
+interface JumpHoldBounds {
   readonly maximum: number;
   readonly minimum: number;
 }

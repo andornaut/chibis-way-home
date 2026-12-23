@@ -262,7 +262,7 @@ function createDimmingModals(
     paint.show(dialogs);
     dim.apply(top === undefined ? new Set() : dimTargets(root, top));
   };
-  // P remains the game's existing modal close key; the shared owner handles Escape.
+  // P is the game's modal close key; the shared owner handles Escape.
   const legacyPauseKey = (event: KeyboardEvent) => {
     if (!["p", "P"].includes(event.key) || !admitsShortcutKey(PAGE_SHORTCUT_KEYS, event)) {
       return;

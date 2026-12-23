@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
 
-import type { Archetype, Character, Instance, StageRecipe, ZonePlan } from "../data/types/index.ts";
+import type { Archetype, Character, Instance, ZonePlan, ZoneRecipe } from "../data/types/index.ts";
 import type { ChunkLibrary } from "../rules/stage/index.ts";
 export interface PlayabilityContext {
   readonly archetypes: Readonly<Record<string, Archetype>>;
@@ -16,7 +16,7 @@ export interface PlayabilityContext {
     readonly data: string;
     readonly source: string;
   };
-  readonly recipes: Readonly<Record<string, StageRecipe>>;
+  readonly recipes: Readonly<Record<string, ZoneRecipe>>;
 }
 type Counts = Readonly<Record<string, number>>;
 interface Selection {
@@ -35,7 +35,7 @@ interface StageAssessment {
     readonly id: string;
     readonly rows: number;
   }[];
-  readonly authoredTargets: StageRecipe | null;
+  readonly authoredTargets: ZoneRecipe | null;
   readonly chunks: readonly Selection[];
   readonly demandFingerprint: string;
   readonly difficultyDistribution: Counts;

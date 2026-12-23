@@ -8,7 +8,7 @@ import type {
   ObjectLayout,
   SupportPhase,
 } from "../../data/types/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 // A stationary clock: no reaction, contact, orbit, scene or actor lifecycle, and every state a
 // wait with one elapsed transition, the states one ring from the initial state. label names the
@@ -163,11 +163,11 @@ export function validateGustPhases(object: ObjectLayout): void {
   );
 }
 
-// A gust emitter's phase in a state, its initial state's before its behaviour starts.
-export function effectiveGustPhase(
+// The node a behaviour-driven object is in, its initial state's before its behaviour starts.
+function nodeIn(
   object: ObjectLayout,
   state: Pick<BehaviourState, "stateKey"> | undefined,
-): GustPhase | undefined {
+): BehaviourNode | undefined {
   const plan = object.behaviour;
   if (!plan) {
     return undefined;
@@ -176,38 +176,28 @@ export function effectiveGustPhase(
   if (!node) {
     throw new Error(`Missing behaviour state for ${object.character}`);
   }
-  return node.gustPhase;
+  return node;
+}
+
+export function effectiveGustPhase(
+  object: ObjectLayout,
+  state: Pick<BehaviourState, "stateKey"> | undefined,
+): GustPhase | undefined {
+  return nodeIn(object, state)?.gustPhase;
 }
 
 export function effectiveHazardPhase(
   object: ObjectLayout,
   state: Pick<BehaviourState, "stateKey"> | undefined,
 ): HazardPhase | undefined {
-  const plan = object.behaviour;
-  if (!plan) {
-    return undefined;
-  }
-  const node = plan.states[state?.stateKey ?? plan.initial];
-  if (!node) {
-    throw new Error(`Missing behaviour state for ${object.character}`);
-  }
-  return node.hazardPhase;
+  return nodeIn(object, state)?.hazardPhase;
 }
 
-// A clocked support's presence in a state, its initial state's before its behaviour starts.
 export function effectiveSupportPhase(
   object: ObjectLayout,
   state: Pick<BehaviourState, "stateKey"> | undefined,
 ): SupportPhase | undefined {
-  const plan = object.behaviour;
-  if (!plan) {
-    return undefined;
-  }
-  const node = plan.states[state?.stateKey ?? plan.initial];
-  if (!node) {
-    throw new Error(`Missing behaviour state for ${object.character}`);
-  }
-  return node.supportPhase;
+  return nodeIn(object, state)?.supportPhase;
 }
 
 const CLOCKED = new WeakMap<ObjectLayout, boolean>();

@@ -6,9 +6,9 @@ import {
 import { CARD_CONTENT, DEATH_CARD } from "../../data/layout.ts";
 import type { DeathAction } from "../input/deathInput.ts";
 import type { StatsMetricRow } from "../layout/index.ts";
-import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { createRunStats } from "./runStats.ts";
+import { textButton } from "./textButton.ts";
 
 // The required death card in the HTML UI (death.css, on cardFrame.ts): the zone's name as its
 // title, the stage and progress lines, the antagonist's statement, the stage's metrics and the

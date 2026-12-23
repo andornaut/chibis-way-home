@@ -1,19 +1,26 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-// A command-line mistake: runMain prints it and the usage to stderr and exits 2.
+// A command-line mistake: commandFailure prints it and the usage to stderr.
 export class UsageError extends Error {}
 
-type OptionTypes = Readonly<Record<string, { readonly type: "boolean" | "string" }>>;
+type OptionTypes = Readonly<
+  Record<string, { readonly multiple?: true; readonly type: "boolean" | "string" }>
+>;
 type OptionValues<T extends OptionTypes> = {
-  readonly [Name in keyof T]?: T[Name]["type"] extends "boolean" ? boolean : string;
+  readonly [Name in keyof T]?: T[Name]["type"] extends "boolean"
+    ? boolean
+    : T[Name] extends { readonly multiple: true }
+      ? string[]
+      : string;
 } & { readonly help?: boolean };
 
 // Parses args against options, each named without its leading dashes, plus -h and --help. A
 // boolean is set by its presence and cleared by --no-<name>; a string value starting with a dash
-// is passed as --name=<value>. An unknown, repeated or empty option or a positional argument is
-// a usage error.
+// is passed as --name=<value>; a multiple option collects each value it is given. An unknown or
+// empty option, a repeated option that is not multiple or a positional argument is a usage error.
 export function parseOptions<T extends OptionTypes>(
   options: T,
   args: readonly string[],
@@ -35,7 +42,7 @@ export function parseOptions<T extends OptionTypes>(
     if (token.kind !== "option") {
       continue;
     }
-    if (seen.has(token.name)) {
+    if (seen.has(token.name) && !options[token.name]?.multiple) {
       throw new UsageError(`Repeated option --${token.name}`);
     }
     seen.add(token.name);
@@ -44,6 +51,37 @@ export function parseOptions<T extends OptionTypes>(
     }
   }
   return parsed.values as OptionValues<T>;
+}
+
+type ParsedCommand<T extends Readonly<Record<string, OptionTypes>>> = {
+  [Name in keyof T]: { readonly command: Name; readonly values: OptionValues<T[Name]> };
+}[keyof T];
+
+// The command args start with and its options, parsed against that command's own table, so an
+// option of another command is unknown. Without a command, -h or --help alone asks for help;
+// anything else is a usage error.
+export function parseCommand<T extends Readonly<Record<string, OptionTypes>>>(
+  commands: T,
+  args: readonly string[],
+): ParsedCommand<T> | { readonly command: undefined; readonly values: { readonly help: true } } {
+  const [command, ...rest] = args;
+  if (command !== undefined && Object.hasOwn(commands, command)) {
+    return { command, values: parseOptions(commands[command]!, rest) } as never;
+  }
+  if ((command === "-h" || command === "--help") && rest.length === 0) {
+    return { command: undefined, values: { help: true } };
+  }
+  throw new UsageError(
+    `Unknown command ${command ?? "(none)"}; allowed: ${Object.keys(commands).join(", ")}`,
+  );
+}
+
+// The option's value; a usage error names an option that was left out.
+export function requiredOption(name: string, value: string | undefined): string {
+  if (value === undefined) {
+    throw new UsageError(`Missing --${name}`);
+  }
+  return value;
 }
 
 // The number value holds; a usage error names a value that is not a finite number.
@@ -67,9 +105,26 @@ export function choiceOption<T extends string>(
   return value as T;
 }
 
+// The parsed JSON file at path; an error names the file and the cause.
+export function readJson(path: string | URL): unknown {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`Cannot read ${String(path)}: ${String(error)}`, { cause: error });
+  }
+}
+
+// Prints why a command could not run and returns its exit status, 2: a UsageError with the
+// usage, any other error as its message alone, without a stack trace.
+export function commandFailure(usage: string, error: unknown): number {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(error instanceof UsageError ? `${message}\n\n${usage}` : message);
+  return 2;
+}
+
 // Runs cli on this process's arguments when moduleUrl is the script Node was started with, and
-// exits with the status cli returns. A UsageError prints its message and usage to stderr and
-// exits 2; any other error prints only its message, without a stack trace, and exits 1.
+// exits with the status cli returns: 0, or 1 when the check it ran failed. An error exits 2
+// through commandFailure.
 export function runMain(
   moduleUrl: string,
   usage: string,
@@ -82,12 +137,6 @@ export function runMain(
   try {
     process.exitCode = cli(process.argv.slice(2));
   } catch (error) {
-    if (error instanceof UsageError) {
-      console.error(`${error.message}\n\n${usage}`);
-      process.exitCode = 2;
-    } else {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    }
+    process.exitCode = commandFailure(usage, error);
   }
 }

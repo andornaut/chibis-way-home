@@ -3,7 +3,7 @@ import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { CHUNKS } from "../data/chunks.ts";
 import type { ZoneKey } from "../data/types/index.ts";
 import { ZONE_FRAMES } from "../data/zoneFrames.ts";
-import type { AcceptanceTarget } from "./arenaAcceptance.ts";
+import type { AcceptanceTarget } from "./acceptanceTargets.ts";
 import { CONNECTOR_ROUTE_TICKS, type ConnectorRoute } from "./connectorRoute.ts";
 import { layoutOf } from "./pairCertify.ts";
 import { REQUIRED_CHUNK_ROUTES } from "./requiredRoutes.ts";
@@ -23,7 +23,7 @@ export const ACCEPTANCE_CONNECTORS: readonly string[] = [
   "woodland-timed-return",
 ];
 
-export interface ConnectorCase {
+interface ConnectorCase {
   readonly connector: string;
   readonly theme: string;
   readonly zone: ZoneKey;

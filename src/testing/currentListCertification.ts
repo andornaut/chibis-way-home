@@ -21,7 +21,7 @@ export interface CurrentListPreimage {
   readonly zone: ZoneKey;
 }
 
-export type CurrentListJob =
+type CurrentListJob =
   | {
       readonly kind: "entry";
       readonly zone: ZoneKey;
@@ -57,7 +57,7 @@ export type CurrentListResult =
     }
   | { readonly kind: "error"; readonly zone: ZoneKey; readonly id: string; readonly error: string };
 
-export interface CurrentListDifference {
+interface CurrentListDifference {
   readonly zone: ZoneKey;
   readonly id: string;
   readonly field: "trace" | "work" | "hash";
@@ -65,7 +65,7 @@ export interface CurrentListDifference {
   readonly after: string | number;
 }
 
-export interface CurrentListProposal {
+interface CurrentListProposal {
   readonly status: "blocked" | "proposal";
   readonly problems: readonly string[];
   readonly differences: readonly CurrentListDifference[];

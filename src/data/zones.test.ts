@@ -90,11 +90,7 @@ describe("the zones", () => {
     (_, zone, area) => {
       const recipeKey = RECIPE_PLANS.find(([, plan]) => plan === zone)?.[0];
       const recipe = recipeKey === undefined ? undefined : RECIPES[recipeKey];
-      const authored =
-        recipe && "sections" in recipe
-          ? recipe.sections.find(({ id }) => zone.areas[id] === area)
-          : recipe;
-      expect(area.rows).toBe(authored?.rows ?? ZONE_ROWS);
+      expect(area.rows).toBe(recipe?.rows ?? ZONE_ROWS);
       const objects = area.objects.map((instance) => {
         const { character } = resolveNames(CATALOGUE, instance);
         return {
@@ -237,19 +233,6 @@ describe("the map", () => {
         expect(node.zone, node.id).toBeDefined();
       }
     }
-  });
-
-  it("assembles every playable stage, including the first, from a recipe", () => {
-    const first = ZONE_MAP.nodes.find(({ id }) => id === ZONE_MAP.start);
-    expect(first?.kind).toBe("zone");
-    expect(first?.zone).toBeDefined();
-    const playable = ZONE_MAP.nodes.filter(
-      (node) => node.kind === "zone" && node.zone !== undefined,
-    );
-    expect(playable.length).toBeGreaterThan(0);
-    expect(
-      playable.map(({ zone }) => zone).filter((key) => key === undefined || !(key in RECIPES)),
-    ).toEqual([]);
   });
 
   it("leads every node from the start and on to the finish, never back", () => {

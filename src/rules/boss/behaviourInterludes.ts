@@ -11,13 +11,6 @@ import type {
   Point,
 } from "../../data/types/index.ts";
 import { withinTellClearance } from "./attackGate.ts";
-import type {
-  BehaviourEvent,
-  BehaviourSegment,
-  BehaviourState,
-  BehaviourStep,
-  BehaviourWanderState,
-} from "./behaviour.ts";
 import { animateSegments, syncAnimation } from "./behaviourAnimation.ts";
 import { advanceAttackClock } from "./behaviourAttack.ts";
 import { safeIntentHover } from "./behaviourIntent.ts";
@@ -26,6 +19,13 @@ import { pursuitKinds } from "./behaviourProfile.ts";
 import { type BehaviourWorld, groundPursuitEnd } from "./behaviourReach.ts";
 import { chasePauseDraw, openingScorerState } from "./behaviourScorer.ts";
 import { insideScreen, screenBand, screenClamp } from "./behaviourScreen.ts";
+import type {
+  BehaviourEvent,
+  BehaviourSegment,
+  BehaviourState,
+  BehaviourStep,
+  BehaviourWanderState,
+} from "./behaviourState.ts";
 import { contactBox, groundBoss, nodeOf, pursuitTrack } from "./behaviourTrack.ts";
 import { supportContact } from "./flyLanding.ts";
 

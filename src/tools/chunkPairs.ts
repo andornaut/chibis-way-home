@@ -17,10 +17,7 @@ import {
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
-
-import { isNonnegative } from "@andornaut/game-kit/runtime/json";
 
 import { ARENAS } from "../data/arenas/index.ts";
 import type {
@@ -30,7 +27,15 @@ import type {
   OrdinaryProofProfile,
   ZoneKey,
 } from "../data/types/index.ts";
-import type { RunResult } from "../sim/index.ts";
+import {
+  commandFailure,
+  numberOption,
+  parseCommand,
+  readJson,
+  requiredOption,
+  type RunResult,
+  UsageError,
+} from "../sim/index.ts";
 import {
   ARENA_COST,
   type Candidate,
@@ -78,7 +83,7 @@ const USAGE = `Usage:
       check every list's input hashes and structure against the tree, fully prove entries that
       differ from REF's lists (needs git), then prove a sample ordered by S (the lists' input
       hashes by default), starting only proofs whose recorded work fits within N ms of the start
-      (default ${DEFAULT_SAMPLE_MS})
+      (above 0, default ${DEFAULT_SAMPLE_MS}); a sample that proves no entry cannot pass
   npm run pairs -- propose --zone ZONE --id ID... --profile ordinary --out SCRATCH_PATH
       [--reprove-existing | --new-single]
       write a scratch ordinary proposal for selected new pairs, new singles or legacy entries only
@@ -87,11 +92,12 @@ const USAGE = `Usage:
       record existing canonical cold-encounter evidence against the explicit pending certificate;
       validate the complete result and write exclusively; never simulate
   npm run pairs -- propose-current --out SCRATCH_PATH
-      reprove only the six current lists and their recorded profiles and arenas;
+      reprove only the current lists and their recorded profiles and arenas;
       write scratch evidence, blocking any missing, failed or changed proof
-  npm run pairs -- report --out PATH
+  npm run pairs -- report [--zone ZONE]... --out PATH
       write rejections, grade and encounter counts and distinct layouts per zone; refuses an
-      existing PATH`;
+      existing PATH
+Exits 1 when a proof or check fails, and 2 on a usage error or when the command cannot run.`;
 const MAX_WORKERS = 4;
 
 // An entry verify proves: a pair or single, or an arena.
@@ -210,7 +216,7 @@ async function proveAll(
 
 function readList(zone: ZoneKey): CertifiedChunks | undefined {
   const url = listUrl(zone);
-  return existsSync(url) ? (JSON.parse(readFileSync(url, "utf8")) as CertifiedChunks) : undefined;
+  return existsSync(url) ? (readJson(url) as CertifiedChunks) : undefined;
 }
 
 async function writeList(list: CertifiedChunks): Promise<void> {
@@ -368,7 +374,6 @@ interface VerifyOptions {
 
 async function verify(options: VerifyOptions, zones: readonly ZoneKey[]): Promise<number> {
   const { changedSince, sampleMs } = options;
-  const started = performance.now();
   const problems: string[] = [];
   const lists = zones.flatMap((zone) => {
     const list = readList(zone);
@@ -439,7 +444,7 @@ async function verify(options: VerifyOptions, zones: readonly ZoneKey[]): Promis
     console.error(`proving ${changed.length} entries changed since ${changedSince}`);
     await check(changed);
   }
-  if (problems.length === 0 && sampleMs > 0) {
+  if (problems.length === 0) {
     // Zones interleaved, so a short budget spans every zone.
     const seed = options.seed ?? hashOf(lists.map(({ inputs }) => inputs));
     const orders = lists.map((list): Target[] => [
@@ -450,8 +455,12 @@ async function verify(options: VerifyOptions, zones: readonly ZoneKey[]): Promis
     const queue = Array.from({ length: longest }, (_, index) =>
       orders.flatMap((order) => order.slice(index, index + 1)),
     ).flat();
-    const proved = await check(queue, started + sampleMs);
+    // The sample's clock starts here, after the changed entries' proofs.
+    const proved = await check(queue, performance.now() + sampleMs);
     console.error(`sampled ${proved} of ${queue.length} entries with seed ${seed}`);
+    if (proved === 0 && queue.length > 0) {
+      throw new Error(`The sample proved none of ${queue.length} entries within ${sampleMs} ms`);
+    }
   }
   for (const problem of problems) {
     console.log(problem);
@@ -461,8 +470,7 @@ async function verify(options: VerifyOptions, zones: readonly ZoneKey[]): Promis
 
 function report(zones: readonly ZoneKey[], out: string): number {
   if (existsSync(out)) {
-    console.error(`Refusing existing --out ${out}`);
-    return 2;
+    throw new Error(`Refusing existing --out ${out}`);
   }
   const result = Object.fromEntries(
     zones.map((zone) => {
@@ -605,211 +613,170 @@ async function proposeCurrent(subject: string): Promise<number> {
   return proposal.status === "proposal" && failure === undefined ? 0 : 1;
 }
 
-const PROPOSE_OPTIONS = new Set(["id", "new-single", "out", "profile", "reprove-existing", "zone"]);
+const ZONE = { multiple: true, type: "string" } as const;
+const COMMANDS = {
+  certify: { all: { type: "boolean" }, zone: ZONE },
+  propose: {
+    id: { multiple: true, type: "string" },
+    "new-single": { type: "boolean" },
+    out: { type: "string" },
+    profile: { type: "string" },
+    "reprove-existing": { type: "boolean" },
+    zone: { type: "string" },
+  },
+  "propose-current": { out: { type: "string" } },
+  "qualify-approach": {
+    input: { type: "string" },
+    out: { type: "string" },
+    result: { type: "string" },
+    stage: { type: "string" },
+    trace: { type: "string" },
+    zone: { type: "string" },
+  },
+  report: { out: { type: "string" }, zone: ZONE },
+  verify: {
+    "changed-since": { type: "string" },
+    "sample-ms": { type: "string" },
+    seed: { type: "string" },
+    zone: ZONE,
+  },
+} as const;
 
-async function main(args: readonly string[]): Promise<number> {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      allowPositionals: true,
-      args: [...args],
-      options: {
-        all: { type: "boolean" },
-        "changed-since": { type: "string" },
-        help: { short: "h", type: "boolean" },
-        id: { multiple: true, type: "string" },
-        input: { type: "string" },
-        "new-single": { type: "boolean" },
-        out: { type: "string" },
-        profile: { type: "string" },
-        "reprove-existing": { type: "boolean" },
-        result: { type: "string" },
-        "sample-ms": { type: "string" },
-        seed: { type: "string" },
-        stage: { type: "string" },
-        trace: { type: "string" },
-        zone: { multiple: true, type: "string" },
-      },
-      strict: true,
-    });
-  } catch (error) {
-    console.error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`);
-    return 2;
+// The zones named, every zone when none is; a usage error names an unknown one.
+function zonesOf(named: readonly string[] | undefined): ZoneKey[] {
+  const unknown = (named ?? []).filter((zone) => !(ZONES as readonly string[]).includes(zone));
+  if (unknown.length > 0) {
+    throw new UsageError(`Unknown zone ${unknown.join(", ")}; allowed: ${ZONES.join(", ")}`);
   }
-  const { positionals, values } = parsed;
-  const { "new-single": single, "reprove-existing": reprove } = values;
-  if (values.help) {
+  return (named ?? ZONES) as ZoneKey[];
+}
+
+async function qualifyApproach(values: {
+  readonly input: string;
+  readonly out: string;
+  readonly result: string;
+  readonly stage: string;
+  readonly trace: string;
+  readonly zone: ZoneKey;
+}): Promise<number> {
+  const out = scratchOutput(values.out);
+  const list = readJson(values.input) as CertifiedChunks;
+  if (list.zone !== values.zone) {
+    throw new Error("Pending certificate zone does not match --zone");
+  }
+  const result = readJson(values.result) as RunResult;
+  const trace = await canonicalApproachTrace(result, values.trace);
+  const next = completeArenaApproachQualification({ stage: values.stage, trace }, list, result);
+  const problems = [...verifyArenas(next), ...certificateFeasibilityProblems(GAME_CONTEXT, next)];
+  if (problems.length > 0) {
+    console.error(problems.join("; "));
+    return 1;
+  }
+  writeFileSync(out, `${JSON.stringify(next, null, 2)}\n`, { flag: "wx" });
+  return 0;
+}
+
+async function propose(
+  zone: ZoneKey,
+  mode: "pair" | "reprove-existing" | "single",
+  ids: readonly string[],
+  subject: string,
+): Promise<number> {
+  const out = scratchOutput(subject);
+  const preimage = readFileSync(listUrl(zone), "utf8");
+  const current = JSON.parse(preimage) as CertifiedChunks;
+  const plan = preparePairProposal(zone, current, ids, mode);
+  const results = await proveAll(
+    { costs: plan.selected.map(({ previous }) => previous?.work ?? 0) },
+    plan.selected.map(({ candidate, themes }) => ({
+      id: candidate.id,
+      proof: ORDINARY_PROOF_PROFILE,
+      themes,
+      zone,
+    })),
+  );
+  const proofs = results.map((proof) => {
+    if (proof === undefined) {
+      throw new Error("Selected proof did not run");
+    }
+    return proof;
+  });
+  const selected = plan.selected.map(({ candidate, layout, previous, themes }, index) => ({
+    id: candidate.id,
+    layout,
+    ...(previous !== undefined && { previous }),
+    proof: proofs[index],
+    themes,
+  }));
+  let proposed: CertifiedChunks | undefined;
+  let failure: string | undefined;
+  try {
+    if (mode !== "pair" && readFileSync(listUrl(zone), "utf8") !== preimage) {
+      throw new Error("Certificate preimage changed during execution");
+    }
+    proposed = completePairProposal(plan, proofs);
+  } catch (error) {
+    if (mode === "pair") {
+      throw error;
+    }
+    failure = String(error);
+  }
+  const result =
+    failure === undefined
+      ? { proposed, selected, status: "proposal" }
+      : { error: failure, selected, status: "blocked" };
+  writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`, { flag: "wx" });
+  return failure === undefined ? 0 : 1;
+}
+
+// Runs the command args name: 0, or 1 when a proof or check it ran failed. A usage error or a
+// command that could not run throws.
+async function main(args: readonly string[]): Promise<number> {
+  const parsed = parseCommand(COMMANDS, args);
+  if (parsed.values.help) {
     console.log(USAGE);
     return 0;
   }
-  const zones = (values.zone ?? ZONES) as ZoneKey[];
-  const unknown = zones.filter((zone) => !ZONES.includes(zone));
-  const [command, ...rest] = positionals;
-  if (
-    command !== "propose" &&
-    ["id", "new-single", "profile", "reprove-existing"].some((key) => Object.hasOwn(values, key))
-  ) {
-    console.error(`Selection flags require propose\n${USAGE}`);
-    return 2;
-  }
-  if (unknown.length > 0 || rest.length > 0) {
-    console.error(`Unknown zone or argument: ${[...unknown, ...rest].join(", ")}\n${USAGE}`);
-    return 2;
-  }
-  if (
-    command !== "qualify-approach" &&
-    [values.input, values.result, values.stage, values.trace].some((value) => value !== undefined)
-  ) {
-    console.error(`Approach evidence flags require qualify-approach\n${USAGE}`);
-    return 2;
-  }
-  switch (command) {
-    case "qualify-approach": {
-      const allowed = new Set(["input", "out", "result", "stage", "trace", "zone"]);
-      if (
-        values.zone?.length !== 1 ||
-        values.input === undefined ||
-        values.out === undefined ||
-        values.result === undefined ||
-        values.stage === undefined ||
-        values.trace === undefined ||
-        Object.keys(values).some((key) => !allowed.has(key))
-      ) {
-        console.error(`qualify-approach needs explicit evidence and a scratch output\n${USAGE}`);
-        return 2;
+  switch (parsed.command) {
+    case "certify":
+      return certify(zonesOf(parsed.values.zone), parsed.values.all ?? false);
+    case "verify": {
+      const { "changed-since": changedSince, "sample-ms": sample, seed, zone } = parsed.values;
+      const sampleMs = sample === undefined ? DEFAULT_SAMPLE_MS : numberOption("sample-ms", sample);
+      if (!(sampleMs > 0)) {
+        throw new UsageError(`--sample-ms takes a positive number of milliseconds, not ${sample}`);
       }
-      try {
-        const out = scratchOutput(values.out);
-        const list = JSON.parse(readFileSync(values.input, "utf8")) as CertifiedChunks;
-        if (list.zone !== zones[0]) {
-          throw new Error("Pending certificate zone does not match --zone");
-        }
-        const result = JSON.parse(readFileSync(values.result, "utf8")) as RunResult;
-        const trace = await canonicalApproachTrace(result, values.trace);
-        const next = completeArenaApproachQualification(
-          {
-            stage: values.stage,
-            trace,
-          },
-          list,
-          result,
+      return verify({ changedSince, sampleMs, seed }, zonesOf(zone));
+    }
+    case "propose": {
+      const { id, "new-single": single, out, profile, "reprove-existing": reprove } = parsed.values;
+      const [zone] = zonesOf([requiredOption("zone", parsed.values.zone)]);
+      if (id === undefined || profile !== "ordinary" || (single && reprove)) {
+        throw new UsageError(
+          "propose requires IDs, the ordinary profile and at most one selection mode",
         );
-        const problems = [
-          ...verifyArenas(next),
-          ...certificateFeasibilityProblems(GAME_CONTEXT, next),
-        ];
-        if (problems.length > 0) {
-          throw new Error(problems.join("; "));
-        }
-        writeFileSync(out, `${JSON.stringify(next, null, 2)}\n`, { flag: "wx" });
-        return 0;
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        return 2;
       }
+      const mode = reprove ? "reprove-existing" : single ? "single" : "pair";
+      return propose(zone!, mode, id, requiredOption("out", out));
+    }
+    case "qualify-approach": {
+      const { input, out, result, stage, trace } = parsed.values;
+      const [zone] = zonesOf([requiredOption("zone", parsed.values.zone)]);
+      return qualifyApproach({
+        input: requiredOption("input", input),
+        out: requiredOption("out", out),
+        result: requiredOption("result", result),
+        stage: requiredOption("stage", stage),
+        trace: requiredOption("trace", trace),
+        zone: zone!,
+      });
     }
     case "propose-current":
-      if (values.out === undefined || Object.keys(values).some((key) => key !== "out")) {
-        console.error(`propose-current accepts only a scratch --out path\n${USAGE}`);
-        return 2;
-      }
-      try {
-        return await proposeCurrent(values.out);
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        return 2;
-      }
-    case "certify":
-      return certify(zones, values.all ?? false);
-    case "verify": {
-      const { "changed-since": changedSince, "sample-ms": sample, seed } = values;
-      const sampleMs = Number(sample ?? DEFAULT_SAMPLE_MS);
-      if (!isNonnegative(sampleMs)) {
-        console.error(`Invalid --sample-ms ${sample}\n${USAGE}`);
-        return 2;
-      }
-      try {
-        return await verify({ changedSince, sampleMs, seed }, zones);
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        return 2;
-      }
-    }
-    case "propose":
-      if (
-        zones.length !== 1 ||
-        values.out === undefined ||
-        values.profile !== "ordinary" ||
-        values.id === undefined ||
-        (single && reprove) ||
-        Object.keys(values).some((key) => !PROPOSE_OPTIONS.has(key))
-      ) {
-        console.error(
-          `propose requires one zone, IDs, ordinary profile, a scratch path and at most one selection mode\n${USAGE}`,
-        );
-        return 2;
-      }
-      try {
-        const out = scratchOutput(values.out);
-        const zone = zones[0]!;
-        const mode = reprove ? "reprove-existing" : single ? "single" : "pair";
-        const preimage = readFileSync(listUrl(zone), "utf8");
-        const current = JSON.parse(preimage) as CertifiedChunks;
-        const plan = preparePairProposal(zone, current, values.id, mode);
-        const results = await proveAll(
-          { costs: plan.selected.map(({ previous }) => previous?.work ?? 0) },
-          plan.selected.map(({ candidate, themes }) => ({
-            id: candidate.id,
-            proof: ORDINARY_PROOF_PROFILE,
-            themes,
-            zone,
-          })),
-        );
-        const proofs = results.map((proof) => {
-          if (proof === undefined) {
-            throw new Error("Selected proof did not run");
-          }
-          return proof;
-        });
-        const selected = plan.selected.map(({ candidate, layout, previous, themes }, index) => ({
-          id: candidate.id,
-          layout,
-          ...(previous !== undefined && { previous }),
-          proof: proofs[index],
-          themes,
-        }));
-        let proposed: CertifiedChunks | undefined;
-        let failure: string | undefined;
-        try {
-          if (mode !== "pair" && readFileSync(listUrl(zone), "utf8") !== preimage) {
-            throw new Error("Certificate preimage changed during execution");
-          }
-          proposed = completePairProposal(plan, proofs);
-        } catch (error) {
-          if (mode === "pair") {
-            throw error;
-          }
-          failure = String(error);
-        }
-        const result =
-          failure === undefined
-            ? { proposed, selected, status: "proposal" }
-            : { error: failure, selected, status: "blocked" };
-        writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`, { flag: "wx" });
-        return failure === undefined ? 0 : 1;
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        return 2;
-      }
+      return proposeCurrent(requiredOption("out", parsed.values.out));
     case "report":
-      if (values.out === undefined) {
-        console.error(`report needs --out\n${USAGE}`);
-        return 2;
-      }
-      return report(zones, values.out);
+      return report(zonesOf(parsed.values.zone), requiredOption("out", parsed.values.out));
     default:
-      console.error(`Unknown command ${command ?? "(none)"}\n${USAGE}`);
-      return 2;
+      throw new UsageError("Missing command");
   }
 }
 
@@ -826,5 +793,7 @@ if (!isMainThread) {
     );
   });
 } else {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2)).catch((error: unknown) =>
+    commandFailure(USAGE, error),
+  );
 }

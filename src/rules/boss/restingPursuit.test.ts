@@ -7,7 +7,8 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { CATALOGUE, HITBOXES, TILESETS } from "../../testing/walkSuite.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 // A boss lodged at the mouth of a low nook: his hitbox rests on the end of the nook's step,
 // overhanging it, pressed against the end of the nook's roof. Chibi waits inside, out of his

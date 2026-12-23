@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { ZONE_MAP } from "../../data/map.ts";
 import type { ZoneMap, ZonePlan, ZoneRecipe } from "../../data/types/index.ts";
-import { requiredSteps, runLoops } from "./assemble.ts";
+import { runLoops } from "./assemble.ts";
+import { requiredSteps } from "./avoidance.ts";
 import {
   middleChunkIds,
   type PlannedStage,
@@ -99,12 +100,10 @@ describe("the stage a request plans", () => {
   });
 });
 
-// Every outdoor recipe: the flat recipes of each zone but the apartment.
+// Every outdoor recipe: the recipes of each zone but the apartment.
 const OUTDOOR = Object.entries(STAGE_CONTEXT.recipes).flatMap(([key, recipe]) => {
-  const zone = "sections" in recipe ? undefined : zoneOfTheme(recipe.theme);
-  return zone === undefined || zone === "apartment" || "sections" in recipe
-    ? []
-    : [[key, recipe] as const];
+  const zone = zoneOfTheme(recipe.theme);
+  return zone === undefined || zone === "apartment" ? [] : [[key, recipe] as const];
 });
 it("has an outdoor recipe with a certified arena approach", () => {
   expect(OUTDOOR.some(([, recipe]) => recipe.arenaApproach !== undefined)).toBe(true);

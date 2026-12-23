@@ -13,6 +13,7 @@ import { slice } from "@andornaut/game-kit/runtime/web/ui/dom/viewUnits";
 
 import { CARD_CONTENT } from "../../data/layout.ts";
 import type { StatsMetricRow } from "../layout/index.ts";
+import { elementsOf } from "./element.ts";
 
 // Run statistics in the HTML UI (runStats.css): side-by-side columns of equal width, each a
 // description list of metric rows with the label at its left and the value at its right, and an
@@ -53,11 +54,7 @@ type RunStatsSchema = {
 
 // A column's description list: each row's label and value.
 function column(document: Document, rows: readonly StatsMetricRow[]): HTMLElement {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const list = element("dl", "ui-run-stats-column");
   list.append(
     ...rows.map(({ label, value }) => {

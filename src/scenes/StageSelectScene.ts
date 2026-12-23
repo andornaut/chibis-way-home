@@ -12,7 +12,6 @@ import { RECIPES } from "../data/zones.ts";
 import { destinationOf, destinationSelection, openMap } from "../progress/index.ts";
 import {
   createStageSelect,
-  focusKeyAction,
   PAGE_SHORTCUT_KEYS,
   reducedMotion,
   refuseControl,
@@ -24,7 +23,7 @@ import {
 } from "../ui/index.ts";
 import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons } from "./domTaps.ts";
-import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
+import { artFrameUrl, mountSceneView } from "./domUi.ts";
 import { stageNavigationKey } from "./foreground.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
@@ -45,7 +44,7 @@ type Target =
   | { readonly kind: "page"; readonly step: -1 | 1 };
 const PLANS = new Set(Object.keys(RECIPES));
 
-// The stage picker over the map, for a destination with more than one unlocked stage: its
+// The stage picker over the map, for an available destination: its
 // catalogue's stages in fixed places, a page at a time, the latest unlocked one in art's primary
 // button. A press that lands on a stage and lifts on it plays it; a locked stage stays shown,
 // takes no focus and refuses with the refusal cue. Nothing starts focused: Tab or an arrow
@@ -129,14 +128,6 @@ export class StageSelectScene extends Scene {
       }),
     ).catch((error: unknown) => console.warn("The stage screenshots failed to load", error));
     view.root.addEventListener("keydown", (event) => this.key(event));
-    // A focused button presses on Space's keyup; the keydown already did.
-    if (sceneDomUi(this) === undefined) {
-      view.root.addEventListener("keyup", (event) => {
-        if (event.key === " ") {
-          event.preventDefault();
-        }
-      });
-    }
     const input = modalInput(this);
     const backdrop = showModalBackdrop(this);
     const guard = { gate: input };
@@ -250,17 +241,7 @@ export class StageSelectScene extends Scene {
       event.stopPropagation();
       return;
     }
-    if (sceneDomUi(this) !== undefined && !stageNavigationKey(event)) {
-      return;
-    }
-    if (!modalInput(this).accepts(event)) {
-      return;
-    }
-    if (
-      sceneDomUi(this) === undefined &&
-      event.key !== "Escape" &&
-      focusKeyAction(event.key, event.shiftKey, false) === undefined
-    ) {
+    if (!stageNavigationKey(event) || !modalInput(this).accepts(event)) {
       return;
     }
     event.preventDefault();

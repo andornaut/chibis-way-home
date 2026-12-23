@@ -35,9 +35,9 @@ import { bindSceneActions, bindSceneButtons } from "./domTaps.ts";
 import { artFrameUrl, sceneDomUi } from "./domUi.ts";
 import { defaultForeground, registerGameplayForeground } from "./foreground.ts";
 import {
+  CONTENT_SCENES,
   MENU_CONTENT_SCENES,
   menuContext,
-  type MenuFrame,
   type NestedMenuCard,
 } from "./menuContext.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
@@ -57,21 +57,6 @@ import type { ZoneScene } from "./ZoneScene.ts";
 // The scenes that show a conversation over the paused zone, each holding its modal input in turn:
 // a line, the line's required choice, and the departure.
 const CONVERSATIONS = ["dialogue", "dialogueChoice", "zoneDeparture"] as const;
-// Frontmost content first; already-paused content never takes priority over active content.
-const CONTENT_SCENES = [
-  "dialogueChoice",
-  "zoneDeparture",
-  "dialogue",
-  "cutscene",
-  "death",
-  "room",
-  "celebration",
-  "opening",
-  "map",
-  "zoneIntroduction",
-  "zone",
-  "start",
-] as const;
 // These required or browsing cards retain their own input guards.
 const BLOCKING_CARDS = [
   "achievements",
@@ -91,19 +76,17 @@ interface PausableConversation {
   pausable(): boolean;
 }
 // One persistent entry opens Pause over active pausable content and Menu elsewhere.
-// The entry respects the top modal owner. Each visit retains the underlying scopes,
-// focus and already-paused scenes, and resumes only its own held subset when it closes.
+// The entry respects the top modal owner and opens only while the card is closed. A visit keeps
+// the underlying scopes, focus and already-paused scenes, and resumes only the scenes it held.
 // Settings, Cheats and Achievements return to their originating shared card.
 // The bottom primary action resumes Pause or closes Menu. The skill HUD keeps its existing
 // play and conversation guards; no other control crosses the modal boundary.
 export class PauseScene extends Scene implements AchievementsOpener, CheatsOpener, SettingsOpener {
   private skillVisit = 0;
   private menuGeneration = 0;
-  private frames: MenuFrame[] = [];
   private mode: "menu" | "pause" = "pause";
   private homeShown = true;
   private returnEntryFocus = false;
-  private waitingFor: string | undefined;
   private entryMode: "menu" | "pause" = "pause";
   private live = false;
   private view: PauseView | undefined;
@@ -132,10 +115,8 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.cancelClosePaint?.();
     this.menuGeneration++;
     this.state = "closed";
-    this.frames = [];
     this.returnEntryFocus = false;
     this.live = true;
-    this.waitingFor = undefined;
     this.overScene = undefined;
     this.heldScenes = [];
     this.dim = undefined;
@@ -153,7 +134,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       ) as Record<SkillId, string>,
     });
     this.view = view;
-    const unmountEntry = sceneDomUi(this)?.menuEntry(view.entry);
+    const unmountEntry = sceneDomUi(this).menuEntry(view.entry);
     this.events.once("shutdown", () => {
       this.live = false;
       this.menuGeneration++;
@@ -163,16 +144,11 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     // The delegated guard must see native clicks before the button renderer sees them.
     const entryRoot = view.entry.parentElement ?? view.entry;
     this.watchPresses(entryRoot, view);
-    modalInput(this).subscribe(() => {
-      this.cancelPresses();
-      this.syncMenuVisibility();
-    });
+    modalInput(this).subscribe(() => this.cancelPresses());
     this.watchKeys();
 
     const layer = sceneDomUi(this);
-    if (layer !== undefined) {
-      this.events.once("shutdown", registerGameplayForeground(this, layer.element));
-    }
+    this.events.once("shutdown", registerGameplayForeground(this, layer.element));
     this.watchBackAndTurns();
     this.loadGlyphs();
     this.events.once("shutdown", () => {
@@ -185,7 +161,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       }
     });
     // Pause owns the last UI layer, including when Room or Death has a later scene index.
-    const unmount = layer?.mount(Number.MAX_SAFE_INTEGER, view.root) ?? (() => view.root.remove());
+    const unmount = layer.mount(Number.MAX_SAFE_INTEGER, view.root);
     this.events.once("shutdown", unmount);
     this.events.once("shutdown", () => view.dispose());
     startWakeLock();
@@ -244,7 +220,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     }
   }
 
-  // Capture the world once; the DOM layer dims touch controls as the card covers them.
+  // The content the entry acts over, and whether it opens Pause or Menu there.
   private context() {
     return menuContext(
       (key) => this.scene.isActive(key),
@@ -273,23 +249,9 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     if (
       context === undefined ||
       !this.entryAvailable() ||
-      (!global && (this.state !== "closed" || this.pausableScene() === undefined)) ||
-      (this.state === "open" && modalInput(this).accepts())
+      (!global && this.pausableScene() === undefined)
     ) {
       return;
-    }
-    if (this.state !== "closed") {
-      this.frames.push({
-        dimmed: this.dim !== undefined,
-        held: this.heldScenes,
-        homeShown: this.homeShown,
-        mode: this.mode,
-        nestedFocus: this.nestedFocus,
-        over: this.overScene,
-        returnEntryFocus: this.returnEntryFocus,
-        state: this.state,
-        waitFor: this.state === "open" ? context.scene : undefined,
-      });
     }
     const generation = ++this.menuGeneration;
     // Disabling the entry during readiness can blur it before the modal captures its opener.
@@ -301,7 +263,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     this.overScene = context.scene;
     this.mode = context.mode;
     this.homeShown = context.homeShown;
-    this.waitingFor = undefined;
     this.heldScenes = MENU_CONTENT_SCENES.filter((key) => this.scene.isActive(key));
     modalInput(this).open();
     this.heldScenes.forEach((key) => this.scene.pause(key));
@@ -351,22 +312,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     modalInput(this).close();
     this.showCard(false);
     this.heldScenes.forEach((key) => this.scene.resume(key));
-    const frame = this.frames.pop();
-    if (frame !== undefined) {
-      if (!frame.dimmed) {
-        this.destroyDim();
-      }
-      this.state = frame.state;
-      this.heldScenes = frame.held;
-      this.overScene = frame.over;
-      this.returnEntryFocus = frame.returnEntryFocus;
-      this.mode = frame.mode;
-      this.nestedFocus = frame.nestedFocus;
-      this.homeShown = frame.homeShown;
-      this.waitingFor = frame.waitFor;
-      this.restoreEntryFocus(returnToEntry);
-      return;
-    }
     this.destroyDim();
     this.overScene = undefined;
     this.heldScenes = [];
@@ -382,20 +327,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     }
   }
 
-  private syncMenuVisibility(): void {
-    if (this.state !== "open" || this.view === undefined) {
-      return;
-    }
-    if (this.waitingFor !== undefined) {
-      if (this.scene.isActive(this.waitingFor) || this.scene.isPaused(this.waitingFor)) {
-        return;
-      }
-      this.waitingFor = undefined;
-      modalInput(this).open();
-      this.showCard(true);
-    }
-  }
-
   private returnHome(data: StartData): void {
     updateOffer.dismiss();
     this.leaveMenu(START, data);
@@ -403,9 +334,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
 
   // Closes the menu, stops every scene it covered and launches key with data.
   private leaveMenu(key: string, data?: object): void {
-    this.frames = [];
     this.returnEntryFocus = false;
-    this.waitingFor = undefined;
     this.state = "closed";
     this.overScene = undefined;
     this.heldScenes = [];
@@ -492,7 +421,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     ) {
       return;
     }
-    if (this.state === "closed" && !this.scene.isActive(ZONE)) {
+    if (!this.scene.isActive(ZONE)) {
       return;
     }
     this.state = "skill";
@@ -702,15 +631,14 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
   }
 
   override update(): void {
-    this.syncMenuVisibility();
     this.showControls();
   }
 
-  // Capture the next rendered frame, with an opaque palette fallback when readback fails.
   modalBackdropShown(): boolean {
     return this.dim !== undefined && this.state !== "opening";
   }
 
+  // Capture the next rendered frame, with an opaque palette fallback when readback fails.
   private async dimZone(alreadyDimmed = false): Promise<void> {
     const dim = showModalBackdrop(this, alreadyDimmed);
     this.dim = dim;

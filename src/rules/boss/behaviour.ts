@@ -3,14 +3,11 @@ import type { TraversalSafety } from "@andornaut/game-kit/runtime/terrain/traver
 import { abilityFor } from "../../ai/index.ts";
 import { collisionCandidates, contactFrameAt, EDGE, spriteFrameOrigin } from "../../core/index.ts";
 import type {
-  BehaviourAction,
   BehaviourCondition,
   BehaviourNode,
   BehaviourPlan,
   BehaviourTransition,
   BirdTuning,
-  DialogueLine,
-  HazardPhase,
   ObjectLayout,
   Point,
   Rect,
@@ -22,20 +19,18 @@ import {
   type BehaviourAbilityParams,
   behaviourAbilityParams,
   groundFallParams,
-  type TraversalAdvance,
 } from "./behaviourAbilities.ts";
 import { animateSegments, syncAnimation } from "./behaviourAnimation.ts";
 import {
   advanceAttackClock,
   attackProtected,
   attackReady,
-  type BehaviourAttackState,
   clearTellCancels,
   enterAttack,
 } from "./behaviourAttack.ts";
 import { alignmentBlocked, flightDestination } from "./behaviourFlight.ts";
 import type { FlightSelectionState } from "./behaviourFlightSelection.ts";
-import { type BehaviourIdleState, observeIdle } from "./behaviourIdle.ts";
+import { observeIdle } from "./behaviourIdle.ts";
 import {
   advancePursuitIntent,
   type PursuitIntentState,
@@ -44,19 +39,17 @@ import {
 import {
   type BehaviourInterludeContext,
   chasePauseHold,
-  giveUpDraw,
   homeWalk,
   startChasePause,
   wanderStep,
 } from "./behaviourInterludes.ts";
-import { type BehaviourMapPursuitState, mapCovers, mapReachable } from "./behaviourMapPursuit.ts";
+import { mapCovers } from "./behaviourMapPursuit.ts";
 import { type BehaviourObservationContext, recordBehaviourWork } from "./behaviourObserver.ts";
 import { type BehaviourPerception, perceiveBehaviour } from "./behaviourPerception.ts";
-import { pursuitKinds } from "./behaviourProfile.ts";
+import { arrivesByPosition, needsSupport, pursuitKinds } from "./behaviourProfile.ts";
+import { pursuitReachable, updatePursuit } from "./behaviourPursuit.ts";
 import {
   type BehaviourWorld,
-  flightContactApproach,
-  overheadFlightGoal,
   overheadFlightGoalForRect,
   overheadFlightRoute,
   targetReachable,
@@ -76,6 +69,12 @@ import {
   openingScorerState,
   scorerAttacked,
 } from "./behaviourScorer.ts";
+import type {
+  BehaviourEvent,
+  BehaviourSegment,
+  BehaviourState,
+  BehaviourStep,
+} from "./behaviourState.ts";
 import { prepareSupport } from "./behaviourSupport.ts";
 import {
   contactBox,
@@ -87,109 +86,9 @@ import {
   travelHeading,
   travelLimit,
 } from "./behaviourTrack.ts";
-import {
-  type BehaviourRearmState,
-  type BehaviourTraversalState,
-  probeRearm,
-} from "./behaviourTraversal.ts";
+import type { BehaviourTraversalState, TraversalAdvance } from "./behaviourTraversal.ts";
 import { type FlyLandingState, supportContact } from "./flyLanding.ts";
-import { targetInCurrentView, targetInSameChunk, targetVisible } from "./perception.ts";
-
-export { layoutBehaviour } from "./behaviourLayout.ts";
-
-export interface BehaviourState extends BehaviourAttackState {
-  // A dead boss's removal: the seconds since it died.
-  readonly defeat?: { readonly seconds: number };
-  readonly idleWatchdog?: BehaviourIdleState;
-  readonly mapPursuit?: BehaviourMapPursuitState;
-  // Zone seconds at which the last pursuit takeoff preparation started.
-  readonly takeoffPreparedAt?: number;
-  readonly rearm?: BehaviourRearmState;
-  readonly traversal?: BehaviourTraversalState;
-  readonly anchor?: Point;
-  readonly pursuit?: {
-    readonly phase: "engaged" | "escaped";
-    readonly unreachableSeconds: number;
-    readonly settled: boolean;
-    // Seconds since this engagement began, and since the chase ended.
-    readonly engagedSeconds?: number;
-    readonly endedSeconds?: number;
-    // Engagements so far, this one included; each draws its give-up time from its own stream.
-    readonly engagements?: number;
-    // The engaged seconds this engagement's chase relief gives up at, at a chase pause.
-    readonly giveUpSeconds?: number;
-    // Engaged, a chase pause reached the give-up time and the next update ends pursuit; escaped,
-    // the chase ended by giving up.
-    readonly giveUp?: true;
-    // A ground boss whose chase ended walks back toward its encounter position once settled.
-    readonly home?: true;
-  };
-  // A chase pause: the boss holds facing Chibi for the remaining seconds.
-  readonly chasePause?: { readonly remainingSeconds: number };
-  // The wander: moves so far, then either the walk's goal x and heading, or the hold left before
-  // the next move. A flyer's hop records its zone start time and the hold to follow its landing.
-  readonly wander?: BehaviourWanderState;
-  readonly animationTag?: string;
-  readonly animationSeconds?: number;
-  readonly axis?: "x" | "y";
-  readonly flightApproachDirection?: -1 | 1;
-  readonly flightTarget?: Point;
-  readonly intent?: PursuitIntentState;
-  readonly scorer?: BehaviourScorerState;
-  readonly flightDecision?: number;
-  readonly flightSelection?: FlightSelectionState;
-  readonly landing?: FlyLandingState;
-  readonly pendingEntry?: boolean;
-  readonly active: boolean;
-  readonly elapsed: number;
-  readonly facing: -1 | 1;
-  readonly hop?: {
-    readonly elapsed: number;
-    readonly groundY: number;
-    readonly height: number;
-    readonly seconds: number;
-  };
-  readonly stateKey: string;
-  // The axis position captured on entry to a move or hop with a distance.
-  readonly travelFrom?: number;
-}
-
-export interface BehaviourWanderState {
-  // Where the last walk began.
-  readonly from?: number;
-  readonly goal?: number;
-  readonly heading?: -1 | 1;
-  readonly holdSeconds: number;
-  readonly hop?: { readonly every: number; readonly hold: number; readonly startedAt: number };
-  readonly moves: number;
-}
-
-export interface BehaviourSegment {
-  readonly hazardPhase?: HazardPhase;
-  readonly frame?: string;
-  readonly axis?: "x" | "y";
-  readonly end: number;
-  readonly facing: -1 | 1;
-  readonly from: Point;
-  readonly start: number;
-  readonly to: Point;
-}
-
-export interface BehaviourEvent {
-  readonly action: BehaviourAction;
-  readonly axis?: "x" | "y";
-  readonly at: Point;
-  readonly facing: -1 | 1;
-  readonly time: number;
-}
-
-export interface BehaviourStep {
-  readonly escaped?: DialogueLine;
-  readonly actions: readonly BehaviourEvent[];
-  readonly at: Point;
-  readonly segments: readonly BehaviourSegment[];
-  readonly state: BehaviourState;
-}
+import { targetVisible } from "./perception.ts";
 
 function enterState(
   perception: BehaviourPerception,
@@ -236,6 +135,7 @@ function enterState(
     pendingEntry: true,
     stateKey: key,
   };
+  delete (next as { flightPace?: -1 | 1 }).flightPace;
   delete (next as { flightTarget?: Point }).flightTarget;
   delete (next as { intent?: PursuitIntentState }).intent;
   if ((node.motion.kind === "move" || node.motion.kind === "hop") && node.motion.distance) {
@@ -249,10 +149,7 @@ function enterState(
   ) {
     delete (next as { flightSelection?: FlightSelectionState }).flightSelection;
   }
-  if (
-    !(node.motion.kind === "fly" && node.motion.to === "support") &&
-    !(node.motion.kind === "wait" && node.motion.support === "required")
-  ) {
+  if (!needsSupport(node.motion)) {
     delete (next as { landing?: FlyLandingState }).landing;
   }
   if (leavingPursuit || (state.stateKey !== key && next.traversal?.preparation)) {
@@ -409,6 +306,14 @@ function feetHeightDelta(object: ObjectLayout, at: Point, target: Rect): number 
   return at.y + object.height - (target.y + target.height);
 }
 
+// The distance between the body's centre and a rect's.
+function centreDistance(object: ObjectLayout, at: Point, rect: Rect): number {
+  return Math.hypot(
+    rect.x + rect.width / 2 - at.x - object.width / 2,
+    rect.y + rect.height / 2 - at.y - object.height / 2,
+  );
+}
+
 function matches(
   perception: BehaviourPerception,
   object: ObjectLayout,
@@ -484,7 +389,13 @@ function matches(
   }
   if (condition.kind === "arrived") {
     const motion = nodeOf(object, state.stateKey).motion;
-    if (motion.kind === "pursue" && motion.mode === "fly" && motion.overhead) {
+    if (needsSupport(motion)) {
+      return supportContact(object, world, at);
+    }
+    if (!arrivesByPosition(motion)) {
+      return false;
+    }
+    if (motion.kind === "pursue") {
       if (state.flightApproachDirection === undefined) {
         return false;
       }
@@ -505,12 +416,6 @@ function matches(
         Math.hypot(at.x - target.x, at.y - target.y) <= condition.tolerance
       );
     }
-    if (motion.kind !== "fly") {
-      return false;
-    }
-    if (motion.to === "support") {
-      return supportContact(object, world, at);
-    }
     if (motion.to === "target-x" && alignmentBlocked(perception, object, at, state)) {
       return false;
     }
@@ -527,7 +432,7 @@ function matches(
     // After an escape, a ground boss's track can outrun its support; the edge or wall that
     // stops it bounds the track there.
     return (
-      at[axis] === end ||
+      (at[axis] - end) * heading >= 0 ||
       at[axis] === travelLimit(motion, state, heading) ||
       (state.pursuit?.phase === "escaped" &&
         axis === "x" &&
@@ -543,7 +448,7 @@ function matches(
     const heading = travelHeading(nodeOf(object, state.stateKey).motion, state);
     const end = trackEndpoint(object, heading, state);
     return (
-      at[axis] !== end &&
+      (at[axis] - end) * heading < 0 &&
       Math.abs(trackReach(object, world, at, state, heading, end) - at[axis]) <= EDGE
     );
   }
@@ -608,14 +513,12 @@ function matches(
         condition.tolerance
     );
   }
-  const hers = birdBox(tuning, bird);
-  return (
-    condition.kind === "nearby" &&
-    Math.hypot(
-      hers.x + hers.width / 2 - at.x - object.width / 2,
-      hers.y + hers.height / 2 - at.y - object.height / 2,
-    ) <= condition.range
-  );
+  if (condition.kind !== "nearby") {
+    // Every other kind returned above; a new kind without a branch fails this assignment.
+    const unhandled: { readonly kind: "lost-target" | "reachable" } = condition;
+    throw new Error(`Unhandled behaviour condition ${unhandled.kind}`);
+  }
+  return centreDistance(object, at, birdBox(tuning, bird)) <= condition.range;
 }
 
 // Whether the gate admitted a transition. A refused scored attack or transition into a tell is
@@ -672,323 +575,6 @@ function hopY(object: ObjectLayout, world: BehaviourWorld, at: Point, desired: n
     }
   }
   return to;
-}
-
-function pursuitReachable(
-  perception: BehaviourPerception,
-  object: ObjectLayout,
-  at: Point,
-  state: BehaviourState,
-): boolean | undefined {
-  const { target: bird, tuning, world } = perception;
-  const kinds = pursuitKinds(object.behaviour!);
-  if (kinds.groundTraversal) {
-    if (state.traversal?.status === "found" && !state.traversal.physical.grounded) {
-      return true;
-    }
-    const connected = targetReachable(
-      tuning,
-      object,
-      world,
-      at,
-      { ...at, height: object.height, width: object.width },
-      at.y,
-      EDGE,
-      pursuitTrack(object),
-      bird,
-    );
-    if (connected) {
-      return true;
-    }
-    if (state.pursuit?.phase === "escaped") {
-      return undefined;
-    }
-    // Engaged on the map, the route pursuit chose last says whether a path reaches Chibi.
-    const entry = world.groundMap;
-    const route = state.mapPursuit?.route;
-    if (entry && mapCovers(world, object, entry, at, birdBox(tuning, bird))) {
-      return route
-        ? route.reachable
-        : mapReachable(world, object, entry, at, birdBox(tuning, bird));
-    }
-    const previous = state.traversal;
-    const hers = birdBox(tuning, bird);
-    const sameTarget =
-      previous &&
-      hers.x + hers.width / 2 >= previous.target.x &&
-      hers.x + hers.width / 2 <= previous.target.x + previous.target.width &&
-      Math.abs(hers.y + hers.height - previous.target.y - previous.target.height) <= 2 * EDGE;
-    return sameTarget && previous.status === "unreachable"
-      ? false
-      : sameTarget && previous.status === "found"
-        ? true
-        : undefined;
-  }
-  if (kinds.flight) {
-    const current = nodeOf(object, state.stateKey).motion;
-    const overhead =
-      current.kind === "pursue" && current.mode === "fly" && current.overhead
-        ? current
-        : kinds.overhead;
-    if (overhead?.kind === "pursue" && overhead.mode === "fly" && overhead.overhead) {
-      if (!world.traversalFrame) {
-        return undefined;
-      }
-      const direction =
-        state.flightApproachDirection ?? (bird.vx === 0 ? bird.facing : bird.vx < 0 ? -1 : 1);
-      const target = overheadFlightGoal(tuning, overhead.overhead, direction, bird, object);
-      return overheadFlightRoute(world, object, at, target) !== undefined;
-    }
-    return (
-      flightContactApproach(
-        world,
-        object,
-        at,
-        contactBox(object, at, state.facing, state.axis),
-        birdBox(tuning, bird),
-      ) !== undefined
-    );
-  }
-  return targetReachable(
-    tuning,
-    object,
-    world,
-    at,
-    contactBox(object, at, state.facing, "x"),
-    state.hop?.groundY ?? state.anchor?.y ?? at.y,
-    EDGE,
-    pursuitTrack(object),
-    bird,
-  );
-}
-
-function observePursuit(
-  perception: BehaviourPerception,
-  reachable: boolean | undefined,
-  evaluated: boolean,
-  before: BehaviourState,
-  at: Point,
-  after: BehaviourState,
-): void {
-  const observation = perception.world.observation;
-  if (!observation) {
-    return;
-  }
-  observation.observer.record({
-    at,
-    from: before.stateKey,
-    grace: after.pursuit
-      ? {
-          status: "captured",
-          value: {
-            reachable: !evaluated
-              ? { status: "not_evaluated" }
-              : reachable === undefined
-                ? { status: "unknown" }
-                : { status: "captured", value: reachable },
-            unreachableSeconds: after.pursuit.unreachableSeconds,
-          },
-        }
-      : { status: "not_evaluated" },
-    kind: "pursuit",
-    ...(observation.metadata && { metadata: observation.metadata }),
-    scorer: after.scorer
-      ? {
-          status: "captured",
-          value: {
-            chaseSeconds: after.scorer.chaseSeconds,
-            heldSeconds: after.scorer.heldSeconds,
-            ...(after.scorer.move !== undefined && { move: after.scorer.move }),
-            pressureSeconds: after.scorer.pressureSeconds,
-            ...(after.scorer.sinceAttackSeconds !== undefined && {
-              sinceAttackSeconds: after.scorer.sinceAttackSeconds,
-            }),
-            ...(after.scorer.sincePauseSeconds !== undefined && {
-              sincePauseSeconds: after.scorer.sincePauseSeconds,
-            }),
-            specialDueSeconds: after.scorer.specialDueSeconds,
-            threatSeconds: after.scorer.threatSeconds,
-          },
-        }
-      : { status: "not_evaluated" },
-    target: after.intent
-      ? { status: "captured", value: after.intent.target }
-      : { status: "not_evaluated" },
-    to: after.stateKey,
-    traversal: after.traversal
-      ? {
-          status: "captured",
-          value: {
-            preparing: after.traversal.preparation !== undefined,
-            status: after.traversal.status,
-            target: after.traversal.target,
-          },
-        }
-      : { status: "not_evaluated" },
-  });
-}
-
-function updatePursuit(
-  perception: BehaviourPerception,
-  object: ObjectLayout,
-  seconds: number,
-  at: Point,
-  state: BehaviourState,
-): { readonly reachable: boolean | undefined; readonly state: BehaviourState } {
-  const { target: bird, tuning, world } = perception;
-  let currentState = state;
-  const config = object.behaviour!.pursuit;
-  if (!config) {
-    observePursuit(perception, undefined, false, state, at, currentState);
-    return { reachable: undefined, state: currentState };
-  }
-  const inside =
-    Math.abs(bird.x + tuning.width / 2 - object.origin.x - object.width / 2) <= config.distance;
-  const outsideEscape =
-    config.escapeDistance === undefined
-      ? !inside
-      : Math.hypot(
-          bird.x + tuning.width / 2 - at.x - object.width / 2,
-          bird.y + tuning.height / 2 - at.y - object.height / 2,
-        ) > config.escapeDistance;
-  const timedOut = (unreachableSeconds: number) =>
-    config.unreachableGraceSeconds !== null && unreachableSeconds >= config.unreachableGraceSeconds;
-  let reachable = pursuitReachable(perception, object, at, currentState);
-  let reachableEvaluated = true;
-  const ended = currentState.pursuit;
-  // An ended chase counts toward its rearm cooldown, during which awareness never engages.
-  const prior =
-    ended?.phase === "escaped"
-      ? { ...ended, endedSeconds: (ended.endedSeconds ?? 0) + seconds }
-      : ended;
-  if (prior && prior !== ended) {
-    currentState = { ...currentState, pursuit: prior };
-  }
-  const cooled =
-    prior?.phase !== "escaped" || prior.endedSeconds! >= (config.rearmSeconds ?? 0) - EDGE;
-  const observer = { ...at, height: object.height, width: object.width };
-  const target = birdBox(tuning, bird);
-  const aware =
-    targetInSameChunk(world, observer, target) || targetInCurrentView(world, observer, target);
-  const entry = pursuitKinds(object.behaviour!).groundTraversal ? world.groundMap : undefined;
-  if (
-    prior?.phase === "escaped" &&
-    prior.settled &&
-    cooled &&
-    inside &&
-    reachable !== true &&
-    entry
-  ) {
-    // The map path that pursuit would follow is the rearm verdict.
-    reachableEvaluated = aware;
-    reachable = aware ? mapReachable(world, object, entry, at, target) : undefined;
-  } else if (
-    prior?.phase === "escaped" &&
-    prior.settled &&
-    cooled &&
-    inside &&
-    reachable !== true
-  ) {
-    const motion = pursuitKinds(object.behaviour!).groundTraversalMotion;
-    if (motion?.kind === "pursue" && motion.mode === "ground") {
-      reachableEvaluated = aware;
-      const probed = probeRearm(
-        world,
-        seconds,
-        object,
-        motion,
-        currentState.anchor ?? at,
-        currentState.stateKey,
-        aware,
-        currentState.rearm,
-        at,
-        birdBox(tuning, bird),
-      );
-      currentState = {
-        ...currentState,
-        rearm: probed.rearm,
-        ...(probed.reachable === true &&
-          probed.rearm.goal && {
-            traversal: {
-              geometry: probed.rearm.geometry,
-              inputs: probed.rearm.inputs,
-              physical: { ...at, fallFromY: at.y + object.height, grounded: true, vy: 0 },
-              searchedAt: at,
-              status: "found" as const,
-              target: probed.rearm.goal,
-            },
-          }),
-      };
-      reachable = probed.reachable;
-    }
-  }
-  const canAcquire =
-    !prior || (prior.phase === "escaped" && prior.settled && cooled && inside && reachable);
-  if (canAcquire && aware) {
-    const unreachableSeconds = reachable === false ? seconds : 0;
-    const engagements = (prior?.engagements ?? 0) + 1;
-    const acquired: BehaviourState = {
-      ...currentState,
-      pursuit: {
-        engagedSeconds: 0,
-        engagements,
-        ...(config.relief && {
-          giveUpSeconds: giveUpDraw(world, config.relief, engagements),
-        }),
-        phase:
-          outsideEscape || (reachable === false && timedOut(unreachableSeconds))
-            ? "escaped"
-            : "engaged",
-        settled: false,
-        unreachableSeconds,
-      },
-      ...(currentState.scorer && { scorer: { ...currentState.scorer, chaseSeconds: 0 } }),
-      // A wander resumes after the chase with a fresh move.
-      ...(currentState.wander && {
-        wander: { holdSeconds: 0, moves: currentState.wander.moves },
-      }),
-    };
-    delete (acquired as { chasePause?: unknown }).chasePause;
-    observePursuit(perception, reachable, reachableEvaluated, state, at, acquired);
-    return { reachable, state: acquired };
-  }
-  if (prior?.phase !== "engaged") {
-    observePursuit(perception, reachable, reachableEvaluated, state, at, currentState);
-    return { reachable, state: currentState };
-  }
-  const unreachableSeconds =
-    reachable === true
-      ? 0
-      : reachable === false
-        ? prior.unreachableSeconds + seconds
-        : prior.unreachableSeconds;
-  const engagedSeconds = (prior.engagedSeconds ?? 0) + seconds;
-  // Giving up: no movement path for the grace, or a chase pause at or past the give-up time.
-  const gaveUp =
-    (reachable === false && timedOut(unreachableSeconds)) ||
-    prior.giveUp === true ||
-    (currentState.chasePause !== undefined &&
-      prior.giveUpSeconds !== undefined &&
-      engagedSeconds >= prior.giveUpSeconds - EDGE);
-  const escaped = outsideEscape || gaveUp;
-  const next: BehaviourState = {
-    ...currentState,
-    pursuit: {
-      ...(prior.engagements !== undefined && { engagements: prior.engagements }),
-      ...(prior.giveUpSeconds !== undefined && { giveUpSeconds: prior.giveUpSeconds }),
-      engagedSeconds,
-      phase: escaped ? "escaped" : "engaged",
-      settled: false,
-      unreachableSeconds,
-      ...(escaped && { home: true as const }),
-      ...(gaveUp && !outsideEscape && { giveUp: true as const }),
-    },
-  };
-  if (escaped) {
-    delete (next as { chasePause?: unknown }).chasePause;
-  }
-  observePursuit(perception, reachable, reachableEvaluated, state, at, next);
-  return { reachable, state: next };
 }
 
 // One advance's loop-carried state across its slices.
@@ -1048,9 +634,7 @@ function decideSlice(context: BehaviourRunContext, run: BehaviourRun): SliceOutc
     run.next = next;
   };
   let node = nodeOf(object, next.stateKey);
-  const supportMotion =
-    (node.motion.kind === "fly" && node.motion.to === "support") ||
-    (node.motion.kind === "wait" && node.motion.support === "required");
+  const supportMotion = needsSupport(node.motion);
   const support = prepareSupport(perception, object, node.motion, time, current, next);
   next = support.state;
   const supportWorld = support.world;
@@ -1333,11 +917,11 @@ function graphHold(
   const { world } = perception;
   const plan = object.behaviour!;
   const { current, time, traversalStep } = run;
+  // A support flight with no landing: a pending selection or keep-away landing.
   const selectionFallback =
     node.motion.kind === "fly" &&
     node.motion.to === "support" &&
-    node.motion.selection !== undefined &&
-    next.flightSelection?.status === "pending" &&
+    alignmentBlocked(perception, object, current, next) &&
     node.attack?.phase !== "committed" &&
     node.attack?.phase !== "completed" &&
     next.activeAttack?.phase !== "committed";
@@ -1380,8 +964,8 @@ function graphHold(
   return { graphHeld, refreshableGroundFallback, selectionFallback };
 }
 
-// The first unscored transition the attack gate admits; a pending flight selection admits only
-// its alignment-blocked fallback to a plain support flight.
+// The first unscored transition the attack gate admits; a support flight with no landing admits
+// only alignment-blocked fallbacks, to a pursuit or a plain support flight.
 function unscoredTransition(
   context: BehaviourRunContext,
   node: BehaviourNode,
@@ -1398,15 +982,15 @@ function unscoredTransition(
     ({ score, to, when }) =>
       !score &&
       (!selectionFallback ||
-        (when.length === 1 &&
-          when[0]!.kind === "alignment-blocked" &&
+        (when.some(({ kind }) => kind === "alignment-blocked") &&
           (() => {
             const fallback = nodeOf(object, to);
             return (
               fallback.attack === undefined &&
-              fallback.motion.kind === "fly" &&
-              fallback.motion.to === "support" &&
-              !fallback.motion.selection
+              (fallback.motion.kind === "pursue" ||
+                (fallback.motion.kind === "fly" &&
+                  fallback.motion.to === "support" &&
+                  !fallback.motion.selection))
             );
           })())) &&
       !(supportMotion && !supported && nodeOf(object, to).attack?.phase === "completed") &&
@@ -1676,12 +1260,12 @@ function actSlice(context: BehaviourRunContext, decision: SliceDecision, run: Be
       ? [{ kind: "escape-settle" as const, motion: node.motion }]
       : []),
     ...(fall ? [fall] : []),
-    ...(primary ? [primary] : []),
+    primary,
   ];
   for (const params of chosen) {
     const ability = abilityFor(BEHAVIOUR_ABILITIES, params);
     if (!ability) {
-      continue;
+      throw new Error(`No ability for ${params.kind}`);
     }
     const acted = ability.act(
       {
@@ -2007,5 +1591,3 @@ export function actBehaviour(
   }
   return { actions, at: run.current, segments, state: run.next, ...(escaped && { escaped }) };
 }
-
-export { contactBox } from "./behaviourTrack.ts";

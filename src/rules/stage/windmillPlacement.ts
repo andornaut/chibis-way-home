@@ -3,7 +3,7 @@ import { MODULE_RULES } from "../../data/modules/index.ts";
 import type { CircleOrbit, Instance, Rect } from "../../data/types/index.ts";
 import { orbitBounds, pathLedge } from "../bird/index.ts";
 import { physicalObjects } from "./chunk.ts";
-import { ENCOUNTER_ROLES } from "./modules.ts";
+import { besideEncounterProblems } from "./modules.ts";
 import type { Catalogue } from "./tiles.ts";
 
 // The tiles a path ledge's tether sweeps over a turn: from its pivot to the ledge's top centre,
@@ -20,9 +20,9 @@ function tetherSweep(
 
 // Why a chunk or module's windmill sails break the placement rules, if they do: a chunk holding a
 // sail (a ledge circling a static host) has no encounter, no encounter-role object and no
-// pursuing boss; and no sail's swept bounds or tether comes within the seam footing (4 cols) of a
+// pursuing boss; and no sail's swept bounds or tether comes within CHUNK_RULES.footing cols of a
 // module edge (every MODULE_RULES.cols from its left edge to its right), so it stays clear of each
-// seam's footing and the 6 rows of headroom above it.
+// seam's footing and the headroom above it.
 export function windmillPlacementProblems(
   catalogue: Catalogue,
   chunk: {
@@ -49,14 +49,7 @@ export function windmillPlacementProblems(
   if (chunk.encounters !== 0) {
     problems.push(`windmill with ${chunk.encounters} encounters`);
   }
-  for (const instance of chunk.objects) {
-    const behaviour = instance.behaviour ?? catalogue.characters[instance.character]?.behaviour;
-    if (instance.role !== undefined && ENCOUNTER_ROLES.has(instance.role)) {
-      problems.push(`windmill beside ${instance.role} ${instance.character}`);
-    } else if (behaviour?.pursuit) {
-      problems.push(`windmill beside pursuing ${instance.character}`);
-    }
-  }
+  problems.push(...besideEncounterProblems("windmill", catalogue.characters, chunk.objects));
   for (const { instance, object } of sails) {
     const orbit = object.orbit as CircleOrbit<number>;
     const host = objects[orbit.host]!;
@@ -70,7 +63,7 @@ export function windmillPlacementProblems(
   return problems;
 }
 
-// Why named footprints of instance come within the seam footing (4 cols) of a module edge (every
+// Why named footprints of instance come within CHUNK_RULES.footing cols of a module edge (every
 // MODULE_RULES.cols from a chunk's left edge to its right, cols wide), if they do.
 export function moduleEdgeProblems(
   cols: number,

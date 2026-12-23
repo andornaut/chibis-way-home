@@ -20,7 +20,7 @@ export type ProjectileObservation =
   | { readonly kind: "known"; readonly projectiles: readonly ObservedProjectile[] }
   | { readonly kind: "unknown"; readonly problem: string };
 
-export type ProjectileGravityModel =
+type ProjectileGravityModel =
   | { readonly gravity: number; readonly kind: "known" }
   | { readonly kind: "unknown"; readonly problem: string };
 

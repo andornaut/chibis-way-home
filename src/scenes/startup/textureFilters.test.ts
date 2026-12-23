@@ -12,11 +12,11 @@ import { filterLoadedArt, MANIFEST_FILTERS, textureFilters } from "./textureFilt
 describe("texture filters", () => {
   // A texture list art adds to the manifest needs a filter before it loads.
   it("classify every texture list in art's manifest", () => {
-    const lists = Object.keys(manifest).filter((list) => list !== "data" && list !== "fonts");
+    const lists = Object.keys(manifest).filter((list) => list !== "data");
     expect(lists.sort()).toEqual(Object.keys(MANIFEST_FILTERS).sort());
   });
 
-  it("sample runtime textures nearest and leave preview bitmap fonts outside the runtime graph", () => {
+  it("sample runtime textures nearest", () => {
     const pages = [{ height: 1, url: "atlas-0.webp", width: 1 }];
     const filters = textureFilters(manifest, { pages });
     const keys = Object.keys(MANIFEST_FILTERS).flatMap((list) =>
@@ -24,7 +24,6 @@ describe("texture filters", () => {
     );
     expect([...filters.keys()].sort()).toEqual([...keys, atlasPageKey(0)].sort());
     expect([...filters.values()].every((filter) => filter === "nearest")).toBe(true);
-    expect(manifest.fonts.some(({ key }) => filters.has(key))).toBe(false);
   });
 
   it("skips verified nearest art and repairs a shared atlas source with stale GL filtering", () => {
@@ -50,7 +49,6 @@ describe("texture filters", () => {
     };
     const art = {
       backdrops: [],
-      fonts: [{ fnt: "body.fnt", key: "font-body", png: "body.png" }],
       images: [
         { key: "missing", png: "missing.png" },
         { key: "cover", png: "cover.png" },

@@ -4,9 +4,9 @@ import type { TraversalSafety } from "@andornaut/game-kit/runtime/terrain/traver
 import type { Ability, AbilityResult, AbilityTable } from "../../ai/index.ts";
 import { EDGE } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point } from "../../data/types/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import { alignmentBlocked, flightDestination } from "./behaviourFlight.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
+import { pursuitKinds } from "./behaviourProfile.ts";
 import {
   AIR_CHASE,
   ESCAPE_SETTLE,
@@ -14,8 +14,9 @@ import {
   OVERHEAD_SWOOP,
 } from "./behaviourPursuitAbilities.ts";
 import { type BehaviourWorld, flightAxis } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { groundBoss, nodeOf, trackReach, travelHeading, travelLimit } from "./behaviourTrack.ts";
-import { type advanceTraversal, supportFall } from "./behaviourTraversal.ts";
+import { supportFall, type TraversalAdvance } from "./behaviourTraversal.ts";
 import { carryLandingSupport } from "./flyLanding.ts";
 
 type Motion<Kind extends BehaviourMotion["kind"]> = Extract<
@@ -50,9 +51,7 @@ export type BehaviourAbilityParams =
   | { readonly kind: "track-travel"; readonly motion: Motion<"hop" | "move"> }
   | { readonly kind: "wait"; readonly motion: Motion<"wait"> };
 
-export function behaviourAbilityParams(
-  motion: BehaviourMotion,
-): BehaviourAbilityParams | undefined {
+export function behaviourAbilityParams(motion: BehaviourMotion): BehaviourAbilityParams {
   switch (motion.kind) {
     case "hop":
     case "move":
@@ -70,7 +69,9 @@ export function behaviourAbilityParams(
     case "wait":
       return { kind: "wait", motion };
     default:
-      return undefined;
+      throw new Error(
+        `No ability for a ${(motion satisfies never as BehaviourMotion).kind} motion`,
+      );
   }
 }
 
@@ -90,23 +91,6 @@ export function groundFallParams(
     groundBoss(object)
     ? { kind: "ground-fall", motion }
     : undefined;
-}
-
-const groundPhysics = new WeakMap<ObjectLayout, Extract<Motion<"pursue">, { mode: "ground" }>>();
-
-function groundPhysicsOf(object: ObjectLayout) {
-  let motion = groundPhysics.get(object);
-  if (!motion) {
-    const found = Object.values(object.behaviour!.states).find(
-      ({ motion }) => motion.kind === "pursue" && motion.mode === "ground" && motion.traversal,
-    )?.motion;
-    if (found?.kind !== "pursue" || found.mode !== "ground") {
-      return undefined;
-    }
-    motion = found;
-    groundPhysics.set(object, motion);
-  }
-  return motion;
 }
 
 export interface BehaviourAbilityContext {
@@ -134,8 +118,6 @@ export interface BehaviourAbilityContext {
   // This step's traversal advance, planned once at its first slice.
   readonly traversal: TraversalAdvance | undefined;
 }
-
-export type TraversalAdvance = ReturnType<typeof advanceTraversal>;
 
 export interface BehaviourActor {
   readonly at: Point;
@@ -191,7 +173,7 @@ function flyToward(
 // Gravity on a ground boss whose support has gone, before its committed motion acts.
 const GROUND_FALL: BehaviourAbility<"ground-fall"> = {
   act: ({ object, perception, slice, time }, _, actor) => {
-    const physics = groundPhysicsOf(object);
+    const physics = pursuitKinds(object.behaviour!).groundTraversalMotion;
     const { world } = perception;
     const fall =
       physics &&

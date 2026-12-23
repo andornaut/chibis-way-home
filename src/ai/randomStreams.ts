@@ -7,8 +7,3 @@ export type RandomStreams = (key: string) => Random;
 export function namedStreams(seed: number, namespace: string): RandomStreams {
   return (key) => randomStream(seed, `${namespace}:${key}`);
 }
-
-// Streams under a sub-namespace, independent of every other scope of the same parent.
-export function scopedStreams(scope: string, streams: RandomStreams): RandomStreams {
-  return (key) => streams(`${scope}:${key}`);
-}

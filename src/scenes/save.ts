@@ -11,9 +11,9 @@ import {
   type ZoneState,
   zoneStepRecord,
 } from "../rules/zone/index.ts";
-import { createPageSave, type PageSave, type SaveAge } from "../save/index.ts";
+import { createPageSave, type PageSave, type StorageState } from "../save/index.ts";
 
-export type { Progress };
+export type { Progress, StorageState };
 
 /**
  * The scenes' save operations over one page save: its own, and those that read a zone step for
@@ -25,9 +25,6 @@ export function createSave(page: PageSave) {
     // Whether the map opens every zone and stage (Unlock all zones).
     mapFullyOpen(): boolean {
       return page.savedProgress().allZonesUnlocked;
-    },
-    probeSaveAge(): Promise<SaveAge | "unavailable"> {
-      return page.probeSaveAge();
     },
     recordActiveStageStep(
       stage: string,
@@ -58,9 +55,6 @@ export function createSave(page: PageSave) {
         escaped: escaped.map((index) => objects[index]!.character),
         skillUsed,
       });
-    },
-    resetSaveAvailable(): Promise<boolean> {
-      return page.resetSaveAvailable();
     },
     // Update now's save: the statistics flushed and every pending progress write settled.
     settleSaves(): Promise<void> {
@@ -99,7 +93,6 @@ export const {
   beginStageRun,
   beginZoneVisit,
   clearProgress,
-  clearStageTime,
   commitStageGift,
   completeRunLinkStage,
   completeStageRun,
@@ -116,8 +109,6 @@ export const {
   recordRoomTime,
   recordStageChunks,
   recordStepAchievements,
-  resetSave,
-  resetSaveAvailable,
   resetWholeRunStats,
   retryStageRun,
   saveCompleted,
@@ -126,7 +117,6 @@ export const {
   saveZoneIntro,
   savedMap,
   savedProgress,
-  savedRecentMiddleChunks,
   savedSkills,
   seenZoneIntros,
   selectActiveSkill,
@@ -135,6 +125,7 @@ export const {
   triggerZoneTips,
   unlockAllPowerUps,
   unlockAllZones,
+  watchStorageState,
   wholeRunStats,
   zoneVisitStats,
 } = save;

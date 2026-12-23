@@ -11,8 +11,8 @@ import type { MapAction } from "../input/mapInput.ts";
 import { MAP_PAGE_FRAME, MAP_SCREEN, TEXT_ROLE_STYLES, UI_FONT_FACE } from "../layout/index.ts";
 import { measuredActions } from "./actions.ts";
 import type { TextInk, TextInkMeasure } from "./canvasInk.ts";
-import { textButton } from "./card.ts";
 import { rendered, watchLayout } from "./refit.ts";
+import { textButton } from "./textButton.ts";
 
 export type DestinationLook = "current" | "locked" | "normal" | "unbuilt" | "visited";
 

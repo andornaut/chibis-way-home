@@ -11,6 +11,11 @@ export function rendered(element: Element): boolean {
   return element.isConnected && element.getBoundingClientRect().width > 0;
 }
 
+// Reports a layout whose parts do not fit, naming it by its element's id or class.
+export function warnLayoutMiss(element: Element, error: RangeError): void {
+  console.warn(`UI layout ${element.id || element.className} does not fit`, error);
+}
+
 // Runs layout now and on each of the kit's refits of element until the returned removal. A
 // refit whose parts do not fit keeps the last placement.
 export function watchLayout(layout: () => unknown, element: HTMLElement): () => void {
@@ -22,7 +27,7 @@ export function watchLayout(layout: () => unknown, element: HTMLElement): () => 
       if (!(error instanceof RangeError)) {
         throw error;
       }
-      console.warn("A UI layout does not fit", error);
+      warnLayoutMiss(element, error);
     }
   }, element);
 }

@@ -36,7 +36,7 @@ export function setTextButtonRole(primary: boolean, button: HTMLButtonElement): 
   );
 }
 
-// Native rounded borders remain the skin's geometry, including its existing padding compensation:
+// Native rounded borders remain the skin's geometry, including its padding compensation:
 // the frame takes each face's computed border widths, and skips a face whose widths are unreadable.
 export function refreshTextButtonFrames(root: HTMLElement): void {
   for (const button of root.querySelectorAll<HTMLButtonElement>(".ui-text-button")) {

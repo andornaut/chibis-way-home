@@ -289,9 +289,6 @@ export class MapScene extends Scene implements StageSelectOpener {
 
   private addDom(): void {
     const layer = sceneDomUi(this);
-    if (layer === undefined) {
-      return;
-    }
     const input = modalInput(this);
     input.ready(false);
     const generation = this.generation;

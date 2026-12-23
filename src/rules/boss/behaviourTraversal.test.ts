@@ -24,18 +24,22 @@ import { zonePlanOf } from "../stage/assemble.ts";
 import { objectLayout, zoneLayout } from "../stage/tiles.ts";
 import { CHUNK_LIBRARY } from "../stage/zonePlans.ts";
 import { activateBehaviour, preparedZone, startZone, stepZone } from "../zone/zone.ts";
-import { type BehaviourState, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import type { BehaviourPlatformFrame, BehaviourWorld } from "./behaviourReach.ts";
+import { probeRearm } from "./behaviourRearm.ts";
 import { moveIntent, openingScorerState } from "./behaviourScorer.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import {
   advanceTraversal,
   type BehaviourTraversalState,
+  traversalContext,
+} from "./behaviourTraversal.ts";
+import {
   preferredAscentInputs,
   preferredDescentInputs,
-  probeRearm,
-  traversalContext,
   traversalGoal,
-} from "./behaviourTraversal.ts";
+} from "./behaviourTraversalGoals.ts";
 import { supportContact } from "./flyLanding.ts";
 
 vi.mock("@andornaut/game-kit/runtime/terrain/traversal", async (original) => {

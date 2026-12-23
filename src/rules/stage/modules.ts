@@ -1,5 +1,7 @@
 import type {
+  BehaviourPlan,
   CertifiedPool,
+  Character,
   ChunkModule,
   ChunkPlan,
   ChunkSeam,
@@ -20,6 +22,29 @@ import type { Catalogue } from "./tiles.ts";
 
 // The roles whose objects are encounters; a module's encounters count them.
 export const ENCOUNTER_ROLES: ReadonlySet<string> = new Set(["antagonist", "antagonist-intro"]);
+
+// An instance's behaviour: its own, else its character's.
+export const behaviourOf = (
+  characters: Readonly<Record<string, Character>>,
+  instance: Instance,
+): BehaviourPlan | undefined => instance.behaviour ?? characters[instance.character]?.behaviour;
+
+// Why `what` may not share a chunk or module with instances, if it may not: one is an
+// encounter-role object or a pursuing boss.
+export function besideEncounterProblems(
+  what: string,
+  characters: Readonly<Record<string, Character>>,
+  instances: readonly Instance[],
+): string[] {
+  return instances.flatMap((instance) =>
+    instance.role !== undefined && ENCOUNTER_ROLES.has(instance.role)
+      ? [`${what} beside ${instance.role} ${instance.character}`]
+      : behaviourOf(characters, instance)?.pursuit
+        ? [`${what} beside pursuing ${instance.character}`]
+        : [],
+  );
+}
+
 const MODULE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // The zone-independent id of a pair, keying grade overrides.

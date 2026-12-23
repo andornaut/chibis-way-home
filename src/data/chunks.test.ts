@@ -7,11 +7,12 @@ import { type ArtManifest, BIRD_FRAME } from "../assets/index.ts";
 import { STEP_SECONDS } from "../core/index.ts";
 import { lookTiles } from "../presentation/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
+import { standsOn } from "../rules/bird/platformBird.ts";
 import { ASSEMBLED_AREA, themesOf, zonePlanOf } from "../rules/stage/assemble.ts";
 import { chunkProblems, recipeProblems } from "../rules/stage/chunk.ts";
 import { bindElement } from "../rules/stage/elementBinding.ts";
 import { resolveNames, zoneLayout } from "../rules/stage/tiles.ts";
-import { preparedZone, standsOn, startZone, stepZone } from "../rules/zone/zone.ts";
+import { preparedZone, startZone, stepZone } from "../rules/zone/zone.ts";
 import type { Tileset } from "../stage/index.ts";
 import { ALL_CHUNKS, ALL_RECIPES, ALL_THEMES, FIXTURE_LIBRARY } from "../testing/chunks.ts";
 import { assembleZone } from "../testing/stageAssembly.ts";
@@ -284,7 +285,7 @@ describe.each(ALL_RECIPES)("recipe %s", (key, library, recipe) => {
 
   it("starts and finishes on its chunks, joined where their seams meet, never one twice in a row", () => {
     const layout = plan();
-    const areas = (layout.areaOrder ?? Object.keys(layout.areas)).map((id) => layout.areas[id]!);
+    const areas = Object.values(layout.areas);
     const ids = areas.flatMap((area) => (area.chunks ?? []).map(({ chunk }) => chunk));
     expect([ids[0], ids.at(-1)]).toEqual([recipe.start, recipe.finish]);
     for (const area of areas) {
@@ -311,30 +312,6 @@ describe.each(ALL_RECIPES)("recipe %s", (key, library, recipe) => {
       );
       expect(encounters).toHaveLength(recipe.encounters);
     }
-    if ("sections" in recipe) {
-      expect(plan().areaOrder).toEqual(recipe.sections.map(({ id }) => id));
-      const counts = new Map<string, number>();
-      recipe.sections.forEach((section, index) => {
-        const area = plan().areas[section.id];
-        const placed = area?.chunks ?? [];
-        expect(area?.cols).toBeGreaterThanOrEqual(section.length.min);
-        expect(area?.cols).toBeLessThanOrEqual(section.length.max);
-        const capStart = index === 0 ? 1 : 0;
-        const capEnd = index === recipe.sections.length - 1 ? 1 : 0;
-        const middle = placed.slice(capStart, placed.length - capEnd);
-        expect(middle.length).toBeGreaterThanOrEqual(1);
-        for (const { chunk } of middle) {
-          counts.set(chunk, (counts.get(chunk) ?? 0) + 1);
-          expect(section.chunks).toContain(chunk);
-          expect(chunkAt(chunk).difficulty).toBeGreaterThanOrEqual(section.difficulty.min);
-          expect(chunkAt(chunk).difficulty).toBeLessThanOrEqual(section.difficulty.max);
-        }
-      });
-      expect(
-        [...counts].filter(([id, count]) => count > (chunkAt(id).maxPerZone ?? count)),
-      ).toEqual([]);
-      return;
-    }
     const area = plan().areas[ASSEMBLED_AREA];
     const placed = area?.chunks ?? [];
     const total = area?.cols ?? 0;
@@ -354,24 +331,18 @@ describe.each(ALL_RECIPES)("recipe %s", (key, library, recipe) => {
   });
 
   it("asks for doors only to rooms that exist", () => {
-    const sections = "sections" in recipe ? recipe.sections : [recipe];
-    expect(sections.flatMap(({ doors }) => doors).filter(({ room }) => !(room in ROOMS))).toEqual(
-      [],
-    );
+    expect(recipe.doors.filter(({ room }) => !(room in ROOMS))).toEqual([]);
   });
 
   it("places every event and door it asks for in a slot of that kind", () => {
-    const sections = "sections" in recipe ? recipe.sections : [{ ...recipe, id: ASSEMBLED_AREA }];
-    for (const section of sections) {
-      const wanted = [
-        ...section.events.flatMap(({ count, id }) => Array<string>(count).fill(`event ${id}`)),
-        ...section.doors.flatMap(({ count, room }) => Array<string>(count).fill(`door ${room}`)),
-      ].sort();
-      const placed = (plan().areas[section.id]?.slots ?? []).flatMap(({ fill, kind }) =>
-        fill === undefined ? [] : [`${kind} ${fill}`],
-      );
-      expect(placed.sort()).toEqual(wanted);
-    }
+    const wanted = [
+      ...recipe.events.flatMap(({ count, id }) => Array<string>(count).fill(`event ${id}`)),
+      ...recipe.doors.flatMap(({ count, room }) => Array<string>(count).fill(`door ${room}`)),
+    ].sort();
+    const placed = (plan().areas[ASSEMBLED_AREA]?.slots ?? []).flatMap(({ fill, kind }) =>
+      fill === undefined ? [] : [`${kind} ${fill}`],
+    );
+    expect(placed.sort()).toEqual(wanted);
   });
 });
 

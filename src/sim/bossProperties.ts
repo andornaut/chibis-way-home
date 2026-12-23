@@ -29,6 +29,7 @@ import { TILE } from "../data/screen.ts";
 import type { BehaviourPlan, Rect, ZoneLayout } from "../data/types/index.ts";
 import { contactBox } from "../rules/boss/index.ts";
 import { BOSSES, type BossTick } from "./bossSimulator.ts";
+import { flies, keepsFooting } from "./planMotion.ts";
 
 // Boss rules from gameplay/design.md as checks over a boss trace. Thresholds are read from the
 // zone's resolved behaviour data, or are the design's own bounds where data has none.
@@ -265,11 +266,6 @@ function fastestSpeed(plan: BehaviourPlan): number {
     ]),
   );
 }
-
-const flies = (plan: BehaviourPlan) =>
-  Object.values(plan.states).some(
-    ({ motion }) => motion.kind === "fly" || (motion.kind === "pursue" && motion.mode === "fly"),
-  );
 
 // Each tell id a plan can start.
 export function tellAttacks(plan: BehaviourPlan): ReadonlySet<string> {
@@ -916,7 +912,7 @@ export function bossProperties(layout: ZoneLayout): Property<BossTick>[] {
     }),
     // A ground boss off support is in a jump or fall, so its height changes every step.
     everyTick("ground-footing", RULES.traversal, (_, agent, previous) =>
-      !flies(plan(agent)) &&
+      keepsFooting(plan(agent), agent.state) &&
       !agent.footing &&
       previous !== undefined &&
       !previous.footing &&

@@ -19,6 +19,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/ui/dom/button";
 import { createCloseButton } from "@andornaut/game-kit/runtime/web/ui/dom/closeButton";
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
+import { FOCUSABLE_SELECTOR } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import {
   createFormRow,
   type FormRowOptions,
@@ -329,7 +330,7 @@ export function foregroundTargets(root: HTMLElement): readonly HTMLElement[] {
       );
     }
   }
-  return [...root.querySelectorAll<HTMLElement>("button,a[href],input,select,textarea,[tabindex]")];
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
 }
 
 // A page's declared default action: the control its keyboard focus starts on, wherever it sits in

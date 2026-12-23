@@ -14,9 +14,10 @@ import {
   type TouchSetting,
 } from "../settings/touchControls.ts";
 import { createActionIcon } from "./actionHelp.ts";
-import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
+import { elementsOf } from "./element.ts";
 import { createSwitchRow, watchSwitchRows } from "./switchRows.ts";
+import { textButton } from "./textButton.ts";
 
 // The settings card in the HTML UI (cardFrame.ts, settings.css): its title, two columns of switch
 // rows on the kit's form rows, the touch settings left and the display settings right, the
@@ -130,11 +131,7 @@ export function createSettingsCard(
     readonly switches: readonly SettingsSwitch[];
   },
 ): SettingsCardView {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const sprite = () => {
     const icon = element("img", "settings-icon");
     icon.alt = "";

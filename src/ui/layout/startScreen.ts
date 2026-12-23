@@ -1,4 +1,4 @@
-import { START_SCREEN, TEXT_BUTTON } from "../../data/layout.ts";
+import { CARD_CONTENT, START_SCREEN, TEXT_BUTTON, THEME_TEXT } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import type { Rect, Size } from "../../data/types/index.ts";
 import { PAUSE_DISC } from "./controlChrome.ts";
@@ -11,6 +11,10 @@ import { TOP_BAR_CENTRE_Y } from "./topBar.ts";
 const NAV_HEIGHT = START_SCREEN.navHeight;
 const LOGO_TOP_GAP = START_SCREEN.logoTopGap;
 const LOGO_ACTION_GAP = START_SCREEN.logoActionGap;
+// The status line: its gap below the action row's faces and the body lines it holds, which end
+// inside the view.
+const NOTICE_GAP = 2;
+const NOTICE_LINES = 2;
 
 export interface IconButtonLayout {
   readonly art: Rect;
@@ -23,6 +27,9 @@ export interface StartScreenLayout {
   readonly exit?: IconButtonLayout;
   readonly logo: Rect;
   readonly nav: Rect;
+  // The status line's box below the action row, the card padding in from each side. It is clear
+  // of the buttons and of the notice panel across the view's top (DIALOGUE_SCREEN.box).
+  readonly notice: Rect;
   readonly saved: boolean;
 }
 
@@ -67,6 +74,12 @@ export function startScreenLayout(
       y: logoY,
     },
     nav: { height: NAV_HEIGHT, width: SCREEN.width, x: 0, y: 0 },
+    notice: {
+      height: NOTICE_LINES * THEME_TEXT.body.lineHeight,
+      width: SCREEN.width - 2 * CARD_CONTENT.padding,
+      x: CARD_CONTENT.padding,
+      y: actionY + TEXT_BUTTON.height + NOTICE_GAP,
+    },
     saved,
   };
 }

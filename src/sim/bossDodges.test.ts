@@ -25,6 +25,18 @@ describe.each(FORKS.map(({ forks, name }) => [name, forks] as const))(
   },
 );
 
+const TOLD = new Set(
+  FORKS.flatMap(({ forks }) => forks.map(({ attack, kind }) => `${kind} ${attack}`)),
+);
+
+it("tells every attack that names a dodge in some scenario", () => {
+  const named = Object.entries(BOSS_FAIRNESS).flatMap(([kind, { dodges }]) =>
+    Object.keys(dodges).map((attack) => `${kind} ${attack}`),
+  );
+  expect(named.length).toBeGreaterThan(0);
+  expect([...TOLD].sort()).toEqual(named.sort());
+});
+
 it("witnesses every named dodge of a told attack surviving", () => {
   const survived = new Set(
     FORKS.flatMap(({ forks }) =>
@@ -35,10 +47,8 @@ it("witnesses every named dodge of a told attack surviving", () => {
       ),
     ),
   );
-  const told = new Set(
-    FORKS.flatMap(({ forks }) => forks.map(({ attack, kind }) => `${kind} ${attack}`)),
-  );
-  for (const key of told) {
+  expect(TOLD.size).toBeGreaterThan(0);
+  for (const key of TOLD) {
     const [kind, attack] = key.split(" ");
     for (const dodge of fairness(kind!).dodges[attack!]!) {
       expect(survived, `${key} ${dodge}`).toContain(`${key} ${dodge}`);

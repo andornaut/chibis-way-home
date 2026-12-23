@@ -3,9 +3,9 @@ import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { EDGE, sameRect } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { supportedDestinations } from "./behaviourDestinations.ts";
-import { type BehaviourWorld, flightAxis } from "./behaviourReach.ts";
+import { type BehaviourWorld, flightAxis, sweptFrame } from "./behaviourReach.ts";
 import type { ScreenBand } from "./behaviourScreen.ts";
-import { supportedLanding } from "./flyLanding.ts";
+import { avoidsLanding, type LandingAvoid, supportedLanding } from "./flyLanding.ts";
 
 type Motion = Extract<BehaviourMotion, { to: "support" }>;
 interface Geometry {
@@ -87,12 +87,7 @@ function selectedFlightRoute(
     if (Math.abs(flightAxis(object, world, from, axis, to[axis]) - to[axis]) > EDGE) {
       return undefined;
     }
-    const sweep = {
-      height: object.height + Math.abs(to.y - from.y),
-      width: object.width + Math.abs(to.x - from.x),
-      x: Math.min(from.x, to.x),
-      y: Math.min(from.y, to.y),
-    };
+    const sweep = sweptFrame(object, from, to);
     if (
       (world.hazards ?? []).some(({ owner, rect }) => owner !== object && rectsOverlap(sweep, rect))
     ) {
@@ -117,6 +112,7 @@ export function selectSupportedFlight(
   decision: number,
   at: Point,
   prior?: FlightSelectionState,
+  avoid?: LandingAvoid,
 ): {
   readonly decision: number;
   readonly state: FlightSelectionState;
@@ -162,7 +158,9 @@ export function selectSupportedFlight(
     random,
     entry,
   );
-  for (const target of targets.slice(0, policy.maxAttempts)) {
+  // Dropped after the seeded order is drawn, so the kept landings keep their order.
+  const clear = avoid ? targets.filter((point) => !avoidsLanding(avoid, object, point)) : targets;
+  for (const target of clear.slice(0, policy.maxAttempts)) {
     const points = selectedFlightRoute(world, object, policy.clearance, entry, target, at);
     if (points) {
       return { decision: decision + 1, points, state: { entry, status: "moving", target } };

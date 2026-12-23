@@ -26,14 +26,10 @@ import {
   DIALOGUE_PORTRAIT_SIZE,
   dialogueParagraphs,
   dialogueSpeakerLayout,
-  focusKeyAction,
   ROOM_SCREEN,
-  type RoomEvent,
-  roomEvent,
   roomPortraitProperties,
   type RoomView,
   SKILL_ART,
-  stepFocus,
 } from "../ui/index.ts";
 import type { DialogueData, DialogueOpener } from "./DialogueScene.ts";
 import { bindSceneActions } from "./domTaps.ts";
@@ -46,13 +42,10 @@ import { paletteColour } from "./scenePalette.ts";
 
 const ZONE = "zone";
 type RoomControl = "leave" | "talk";
-type RoomActionEvent =
-  | Exclude<RoomEvent, { readonly kind: "press" }>
-  | {
-      readonly down: RoomControl | undefined;
-      readonly kind: "press";
-      readonly up: RoomControl | undefined;
-    };
+interface RoomPress {
+  readonly down: RoomControl | undefined;
+  readonly up: RoomControl | undefined;
+}
 
 // What a room opens with: its key in ROOMS, and the stage whose door leads to it.
 export interface RoomData {
@@ -139,7 +132,7 @@ export class RoomScene extends Scene implements DialogueOpener {
 
     modalInput(this).ready(false);
     this.drawRoom();
-    this.watchInput();
+    this.events.once("shutdown", () => captureTab(this, false));
     this.createDomView();
   }
 
@@ -149,19 +142,17 @@ export class RoomScene extends Scene implements DialogueOpener {
       if (dialogue === undefined) {
         throw new Error("A skill room needs an entry dialogue");
       }
-      {
-        const paragraph = dialogueParagraphs(SPEAKERS, TEXT, dialogue)[0]!;
-        if (paragraph.portrait !== null) {
-          const at = dialogueSpeakerLayout(paragraph.side).portrait;
-          this.portrait = this.add
-            .sprite(
-              at.x + DIALOGUE_PORTRAIT_SIZE / 2,
-              at.y + DIALOGUE_PORTRAIT_SIZE / 2,
-              paragraph.portrait,
-            )
-            .play(animationKey(paragraph.portrait, "idle"))
-            .setVisible(false);
-        }
+      const paragraph = dialogueParagraphs(SPEAKERS, TEXT, dialogue)[0]!;
+      if (paragraph.portrait !== null) {
+        const at = dialogueSpeakerLayout(paragraph.side).portrait;
+        this.portrait = this.add
+          .sprite(
+            at.x + DIALOGUE_PORTRAIT_SIZE / 2,
+            at.y + DIALOGUE_PORTRAIT_SIZE / 2,
+            paragraph.portrait,
+          )
+          .play(animationKey(paragraph.portrait, "idle"))
+          .setVisible(false);
       }
       return;
     }
@@ -196,9 +187,6 @@ export class RoomScene extends Scene implements DialogueOpener {
 
   private createDomView(): void {
     const layer = sceneDomUi(this);
-    if (layer === undefined) {
-      return;
-    }
     const visit = this.visit;
     const skill = this.room.grant;
     const words = skill === undefined ? undefined : TEXT.skills[skill];
@@ -326,7 +314,7 @@ export class RoomScene extends Scene implements DialogueOpener {
       input,
       {
         accepts: () => this.domReady && !this.leaving && !this.talking,
-        activate: (control) => this.act({ down: control, kind: "press", up: control }),
+        activate: (control) => this.act({ down: control, up: control }),
         controlAt: (event) =>
           view.talk !== undefined && event.composedPath().includes(view.talk)
             ? "talk"
@@ -342,56 +330,14 @@ export class RoomScene extends Scene implements DialogueOpener {
     };
   }
 
-  private watchInput(): void {
-    if (sceneDomUi(this) === undefined) {
-      this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
-        if (
-          this.domReady &&
-          event.target instanceof Node &&
-          this.view?.root.contains(event.target)
-        ) {
-          return;
-        }
-        if (!modalInput(this).accepts(event)) {
-          return;
-        }
-        this.act({ key: event.key, kind: "key", repeat: event.repeat, shift: event.shiftKey });
-      });
-    }
-    this.events.once("shutdown", () => captureTab(this, false));
-  }
-
-  private act(event: RoomActionEvent): void {
-    if (this.leaving || this.talking) {
+  // A press that goes down and lifts on one control acts.
+  private act({ down, up }: RoomPress): void {
+    if (this.leaving || this.talking || down === undefined || down !== up) {
       return;
     }
-    if (event.kind === "press") {
-      if (event.down !== undefined && event.down === event.up) {
-        if (event.down === "talk") {
-          this.talk();
-        } else {
-          this.leave();
-        }
-      }
-      return;
-    }
-    const action =
-      event.kind === "key" ? focusKeyAction(event.key, event.shift, event.repeat) : undefined;
-    if (this.view?.talk !== undefined && (action === "next" || action === "previous")) {
-      this.focused = stepFocus(["talk", "leave"] as const, this.focused, action);
-      this.restoreFocus();
-      return;
-    }
-    if (action === "press" && this.focused === "talk") {
+    if (down === "talk") {
       this.talk();
-      return;
-    }
-    const outcome = roomEvent(this.focused === "leave", event);
-    if (outcome.focused && this.focused !== "leave") {
-      this.focused = "leave";
-      this.restoreFocus();
-    }
-    if (outcome.leaves) {
+    } else {
       this.leave();
     }
   }

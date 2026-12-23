@@ -22,10 +22,12 @@ import {
   skillHudWidth,
 } from "../layout/index.ts";
 import { type ActionsView, createActions } from "./actions.ts";
-import { type CardFrame, createCardFrame, setTextButtonLabel, textButton } from "./card.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
+import { elementsOf } from "./element.ts";
 import { UI_COVERED } from "./layer.ts";
 import { watchLayout } from "./refit.ts";
 import type { SkillDiscLook } from "./skillDisc.ts";
+import { setTextButtonLabel, textButton } from "./textButton.ts";
 
 // The pause scene's view in the HTML UI (pause.css, on ui.css and skillDisc.css): the pause card,
 // the entry disc at the view's top-left corner and the skill HUD along its top-right. The entry
@@ -119,11 +121,7 @@ export interface PauseView {
 // The view, with the card's dialog identified by id, which its parts' ids extend. Everything
 // starts hidden.
 export function createPauseView(document: Document, id: string, words: PauseWords): PauseView {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const root = element("div", "pause-scene");
   writeLayoutProperties(PAUSE_LAYOUT, root);
   const frame = createCardFrame(document, {

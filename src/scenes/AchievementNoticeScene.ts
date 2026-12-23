@@ -46,7 +46,7 @@ export function achievementIconFrame(
 // The notice as a dialogue paragraph without a name tab: the filled notice line as a bold first
 // line and the achievement's description below it, beside the portrait frame, which shows the
 // unlocked icon.
-export function achievementNoticeParagraph(id: AchievementId): PanelParagraph {
+function achievementNoticeParagraph(id: AchievementId): PanelParagraph {
   const entry = TEXT.achievements.entries[id];
   return {
     heading: fillNames(TEXT.achievements.notice, { title: entry.title }),
@@ -59,7 +59,7 @@ export function achievementNoticeParagraph(id: AchievementId): PanelParagraph {
 // A tip as the Tip speaker's paragraph: the name tab in its colour, the portrait at its side,
 // and the tip's text with inline control illustrations, its {skill} the granted skill's title and
 // glyph. glyphs: each {skill} glyph, whose source the caller sets.
-export function tipParagraph(
+function tipParagraph(
   document: Document,
   colours: Parameters<typeof createSkillActionHelp>[1],
   tip: QueuedTip,
@@ -80,7 +80,7 @@ export function tipParagraph(
 }
 
 // The network play notice as a paragraph without a name tab or portrait frame: its one line.
-export function networkPlayParagraph(): PanelParagraph {
+function networkPlayParagraph(): PanelParagraph {
   return { name: null, side: ACHIEVEMENT_NOTICE_SIDE, text: TEXT.loading.networkPlay };
 }
 

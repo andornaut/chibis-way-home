@@ -1,6 +1,6 @@
 // The simulator's library for the test harness and the tools: the bot, navigation, walk search,
-// stage simulation, boss simulator and properties, catalogue, path-out checks and zone traces.
-// The CLIs beside it are entries of their own.
+// stage simulation, boss simulator and properties, catalogue, path-out checks, zone traces and
+// the command-line helpers. The CLIs beside it are entries of their own.
 export { hasDynamicMotion } from "./behaviourBounds.ts";
 export {
   committedHold,
@@ -29,6 +29,17 @@ export {
 } from "./bossSimulator.ts";
 export { botInput, DIAGNOSTIC_SKILL, FORWARD_POLICY, newBot, prepareSensors } from "./bot.ts";
 export { nodeArt, preparedPlan, stageLoader } from "./catalogue.ts";
+export {
+  choiceOption,
+  commandFailure,
+  numberOption,
+  parseCommand,
+  parseOptions,
+  readJson,
+  requiredOption,
+  runMain,
+  UsageError,
+} from "./command.ts";
 export { default as SHARED_DOCK } from "./fixtures/sharedDock.json" with { type: "json" };
 export {
   NAVIGATION_DEFAULTS,

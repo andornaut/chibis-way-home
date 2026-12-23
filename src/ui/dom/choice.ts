@@ -1,6 +1,6 @@
 import { type ActionsView, createActions } from "./actions.ts";
-import { textButton } from "./card.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
+import { textButton } from "./textButton.ts";
 
 // A conversation's required choice in the HTML UI (cardFrame.ts): the prompt, one centred line
 // that describes the card, over its answers, stacked to the width of the widest padded label,

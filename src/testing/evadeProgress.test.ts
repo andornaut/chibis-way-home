@@ -17,12 +17,8 @@ import {
   type MapTerrain,
 } from "../rules/boss/movementMaps.ts";
 import { ORDINARY } from "./encounterLayouts.ts";
-import {
-  completedGoalHold,
-  createRouteFollower,
-  createRouteProgress,
-  dispatchRoute,
-} from "./evade.ts";
+import { createRouteFollower } from "./evadeFollow.ts";
+import { completedGoalHold, createRouteProgress, dispatchRoute } from "./evadeProgress.ts";
 
 const nodeId = (id: number) => id as NodeId;
 const edgeId = (id: number) => id as EdgeId;

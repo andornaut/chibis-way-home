@@ -11,7 +11,7 @@ import type {
   Rect,
 } from "../../data/types/index.ts";
 import { axisOf, orbitBounds } from "../bird/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import type { EncounterSampler } from "./encounter.ts";
 import { createTimedHazardSampler, timedHazardRect } from "./timedHazard.ts";
 

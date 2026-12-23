@@ -212,8 +212,7 @@ export function advanceScorer(
   };
 }
 
-// The seeded chase pause after `pauses` earlier ones: the chase seconds before it, its length
-// and the give-up roll in [0, 1).
+// One seeded chase pause: the chase seconds before it and its length.
 export function chasePauseDraw(
   random: Random,
   relief: ChaseRelief,

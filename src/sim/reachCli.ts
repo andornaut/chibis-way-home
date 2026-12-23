@@ -10,7 +10,7 @@ import { measureReaches, type Reach } from "./reach.ts";
 
 const HELP = `npm run reaches
 Prints the bird's measured reaches in tiles beside gameplay's targets.
-Exits 1 when a reach is off its target and 2 on a usage error.`;
+Exits 1 when a reach is off its target and 2 on a usage error or when it cannot run.`;
 
 function reachCli(args: readonly string[]): number {
   if (parseOptions({}, args).help) {

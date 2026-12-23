@@ -17,8 +17,9 @@ import { CATALOGUE, HITBOXES, TILESETS } from "../../testing/walkSuite.ts";
 import { birdBox, startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
 import type { AttackGateRefusal } from "./attackGate.ts";
-import { type BehaviourState, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { contactBox, pursuitTrack } from "./behaviourTrack.ts";
 import { stepEncounter } from "./encounter.ts";
 

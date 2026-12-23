@@ -17,17 +17,17 @@ import { zoneSurfaces } from "../../sim/zoneWalk.ts";
 import { TEST_PURSUER, TEST_SHUTTLE } from "../../testing/behaviours.ts";
 import { birdBox, birdFrameRect, ordinaryJumpApexFeetY, startBird } from "../bird/bird.ts";
 import { crumblingDefinitions } from "../bird/crumbling.ts";
+import { standsOn } from "../bird/platformBird.ts";
 import { forcedTransitTakeoffBody, forcedTransitTakeoffOrigin } from "./forcedTransitForecast.ts";
+import { objectStep } from "./objectPaths.ts";
 import {
   activateBehaviour,
   doorAt,
   enterArea,
   leaveRoom,
-  objectStep,
   preparedZone,
   retryZone,
   roomOf,
-  standsOn,
   startZone,
   stepZone,
   type ZoneInput,
@@ -1392,13 +1392,4 @@ describe("entry-created world state", () => {
     expect(reentered.transients).toEqual([]);
     expect(reentered.pulses).toEqual([]);
   });
-});
-
-it("retains supplied track positions when a static layout object uses a different track", () => {
-  const block = object({ origin: { x: 300, y: 250 } });
-  const layout = zone(area([block]));
-  const initial = startZone(BIRD, layout, SEED);
-  const state = { ...initial, tracks: [{ at: () => ({ x: 50, y: 0 }) }] };
-  const stepped = stepZone(preparedZone(layout), SKILL_PROFILES, BIRD, layout, STEP, STILL, state);
-  expect(stepped.objects[0]).toEqual({ x: 350, y: 250 });
 });

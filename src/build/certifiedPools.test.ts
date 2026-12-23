@@ -43,7 +43,7 @@ it("keeps runtime pool fields and declared approaches while preserving compositi
     );
     for (const approach of pool.approaches ?? []) {
       const recipe = STAGE_RECIPES[approach.stage];
-      expect(recipe && !("sections" in recipe) ? recipe.arenaApproach : undefined).toEqual({
+      expect(recipe?.arenaApproach).toEqual({
         predecessors: approach.predecessors,
         profile: approach.profile,
       });

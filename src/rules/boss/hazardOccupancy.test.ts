@@ -7,7 +7,8 @@ import type { BehaviourPlan, ObjectLayout, Rect } from "../../data/types/index.t
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
 import { traversalContext } from "./behaviourTraversal.ts";
 import { hazardBoundsAt } from "./hazardOccupancy.ts";
 const target = startBird(BIRD, { x: 200, y: 300 });

@@ -18,8 +18,6 @@ const gate = vi.hoisted(() => ({
 }));
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
 const saves = vi.hoisted(() => ({
-  resetSave: vi.fn(() => Promise.resolve({ status: "saved" })),
-  resetSaveAvailable: vi.fn(() => Promise.resolve(true)),
   unlockAllPowerUps: vi.fn(),
   unlockAllZones: vi.fn(),
 }));
@@ -49,8 +47,6 @@ let layer: UiLayer;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saves.resetSave.mockReset().mockResolvedValue({ status: "saved" });
-  saves.resetSaveAvailable.mockReset().mockResolvedValue(true);
   gate.accepts.mockReturnValue(true);
   gate.capture.mockImplementation(() => () => gate.accepts());
   layer = createUiLayer([], document);
@@ -122,7 +118,6 @@ it.each([false, true])("shows only the current cheat controls in app mode %s", (
   expect(note?.textContent).toBe(DEV_TEXT.invulnerableNote);
   expect(card.hasAttribute("aria-describedby")).toBe(false);
   expect(document.querySelector("[role=alertdialog]")).toBeNull();
-  expect(saves.resetSave).not.toHaveBeenCalled();
 });
 
 it("saves each unlock once, reports it, and switches the stored Invincibility setting", () => {
@@ -147,7 +142,6 @@ it("saves each unlock once, reports it, and switches the stored Invincibility se
   expect(invulnerabilityEnabled()).toBe(false);
   expect(localStorage.getItem("chibis-way-home.invincibility")).toBe("off");
   expect(saves.unlockAllPowerUps).toHaveBeenCalledOnce();
-  expect(saves.resetSave).not.toHaveBeenCalled();
 });
 
 it.each(["tap", "hold", "keyboard"] as const)(

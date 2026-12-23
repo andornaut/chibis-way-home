@@ -68,9 +68,6 @@ export class UpdateScene extends Scene {
 
   create(): void {
     const layer = sceneDomUi(this);
-    if (layer === undefined) {
-      return;
-    }
     const root = document.createElement("div");
     root.className = "ui-card-scene";
     const host = document.createElement("div");

@@ -2,7 +2,7 @@ import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import { sweptContact } from "../../core/index.ts";
 import type { DeathContact, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
-import type { BehaviourEvent } from "./behaviour.ts";
+import type { BehaviourEvent } from "./behaviourState.ts";
 
 export interface Transient {
   readonly id: number;

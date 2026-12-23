@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { TILE } from "../../data/screen.ts";
 import { openMap } from "../../progress/index.ts";
 import {
   DESTINATION_FIXTURE as MAP,
   DESTINATION_PLANS as PLANS,
 } from "../../testing/mapDestinations.ts";
-import { MAP_SCREEN } from "../layout/index.ts";
-import {
-  destinationAtTap,
-  destinationCentre,
-  destinationPathLook,
-  destinationState,
-} from "./mapDestinations.ts";
+import { destinationPathLook, destinationState } from "./mapDestinations.ts";
 
 const FIRST = MAP.destinations[0]!;
 const SECOND = MAP.destinations[1]!;
@@ -36,13 +29,10 @@ describe("destination marks", () => {
       ),
     ).toBe(state);
   });
-  it("marks unbuilt destination art unavailable and does not accept its tap", () => {
+  it("marks unbuilt destination art unavailable", () => {
     const plans = new Set(["one", "two"]);
     const open = openMap(MAP, new Set(["one", "two"]));
     expect(destinationState(plans, MAP, open, new Set(), "one", SECOND)).toBe("unbuilt");
-    expect(
-      destinationAtTap(TILE, MAP_SCREEN.nodeHit, plans, MAP, open, destinationCentre(TILE, SECOND)),
-    ).toBeUndefined();
   });
   it("changes a destination path only when its built stages become unlocked", () => {
     expect(destinationPathLook(PLANS, MAP, openMap(MAP, new Set()), SECOND)).toBe("built");

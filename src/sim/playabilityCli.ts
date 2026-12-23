@@ -12,7 +12,7 @@ const HELP = `node src/sim/playabilityCli.ts --seeds 1,7 --source COMMIT [--form
 Structural catalogue assessment only. No physics, bots, playthrough or reachability search.
 Seeds are explicit, distinct unsigned 32-bit integers; maximum 16. All map stages are included.
 Source identifies the checked checkout; data is SHA-256 of the loaded structural inputs.
---out refuses an existing file. Exits 2 on a usage error.
+--out refuses an existing file. Exits 2 on a usage error or when it cannot run.
 Run inside the project container. JSON retains full counts/order; Markdown is a concise summary.`;
 const OPTIONS = {
   format: { type: "string" },

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CHUNK_LIBRARY, STAGE_RECIPES, zonePlanFor } from "./zonePlans.ts";
+import { ARENAS } from "../../data/arenas/index.ts";
+import {
+  admittedArenas,
+  CHUNK_LIBRARY,
+  STAGE_RECIPES,
+  withCertifiedPairs,
+  zonePlanFor,
+} from "./zonePlans.ts";
 
 // Seeds whose assembly backtracks through many states. A change to the search must keep these
 // runs; update them only with a deliberate change to the chunks or recipes.
@@ -73,12 +80,26 @@ const PINNED: readonly (readonly [string, number, readonly string[]])[] = [
   ],
 ];
 
+describe("the certified lists", () => {
+  it("admit the arenas they name and refuse an id no arena has", () => {
+    const [arena] = ARENAS;
+    expect(admittedArenas(ARENAS, [{ arenas: [{ id: arena!.id }] }])).toEqual([arena]);
+    expect(() => admittedArenas(ARENAS, [{ arenas: [{ id: "arena-nowhere" }] }])).toThrow(
+      "arena-nowhere",
+    );
+  });
+
+  it("refuse an authored pool whose theme no zone frame draws", () => {
+    const recipe = Object.values(STAGE_RECIPES).find(({ chunks }) => chunks !== undefined)!;
+    expect(() => withCertifiedPairs({ ...recipe, theme: "theme-nowhere" })).toThrow(
+      "theme-nowhere",
+    );
+  });
+});
+
 describe("zonePlanFor", () => {
   it("keeps City seed 2's assigned gift in its declared fixed start door", () => {
     const recipe = STAGE_RECIPES["city-boundary"]!;
-    if ("sections" in recipe) {
-      throw new Error("City has no flat start recipe");
-    }
     const room = recipe.doors[0]!.room;
     expect(recipe.startDoors).toEqual([room]);
     const area = zonePlanFor(2, "city-boundary").areas.main!;
@@ -97,9 +118,6 @@ describe("zonePlanFor", () => {
 
   it("retains the lobby's single assigned room without adding a start placement policy", () => {
     const recipe = STAGE_RECIPES.lobby!;
-    if ("sections" in recipe) {
-      throw new Error("Lobby has no flat recipe");
-    }
     const room = recipe.doors[0]!.room;
     const area = zonePlanFor(1, "lobby").areas.main!;
     expect(area.slots!.filter(({ fill }) => fill === room)).toHaveLength(1);

@@ -2,7 +2,6 @@ import { type Ability, abilityFor, type AbilityTable } from "../../ai/index.ts";
 import { STEP_SECONDS } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
 import { birdBox } from "../bird/index.ts";
-import type { BehaviourState, BehaviourStep } from "./behaviour.ts";
 import { animateSegments } from "./behaviourAnimation.ts";
 import { attackProtected } from "./behaviourAttack.ts";
 import {
@@ -14,6 +13,7 @@ import {
 import type { BehaviourPerception } from "./behaviourPerception.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
 import { restingPursuer } from "./behaviourResting.ts";
+import type { BehaviourState, BehaviourStep } from "./behaviourState.ts";
 import { nodeOf } from "./behaviourTrack.ts";
 import type { BehaviourTraversalState } from "./behaviourTraversal.ts";
 import { landingSupport, supportContact } from "./flyLanding.ts";

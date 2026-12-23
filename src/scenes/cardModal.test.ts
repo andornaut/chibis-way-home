@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import type { Scene } from "phaser";
 import { expect, it, vi } from "vitest";
 
-vi.mock("./domUi.ts", () => ({ sceneDomUi: () => undefined }));
+vi.mock("./domUi.ts", () => ({ sceneDomUi: vi.fn() }));
 
 import { frameInput } from "./cardModal.ts";
 import { modalInput } from "./modalInput.ts";

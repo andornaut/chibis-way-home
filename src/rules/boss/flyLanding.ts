@@ -3,7 +3,13 @@ import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { collisionCandidates, EDGE, sameRect } from "../../core/index.ts";
 import type { ObjectLayout, Point, Rect } from "../../data/types/index.ts";
-import { type BehaviourPlatformFrame, type BehaviourWorld, flightAxis } from "./behaviourReach.ts";
+import {
+  type BehaviourPlatformFrame,
+  type BehaviourWorld,
+  fixedObject,
+  flightAxis,
+  sweptFrame,
+} from "./behaviourReach.ts";
 import {
   contacts,
   hazardReach,
@@ -17,11 +23,27 @@ import {
 export { supportContact, supportedLanding } from "./landingContact.ts";
 
 // Candidates use complete body support and the original encounter's horizontal leash.
+// What a chosen landing keeps away from: no landing on a support at the feet height with its
+// centre within the distance of the centre.
+export interface LandingAvoid {
+  readonly centre: number;
+  readonly distance: number;
+  readonly feet: number;
+}
+
+export function avoidsLanding(avoid: LandingAvoid, object: ObjectLayout, at: Point): boolean {
+  return (
+    Math.abs(at.y + object.height - avoid.feet) <= EDGE &&
+    Math.abs(at.x + object.width / 2 - avoid.centre) < avoid.distance
+  );
+}
+
 function landingRoute(
   preferred: Point | undefined,
   object: ObjectLayout,
   world: BehaviourWorld,
   at: Point,
+  avoid?: LandingAvoid,
 ): readonly Point[] | undefined {
   const distance = object.behaviour!.pursuit!.distance;
   const routes: { readonly points: readonly Point[]; readonly length: number }[] = [];
@@ -36,12 +58,7 @@ function landingRoute(
     const y = support.y - object.height;
     const body = { height: object.height, width: high - low + object.width, x: low, y };
     let intervals: readonly (readonly [number, number])[] = [[low, high]];
-    const cut = (rect: Rect) => {
-      if (rect.y >= support.y || rect.y + rect.height <= y) {
-        return;
-      }
-      const from = rect.x - object.width;
-      const to = rect.x + rect.width;
+    const remove = (from: number, to: number) => {
       intervals = intervals.flatMap(([left, right]) =>
         from >= right || to <= left
           ? [[left, right] as const]
@@ -51,11 +68,21 @@ function landingRoute(
             ],
       );
     };
+    const cut = (rect: Rect) => {
+      if (rect.y < support.y && rect.y + rect.height > y) {
+        remove(rect.x - object.width, rect.x + rect.width);
+      }
+    };
     for (const rect of collisionCandidates(world.solids, body)) {
       cut(rect);
     }
     for (const rect of moving) {
       cut(rect);
+    }
+    if (avoid && Math.abs(support.y - avoid.feet) <= EDGE) {
+      // The body left x range whose centre lies within the distance of the avoided centre.
+      const middle = avoid.centre - object.width / 2;
+      remove(middle - avoid.distance, middle + avoid.distance);
     }
     for (const [left, right] of intervals) {
       if (
@@ -80,20 +107,9 @@ function landingRoute(
           continue;
         }
         if (
-          [
-            {
-              height: object.height + Math.abs(via.y - at.y),
-              width: object.width + Math.abs(via.x - at.x),
-              x: Math.min(at.x, via.x),
-              y: Math.min(at.y, via.y),
-            },
-            {
-              height: object.height + Math.abs(target.y - via.y),
-              width: object.width + Math.abs(target.x - via.x),
-              x: Math.min(via.x, target.x),
-              y: Math.min(via.y, target.y),
-            },
-          ].some((sweep) => reach.some((rect) => rectsOverlap(sweep, rect)))
+          [sweptFrame(object, at, via), sweptFrame(object, via, target)].some((sweep) =>
+            reach.some((rect) => rectsOverlap(sweep, rect)),
+          )
         ) {
           continue;
         }
@@ -118,8 +134,9 @@ export function flyLandingRoute(
   object: ObjectLayout,
   world: BehaviourWorld,
   at: Point,
+  avoid?: LandingAvoid,
 ): readonly Point[] | undefined {
-  return landingRoute(undefined, object, world, at);
+  return landingRoute(undefined, object, world, at, avoid);
 }
 
 // A selected refuge uses the same supported-perch and two-axis clipping proof.
@@ -154,12 +171,7 @@ export function liftedLandingPath(
   let from = at;
   for (const to of points) {
     const axis = Math.abs(to.x - from.x) > EDGE ? "x" : "y";
-    const sweep = {
-      height: object.height + Math.abs(to.y - from.y),
-      width: object.width + Math.abs(to.x - from.x),
-      x: Math.min(from.x, to.x),
-      y: Math.min(from.y, to.y),
-    };
+    const sweep = sweptFrame(object, from, to);
     if (
       Math.abs(flightAxis(object, world, from, axis, to[axis]) - to[axis]) > EDGE ||
       hazardReach(object, world).some((rect) => rectsOverlap(sweep, rect))
@@ -173,12 +185,15 @@ export function liftedLandingPath(
 
 interface PendingLandingProof {
   readonly at: Point;
+  readonly avoid?: LandingAvoid;
   readonly hazards: NonNullable<BehaviourWorld["hazards"]>;
   readonly platforms: NonNullable<BehaviourWorld["platforms"]>;
   readonly solids: readonly Rect[];
 }
 
 export interface FlyLandingState {
+  // What the nearest landing keeps away from, fixed once a landing is chosen.
+  readonly avoid?: LandingAvoid;
   readonly pending?: PendingLandingProof;
   readonly status: "moving" | "pending" | "supported";
   readonly speed: number;
@@ -196,25 +211,24 @@ export function proveFlyLanding(
   at: Point,
   state: FlyLandingState,
 ): { readonly points?: readonly Point[]; readonly state: FlyLandingState } {
-  if (supportContact(object, world, at)) {
-    return { state: { speed: state.speed, status: "supported" } };
+  const kept = { ...(state.avoid && { avoid: state.avoid }), speed: state.speed };
+  if (
+    supportContact(object, world, at) &&
+    !(state.avoid && avoidsLanding(state.avoid, object, at))
+  ) {
+    return { state: { ...kept, status: "supported" } };
   }
   const pending = state.pending;
   const platforms = world.platforms ?? [];
   const hazards = world.hazards ?? [];
-  const dynamicHazards = hazards.some(
-    ({ owner }) =>
-      owner !== object &&
-      (owner.orbit !== undefined ||
-        owner.behaviour !== undefined ||
-        owner.motion.algorithm !== "static" ||
-        owner.reaction.kind !== "none"),
-  );
+  const dynamicHazards = hazards.some(({ owner }) => owner !== object && !fixedObject(owner));
   if (
     !dynamicHazards &&
     pending &&
     pending.at.x === at.x &&
     pending.at.y === at.y &&
+    pending.avoid?.centre === state.avoid?.centre &&
+    pending.avoid?.feet === state.avoid?.feet &&
     pending.solids === world.solids &&
     pending.platforms.length === platforms.length &&
     pending.hazards.length === hazards.length &&
@@ -230,20 +244,21 @@ export function proveFlyLanding(
   ) {
     return { state };
   }
-  const points = flyLandingRoute(object, world, at);
+  const points = flyLandingRoute(object, world, at, state.avoid);
   if (points) {
-    return { points, state: { speed: state.speed, status: "moving" } };
+    return { points, state: { ...kept, status: "moving" } };
   }
   return {
     state: {
       pending: {
         at,
+        ...(state.avoid && { avoid: state.avoid }),
         // Only the identity and rect are compared; occupancy samplers stay out of state.
         hazards: hazards.map(({ owner, rect }) => ({ owner, rect: { ...rect } })),
         platforms: platforms.map((item) => ({ ...item, rect: { ...item.rect } })),
         solids: world.solids,
       },
-      speed: state.speed,
+      ...kept,
       status: "pending",
     },
   };
@@ -416,12 +431,7 @@ export function carryLandingSupport(
       return { at: current, points, supported: false };
     }
     const target = { x: leg.to.x + support.localX, y: leg.to.y - object.height };
-    const sweep = {
-      height: object.height + Math.abs(target.y - current.y),
-      width: object.width + Math.abs(target.x - current.x),
-      x: Math.min(current.x, target.x),
-      y: Math.min(current.y, target.y),
-    };
+    const sweep = sweptFrame(object, current, target);
     const withoutCarrier = {
       ...snapshot,
       platforms: (snapshot.platforms ?? []).filter(({ owner }) => owner !== support.owner),

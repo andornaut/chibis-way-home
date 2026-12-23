@@ -2,8 +2,7 @@ import { HIT_RULE } from "@andornaut/game-kit/runtime/ui/hitAreas";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "../../data/screen.ts";
-import type { Rect } from "../../data/types/index.ts";
-import { hitAround, hitMargin, type PressArea, pressedArea } from "./hitAreas.ts";
+import { hitAround, hitMargin } from "./hitAreas.ts";
 import { PAUSE_BUTTON } from "./pauseCard.ts";
 import { startScreenLayout } from "./startScreen.ts";
 
@@ -42,45 +41,5 @@ describe("hitAround", () => {
       centre: { x: hit.x + hit.width / 2, y: hit.y + hit.height / 2 },
       size: hit.width,
     }).toEqual({ centre: { x: 108, y: 108 }, size: HIT_RULE.minTarget });
-  });
-});
-
-describe("pressedArea", () => {
-  // Two 40 px tall buttons side by side, each grown by 10 (a quarter of 40), overlapping by 20.
-  const button = (key: string, art: Rect): PressArea<string> => ({ art, hit: hitAround(art), key });
-  const LEFT = button("left", { height: 40, width: 50, x: 0, y: 0 });
-  const RIGHT = button("right", { height: 40, width: 50, x: 50, y: 0 });
-  it.each([
-    ["just inside the top margin", { x: 25, y: -10 }, "left"],
-    ["just outside the top margin", { x: 25, y: -11 }, undefined],
-    ["just inside the right margin", { x: 109, y: 20 }, "right"],
-    ["just outside the right margin", { x: 110, y: 20 }, undefined],
-  ])("takes a press %s as %s", (_, point, key) => {
-    expect(pressedArea([LEFT, RIGHT], point)).toBe(key);
-  });
-});
-
-describe("a circle cut away from a point", () => {
-  // Circles of radius 100 about centres 100 apart, each cut toward the other.
-  const a = { x: 0, y: 0 };
-  const b = { x: 100, y: 0 };
-  const art = { height: 1, width: 1, x: 0, y: 0 };
-  const areas = [
-    { art, hit: { awayFrom: b, centre: a, radius: 100 }, key: "a" },
-    { art: { ...art, x: 100 }, hit: { awayFrom: a, centre: b, radius: 100 }, key: "b" },
-  ];
-  it.each<[string, { x: number; y: number }, string | undefined]>([
-    ["inside a's radius and past b, but nearer b", { x: 95, y: 0 }, "b"],
-  ])("takes a press %s as %s", (_, point, key) => {
-    expect(pressedArea(areas, point)).toBe(key);
-  });
-
-  it("never takes a press into both", () => {
-    const both = [
-      { x: 30, y: 20 },
-      { x: 70, y: -20 },
-      { x: 50, y: 50 },
-    ].filter((point) => areas.every(({ hit }) => pressedArea([{ art, hit, key: 1 }], point)));
-    expect(both).toEqual([]);
   });
 });

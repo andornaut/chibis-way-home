@@ -17,9 +17,11 @@ import {
 } from "../layout/index.ts";
 import { createActions } from "./actions.ts";
 import { setTextButtonRole } from "./buttonLayout.ts";
-import { type CardFrame, createCardFrame, TEXT_BUTTON_APPEARANCE } from "./card.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
+import { elementsOf } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
 import { REFUSAL_CUE } from "./refusal.ts";
+import { TEXT_BUTTON_APPEARANCE } from "./textButton.ts";
 
 // The stage picker card in the HTML UI (stageSelect.css) on the card frame: the destination's
 // name, one row of stage faces per page, of which one shows, on a paged card the pager
@@ -183,11 +185,7 @@ function stageButton(
   refuse: (id: string) => void,
   stage: StageFace,
 ): HTMLButtonElement {
-  const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const created = document.createElement(tag);
-    created.className = className;
-    return created;
-  };
+  const element = elementsOf(document);
   const number = element("span", `stage-select-number ${BUTTON_FRAME_CONTENT_CLASS}`);
   setTextRole("stageNumber", number);
   number.dataset.uiRefusalLabel = "";

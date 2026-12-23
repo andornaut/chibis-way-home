@@ -21,16 +21,6 @@ export function galleryCatalogue(manifest: ArtManifest) {
       title: "Data",
     },
     {
-      id: "fonts",
-      items: manifest.fonts.map((asset) => ({
-        ...asset,
-        fnt: ART_PATH + asset.fnt,
-        kind: "font" as const,
-        png: ART_PATH + asset.png,
-      })),
-      title: "Fonts",
-    },
-    {
       id: "images",
       items: manifest.images.map((asset) => ({
         ...asset,

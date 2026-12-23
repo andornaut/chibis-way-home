@@ -20,7 +20,13 @@ export const MENU_CONTENT_SCENES = [
   "start",
 ] as const;
 
-export interface MenuContext {
+// Frontmost content first; already-paused content never takes priority over active content.
+// MENU_CONTENT_SCENES after its leading cards, so the order has one owner.
+export const CONTENT_SCENES = MENU_CONTENT_SCENES.slice(
+  MENU_CONTENT_SCENES.indexOf("dialogueChoice"),
+);
+
+interface MenuContext {
   readonly homeShown: boolean;
   readonly mode: "menu" | "pause";
   readonly scene: string;
@@ -46,15 +52,3 @@ export function menuContext(
 }
 
 export type NestedMenuCard = "achievements" | "cheats" | "settings";
-
-export interface MenuFrame {
-  readonly dimmed: boolean;
-  readonly held: string[];
-  readonly homeShown: boolean;
-  readonly mode: "menu" | "pause";
-  readonly nestedFocus: HTMLElement | undefined;
-  readonly over: string | undefined;
-  readonly returnEntryFocus: boolean;
-  readonly state: NestedMenuCard | "open" | "skill";
-  readonly waitFor: string | undefined;
-}

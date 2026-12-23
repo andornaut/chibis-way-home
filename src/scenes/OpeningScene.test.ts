@@ -11,7 +11,6 @@ import { mountFixtureForeground } from "./foregroundFixture.ts";
 
 const dom = vi.hoisted(() => ({
   cancel: vi.fn(),
-  enabled: false,
   ready: undefined as ((value: boolean) => void) | undefined,
 }));
 vi.mock("./domUi.ts", () => ({
@@ -37,7 +36,6 @@ vi.mock("./domUi.ts", () => ({
       }),
     };
   },
-  sceneDomUi: () => (dom.enabled ? {} : undefined),
 }));
 
 const backgroundFixture = vi.hoisted(() => ({ value: undefined as string | null | undefined }));
@@ -105,7 +103,6 @@ import { saveOpeningSeen } from "./save.ts";
 beforeEach(() => {
   vi.clearAllMocks();
   backgroundFixture.value = undefined;
-  dom.enabled = true;
   dom.ready = undefined;
   document.body.replaceChildren();
 });
@@ -135,16 +132,6 @@ function opening() {
   return scene;
 }
 function key(_scene: OpeningScene, key: string, repeat = false) {
-  if (!dom.enabled) {
-    _scene.input.keyboard!.emit("keydown", {
-      key,
-      preventDefault: vi.fn(),
-      repeat,
-      shiftKey: false,
-      stopPropagation: vi.fn(),
-    });
-    return;
-  }
   const target = document.activeElement ?? document.body;
   dispatchNativeKey(
     new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key, repeat }),
@@ -194,7 +181,6 @@ it("retains nonnull texture backgrounds and disposes the previous shot image", a
 });
 
 async function htmlOpening() {
-  dom.enabled = true;
   const scene = opening();
   const root = document.querySelector<HTMLElement>(".opening-scene")!;
   dom.ready!(true);
@@ -203,7 +189,6 @@ async function htmlOpening() {
 }
 
 it("holds actions until reveal succeeds, then renders each caption in HTML", async () => {
-  dom.enabled = true;
   const scene = opening();
   const root = document.querySelector<HTMLElement>(".opening-scene")!;
   const caption = root.querySelector(".opening-caption")!;
@@ -327,7 +312,6 @@ it("rejects HTML inherited releases, outside taps, drags and covered gestures", 
 });
 
 it("cancels a pending reveal at shutdown and cannot hand off to a stale scene", async () => {
-  dom.enabled = true;
   const scene = opening();
   const ready = dom.ready!;
   scene.events.emit("shutdown");

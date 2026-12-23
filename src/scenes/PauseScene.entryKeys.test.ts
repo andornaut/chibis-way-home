@@ -28,6 +28,7 @@ vi.mock("./save.ts", () => ({
   activeSkill: () => undefined,
   savedProgress: () => ({ at: "beginning" }),
   savedSkills: () => [],
+  watchStorageState: () => () => {},
 }));
 vi.mock("./keyboardCapture.ts", () => ({ captureTab: vi.fn() }));
 vi.mock("./playCamera.ts", () => ({ fitPlayCamera: vi.fn() }));

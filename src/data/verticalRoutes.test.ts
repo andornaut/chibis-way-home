@@ -3,13 +3,13 @@ import { expect, it } from "vitest";
 import { BIRD_FRAME } from "../assets/index.ts";
 import { STEP_SECONDS } from "../core/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
+import { standsOn } from "../rules/bird/platformBird.ts";
 import { zonePlanOf } from "../rules/stage/assemble.ts";
 import { chunkProblems } from "../rules/stage/chunk.ts";
 import { zoneLayout } from "../rules/stage/tiles.ts";
 import { CHUNK_LIBRARY, zonePlanFor } from "../rules/stage/zonePlans.ts";
 import {
   preparedZone,
-  standsOn,
   startZone,
   stepZone,
   type ZoneInput,
@@ -75,9 +75,6 @@ it("preserves opening objects, room slots and spawn routes while extending the i
 
 it("keeps every eligible underground seam connected to the surface finish", () => {
   const recipe = RECIPES["freight-terminal"]!;
-  if ("sections" in recipe) {
-    throw Error("Expected continuous Industrial stage");
-  }
   const chunks = recipe.chunks!.map((id) => CHUNKS[id]!);
   const reachable = new Set<number>([CHUNKS[recipe.finish]!.entry.row]);
   let changed = true;
@@ -193,12 +190,9 @@ it.each([
   },
 ])(
   "connects $name vertical pools through lower space and the upper ascents without moving the opening",
-  ({ ascents, assembled, connectors, name, seed, stages, surfaceReturn, verticalId }) => {
+  ({ ascents, assembled, connectors, seed, stages, surfaceReturn, verticalId }) => {
     for (const stage of stages) {
       const recipe = RECIPES[stage]!;
-      if ("sections" in recipe) {
-        throw Error(`Expected continuous ${name} stage`);
-      }
       for (const id of [...recipe.chunks!, recipe.start, recipe.finish]) {
         expect(chunkProblems(CHUNK_LIBRARY, CATALOGUE, CHUNKS[id]!), id).toEqual([]);
         expect(CHUNKS[id]!.rows).toBe(FOUR_SCREEN_ROWS);
@@ -208,10 +202,6 @@ it.each([
       expect(start.objects).toEqual(original.objects);
       expect(start.slots).toEqual(original.slots);
       expect(start.entry).toEqual(original.entry);
-    }
-    const recipe = RECIPES[assembled]!;
-    if ("sections" in recipe) {
-      throw Error(`Expected continuous ${name} stage`);
     }
     const plan = zonePlanFor(seed, assembled);
     const ids = plan.areas.main!.chunks!.map(({ chunk }) => chunk);
@@ -480,9 +470,6 @@ it("boards, rides and leaves the upper bank ferry from the actual approach phase
 it("keeps Woodland canopy pools connected and preserves authored depth planes", () => {
   for (const stage of ["forest-paths", "deep-woods", "ravine"]) {
     const recipe = RECIPES[stage]!;
-    if ("sections" in recipe) {
-      throw Error("Expected continuous Woodland stage");
-    }
     for (const id of [...recipe.chunks!, recipe.start, recipe.finish]) {
       expect(chunkProblems(CHUNK_LIBRARY, CATALOGUE, CHUNKS[id]!), id).toEqual([]);
       expect(CHUNKS[id]!.rows).toBe(FOUR_SCREEN_ROWS);
@@ -523,9 +510,6 @@ it("keeps Woodland canopy pools connected and preserves authored depth planes", 
     }
   }
   const recipe = RECIPES.ravine!;
-  if ("sections" in recipe) {
-    throw Error("Expected continuous Woodland stage");
-  }
   const plan = assembleZone(CHUNK_LIBRARY, 1, "ravine", recipe);
   const ids = plan.areas.main!.chunks!.map(({ chunk }) => chunk);
   expect(ids[1]).toBe("woodland-drop-descent");
@@ -646,9 +630,6 @@ it.each(ORDINARY_CONNECTORS)(
 it("connects Home city lower climbing yards through the proven lift and upper gate", () => {
   for (const stage of ["city-outskirts", "back-streets", "familiar-neighbourhood"]) {
     const recipe = RECIPES[stage]!;
-    if ("sections" in recipe) {
-      throw Error("Expected continuous Home city stage");
-    }
     expect(recipe.rows).toBe(FOUR_SCREEN_ROWS);
     for (const id of [...recipe.chunks!, recipe.start, recipe.finish]) {
       expect(chunkProblems(CHUNK_LIBRARY, CATALOGUE, CHUNKS[id]!), id).toEqual([]);
@@ -663,9 +644,6 @@ it("connects Home city lower climbing yards through the proven lift and upper ga
     expect(CHUNKS[id]!.solids).toBe(original.solids);
   }
   const recipe = RECIPES["familiar-neighbourhood"]!;
-  if ("sections" in recipe) {
-    throw Error("Expected continuous Home city stage");
-  }
   const plan = assembleZone(CHUNK_LIBRARY, 1, "familiar-neighbourhood", recipe);
   const ids = plan.areas.main!.chunks!.map(({ chunk }) => chunk);
   expect(ids[1]).toBe("home-drop-descent");

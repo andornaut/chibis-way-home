@@ -1,6 +1,6 @@
 import type { PhaserBuild } from "@andornaut/game-kit/build/phaserBuild";
 
-// The production build's Phaser (the kit's build/vite/phaserBuildPlugin): WebGL alone, as
+// The production build's Phaser (the kit's build/phaserBuildPlugin): WebGL alone, as
 // src/game.ts asks for, with no sound manager, since the game has no sound, and without the
 // namespaces the game reads nothing from. phaserBuild.test.ts fails when the game uses
 // something it leaves out.

@@ -7,9 +7,11 @@ import { sweptBehaviourRect } from "../../sim/behaviourBounds.ts";
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { type BehaviourState, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import { selectSupportedFlight } from "./behaviourFlightSelection.ts";
-import type { BehaviourWorld } from "./behaviourReach.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
+import { type BehaviourWorld, overheadFlightGoal } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { supportedLanding } from "./flyLanding.ts";
 
 const plan: BehaviourPlan = {
@@ -829,5 +831,119 @@ describe("varied supported flight destination", () => {
     expect(
       selectSupportedFlight(red, undefined, object, motion, 1, 0, object.origin).state.status,
     ).toBe("pending");
+  });
+});
+
+it("takes support contact as the arrival of a supported wait inside a negated condition", () => {
+  const perched: BehaviourPlan = {
+    ...plan,
+    initial: "perch",
+    states: {
+      ...plan.states,
+      away: { animation: null, motion: { kind: "wait" }, transitions: [] },
+      perch: {
+        animation: null,
+        motion: { kind: "wait", support: "required" },
+        transitions: [
+          { to: "away", when: [{ condition: { kind: "arrived", tolerance: 0.1 }, kind: "not" }] },
+        ],
+      },
+    },
+  };
+  const object = actor(perched),
+    bird = target(0);
+  const ground: Rect = { height: 50, width: 1000, x: 0, y: object.origin.y + object.height };
+  let state: BehaviourState = {
+    ...startBehaviour(BIRD, object, bird),
+    landing: { speed: 100, status: "supported" },
+  };
+  for (let tick = 0; tick < 5; tick++) {
+    ({ state } = stepBehaviour(BIRD, object, geometry([ground]), 0.1, bird, object.origin, state));
+  }
+  expect(state.stateKey).toBe("perch");
+});
+
+describe("overhead pace", () => {
+  const pace = { distance: 40, pauseSeconds: { max: 1, min: 1 }, speed: 20 };
+  const paced = (screen?: { margin: number; width: number }): BehaviourPlan => ({
+    ...plan,
+    pursuit: { ...plan.pursuit!, pace, ...(screen && { screen }) },
+  });
+  const bird = { ...target(0), facing: 1 as const };
+  const goal = overheadFlightGoal(BIRD, { ahead: 20, clearance: 10 }, 1, bird, actor());
+  // Steps from the goal with the attack cooling down for 3 s, until the tell or `ticks` run out.
+  function wait(profile: BehaviourPlan, solids: readonly Rect[], ticks: number, from = goal) {
+    const object = actor(profile);
+    let at = from;
+    let state: BehaviourState = { ...initial(object, bird), attackCooldownRemainingSeconds: 3 };
+    const path = [at];
+    for (let tick = 0; tick < ticks && state.stateKey === "approach"; tick++) {
+      ({ at, state } = stepBehaviour(BIRD, object, geometry(solids), 0.1, bird, at, state));
+      path.push(at);
+    }
+    return { at, object, path, state };
+  }
+
+  it("paces the plan's distance about the goal until the attack is ready, then tells there", () => {
+    const { at, object, path, state } = wait(paced(), [], 40);
+    const waiting = path.slice(0, 31);
+    const offsets = waiting.map(({ x }) => x - goal.x);
+    expect(waiting.every(({ y }) => y === goal.y)).toBe(true);
+    expect(Math.max(...offsets)).toBeCloseTo(pace.distance / 2);
+    expect(Math.min(...offsets)).toBeCloseTo(-pace.distance / 2);
+    for (const [index, { x }] of waiting.entries()) {
+      if (index > 0) {
+        expect(Math.abs(x - waiting[index - 1]!.x)).toBeCloseTo(pace.speed * 0.1);
+      }
+    }
+    expect(state.stateKey).toBe("tell");
+    expect(state.flightApproachDirection).toBe(1);
+    expect(at.x).toBeCloseTo(goal.x);
+    expect(path.length).toBeLessThanOrEqual(34);
+    expect(stepBehaviour(BIRD, object, geometry(), 0.1, bird, at, state).at).toEqual(at);
+  });
+
+  it("flies to the goal at the approach speed before a pace starts", () => {
+    const from = { x: goal.x + 15, y: goal.y };
+    expect(wait(paced(), [], 1, from).at.x).toBeCloseTo(from.x - 10);
+  });
+
+  it("drops the pace heading on entering another state", () => {
+    const profile = paced();
+    const leaving: BehaviourPlan = {
+      ...profile,
+      states: {
+        ...profile.states,
+        approach: {
+          ...profile.states.approach!,
+          transitions: [{ to: "hold", when: [{ kind: "elapsed", seconds: 0.5 }] }],
+        },
+        hold: { animation: null, motion: { kind: "wait" }, transitions: [] },
+      },
+    };
+    const before = wait(leaving, [], 3).state;
+    expect([before.stateKey, before.flightPace]).toEqual(["approach", expect.any(Number)]);
+    const { state } = wait(leaving, [], 10);
+    expect(state.stateKey).toBe("hold");
+    expect(state.flightPace).toBeUndefined();
+  });
+
+  it("holds the hover without a pace in the plan", () => {
+    const { path } = wait(plan, [], 20);
+    expect(path.every(({ x, y }) => x === goal.x && y === goal.y)).toBe(true);
+  });
+
+  it.each([
+    ["Chibi's screen", { margin: 0, width: 60 }, []],
+    ["a wall", undefined, [{ height: 600, width: 50, x: goal.x + 28, y: 0 }]],
+  ] as const)("turns at the goal on the side closed by %s", (_, screen, solids) => {
+    const xs = wait(paced(screen), solids, 25).path.map(({ x }) => x);
+    expect(Math.max(...xs)).toBeCloseTo(goal.x);
+    expect(Math.min(...xs)).toBeCloseTo(goal.x - pace.distance / 2);
+    for (const [index, x] of xs.entries()) {
+      if (index > 0) {
+        expect(Math.abs(x - xs[index - 1]!)).toBeCloseTo(pace.speed * 0.1);
+      }
+    }
   });
 });

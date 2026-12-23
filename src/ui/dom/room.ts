@@ -11,7 +11,7 @@ import type { Rect } from "../../data/types/index.ts";
 import { MENU_PAGE_FRAME, SKILL_ROOM } from "../layout/index.ts";
 import { type ActionHelpWords, createActionHelp } from "./actionHelp.ts";
 import { createActions } from "./actions.ts";
-import { type CardFrame, createCardFrame, textButton } from "./card.ts";
+import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import {
   createDialoguePanel,
   DIALOGUE_PANEL_LAYOUT,
@@ -19,8 +19,10 @@ import {
   type PanelParagraph,
   showPanelParagraph,
 } from "./dialogue.ts";
+import { elementsOf } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
 import { createSkillDisc } from "./skillDisc.ts";
+import { textButton } from "./textButton.ts";
 
 // A room's text and controls in the HTML UI (room.css, on ui.css). An ordinary room is a menu page
 // on the kit's modal frame: its name is the page's title and a sole secondary Leave is in the
@@ -89,11 +91,7 @@ export function createRoomView(
   colours: RoomViewColours,
   words: RoomViewWords,
 ): RoomView {
-  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string) => {
-    const element = document.createElement(tag);
-    element.className = className;
-    return element;
-  };
+  const make = elementsOf(document);
   const root = make("div", "room-scene");
   root.toggleAttribute("data-gift", words.gift !== undefined);
   writeLayoutProperties(roomProperties(), root);

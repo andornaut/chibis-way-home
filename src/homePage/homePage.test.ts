@@ -16,6 +16,8 @@ import { CHUNKS } from "../data/chunks.ts";
 import { TEXT } from "../data/text.ts";
 import { RECIPES } from "../data/zones.ts";
 import { themesOf } from "../rules/stage/assemble.ts";
+import { GAMEPLAY_KEYS, keyIntent } from "../ui/index.ts";
+import { MOUSE_KEYS } from "../ui/input/mouseActions.ts";
 import { escaped } from "./actionHelp.ts";
 
 // The home page and the nav bar are static files, so what they state is checked against the
@@ -118,6 +120,20 @@ describe("the home page's controls", () => {
     expect(controls).not.toContain("style=");
     expect(controls).not.toMatch(/\{(?:move|jump|use)\}|%HOME_/u);
   });
+  it.each([...GAMEPLAY_KEYS, ...Object.values(MOUSE_KEYS)])(
+    "names the bound %s in its action's row",
+    async (code) => {
+      const intent = keyIntent(new Set([code]));
+      const action = intent.jump ? "jump" : intent.use ? "use" : "move";
+      const html = await pageText();
+      const rows = [...html.matchAll(/<th scope="row">(.*?)<\/th> <td>(.*?)<\/td>/gu)];
+      const input = rows.find(([, heading]) => heading!.includes(`action-help-${action}`))![2]!;
+      const name =
+        { MouseLeft: "Left-click", MouseRight: "Right-click" }[code] ??
+        code.replace(/^Key/u, "").replace(/^Arrow(.+)$/u, "$1 arrow");
+      expect(input).toMatch(new RegExp(String.raw`\b${name}\b`, "u"));
+    },
+  );
   it("escapes action labels and prose while preserving only renderer-owned markup", async () => {
     const html = homePageHtml(
       {

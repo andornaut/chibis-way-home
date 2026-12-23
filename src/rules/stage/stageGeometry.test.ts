@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { BIRD_FRAME } from "../../assets/index.ts";
 import { ARCHETYPES } from "../../data/archetypes.ts";
 import { BIRD } from "../../data/bird.ts";
-import type { ChunkPlan, OrderedZoneRecipe, ZoneRecipe } from "../../data/types/index.ts";
+import type { ChunkPlan, ZoneRecipe } from "../../data/types/index.ts";
 import { SKILL_PROFILES } from "../../progress/index.ts";
 import { assembleZone } from "../../testing/stageAssembly.ts";
 import { preparedZone, startZone, stepZone } from "../zone/zone.ts";
-import type { ChunkLibrary } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
 import { chunkProblems, recipeProblems } from "./chunk.ts";
 import { zoneLayout } from "./tiles.ts";
 
@@ -129,34 +129,6 @@ describe("authored floor height and exit geometry", () => {
     );
     expect(result.cleared).toBe(true);
     expect(result.door).toBeUndefined();
-  });
-  it("keeps section-specific spawn rows and translates the trigger inside the final ordered area", () => {
-    const source = { ...library, chunks: { ...library.chunks, upper: cap } };
-    const section = {
-      chunks: ["middle"],
-      difficulty: recipe.difficulty,
-      doors: [],
-      events: [],
-      length: { max: 120, min: 120 },
-      rows: 80,
-      spawnCol: 10,
-      spawnRow: 70,
-      theme: "test",
-    };
-    const ordered: OrderedZoneRecipe = {
-      finish: "finish",
-      sections: [
-        { ...section, id: "lower" },
-        { ...section, chunks: ["upper"], id: "upper" },
-      ],
-      stageExit: recipe.stageExit!,
-      start: "start",
-      transitionRoles: { left: "door", right: "door" },
-    };
-    const plan = assembleZone(source, 1, "fixture", ordered);
-    expect(plan.areas.lower!.rows).toBe(80);
-    expect(plan.areas.upper!.entries.start!.row).toBe(70);
-    expect(plan.stageExit).toEqual({ area: "upper", rect: { col: 70, cols: 2, row: 19, rows: 3 } });
   });
   it("refuses mismatched cap and middle heights instead of stretching their geometry", () => {
     expect(() => assembleZone(library, 1, "fixture", { ...recipe, rows: 60 })).toThrow("height");

@@ -22,7 +22,7 @@ import type {
   ZoneLayout,
   ZonePlan,
 } from "../../data/types/index.ts";
-import { drawsFrom, tileHitbox, type Tileset, worldScenery } from "../../stage/index.ts";
+import { drawsFrom, tileHitbox, type Tileset, waitsOnly, worldScenery } from "../../stage/index.ts";
 import {
   crumblingDefinitions,
   resolveOrbits,
@@ -122,7 +122,7 @@ export function objectLayout(
     ...instance.overrides?.interaction,
   };
   const pattern = instance.behaviour ?? character.behaviour;
-  const behaviour = pattern && layoutBehaviour(tile, pattern);
+  const behaviour = pattern && layoutBehaviour(tile, pattern, instance.character);
   if (behaviour && (instance.phase ?? 0) !== 0) {
     throw new Error(`Behaviour ${instance.character} uses its initial state, not a motion phase`);
   }
@@ -166,10 +166,7 @@ export function objectLayout(
       instance.orbit !== undefined ||
       motion.algorithm !== "static" ||
       reaction.kind !== "none" ||
-      (behaviour &&
-        Object.values(behaviour.states).some(
-          (node) => node.motion.kind !== "wait" || (node.onEnter?.length ?? 0) > 0,
-        )))
+      (behaviour && !waitsOnly(behaviour)))
   ) {
     throw new Error(`Backdrop span on ${instance.character} requires nonphysical static scenery`);
   }
@@ -476,7 +473,7 @@ export function zoneLayout(
       rect.col + rect.cols > target.cols ||
       rect.row + rect.rows > target.rows
     ) {
-      throw new Error("Stage exit must fit inside a real area");
+      throw new Error(`Stage exit must fit inside a real area: ${area}`);
     }
   }
   const layout: ZoneLayout = {

@@ -28,7 +28,8 @@ import {
 } from "../boss/movementMaps.ts";
 import { phaseFollowerTag } from "../boss/phaseSource.ts";
 import { timedHazardRect } from "../boss/timedHazard.ts";
-import { type ChunkLibrary, zonePlanOf } from "../stage/assemble.ts";
+import { zonePlanOf } from "../stage/assemble.ts";
+import type { ChunkLibrary } from "../stage/assemblyContext.ts";
 import { areaLayout, zoneLayout } from "../stage/tiles.ts";
 import {
   preparedZone,

@@ -40,7 +40,7 @@ export function askedStagePreview(
     ![x, y].every(isNonnegative) ||
     area === ""
   ) {
-    throw new Error("Invalid stage preview request");
+    throw new Error(`Invalid stage preview request ${search}`);
   }
   return { assemblySeed, key, motionSeed, scroll: { x, y }, ...(area !== null && { area }) };
 }

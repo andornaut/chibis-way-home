@@ -20,22 +20,18 @@ export function sameGiftVisit(a: GiftVisit | null, b: GiftVisit | null): boolean
   return a === b || (a !== null && b !== null && a.zone === b.zone && a.seed === b.seed);
 }
 
+// A gift visit's seed: an unsigned 32-bit integer.
+const isSeed = (value: unknown): boolean => isNonnegativeSafeInteger(value) && value <= 0xffffffff;
+
 export function isGiftVisit(map: ZoneMap, value: unknown): value is GiftVisit {
-  if (!isRecord(value)) {
-    return false;
-  }
-  const visit = value as Partial<GiftVisit>;
   return (
-    Number.isSafeInteger(visit.seed) &&
-    visit.seed! >= 0 &&
-    visit.seed! <= 0xffffffff &&
-    map.destinations.some(({ id }) => id === visit.zone)
+    isRecord(value) && isSeed(value.seed) && map.destinations.some(({ id }) => id === value.zone)
   );
 }
 
 // Stage and skill draws have independent streams, separate from assembly and physics.
 export function giftDraw(destination: MapDestination, seed: number): ReadonlyMap<string, SkillId> {
-  if (!isNonnegativeSafeInteger(seed) || seed > 0xffffffff) {
+  if (!isSeed(seed)) {
     throw new RangeError("Invalid gift visit seed");
   }
   const { giftCount, id, stages } = destination;

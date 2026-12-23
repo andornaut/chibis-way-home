@@ -132,8 +132,9 @@ export class ExitScene extends Scene {
       let left = false;
       try {
         left = await this.request.accepted();
-      } catch {
+      } catch (error) {
         // A refused or failed native continuation leaves the confirmation available.
+        console.warn("The Back continuation failed", error);
       }
       if (this.decided || !this.sys.isActive()) {
         return;

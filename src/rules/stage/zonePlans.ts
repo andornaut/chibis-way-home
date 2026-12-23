@@ -14,15 +14,16 @@ import type {
   CertifiedPool,
   ChunkArena,
   ChunkPlan,
-  StageRecipe,
   ZoneKey,
   ZonePlan,
+  ZoneRecipe,
 } from "../../data/types/index.ts";
 import { ZONE_FRAMES } from "../../data/zoneFrames.ts";
 import { RECIPES } from "../../data/zones.ts";
 import { arenaApproachRelations } from "./arenaApproaches.ts";
 import { arenaChunk } from "./arenas.ts";
-import type { AvoidEntries, ChunkLibrary } from "./assemble.ts";
+import type { ChunkLibrary } from "./assemblyContext.ts";
+import type { AvoidEntries } from "./avoidance.ts";
 import { certifiedChunks } from "./modules.ts";
 import { planStage, requirePlanned, type StageContext } from "./stagePlans.ts";
 
@@ -49,8 +50,8 @@ export function arenaChunks(arenas: readonly ChunkArena[]): {
   const stages: Record<string, string> = {};
   for (const arena of arenas) {
     const recipe = RECIPES[arena.stage];
-    const zone = recipe && !("sections" in recipe) ? zoneOfTheme(recipe.theme) : undefined;
-    if (!recipe || "sections" in recipe || !zone) {
+    const zone = recipe ? zoneOfTheme(recipe.theme) : undefined;
+    if (!recipe || !zone) {
       throw new Error(`Arena ${arena.id} names no zone stage ${arena.stage}`);
     }
     if (arena.stage in stages || arena.id in chunks) {
@@ -65,10 +66,20 @@ export function arenaChunks(arenas: readonly ChunkArena[]): {
   return { chunks, stages };
 }
 
-// The admitted arenas: those the certified lists name.
-const ADMITTED = arenaChunks(
-  ARENAS.filter(({ id }) => POOLS.some((list) => list.arenas.some((entry) => entry.id === id))),
-);
+// The arenas the certified lists name, in arena order. Throws on a certified id no arena has.
+export function admittedArenas(
+  arenas: readonly ChunkArena[],
+  pools: readonly Pick<CertifiedPool, "arenas">[],
+): readonly ChunkArena[] {
+  const certified = new Set(pools.flatMap((list) => list.arenas.map(({ id }) => id)));
+  const unknown = [...certified].filter((id) => !arenas.some((arena) => arena.id === id));
+  if (unknown.length > 0) {
+    throw new Error(`Certified arena ${unknown.join(", ")} has no arena entry`);
+  }
+  return arenas.filter(({ id }) => certified.has(id));
+}
+
+const ADMITTED = arenaChunks(admittedArenas(ARENAS, POOLS));
 
 // The game's chunks, certified pairs and admitted arenas included, and themes.
 export const CHUNK_LIBRARY: ChunkLibrary = {
@@ -83,18 +94,22 @@ export const CHUNK_LIBRARY: ChunkLibrary = {
   themes: THEMES,
 };
 
-// A recipe with its zone's certified pairs after its authored pool.
-function withCertifiedPairs(recipe: StageRecipe): StageRecipe {
-  if ("sections" in recipe || recipe.chunks === undefined) {
+// A recipe with its zone's certified pairs after its authored pool. Throws on an authored pool
+// whose theme no zone frame draws.
+export function withCertifiedPairs(recipe: ZoneRecipe): ZoneRecipe {
+  if (recipe.chunks === undefined) {
     return recipe;
   }
   const zone = zoneOfTheme(recipe.theme);
-  const pairs = (zone && CERTIFIED.pools[zone]?.filter((id) => id in CERTIFIED.chunks)) ?? [];
+  if (!zone) {
+    throw new Error(`Recipe theme ${recipe.theme} has no zone frame`);
+  }
+  const pairs = CERTIFIED.pools[zone]?.filter((id) => id in CERTIFIED.chunks) ?? [];
   return pairs.length === 0 ? recipe : { ...recipe, chunks: [...recipe.chunks, ...pairs] };
 }
 
 // Every stage recipe as the game assembles it, certified pairs included.
-export const STAGE_RECIPES: Readonly<Record<string, StageRecipe>> = Object.fromEntries(
+export const STAGE_RECIPES: Readonly<Record<string, ZoneRecipe>> = Object.fromEntries(
   Object.entries(RECIPES).map(([key, recipe]) => [key, withCertifiedPairs(recipe)]),
 );
 

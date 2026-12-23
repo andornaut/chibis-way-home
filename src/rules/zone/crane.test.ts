@@ -18,7 +18,8 @@ import { startBird } from "../bird/bird.ts";
 import { standsOn } from "../bird/platformBird.ts";
 import { effectiveCollision } from "../boss/effectiveCollision.ts";
 import { mapTerrain } from "../boss/movementMaps.ts";
-import { type ChunkLibrary, zonePlanOf } from "../stage/assemble.ts";
+import { zonePlanOf } from "../stage/assemble.ts";
+import type { ChunkLibrary } from "../stage/assemblyContext.ts";
 import { areaLayout, zoneLayout } from "../stage/tiles.ts";
 import { preparedZone, startZone, stepZone, type ZoneInput, type ZoneState } from "./zone.ts";
 

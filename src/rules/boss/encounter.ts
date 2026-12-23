@@ -1,15 +1,7 @@
 import type { RandomStreams } from "../../ai/index.ts";
 import type { BirdTuning, DialogueLine, ObjectLayout, Point } from "../../data/types/index.ts";
 import { birdBox, type BirdState } from "../bird/index.ts";
-import {
-  actBehaviour,
-  type BehaviourEvent,
-  type BehaviourState,
-  type BehaviourStep,
-  keepClear,
-  stampPreparation,
-  startBehaviour,
-} from "./behaviour.ts";
+import { actBehaviour, keepClear, stampPreparation, startBehaviour } from "./behaviour.ts";
 import {
   type BehaviourObservation,
   type BehaviourObservationMetadata,
@@ -17,6 +9,7 @@ import {
 } from "./behaviourObserver.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
 import type { BehaviourWorld, SupportSampler } from "./behaviourReach.ts";
+import type { BehaviourEvent, BehaviourState, BehaviourStep } from "./behaviourState.ts";
 import { contactBox } from "./behaviourTrack.ts";
 import { defeatBoss, holdDefeated, removedBoss } from "./bossDefeat.ts";
 import type { PursuitGroundMap } from "./movementMaps.ts";

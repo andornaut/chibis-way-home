@@ -6,13 +6,7 @@ import {
 
 import type { Rect } from "../../data/types/index.ts";
 
-export {
-  type PressArea,
-  pressedArea,
-  type PressShape,
-} from "@andornaut/game-kit/runtime/ui/hitAreas";
-
-// Bind the shared press-area geometry to the existing rule while keeping local callers unchanged.
+// The kit's press-area geometry under the kit's hit rule.
 export function hitMargin(art: Rect): number {
   return sharedHitMargin(HIT_RULE, art);
 }

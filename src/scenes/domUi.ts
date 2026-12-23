@@ -111,14 +111,19 @@ function followInsets(game: Game, document: Document): () => void {
       frameInsets.set(game, insets);
       game.events.emit(FRAME_INSETS_EVENT);
     });
-  } catch {
+  } catch (error) {
+    console.warn("The frame's safe-area insets are unavailable", error);
     return () => {};
   }
 }
 
-// scene's game's UI layer, where the game mounted one.
-export function sceneDomUi(scene: Scene): UiLayer | undefined {
-  return layers.get(scene.game);
+// scene's game's UI layer. Every scene needs it: the game mounts it before its scenes start.
+export function sceneDomUi(scene: Pick<Scene, "game">): UiLayer {
+  const layer = layers.get(scene.game);
+  if (layer === undefined) {
+    throw new Error("The game has no HTML UI layer");
+  }
+  return layer;
 }
 
 // The safe-area insets on the frame's own edges, in CSS px, that scene's HUD and edge controls
@@ -146,9 +151,6 @@ export async function prepareDomUi(
   { optional = false }: { readonly optional?: boolean } = {},
 ): Promise<void> {
   const layer = sceneDomUi(scene);
-  if (layer === undefined) {
-    return;
-  }
   const document = layer.element.ownerDocument;
   const fonts = optional ? undefined : requiredUiFonts(document);
   const skin = async () => {
@@ -203,9 +205,7 @@ export function mountSceneView(
   owner?: { dispose(): void },
 ): () => void {
   view.dataset.menuScene = scene.scene.key;
-  const unmount =
-    sceneDomUi(scene)?.mount(scene.game.scene.getIndex(scene.sys.settings.key), view) ??
-    (() => view.remove());
+  const unmount = sceneDomUi(scene).mount(scene.game.scene.getIndex(scene.sys.settings.key), view);
   const stopInput = registerSceneForeground(scene, view);
   const dispose = () => {
     stopInput();
@@ -216,9 +216,9 @@ export function mountSceneView(
   return dispose;
 }
 
-// Call before mountSceneView. The canvas fallback keeps drawing until revealed resolves true;
-// the caller then removes that fallback and enables its DOM input once. A cancelled view stays
-// hidden by its readiness attribute. Inert and hidden remain owned by the modal layer and
+// Call before mountSceneView. The view stays hidden by its readiness attribute until revealed
+// resolves true, once its fonts and images are ready; the caller then enables its DOM input
+// once. A cancelled view stays hidden. Inert and hidden remain owned by the modal layer and
 // scene controller. Shutdown cancels a pending reveal before it can enable stale input.
 export function revealSceneView(
   scene: Scene,
@@ -278,7 +278,7 @@ export function artFrameUrl(
       { ...lit, name: art },
     ]);
     const [cut, dimmed] = skin.urls as readonly [string, string];
-    sceneDomUi(scene)?.dimImage(cut, dimmed);
+    sceneDomUi(scene).dimImage(cut, dimmed);
     sceneImages(scene, document).retain([cut, dimmed]);
     return cut;
   });

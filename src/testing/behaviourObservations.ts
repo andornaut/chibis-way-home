@@ -20,7 +20,7 @@ export interface BehaviourObservationReport {
   readonly work: Readonly<Record<BehaviourWorkMetric, BehaviourFact<number>>>;
 }
 
-export interface BehaviourObservations {
+interface BehaviourObservations {
   readonly observer: BehaviourObserver;
   readonly report: () => BehaviourObservationReport;
 }

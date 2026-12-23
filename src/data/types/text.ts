@@ -184,6 +184,8 @@ export interface GameText {
     readonly restart: string;
     readonly settings: string;
     readonly start: string;
+    // The notice while storageState is "unavailable".
+    readonly unsaved: string;
   };
   // Settings and its Install row. Where the browser holds no prompt, both the card and the home
   // page show the browser-specific install steps.

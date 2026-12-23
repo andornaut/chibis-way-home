@@ -4,8 +4,8 @@ import type { TraversalSafety } from "@andornaut/game-kit/runtime/terrain/traver
 import { sweptContact } from "../../core/index.ts";
 import type { BirdTuning, ObjectLayout, Point, Rect } from "../../data/types/index.ts";
 import { startBird } from "../bird/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import { behaviourWorld } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { effectiveHazardPhase, validateHazardPhases } from "./effectiveCollision.ts";
 import type { EncounterSampler } from "./encounter.ts";
 

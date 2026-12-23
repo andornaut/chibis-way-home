@@ -37,7 +37,7 @@ export interface SkillDetailsColours {
   readonly yellow: number;
 }
 
-export interface SkillSummaryView {
+interface SkillSummaryView {
   // The description, a wrapped paragraph identified by the id given.
   readonly description: HTMLElement;
   readonly element: HTMLElement;
@@ -60,7 +60,7 @@ export interface SkillDetailsView {
 
 // A skill's ready, unselected disc (a yellow face and an ink glyph) beside its description, a
 // start-aligned paragraph with inline control illustrations, identified by id.
-export function createSkillSummary(
+function createSkillSummary(
   document: Document,
   colours: SkillDetailsColours,
   id: string,

@@ -15,7 +15,6 @@ import type {
   ArenaRoute,
   ChunkArena,
   ChunkPlan,
-  StageRecipe,
   TilePoint,
   ZoneKey,
   ZoneLayout,
@@ -108,7 +107,7 @@ export function arenaMaps(found: ArenaCase, layout: ZoneLayout): ArenaMaps {
 export const pixelOf = ({ col, row }: TilePoint) => ({ x: col * TILE, y: row * TILE });
 
 // Tiles along a route's waypoints, in order.
-export function routeTiles(route: ArenaRoute): number {
+function routeTiles(route: ArenaRoute): number {
   return route.waypoints
     .slice(1)
     .reduce(
@@ -128,7 +127,7 @@ export const isLoop = ({ waypoints }: ArenaRoute): boolean =>
   waypoints[0]!.row === waypoints.at(-1)!.row;
 
 // The boss a stage's theme binds to its antagonist role.
-export function stageBoss(library: ChunkLibrary, recipe: Pick<ZoneRecipe, "theme">): string {
+function stageBoss(library: ChunkLibrary, recipe: Pick<ZoneRecipe, "theme">): string {
   return library.themes[recipe.theme]?.bindings.antagonist?.character ?? "";
 }
 
@@ -219,11 +218,9 @@ export function arenaProblems(found: ArenaCase, layout: ZoneLayout): string[] {
 }
 
 // The stages that hold an encounter: every flat recipe with a positive encounter count.
-export function encounterStages(recipes: Readonly<Record<string, StageRecipe>>): string[] {
+export function encounterStages(recipes: Readonly<Record<string, ZoneRecipe>>): string[] {
   return Object.entries(recipes)
-    .flatMap(([key, recipe]) =>
-      !("sections" in recipe) && (recipe.encounters ?? 0) > 0 ? [key] : [],
-    )
+    .flatMap(([key, recipe]) => ((recipe.encounters ?? 0) > 0 ? [key] : []))
     .sort();
 }
 
@@ -233,7 +230,7 @@ export function encounterStages(recipes: Readonly<Record<string, StageRecipe>>):
 export function arenaCoverage(
   context: {
     readonly pending: readonly string[];
-    readonly recipes: Readonly<Record<string, StageRecipe>>;
+    readonly recipes: Readonly<Record<string, ZoneRecipe>>;
   },
   arenas: readonly ChunkArena[],
 ): { readonly pending: readonly string[]; readonly problems: readonly string[] } {
@@ -246,7 +243,7 @@ export function arenaCoverage(
       problems.push({ stage, text: `${stage} holds an arena but is no encounter stage` });
     } else if (count !== 1) {
       problems.push({ stage, text: `${stage} has ${count} arenas, not 1` });
-    } else if (recipe && !("sections" in recipe) && recipe.encounters !== 1) {
+    } else if (recipe && recipe.encounters !== 1) {
       problems.push({ stage, text: `${stage} has ${recipe.encounters} encounters, not 1` });
     }
   }

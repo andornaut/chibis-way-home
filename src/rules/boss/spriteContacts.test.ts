@@ -23,13 +23,14 @@ import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
 import { preparedZone, startZone, stepZone } from "../zone/zone.ts";
-import { type BehaviourState, contactBox, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
 import { INITIAL_SCORER_STATE } from "./behaviourScorer.ts";
+import type { BehaviourState } from "./behaviourState.ts";
+import { contactBox } from "./behaviourTrack.ts";
 
 const manifest: ArtManifest = {
   backdrops: [],
   data: [],
-  fonts: [],
   images: [],
   sprites: [
     { contact: "silhouette", json: "actor.json", key: "actor", once: [], png: "actor.png" },

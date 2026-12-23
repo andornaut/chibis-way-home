@@ -11,8 +11,9 @@ import { expect, it, vi } from "vitest";
 import { CARD_CONTENT, CARD_WIDTH, TEXT_BUTTON } from "../../data/layout.ts";
 import { SCREEN } from "../../data/screen.ts";
 import { TEXT } from "../../data/text.ts";
-import { createCard, createMessageCard, textButton } from "./card.ts";
+import { createCard, createMessageCard } from "./card.ts";
 import { cardFooterAlign, cardFramePlacement, createCardFrame, kitCardFrame } from "./cardFrame.ts";
+import { textButton } from "./textButton.ts";
 
 // A title's box: one heading line trimmed to its cap height, rounded up to a whole pixel.
 const TITLE = 17;

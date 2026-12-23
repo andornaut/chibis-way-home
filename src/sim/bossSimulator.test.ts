@@ -5,7 +5,7 @@ import { RACCOON_BEHAVIOUR } from "../data/behaviours.ts";
 import { TILE } from "../data/screen.ts";
 import type { BehaviourCondition, BehaviourPlan, ZoneLayout } from "../data/types/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
-import { layoutBehaviour } from "../rules/boss/behaviour.ts";
+import { layoutBehaviour } from "../rules/boss/behaviourLayout.ts";
 import { CHUNK_LIBRARY } from "../rules/stage/zonePlans.ts";
 import { preparedZone, retryZone, stepZone } from "../rules/zone/zone.ts";
 import { BOSS_SCENARIOS } from "../testing/bossScenarios.ts";

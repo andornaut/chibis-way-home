@@ -22,7 +22,7 @@ import type { Surface } from "../sim/index.ts";
 
 export const REQUIRED_ROUTE_CONTROLLER = "required-route-intent-v3";
 
-export type RouteHazardProvenance = "non-hazard" | "static" | "timed" | "unsupported";
+type RouteHazardProvenance = "non-hazard" | "static" | "timed" | "unsupported";
 
 // A declared clock remains timed even when its current state cannot pass native validation.
 export function routeHazardProvenance(
@@ -52,7 +52,7 @@ export function routeHazardProvenance(
     : "unsupported";
 }
 
-export interface ResolvedRouteTarget {
+interface ResolvedRouteTarget {
   readonly index: number;
   readonly interval: { readonly min: number; readonly max: number } | undefined;
   readonly surface: Surface | undefined;
@@ -111,7 +111,7 @@ export function staticRouteAssist(
   return "unavailable" in prepared ? prepared : { assist: prepared.targets[0] };
 }
 
-export interface CurrentHazardNode {
+interface CurrentHazardNode {
   readonly index: number;
   readonly phase: HazardPhase;
   readonly rect: Rect;
@@ -170,21 +170,21 @@ export interface FlatCrossing {
   readonly upperTicks: number;
 }
 
-export interface HazardIntentContext {
+interface HazardIntentContext {
   readonly crossing: FlatCrossing | undefined;
   readonly crossingSteps: number;
   readonly holding: number;
   readonly refuge: RequiredRouteIntentTarget | undefined;
 }
 
-export type RouteHazardDecision =
+type RouteHazardDecision =
   | { readonly kind: "none" }
   | { readonly kind: "hold" }
   | { readonly crossing: FlatCrossing; readonly kind: "cross" }
   | { readonly unavailable: RouteIntentUnavailable };
 
 // Discard all ramp distance. Once native actuation reaches walk speed, bound the remaining travel.
-export function flatCrossingTicks(tuning: BirdTuning, distance: number): number | undefined {
+function flatCrossingTicks(tuning: BirdTuning, distance: number): number | undefined {
   const gain = ordinaryHorizontalVelocity(tuning, STEP_SECONDS, 1, true, 0);
   if (
     ![gain, distance, tuning.walkSpeed].every(Number.isFinite) ||
@@ -371,7 +371,7 @@ export function routeHazardIntent(
   };
 }
 
-export type PreparedRouteIntent =
+type PreparedRouteIntent =
   | { readonly targets: readonly RequiredRouteIntentTarget[] }
   | { readonly unavailable: RouteIntentUnavailable };
 
@@ -411,7 +411,7 @@ export interface RouteIntentCurrent {
   readonly surfaces?: readonly Surface[];
 }
 
-export type RequiredRouteIntentDecision =
+type RequiredRouteIntentDecision =
   | { readonly inhibitNewJump: boolean; readonly move: -1 | 0 | 1 }
   | { readonly unavailable: RouteIntentUnavailable };
 

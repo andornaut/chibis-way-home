@@ -12,22 +12,10 @@ import {
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
 import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
-import {
-  coarsePointer,
-  touchScreen,
-} from "@andornaut/game-kit/runtime/web/input/dom/coarsePointer";
 import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
-import { bindHudDiscHeld, type HudDiscHeld } from "@andornaut/game-kit/runtime/web/ui/dom/hudDisc";
-import { Core, type GameObjects, Scene, Scenes, type Tilemaps } from "phaser";
+import { type GameObjects, Scene, Scenes, type Tilemaps } from "phaser";
 
-import {
-  ART_MANIFEST_KEY,
-  artHitboxes,
-  type ArtManifest,
-  BIRD_FRAME,
-  CONTACT_SILHOUETTES,
-  spriteContacts,
-} from "../assets/index.ts";
+import { ART_MANIFEST_KEY, type ArtManifest, BIRD_FRAME } from "../assets/index.ts";
 import { PLAY_STEP_LIMITS, STEP_MS, STEP_SECONDS } from "../core/index.ts";
 import { AIR_JUMP_CUE } from "../data/airJumpCue.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -49,10 +37,8 @@ import type {
   AreaLayout,
   ArtHitbox,
   BirdTuning,
-  Point,
   Rect,
   SkillId,
-  SpriteSilhouettes,
   ZoneLayout,
 } from "../data/types/index.ts";
 import { developmentStep, invulnerabilityEnabled } from "../dev/index.ts";
@@ -71,7 +57,6 @@ import {
   loadedTileset,
   type PlayHold,
   proximityDialogue,
-  STAGE_PROGRESS_STYLE,
   startDeathPresentation,
   startPose,
   stepAction,
@@ -113,26 +98,15 @@ import {
 import type { Tileset } from "../stage/index.ts";
 import {
   combineIntents,
-  createStageProgress,
-  createTouchControls,
   GAMEPLAY_KEYS,
   GAMEPLAY_SHORTCUT_KEYS,
   type HeldTouch,
-  hudClearance,
   keyIntent,
   listenMouseActions,
-  moveHintView,
   onTouchDisc,
   reducedMotion,
-  shifted,
-  STAGE_PROGRESS_RECT,
-  type StageProgressView,
   type TouchControl,
-  type TouchControlsState,
-  type TouchControlsView,
   touchIntent,
-  type TouchLayout,
-  touchLayout,
   type TouchSetting,
   touchSettings,
   touchSettingShown,
@@ -143,9 +117,9 @@ import type { CutsceneData } from "./CutsceneScene.ts";
 import { frameDeathCamera } from "./deathCamera.ts";
 import type { DeathData, DeathOpener } from "./DeathScene.ts";
 import type { DialogueData, DialogueOpener } from "./DialogueScene.ts";
-import { followSceneLayout, mountSceneView, sceneDomUi, sceneFrameInsets } from "./domUi.ts";
+import { followSceneLayout } from "./domUi.ts";
 import { modalInput } from "./modalInput.ts";
-import { canvasRect, fitPlayCamera, sceneFit, sceneViewShift } from "./playCamera.ts";
+import { fitPlayCamera } from "./playCamera.ts";
 import type { RoomData } from "./RoomScene.ts";
 import {
   activeSkill,
@@ -181,8 +155,14 @@ import {
 import { bindZoneBarks } from "./zoneBarks.ts";
 import type { ZoneBarkScene } from "./ZoneBarkScene.ts";
 import type { ZoneDepartureData } from "./ZoneDepartureScene.ts";
+import { type MountedZoneHud, mountZoneHud } from "./zoneHud.ts";
 import type { IntroductionOpener, ZoneIntroductionData } from "./ZoneIntroductionScene.ts";
-import { loadStageEntry, SCENE_ENTRY as ENTRY } from "./zoneStageEntry.ts";
+import {
+  enterStage,
+  loadStageEntry,
+  SCENE_ENTRY as ENTRY,
+  sceneHitboxes,
+} from "./zoneStageEntry.ts";
 import { watchZoneTouches } from "./zoneTouches.ts";
 
 // What every zone's instances are resolved against.
@@ -194,7 +174,6 @@ const BACKGROUND = 0x262b44;
 const INK = 0x181425;
 const TERRAIN = 0x8b9bb4;
 const BIRD_SPRITE = "bird";
-const TOUCH_BUTTONS: readonly TouchControl[] = ["jump", "use"];
 const BIRD_DEPTH = 1;
 const OVERLAY_DEPTH = 2;
 // What a zone starts with: see ZoneScene.init.
@@ -208,12 +187,7 @@ export interface ZoneData {
 // One zone, played with the keyboard or the touch controls.
 export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, IntroductionOpener {
   private clock: StepClock = startStepClock;
-  private hud:
-    { readonly progress: StageProgressView; readonly touch: TouchControlsView } | undefined;
-  private touchVisuals: TouchControlsState["controls"] | undefined;
-  // Jump and Use, each a HUD disc the scene holds while a press holds it.
-  private touchButtons: Readonly<Record<TouchControl, HudDiscHeld>> | undefined;
-  private touchButtonsVisual: TouchControlsState["buttons"] | undefined;
+  private hud: MountedZoneHud | undefined;
   private bird!: GameObjects.Sprite;
   private airCue: ReturnType<typeof mountAirJumpCue> | undefined;
   private dashWind: ReturnType<typeof mountDashTrail> | undefined;
@@ -254,7 +228,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   // The hit boxes art's sprites declare, by art key.
   private hitboxes: Readonly<Record<string, ArtHitbox>> = {};
   private manifest!: ArtManifest;
-  // The area drawn, and a rectangle for each of its objects.
+  // The area and attempt drawn.
   private areaShown = "";
   private attemptShown = 0;
   // Why play holds still, if it does.
@@ -288,6 +262,11 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     super("zone");
   }
 
+  // Whether he plays this zone, rather than a stage preview or the start screen's backdrop.
+  private get played(): boolean {
+    return !this.preview && !this.backdrop;
+  }
+
   // data.node: the map node to play; without one, the recipe ?zone=<key> names, or else the
   // opening stage. An unknown ?zone= key or a malformed ?assembly= or ?seed= throws to the crash
   // screen. data.backdrop: the start screen's backdrop instead (holdStill).
@@ -297,9 +276,6 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.preview = this.entry.preview;
     this.loading = true;
     this.hud = undefined;
-    this.touchVisuals = undefined;
-    this.touchButtons = undefined;
-    this.touchButtonsVisual = undefined;
     this.backdrop = data.backdrop === true;
     this.mapNode = data.node;
     this.continueVisit = data.continueVisit === true;
@@ -341,13 +317,19 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       this.objects?.releaseTracking();
       this.objects = undefined;
     });
-    if (this.preview || this.backdrop) {
+    if (!this.played) {
       this.loading = false;
       this.createReady();
       return;
     }
     this.loading = true;
     this.input.enabled = false;
+    const enter = () => this.enterPlayed();
+    this.events.once("shutdown", enterStage(this, this.entry, this.stageKey(), enter));
+  }
+
+  // Builds the played stage behind the loading strip, once the art gate lets it in (enterStage).
+  private enterPlayed(): void {
     const operation = beginStageLoading(this.stageKey());
     const cancel = afterLoadingPaint(() => {
       this.createReady();
@@ -391,7 +373,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       this.restoreDeathCamera?.();
       this.restoreDeathCamera = undefined;
       this.scene.stop("death");
-      if (!this.backdrop && !this.preview) {
+      if (this.played) {
         void flushStats();
       }
     });
@@ -422,16 +404,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     );
     this.bird = this.add.sprite(0, 0, BIRD_SPRITE).setOrigin(0).setDepth(BIRD_DEPTH);
     this.manifest = this.cache.json.get(ART_MANIFEST_KEY) as ArtManifest;
-    this.hitboxes = artHitboxes(
-      (key) => this.textures.getFrame(key),
-      this.manifest,
-      spriteContacts(
-        this.manifest,
-        (key) => this.cache.json.get(key) as AsepriteSheet,
-        (key) => this.textures.getFrame(key),
-        this.cache.json.get(CONTACT_SILHOUETTES) as SpriteSilhouettes | undefined,
-      ),
-    );
+    this.hitboxes = sceneHitboxes(this);
     this.objects = createZoneObjectArt(this, {
       manifest: this.manifest,
       sheet: (key) => this.sheet(key),
@@ -466,12 +439,16 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.watchKeys();
     this.watchMouse();
     this.watchTouches();
-    this.events.on("pause", () => {
+    this.watchPauses();
+  }
+
+  // Paused under the pause card or a room: keys and time while it was open count for nothing.
+  // Back from a room, he stands at its door with nothing held, and the door shows closed.
+  private watchPauses(): void {
+    const pause = () => {
       void flushStats();
-    });
-    // Paused under the pause card or a room: keys and time while it was open count for nothing.
-    // Back from a room, he stands at its door with nothing held, and the door shows closed.
-    this.events.on("resume", () => {
+    };
+    const resume = () => {
       this.clock = startStepClock;
       this.clearDesktopInput();
       if (this.inRoom) {
@@ -481,11 +458,17 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
         this.zone = leaveRoom(this.zone);
         this.releaseTouches();
       }
+    };
+    this.events.on("pause", pause);
+    this.events.on("resume", resume);
+    this.events.once("shutdown", () => {
+      this.events.off("pause", pause);
+      this.events.off("resume", resume);
     });
   }
 
   private openIntroduction(): void {
-    if (this.preview || this.backdrop || this.introductionActive) {
+    if (!this.played || this.introductionActive) {
       return;
     }
     const intro = introductionForRun(
@@ -557,7 +540,6 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       );
       this.drawArea();
     }
-    this.hud?.progress.setVisible(false);
     this.input.enabled = false;
     this.drawObjects();
     this.drawBird();
@@ -609,164 +591,52 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.events.once("create", () => this.sys.pause());
   }
 
-  // The touch controls in the game area (touchLayout), clear of the frame's safe-area insets.
-  private touchControls(): TouchLayout {
-    const shift = sceneViewShift(this);
-    const canvas = canvasRect(this);
-    return touchLayout(hudClearance(sceneFrameInsets(this), sceneFit(this)), {
-      ...canvas,
-      x: canvas.x - shift.x,
-      y: canvas.y - shift.y,
-    });
-  }
-
-  // Whether Jump and Use are held.
   private touchButtonsHeld(): Readonly<Record<TouchControl, boolean>> {
-    return {
-      jump: this.touchButtons?.jump.held() ?? false,
-      use: this.touchButtons?.use.held() ?? false,
-    };
+    return this.hud?.held() ?? { jump: false, use: false };
   }
 
   // Every touch lets go: a finger still down takes nothing until it presses again.
   private releaseTouches(): void {
     this.heldTouches.clear();
-    TOUCH_BUTTONS.forEach((control) => this.touchButtons?.[control].release());
+    this.hud?.release();
   }
 
   private createHud(): void {
-    const layer = sceneDomUi(this);
-    if (this.preview || this.backdrop || layer === undefined) {
+    if (!this.played) {
       return;
     }
-    const document = layer.element.ownerDocument;
-    const touch = createTouchControls(
-      document,
+    this.hud = mountZoneHud(
       {
-        cream: paletteColour(this, "cream"),
-        ink: paletteColour(this, "ink"),
-        white: paletteColour(this, "white"),
+        buttonTouches: this.buttonTouches,
+        heldTouches: this.heldTouches,
+        loading: () => this.loading,
+        playCovered: () => this.playCovered(),
       },
-      TEXT.buttons,
+      this,
     );
-    const progress = createStageProgress(document, STAGE_PROGRESS_STYLE, TEXT.stageProgress.label);
-    this.hud = { progress, touch };
-    const layout = this.touchControls();
-    const shift = sceneViewShift(this);
-    const visual = (centre: Point) => ({
-      centre,
-      expanded: false,
-      pose: "rest" as const,
-      shown: false,
-    });
-    const rest = shifted(shift, layout.moveHint.centre);
-    this.touchVisuals = { knob: visual(rest), move: visual(rest) };
-    this.touchButtonsVisual = { layout: layout.buttons, pressable: false, shown: false };
-    // A touch or pen press holds its disc while play takes input, and the move hint treats it as
-    // a button touch (watchZoneTouches); a mouse press there is the playfield's (watchMouse).
-    const accepts = () =>
-      modalInput(this).accepts() && this.scene.isActive() && !this.playCovered();
-    const pointerTypes = ["pen", "touch"] as const;
-    const holds = Object.fromEntries(
-      TOUCH_BUTTONS.map((control) => [
-        control,
-        bindHudDiscHeld({ accepts, onHeld: () => {}, pointerTypes }, touch.discs[control]),
-      ]),
-    ) as Record<TouchControl, HudDiscHeld>;
-    this.touchButtons = holds;
-    mountSceneView(this, progress.root);
-    mountSceneView(this, touch.root);
-    const visible = () => this.syncHudVisibility();
-    this.game.events.on(Core.Events.PRE_RENDER, visible);
     this.events.once("shutdown", () => {
-      this.game.events.off(Core.Events.PRE_RENDER, visible);
-      TOUCH_BUTTONS.forEach((control) => holds[control].dispose());
       this.hud = undefined;
-      this.touchVisuals = undefined;
-      this.touchButtons = undefined;
-      this.touchButtonsVisual = undefined;
     });
-    this.syncHudVisibility();
   }
 
-  // Scene visibility can change while a room holds this scene paused.
-  private syncHudVisibility(): void {
-    const shown = !this.loading && !this.preview && !this.backdrop && this.scene.isVisible();
-    if (this.hud !== undefined) {
-      this.hud.touch.root.hidden = !shown;
-      this.hud.progress.setVisible(shown);
-    }
-  }
-
-  private renderTouchControls(): void {
-    if (this.touchVisuals !== undefined && this.touchButtonsVisual !== undefined) {
-      this.hud?.touch.render({
-        buttons: this.touchButtonsVisual,
-        canvas: canvasRect(this),
-        controls: this.touchVisuals,
-        viewShift: sceneViewShift(this),
-      });
-    }
-  }
-
-  // The renderer receives canvas coordinates, with the play view's shift applied once.
   private placeControls(): void {
-    if (this.touchButtonsVisual !== undefined) {
-      this.touchButtonsVisual = {
-        ...this.touchButtonsVisual,
-        layout: this.touchControls().buttons,
-      };
+    if (this.hud !== undefined) {
+      this.hud.placeButtons();
       this.drawMoveHint([...this.heldTouches.values()]);
     }
     this.drawProgress();
   }
 
-  // Settings update the drawings immediately, including while the world is paused.
   showTouchControls(settings: Readonly<Record<TouchSetting, boolean>>): void {
-    const touch = !this.playCovered() && coarsePointer(window);
-    const touches = [...this.heldTouches.values()];
-    const hint =
-      settings.moveControls && touch && (touches.length > 0 || this.buttonTouches.size === 0);
-    this.showTouchButtons(settings.actionButtons);
-    if (this.touchVisuals !== undefined) {
-      this.touchVisuals = {
-        knob: { ...this.touchVisuals.knob, shown: hint },
-        move: { ...this.touchVisuals.move, shown: hint },
-      };
-      this.renderTouchControls();
-    }
-    this.syncHudVisibility();
+    this.hud?.showTouchControls(settings);
   }
 
-  // Jump and Use take touches on any touch screen, and show where the primary pointer is coarse,
-  // with the Action buttons setting on, while play is uncovered. Hidden, they still press.
   private showTouchButtons(setting: boolean): void {
-    const pressable = touchScreen(window);
-    const shown = pressable && coarsePointer(window) && setting && !this.playCovered();
-    if (this.touchButtonsVisual !== undefined) {
-      this.touchButtonsVisual = { ...this.touchButtonsVisual, pressable, shown };
-    }
+    this.hud?.showTouchButtons(setting);
   }
 
-  // The move hint rests at the bottom-left when idle, follows an eligible movement touch and
-  // stays hidden during button-only presses. A second finger on a button keeps the mover's hint.
   private drawMoveHint(touches: readonly HeldTouch[]): void {
-    const shown =
-      !this.playCovered() &&
-      coarsePointer(window) &&
-      touchSettingShown("moveControls") &&
-      (touches.length > 0 || this.buttonTouches.size === 0);
-    const { moveHint } = this.touchControls();
-    const rest = shifted(sceneViewShift(this), moveHint.centre);
-    const view = moveHintView(TOUCH, moveHint.knobReach, rest, touches);
-    if (this.touchVisuals !== undefined) {
-      this.touchVisuals = {
-        ...this.touchVisuals,
-        knob: { centre: view.knob, expanded: false, pose: view.knobTag, shown },
-        move: { centre: view.centre, expanded: false, pose: view.ringTag, shown },
-      };
-      this.renderTouchControls();
-    }
+    this.hud?.drawMoveHint(touches);
   }
 
   override update(time: number): void {
@@ -826,7 +696,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
         this.barks?.enqueue(this.zone.barks);
       }
       recordActiveStageStep(this.stageKey(), STEP_SECONDS, beforeZone, this.zone);
-      if (!this.preview && !this.backdrop) {
+      if (this.played) {
         recordStepAchievements(this.layout, this.stageKey(), beforeZone, this.zone);
       }
       if (this.zone.area !== beforeZone.area) {
@@ -873,7 +743,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     this.showTouchButtons(touchSettingShown("actionButtons"));
     this.drawMoveHint(touches);
     this.drawProgress();
-    if (!this.preview && !this.backdrop) {
+    if (this.played) {
       triggerZoneTips(this.layout, this.cameraView(), frameStart, this.zone);
     }
   }
@@ -918,8 +788,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   // zone is ending, or the zone is only a preview or backdrop.
   noticeBlocked(): boolean {
     return (
-      this.preview !== undefined ||
-      this.backdrop ||
+      !this.played ||
       this.playCovered() ||
       this.opening !== undefined ||
       this.inRoom ||
@@ -958,8 +827,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
 
   private barksCanPresent(): boolean {
     return (
-      !this.preview &&
-      !this.backdrop &&
+      this.played &&
       !this.playCovered() &&
       !this.opening &&
       !this.inRoom &&
@@ -990,11 +858,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   }
 
   private drawProgress(): void {
-    const progress = this.hud?.progress;
-    if (progress !== undefined) {
-      progress.place(STAGE_PROGRESS_RECT);
-      progress.update(this.progressFraction());
-    }
+    this.hud?.drawProgress(this.progressFraction());
   }
 
   private beginDeath(): void {
@@ -1438,19 +1302,17 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
   // An unpinned entry draws a fresh motion seed.
   private loadPlan(layout: ZoneLayout): void {
     this.barks?.reset();
-    this.scheduledBarks =
-      this.preview || this.backdrop ? undefined : createStageBarks(STAGE_BARKS, this.stageKey());
+    this.scheduledBarks = this.played ? createStageBarks(STAGE_BARKS, this.stageKey()) : undefined;
     this.heardDialogues.clear();
     this.dialogueAttempt = -1;
     this.dialogueArea = "";
     this.layout = layout;
     const seed = this.entry.motionSeed ?? ENTRY.entropy();
     this.zone = startZone(this.movementTuning(), this.layout, seed);
-    this.story =
-      this.preview || this.backdrop
-        ? undefined
-        : zoneStoryForStage(ZONE_MAP, ZONE_DIALOGUES, this.stageKey());
-    if (!this.preview && !this.backdrop) {
+    this.story = this.played
+      ? zoneStoryForStage(ZONE_MAP, ZONE_DIALOGUES, this.stageKey())
+      : undefined;
+    if (this.played) {
       if (this.story && !this.continueVisit) {
         beginZoneVisit(this.story.zone);
       }
@@ -1555,7 +1417,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     const canvas = this.game.canvas;
     const stopListening = listenMouseActions(
       (event) =>
-        (event.target === canvas || onTouchDisc(this.hud?.touch, event.target)) &&
+        (event.target === canvas || onTouchDisc(this.hud?.view.touch, event.target)) &&
         modalInput(this).accepts(event) &&
         this.scene.isActive() &&
         !this.playCovered(),

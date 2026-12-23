@@ -4,7 +4,7 @@ import type { BirdTuning, SkillId, SkillTuning } from "../data/types/index.ts";
 
 export const SKILL_IDS: readonly SkillId[] = ["dash", "doubleJump", "speedy"];
 export function isSkillId(value: unknown): value is SkillId {
-  return value === "dash" || value === "doubleJump" || value === "speedy";
+  return SKILL_IDS.includes(value as SkillId);
 }
 
 // The selected skill while it is owned, or none.

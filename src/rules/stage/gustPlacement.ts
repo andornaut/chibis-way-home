@@ -1,14 +1,8 @@
 import type { BehaviourPlan, Character, Instance } from "../../data/types/index.ts";
-import { ENCOUNTER_ROLES } from "./modules.ts";
-
-// An instance's behaviour: its own, else its character's.
-const behaviourOf = (
-  characters: Readonly<Record<string, Character>>,
-  instance: Instance,
-): BehaviourPlan | undefined => instance.behaviour ?? characters[instance.character]?.behaviour;
+import { behaviourOf, besideEncounterProblems } from "./modules.ts";
 
 // Whether a behaviour is a gust emitter's: some state carries a gustPhase.
-export function gustEmitter(plan: BehaviourPlan | undefined): boolean {
+function gustEmitter(plan: BehaviourPlan | undefined): boolean {
   return Object.values(plan?.states ?? {}).some((node) => node.gustPhase !== undefined);
 }
 
@@ -29,13 +23,7 @@ export function gustPlacementProblems(
   if (chunk.encounters !== 0) {
     problems.push(`gusts with ${chunk.encounters} encounters`);
   }
-  for (const instance of chunk.objects) {
-    if (instance.role !== undefined && ENCOUNTER_ROLES.has(instance.role)) {
-      problems.push(`gusts beside ${instance.role} ${instance.character}`);
-    } else if (behaviourOf(characters, instance)?.pursuit) {
-      problems.push(`gusts beside pursuing ${instance.character}`);
-    }
-  }
+  problems.push(...besideEncounterProblems("gusts", characters, chunk.objects));
   for (const instance of emitters) {
     if (behaviourOf(characters, instance)!.facing !== -1) {
       problems.push(`${instance.character} at col ${instance.col} does not blow against the route`);

@@ -7,8 +7,8 @@ import type {
   Point,
   Rect,
 } from "../../data/types/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import { type BehaviourTrack, type BehaviourWorld, groundSupportEnd } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 
 export function nodeOf(object: ObjectLayout, key: string): BehaviourNode {
   const node = object.behaviour?.states[key];
@@ -31,6 +31,20 @@ export function contactBox(
     ...box,
     x: at.x + (facing === 1 || axis === "y" ? box.x : object.width - box.x - box.width),
     y: at.y + box.y,
+  };
+}
+
+// The hitbox as a kernel body: its size and its offset in the frame, the whole frame without one.
+export function hitboxBody(object: ObjectLayout): {
+  readonly height: number;
+  readonly offset: Point;
+  readonly width: number;
+} {
+  const box = object.hitbox;
+  return {
+    height: box?.height ?? object.height,
+    offset: { x: box?.x ?? 0, y: box?.y ?? 0 },
+    width: box?.width ?? object.width,
   };
 }
 
@@ -107,7 +121,7 @@ export function groundBoss(object: ObjectLayout): boolean {
 // How far along its track axis the contact box can travel towards desired before the track
 // end, solid terrain or another object's solid platform stops it. A ground boss's committed
 // horizontal move, and any move after an escape, also stops at the edge of its connected
-// support, and does not travel once that support has gone.
+// support, and does not travel once that support has gone. The result is never behind the body.
 export function trackReach(
   object: ObjectLayout,
   world: BehaviourWorld,
@@ -118,7 +132,13 @@ export function trackReach(
 ): number {
   const axis = state.axis ?? object.behaviour?.axis ?? "x";
   const edge = trackEndpoint(object, direction, state);
-  let to = direction === 1 ? Math.min(edge, desired) : Math.max(edge, desired);
+  // A body already past the track end, or past the desired point, holds: it never moves
+  // against its heading.
+  const hold = at[axis];
+  let to =
+    direction === 1
+      ? Math.max(hold, Math.min(edge, desired))
+      : Math.min(hold, Math.max(edge, desired));
   const box = contactBox(object, at, state.facing, state.axis);
   const across = axis === "x" ? "y" : "x";
   const depth = axis === "x" ? "height" : "width";
@@ -156,7 +176,7 @@ export function trackReach(
   ) {
     to = groundSupportEnd(object, world, pursuitTrack(object), at, box, to);
   }
-  return to;
+  return direction === 1 ? Math.max(hold, to) : Math.min(hold, to);
 }
 
 // The pursuit leash as a horizontal track centred on the boss's origin.

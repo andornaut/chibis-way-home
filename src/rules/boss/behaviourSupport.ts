@@ -1,10 +1,12 @@
 import type { BehaviourMotion, ObjectLayout, Point } from "../../data/types/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import { selectSupportedFlight } from "./behaviourFlightSelection.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
+import { needsSupport } from "./behaviourProfile.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
 import { insideScreen, type ScreenBand, screenBand, screenReach } from "./behaviourScreen.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import {
+  avoidsLanding,
   type FlyLandingState,
   landingSupport,
   landingWorldAt,
@@ -47,9 +49,7 @@ export function prepareSupport(
   current: Point,
   state: BehaviourState,
 ): BehaviourSupport {
-  const supportMotion =
-    (motion.kind === "fly" && motion.to === "support") ||
-    (motion.kind === "wait" && motion.support === "required");
+  const supportMotion = needsSupport(motion);
   const supportWorld = supportMotion ? landingWorldAt(world, time) : undefined;
   let next = state;
   let supported =
@@ -57,7 +57,13 @@ export function prepareSupport(
     supportContact(object, supportWorld, current) &&
     (motion.kind !== "wait" || next.landing !== undefined);
   let landingTarget: Point | undefined;
+  // The keep-away is measured from Chibi's position when the landing is chosen.
+  const avoiding = (distance: number | undefined) =>
+    distance === undefined
+      ? undefined
+      : { centre: target.x + tuning.width / 2, distance, feet: target.y + tuning.height };
   if (motion.kind === "fly" && motion.to === "support" && motion.selection) {
+    const avoid = avoiding(motion.selection.keepAway);
     const proof =
       supportWorld &&
       selectSupportedFlight(
@@ -69,6 +75,7 @@ export function prepareSupport(
         next.flightDecision ?? 0,
         current,
         next.flightSelection,
+        avoid,
       );
     const selection = proof?.state ?? {
       entry: next.flightSelection?.entry ?? current,
@@ -96,13 +103,23 @@ export function prepareSupport(
       support &&
       (previous.owner !== support.owner || (!support.owner && previous.rect !== support.rect));
     if (speed !== undefined) {
+      const { avoid: fixed, ...landing } = next.landing ?? {};
+      // A nearest landing's keep-away is measured until a landing is chosen, then kept.
+      const avoid =
+        motion.kind === "fly" && motion.to === "support" && motion.keepAway !== undefined
+          ? ((next.landing?.status === "moving" ? fixed : undefined) ?? avoiding(motion.keepAway))
+          : undefined;
+      // Contact inside the keep-away is not a landing.
+      const inside = avoid !== undefined && avoidsLanding(avoid, object, current);
+      supported &&= !inside;
       next = {
         ...next,
         landing: {
-          ...next.landing,
+          ...landing,
+          ...(avoid && { avoid }),
           speed,
           status: supported ? "supported" : "pending",
-          ...(support && { support }),
+          ...(support && !inside && { support }),
         },
       };
     }

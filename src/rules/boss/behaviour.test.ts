@@ -5,6 +5,7 @@ import { BIRD } from "../../data/bird.ts";
 import type {
   Archetype,
   BehaviourCondition,
+  BehaviourMotion,
   BehaviourPlan,
   Character,
   ObjectLayout,
@@ -15,7 +16,9 @@ import { TEST_PURSUER, TEST_SHUTTLE, withAnticipationContact } from "../../testi
 import { stepBehaviour } from "../../testing/behaviourStep.ts";
 import { birdBox, startBird } from "../bird/bird.ts";
 import { objectLayout } from "../stage/tiles.ts";
-import { contactBox, layoutBehaviour, startBehaviour } from "./behaviour.ts";
+import { startBehaviour } from "./behaviour.ts";
+import { layoutBehaviour } from "./behaviourLayout.ts";
+import { contactBox } from "./behaviourTrack.ts";
 
 const ACTOR: Archetype = {
   collision: "hazard",
@@ -776,4 +779,52 @@ describe("track conditions", () => {
     };
     expect(() => layoutBehaviour(1, plan)).toThrow(`Invalid track condition in ${key}`);
   });
+});
+
+const arrivalPlan = (motion: BehaviourMotion): BehaviourPlan => ({
+  axis: "x",
+  distance: 4,
+  initial: "start",
+  pursuit: {
+    distance: 8,
+    escaped: { line: "escaped", speaker: "actor" },
+    unreachableGraceSeconds: 3,
+  },
+  states: {
+    start: {
+      animation: null,
+      motion,
+      transitions: [{ to: "start", when: [{ kind: "arrived", tolerance: 1 }] }],
+    },
+  },
+});
+const BOUNDS: Rect = { height: 4, width: 4, x: 0, y: 0 };
+
+it.each<[string, BehaviourMotion]>([
+  ["wait", { kind: "wait" }],
+  ["pursue ground", { kind: "pursue", mode: "ground", speed: 1 }],
+  ["pursue fly", { kind: "pursue", mode: "fly", speed: 1 }],
+  ["move", { direction: 1, kind: "move", speed: 1 }],
+  ["hop", { direction: 1, hopHeight: 1, hopSeconds: 1, kind: "hop", speed: 1 }],
+])("rejects an arrived condition on a %s motion, naming the boss and state", (name, motion) => {
+  expect(() => layoutBehaviour(1, arrivalPlan(motion), "test-boss")).toThrow(
+    `An arrived condition never holds on the ${name} motion of test-boss state start`,
+  );
+});
+
+it.each<[string, BehaviourMotion]>([
+  ["a wait that requires support", { kind: "wait", support: "required" }],
+  [
+    "an overhead pursuit",
+    { kind: "pursue", mode: "fly", overhead: { ahead: 1, clearance: 1 }, speed: 1 },
+  ],
+  ["a flight to a point", { kind: "fly", speed: 1, to: { x: 1, y: 1 } }],
+  ["a flight to support", { kind: "fly", speed: 1, to: "support" }],
+  ["a flight to the target", { bounds: BOUNDS, kind: "fly", speed: 1, to: "target" }],
+  [
+    "a flight to the target column",
+    { bounds: BOUNDS, kind: "fly", leadSeconds: 0, maxLead: 0, speed: 1, to: "target-x" },
+  ],
+])("accepts an arrived condition on %s", (_, motion) => {
+  expect(layoutBehaviour(1, arrivalPlan(motion), "test-boss").states.start).toBeDefined();
 });

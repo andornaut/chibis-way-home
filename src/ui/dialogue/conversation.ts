@@ -1,14 +1,9 @@
-import { exceedsSlop } from "@andornaut/game-kit/runtime/input/hold";
-
 import type {
   DialogueChoice,
   DialoguePlan,
   DialogueSpeaker,
   GameText,
-  Point,
 } from "../../data/types/index.ts";
-import { focusKeyAction, stepFocus } from "../focus/index.ts";
-import { type PressArea, pressedArea } from "../layout/index.ts";
 
 export interface DialogueParagraph {
   readonly colour: DialogueSpeaker["colour"];
@@ -41,64 +36,6 @@ export function dialogueParagraphs(
 export type DialogueControl = "continue" | "previous" | "skip";
 export type DialogueAction = "advance" | "nextFocus" | "previous" | "previousFocus" | "skip";
 
-// Explicit focus navigation selects a shown action. Enter without focus advances.
-export function dialogueKeyAction(
-  focus: DialogueControl | undefined,
-  { key, repeat, shiftKey }: Pick<KeyboardEvent, "key" | "repeat" | "shiftKey">,
-): DialogueAction | undefined {
-  const action = focusKeyAction(key, shiftKey, repeat);
-  if (action === "next") {
-    return "nextFocus";
-  }
-  if (action === "previous") {
-    return "previousFocus";
-  }
-  return action === "press"
-    ? focus === "skip" || focus === "previous"
-      ? focus
-      : "advance"
-    : undefined;
-}
-
-export interface DialoguePress {
-  readonly at: Point;
-  readonly cancelled: boolean;
-  readonly id: number;
-  readonly control: DialogueControl | undefined;
-}
-
-// Leaving the tap radius cancels the press even when it later returns to its starting point.
-export function moveDialoguePress(
-  tapDistance: number,
-  at: Point,
-  press: DialoguePress,
-): DialoguePress {
-  return {
-    ...press,
-    cancelled: press.cancelled || exceedsSlop(tapDistance, press.at, at),
-  };
-}
-
-// A fresh completed tap advances. A button must be pressed and released on the same action.
-export function dialogueTapAction(
-  controls: readonly PressArea<DialogueControl>[],
-  tapDistance: number,
-  press: DialoguePress | undefined,
-  pointer: Point & { readonly id: number; readonly wasCanceled: boolean },
-): "advance" | "previous" | "skip" | undefined {
-  if (!press || pointer.id !== press.id || pointer.wasCanceled) {
-    return undefined;
-  }
-  if (moveDialoguePress(tapDistance, pointer, press).cancelled) {
-    return undefined;
-  }
-  const released = pressedArea(controls, pointer);
-  if (released !== press.control) {
-    return undefined;
-  }
-  return released === "skip" || released === "previous" ? released : "advance";
-}
-
 export interface ResolvedDialogueChoice {
   readonly options: readonly { readonly id: string; readonly label: string }[];
   readonly prompt: string;
@@ -118,7 +55,7 @@ export function dialogueChoice(
     ids.some((id) => !id.trim()) ||
     new Set(ids).size !== ids.length
   ) {
-    throw new Error("Invalid terminal dialogue choice");
+    throw new Error(`Invalid terminal dialogue choice ${choice.prompt}`);
   }
   return {
     options: choice.options.map(({ id, label }) => {
@@ -129,22 +66,6 @@ export function dialogueChoice(
       return { id, label: words };
     }),
     prompt,
-  };
-}
-
-// A required choice never selects an answer until it has been explicitly focused and activated.
-export function dialogueChoiceKey(
-  ids: readonly string[],
-  focus: string | undefined,
-  event: Pick<KeyboardEvent, "key" | "repeat" | "shiftKey">,
-): { readonly focus: string | undefined; readonly selection: string | undefined } {
-  const action = focusKeyAction(event.key, event.shiftKey, event.repeat);
-  if (action === "next" || action === "previous") {
-    return { focus: stepFocus(ids, focus, action), selection: undefined };
-  }
-  return {
-    focus,
-    selection: action === "press" && focus !== undefined && ids.includes(focus) ? focus : undefined,
   };
 }
 

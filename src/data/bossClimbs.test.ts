@@ -5,8 +5,11 @@ import { BIRD_FRAME } from "../assets/index.ts";
 import { STEP_SECONDS } from "../core/index.ts";
 import { SKILL_PROFILES } from "../progress/index.ts";
 import { startBird } from "../rules/bird/bird.ts";
-import { type BehaviourState, contactBox, startBehaviour } from "../rules/boss/behaviour.ts";
+import { standsOn } from "../rules/bird/platformBird.ts";
+import { startBehaviour } from "../rules/boss/behaviour.ts";
 import type { BehaviourWorld } from "../rules/boss/behaviourReach.ts";
+import type { BehaviourState } from "../rules/boss/behaviourState.ts";
+import { contactBox } from "../rules/boss/behaviourTrack.ts";
 import {
   advanceTraversal,
   type BehaviourTraversalState,
@@ -15,7 +18,7 @@ import { zonePlanOf } from "../rules/stage/assemble.ts";
 import { chunkProblems } from "../rules/stage/chunk.ts";
 import { zoneLayout } from "../rules/stage/tiles.ts";
 import { CHUNK_LIBRARY } from "../rules/stage/zonePlans.ts";
-import { preparedZone, standsOn, startZone, stepZone } from "../rules/zone/zone.ts";
+import { preparedZone, startZone, stepZone } from "../rules/zone/zone.ts";
 import { zoneDecisionStreams } from "../rules/zone/zoneStreams.ts";
 import { stepBehaviour } from "../testing/behaviourStep.ts";
 import { withInstances } from "../testing/encounterLayouts.ts";
@@ -327,9 +330,6 @@ it("keeps quiet connected terrain valid with explicit Apartment route contracts"
 
 it("assembles Penthouse quota and room with distinct capped encounter templates", () => {
   const recipe = RECIPES.penthouse!;
-  if ("sections" in recipe) {
-    throw new Error("Expected a continuous Penthouse recipe");
-  }
   const plan = assembleZone(CHUNK_LIBRARY, 1, "penthouse", recipe);
   const area = plan.areas[plan.start.area]!;
   const placements = area.chunks!;

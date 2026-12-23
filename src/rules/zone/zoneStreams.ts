@@ -6,7 +6,7 @@ import { namedStreams, type RandomStreams } from "../../ai/index.ts";
 export type ZoneStreamPurpose = "idle-roam" | "motion" | "quirk";
 
 // The zone values a per-attempt stream derives from. Retry keeps the seed and advances the attempt.
-export interface ZoneDraws {
+interface ZoneDraws {
   readonly attempt: number;
   readonly seed: number;
 }
@@ -14,7 +14,7 @@ export interface ZoneDraws {
 // Each attempt's object streams derive from the zone seed under a name holding the purpose, area,
 // attempt and object index, so no two seed and attempt pairs share a stream and a draw added under
 // one name never shifts another.
-export function zoneStreamName(
+function zoneStreamName(
   zone: ZoneDraws,
   purpose: ZoneStreamPurpose,
   area: string,

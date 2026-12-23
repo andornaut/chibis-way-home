@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { BehaviourState } from "../boss/behaviour.ts";
+import type { BehaviourState } from "../boss/behaviourState.ts";
 import { defeatBoss } from "../boss/bossDefeat.ts";
 import type { ZoneState } from "./zone.ts";
 import { zoneStepRecord } from "./zoneRecords.ts";

@@ -3,12 +3,12 @@
 export { arenaApproachProblems } from "./arenaApproaches.ts";
 export {
   assembleStage,
-  type ChunkLibrary,
   eligibleChunks,
   recipeChunkPool,
   themesOf,
   zonePlanOf,
 } from "./assemble.ts";
+export type { ChunkLibrary } from "./assemblyContext.ts";
 export { chunkProblems } from "./chunk.ts";
 export { bindElement } from "./elementBinding.ts";
 export { composePair, ENCOUNTER_ROLES, moduleProblems, pairProblems } from "./modules.ts";

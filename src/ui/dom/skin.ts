@@ -24,7 +24,7 @@ export interface UiFrame {
   readonly whole?: true;
 }
 
-// Keep the ink edge, the two-pixel press offset and the green lip of the existing resume art.
+// Keep the ink edge, the two-pixel press offset and the green lip of the resume art.
 const RESUME_SLICE = { bottom: 5, left: 1, right: 1, top: 3 } as const;
 
 export const UI_FRAMES: readonly UiFrame[] = [

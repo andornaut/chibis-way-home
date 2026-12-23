@@ -3,9 +3,9 @@ import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import { EDGE } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
 import { birdBox } from "../bird/index.ts";
-import type { BehaviourState } from "./behaviour.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
 import { flightAxis, overheadFlightGoal, overheadFlightRoute } from "./behaviourReach.ts";
+import type { BehaviourState } from "./behaviourState.ts";
 import { contactBox, nodeOf } from "./behaviourTrack.ts";
 
 // Where a target flight is heading now: its captured target, live aligned drop point or
@@ -49,8 +49,9 @@ export function flightDestination(
   };
 }
 
-// Whether the current motion cannot align: a pending varied selection, an unroutable overhead
-// goal, or a drop point outside its bounds or behind terrain.
+// Whether the current motion cannot align: a pending varied selection, a pending nearest landing
+// that keeps away from Chibi, an unroutable overhead goal, or a drop point outside its bounds or
+// behind terrain.
 export function alignmentBlocked(
   perception: BehaviourPerception,
   object: ObjectLayout,
@@ -61,6 +62,9 @@ export function alignmentBlocked(
   const motion = nodeOf(object, state.stateKey).motion;
   if (motion.kind === "fly" && motion.to === "support" && motion.selection) {
     return state.flightSelection?.status === "pending";
+  }
+  if (motion.kind === "fly" && motion.to === "support" && motion.keepAway !== undefined) {
+    return state.landing?.status === "pending";
   }
   if (motion.kind === "pursue" && motion.mode === "fly" && motion.overhead) {
     if (state.flightApproachDirection === undefined) {

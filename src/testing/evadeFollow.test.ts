@@ -15,10 +15,9 @@ import {
   firstEdgeMask,
   fullJump,
   launchStepSafe,
-  prepareLaunch,
   type RouteFollowEvent,
-  startsJump,
-} from "./evade.ts";
+} from "./evadeFollow.ts";
+import { prepareLaunch, startsJump } from "./evadeLaunch.ts";
 import { PENTHOUSE_LAUNCH } from "./fixtures/penthouseLaunch.ts";
 
 function penthouseLaunch() {

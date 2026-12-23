@@ -1,7 +1,7 @@
 import { placeModalFrame } from "@andornaut/game-kit/runtime/ui/modalFrame";
 
 import { MAP_LAYOUT, TEXT_BUTTON } from "../../data/layout.ts";
-import type { Point, Rect, Size } from "../../data/types/index.ts";
+import type { Size } from "../../data/types/index.ts";
 import { FONT_SCALE } from "./fontRoles.ts";
 import { hitAround } from "./hitAreas.ts";
 import { MENU_PAGE_FRAME } from "./pageFrame.ts";
@@ -54,21 +54,3 @@ export const MAP_PATH_LOOKS = {
 } as const satisfies Record<string, { readonly colour: string; readonly stroke: PathStroke }>;
 
 export type PathLook = keyof typeof MAP_PATH_LOOKS;
-
-// Centre the actual glyph ink within the label background.
-export function mapLabel(ink: Rect, centre: Point): { knockout: Rect; origin: Point } {
-  const { label } = MAP_LAYOUT;
-  const knockout = {
-    height: label.height,
-    width: label.width,
-    x: centre.x - label.width / 2,
-    y: centre.y + label.top,
-  };
-  return {
-    knockout,
-    origin: {
-      x: centre.x - ink.width / 2 - ink.x,
-      y: knockout.y + (knockout.height - ink.height) / 2 - ink.y,
-    },
-  };
-}

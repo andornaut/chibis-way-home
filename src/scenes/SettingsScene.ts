@@ -319,7 +319,7 @@ export class SettingsScene extends Scene {
         (error: unknown) => console.warn("The install steps glyph failed to load", error),
       );
     }
-    this.closeStepsModal = sceneDomUi(this)?.modals.open(
+    this.closeStepsModal = sceneDomUi(this).modals.open(
       {
         backdrop: card.frame.backdrop,
         close: () => this.back(),

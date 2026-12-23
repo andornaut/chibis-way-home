@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { choiceOption, numberOption, parseOptions, UsageError } from "./command.ts";
+import {
+  choiceOption,
+  commandFailure,
+  numberOption,
+  parseCommand,
+  parseOptions,
+  requiredOption,
+  UsageError,
+} from "./command.ts";
 
 const OPTIONS = { fast: { type: "boolean" }, move: { type: "string" } } as const;
 
@@ -35,4 +43,66 @@ it("names a rejected value and what is allowed", () => {
     "Unknown simulation profile fast; allowed: quick, validation",
   );
   expect(() => numberOption("runs", "two")).toThrow("--runs takes a number, not two");
+});
+
+describe("parseOptions with a multiple option", () => {
+  const options = { zone: { multiple: true, type: "string" } } as const;
+
+  it("collects each value of a repeated multiple option", () => {
+    expect(parseOptions(options, ["--zone", "a", "--zone", "b"])).toEqual({ zone: ["a", "b"] });
+  });
+
+  it("still refuses an empty value", () => {
+    expect(() => parseOptions(options, ["--zone", "a", "--zone="])).toThrow("--zone needs a value");
+  });
+});
+
+describe("parseCommand", () => {
+  const commands = {
+    certify: { all: { type: "boolean" } },
+    verify: { seed: { type: "string" } },
+  } as const;
+
+  it("parses a command's options against its own table", () => {
+    expect(parseCommand(commands, ["verify", "--seed", "s"])).toEqual({
+      command: "verify",
+      values: { seed: "s" },
+    });
+    expect(parseCommand(commands, ["certify", "-h"]).values).toEqual({ help: true });
+    expect(parseCommand(commands, ["--help"])).toEqual({
+      command: undefined,
+      values: { help: true },
+    });
+  });
+
+  it.each([
+    [["verify", "--all"], "Unknown option '--all'"],
+    [["certify", "--seed", "s"], "Unknown option '--seed'"],
+    [[], "Unknown command (none); allowed: certify, verify"],
+    [["prove"], "Unknown command prove"],
+    [["--seed", "s", "verify"], "Unknown command --seed"],
+    [["toString"], "Unknown command toString"],
+  ])("rejects %j as a usage error", (args, message) => {
+    const parse = () => parseCommand(commands, args);
+    expect(parse).toThrow(UsageError);
+    expect(parse).toThrow(message);
+  });
+});
+
+it("names an option that was left out", () => {
+  expect(requiredOption("out", "file")).toBe("file");
+  expect(() => requiredOption("out", undefined)).toThrow(UsageError);
+  expect(() => requiredOption("out", undefined)).toThrow("Missing --out");
+});
+
+it("exits 2 for a usage error, with the usage, and for any other error, without it", () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    expect(commandFailure("USAGE", new UsageError("bad flag"))).toBe(2);
+    expect(error).toHaveBeenLastCalledWith("bad flag\n\nUSAGE");
+    expect(commandFailure("USAGE", new Error("no such file"))).toBe(2);
+    expect(error).toHaveBeenLastCalledWith("no such file");
+  } finally {
+    error.mockRestore();
+  }
 });

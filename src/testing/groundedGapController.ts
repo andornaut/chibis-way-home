@@ -2,8 +2,8 @@ import { hasFiniteFields } from "@andornaut/game-kit/runtime/json";
 
 import { EDGE, rectAt, STEP_SECONDS } from "../core/index.ts";
 import type { BirdTuning, Rect, ZoneLayout } from "../data/types/index.ts";
-import { ordinaryHorizontalVelocity } from "../rules/bird/index.ts";
-import { standsOn, type ZoneInput, type ZoneState } from "../rules/zone/index.ts";
+import { ordinaryHorizontalVelocity, standsOn } from "../rules/bird/index.ts";
+import type { ZoneInput, ZoneState } from "../rules/zone/index.ts";
 import { requiredRouteObservation, type Surface, zoneSurfaces } from "../sim/index.ts";
 import type { QualificationController, QualificationDecision } from "./continuousRequiredRoute.ts";
 import type { RequiredRouteIntentTarget } from "./requiredRouteIntent.ts";
@@ -63,7 +63,7 @@ export const GROUNDED_GAP_CONTROLLER = "required-route-grounded-gap-v1";
 type Phase = "approach" | "press" | "ascent" | "fall";
 type Gate = { readonly nextVX: number; readonly press: boolean; readonly supportRight: number };
 
-export interface GapDecision extends QualificationDecision {
+interface GapDecision extends QualificationDecision {
   readonly variant: {
     readonly activeSupport: Surface | undefined;
     readonly activeTargetIndex: number | undefined;
@@ -73,7 +73,7 @@ export interface GapDecision extends QualificationDecision {
     readonly phaseAfterInput: Phase | "inactive" | "unknown";
   };
 }
-export interface GapEvent {
+interface GapEvent {
   readonly tick: number;
   readonly kind:
     "apex" | "takeoff" | "release" | "first-fall" | "landing" | "death" | "interrupted";

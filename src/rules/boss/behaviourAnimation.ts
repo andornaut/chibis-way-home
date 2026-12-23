@@ -2,7 +2,7 @@ import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import { contactFrameAt } from "../../core/index.ts";
 import type { ObjectLayout, Point } from "../../data/types/index.ts";
-import type { BehaviourSegment, BehaviourState } from "./behaviour.ts";
+import type { BehaviourSegment, BehaviourState } from "./behaviourState.ts";
 
 export function syncAnimation(
   object: ObjectLayout,

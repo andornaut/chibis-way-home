@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BOSS_CHARACTERS } from "../../data/achievements.ts";
 import { ROOMS } from "../../data/rooms.ts";
 import type { AreaLayout, ObjectLayout } from "../../data/types/index.ts";
-import type { BehaviourState } from "../boss/behaviour.ts";
+import type { BehaviourState } from "../boss/behaviourState.ts";
 import type { ZoneState } from "./zone.ts";
 import { stepTips, tipsInView } from "./zoneTips.ts";
 

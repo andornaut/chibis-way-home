@@ -31,7 +31,7 @@ vi.mock("../ui/index.ts", () => ({
 }));
 
 import palette from "../../public/art/palette.json" with { type: "json" };
-import { mountDomUi, prepareDomUi } from "./domUi.ts";
+import { mountDomUi, prepareDomUi, sceneDomUi } from "./domUi.ts";
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => vi.resetAllMocks());
@@ -45,6 +45,13 @@ function fixture(): Scene {
   cleanups.push(mountDomUi(game, host));
   return { cache: { json: { get: () => palette } }, game } as unknown as Scene;
 }
+
+it("gives a scene its game's mounted layer and throws for a game without one", () => {
+  const scene = fixture();
+  expect(sceneDomUi(scene).element.parentElement).not.toBeNull();
+  cleanups.splice(0).forEach((dispose) => dispose());
+  expect(() => sceneDomUi(scene)).toThrow("The game has no HTML UI layer");
+});
 
 it("settles only rescue presentation after required UI failure without changing failed providers", async () => {
   const scene = fixture();

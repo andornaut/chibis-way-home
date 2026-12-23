@@ -6,19 +6,11 @@ export {
   achievementEntries,
   type AchievementEntry,
   type AchievementFacts,
-  type AchievementProgress,
   type AchievementScope,
   earnedAt,
-  ORDERED_ACHIEVEMENTS,
   zoneEndingAt,
 } from "./achievements.ts";
-export {
-  giftDraw,
-  type GiftVisit,
-  type PreparedStageGift,
-  prepareGift,
-  sameGiftVisit,
-} from "./gifts.ts";
+export { type PreparedStageGift, prepareGift, sameGiftVisit } from "./gifts.ts";
 export { isLastZone, nodeOf, type OpenMap, openMap } from "./map.ts";
 export {
   destinationForStage,
@@ -30,12 +22,7 @@ export {
 } from "./mapDestinations.ts";
 export { createOpeningPlayback, openingDestination } from "./opening.ts";
 export { recentMiddleChunks, withRecentMiddleChunks } from "./recentChunks.ts";
-export {
-  ACHIEVEMENT_KEYS,
-  ACHIEVEMENTS_FORMAT,
-  ACHIEVEMENTS_VERSION,
-  achievementsStore,
-} from "./save/achievements.ts";
+export { ACHIEVEMENT_KEYS, ACHIEVEMENTS_FORMAT, achievementsStore } from "./save/achievements.ts";
 export {
   BEGINNING,
   mapProgress,
@@ -53,7 +40,6 @@ export {
   wholeRunSummary,
 } from "./save/runSummary.ts";
 export {
-  hasRecordedStats,
   type RunStatsSummary,
   stageStatsStore,
   STATS_KEYS,
@@ -62,13 +48,6 @@ export {
   type WholeRunStatsSummary,
   type ZoneStatsSummary,
 } from "./save/stats.ts";
-export { isSkillId, resolveActiveSkill, SKILL_IDS, SKILL_PROFILES, skillTuning } from "./skills.ts";
+export { resolveActiveSkill, SKILL_IDS, SKILL_PROFILES, skillTuning } from "./skills.ts";
 export { type StageCompletion, stageCompletion, stageExit } from "./stageCompletion.ts";
-export {
-  isSeenTip,
-  type PlayTipId,
-  type QueuedTip,
-  type SeenTip,
-  seenTip,
-  TIP_IDS,
-} from "./tips.ts";
+export { type PlayTipId, type QueuedTip, seenTip } from "./tips.ts";

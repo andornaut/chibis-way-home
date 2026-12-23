@@ -2,13 +2,11 @@ import { expect, it } from "vitest";
 
 import { namedStreams } from "../ai/randomStreams.ts";
 import { birdBox, startBird, stepBird } from "../rules/bird/bird.ts";
-import {
-  type BehaviourState,
-  contactBox,
-  layoutBehaviour,
-  startBehaviour,
-} from "../rules/boss/behaviour.ts";
+import { startBehaviour } from "../rules/boss/behaviour.ts";
+import { layoutBehaviour } from "../rules/boss/behaviourLayout.ts";
 import { INITIAL_SCORER_STATE } from "../rules/boss/behaviourScorer.ts";
+import type { BehaviourState } from "../rules/boss/behaviourState.ts";
+import { contactBox } from "../rules/boss/behaviourTrack.ts";
 import { supportedLanding } from "../rules/boss/flyLanding.ts";
 import { targetVisible } from "../rules/boss/perception.ts";
 import { objectLayout } from "../rules/stage/tiles.ts";

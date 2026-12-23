@@ -12,7 +12,6 @@ import {
   BASE_FRAME,
 } from "../../assets/index.ts";
 import { TILE } from "../../data/screen.ts";
-import { FILE_READ_CONCURRENCY } from "../fileReads.ts";
 import { EXTRUDE, layoutAtlas } from "./atlasLayout.ts";
 
 // A PNG of art's, with its frames' rects in it and, for a sprite, its tags.
@@ -69,6 +68,9 @@ function spriteFrames({ frames }: AsepriteExport): AtlasFrame[] {
     y: frame.y,
   }));
 }
+
+// The limit on files read at once, so a build stays under low open-file limits.
+const FILE_READ_CONCURRENCY = 16;
 
 type AtlasSources = Pick<ArtManifest, "backdrops" | "images" | "sprites" | "tilesets">;
 

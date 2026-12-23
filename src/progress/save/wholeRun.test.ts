@@ -38,7 +38,6 @@ it("retains per-ID and whole-run totals across retries, stage replacement, visit
   await reopened.load(true);
   reopened.beginVisit("zone");
   reopened.beginRun("first");
-  reopened.clearStage("first");
   expect(reopened.wholeRun()).toEqual({ activeSeconds: 8, deaths: 2 });
   expect(reopened.summary("first").cumulativeSeconds).toBe(4);
   expect(reopened.visitSummary("zone").cumulativeSeconds).toBe(8);
