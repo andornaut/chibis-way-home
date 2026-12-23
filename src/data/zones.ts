@@ -19,7 +19,7 @@ import {
   woodlandVerticalId,
 } from "./chunks.ts";
 import { CHUNK_COLS } from "./chunkTemplates.ts";
-import type { ChunkPool, StageRecipe } from "./types/index.ts";
+import type { ChunkPool, ZoneRecipe } from "./types/index.ts";
 import {
   APARTMENT_ROWS,
   APARTMENT_SPAWN_ROW,
@@ -67,7 +67,7 @@ const apartmentRecipe = (
   theme: string,
   encounters: number,
   start = "apartment-floor-start",
-): StageRecipe => ({
+): ZoneRecipe => ({
   ...DIFFICULTY_PROFILES.apartment,
   chunks: APARTMENT_CHALLENGE_CHUNKS.map(apartmentChunkId),
   doors: [{ count: 1, room }],
@@ -127,7 +127,7 @@ const outdoorRecipe = (
   zone: keyof typeof OUTDOOR_PROFILES,
   ordinal: keyof typeof STAGE_ENCOUNTERS,
   stage: string,
-): StageRecipe => {
+): ZoneRecipe => {
   const { capId, chunkId, connectors, rows } = OUTDOOR_PROFILES[zone];
   return {
     ...DIFFICULTY_PROFILES[zone],
@@ -148,7 +148,7 @@ const outdoorRecipe = (
 };
 
 // Generated stages use one continuous area or ordered floor sections.
-export const RECIPES: Readonly<Record<string, StageRecipe>> = {
+export const RECIPES: Readonly<Record<string, ZoneRecipe>> = {
   "back-streets": outdoorRecipe("home", "second", "back-streets"),
   "city-boundary": {
     ...outdoorRecipe("blue", "third", "city-boundary"),

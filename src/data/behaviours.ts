@@ -995,9 +995,14 @@ const PIGEON_WANDER_SELECTION = {
   minDistance: 2,
 } as const;
 // A relocation lands 15 to 60 tiles away, on Chibi's screen, trying up to 8 candidates.
+// Relocation never chooses a landing within this many tiles of Chibi's position at decision
+// time: half Pebble's 44 px collision width, half Chibi's 24 px and one 12 px tile make 46 px,
+// rounded up to whole tiles.
+const PIGEON_RELOCATION_KEEP_AWAY = 4;
 const PIGEON_RELOCATION_SELECTION = {
   clearance: PIGEON_OVERHEAD_CLEARANCE,
   distance: SCREEN.width / TILE,
+  keepAway: PIGEON_RELOCATION_KEEP_AWAY,
   kind: "varied",
   maxAttempts: 8,
   minDistance: SCREEN.width / (4 * TILE),
@@ -1207,8 +1212,18 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
           speed: PIGEON_APPROACH_SPEED,
           to: "support",
         },
+        // No landing chosen: an engaged chase with Chibi in sight goes on from where he is;
+        // otherwise he flies to the nearest landing outside the keep-away.
         transitions: [
-          { to: "return-high", when: [{ kind: "alignment-blocked" }] },
+          {
+            to: "pursuit",
+            when: [
+              { kind: "alignment-blocked" },
+              { condition: { kind: "pursuit-ended" }, kind: "not" },
+              { kind: "line-of-sight" },
+            ],
+          },
+          { to: "relocation-return", when: [{ kind: "alignment-blocked" }] },
           { to: "relocation-rest", when: [{ kind: "arrived", tolerance: 0.1 }] },
         ],
       },
@@ -1230,6 +1245,28 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
             ],
           },
           { to: "relocate", when: [{ kind: "elapsed", seconds: PIGEON_RELOCATION_SECONDS }] },
+        ],
+      },
+      // The landing of a failed relocation. With no landing outside the keep-away, an engaged
+      // Pebble goes on with the chase from where he is; after an ended chase he waits overhead
+      // until one opens.
+      "relocation-return": {
+        animation: "fly",
+        motion: {
+          keepAway: PIGEON_RELOCATION_KEEP_AWAY,
+          kind: "fly",
+          speed: PIGEON_FLIGHT_SPEED,
+          to: "support",
+        },
+        transitions: [
+          {
+            to: "pursuit",
+            when: [
+              { kind: "alignment-blocked" },
+              { condition: { kind: "pursuit-ended" }, kind: "not" },
+            ],
+          },
+          { to: "land-perch", when: [{ kind: "arrived", tolerance: 0.1 }] },
         ],
       },
       rest: {

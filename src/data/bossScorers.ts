@@ -1,4 +1,4 @@
-// Proposed default weights for the boss scorer (`BossScorer` in `src/data/types/behaviour.ts`).
+// Proposed default weights for the boss scorer (`BossScorer` in `src/data/types/bossScorer.ts`).
 // Spatial curve ranges and move distances are tiles; seconds are active engaged seconds. Moves
 // score 0.4 to 0.7 and attacks 0.9 to 1, so an attack whose gate and considerations hold wins;
 // its considerations keep it for moments it can connect and Chibi can still read its tell.

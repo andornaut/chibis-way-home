@@ -398,6 +398,8 @@ export const TEXT: GameText = {
     restart: "Restart",
     settings: "Settings",
     start: "Start",
+    unsaved:
+      "Couldn't save progress. You can keep playing, but recent progress may be lost if you close the game.",
   },
   stats: {
     attempts: "Attempts: {count}",
