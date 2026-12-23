@@ -10,7 +10,7 @@ type ZoneModule = typeof Zone;
 export const TRACE: { active: TraceRecorder | undefined } = { active: undefined };
 
 // Wraps the zone step so every call, including speculative walk and navigation steps, records.
-export function tracedZone(actual: ZoneModule): ZoneModule {
+export function tracedZone<T extends Pick<ZoneModule, "stepZone">>(actual: T): T {
   const stepZone = (
     prepared: PreparedZone,
     skillProfiles: readonly BirdTuning[],

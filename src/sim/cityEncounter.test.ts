@@ -3,15 +3,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 
 import { traceRecorder } from "../ai/index.ts";
-import { BIRD } from "../data/bird.ts";
 import {
   COLD_ENCOUNTER_CASE,
-  coldEncounterConfig,
   coldEncounterFacts,
-  firstArenaEncounter,
+  runColdEncounter,
 } from "../testing/arenaApproaches.ts";
 import { TRACE } from "../testing/behaviourTraceHook.ts";
-import { simulateStage, stageLoader } from "./index.ts";
 
 vi.mock("../rules/zone/zone.ts", async (original) =>
   (await import("../testing/behaviourTraceHook.ts")).tracedZone(await original()),
@@ -25,16 +22,15 @@ const DUMP = process.env.BEHAVIOUR_TRACE_DUMP;
 const NAME = `stage_city-boundary_seed_${COLD_ENCOUNTER_CASE.seed}_planned`;
 
 it("visits City Boundary's first arena from a cold start, where the dog pursues and attacks", () => {
-  const prepared = stageLoader("city-boundary")(COLD_ENCOUNTER_CASE.seed);
-  const encounter = firstArenaEncounter(prepared);
   const recorder = traceRecorder({ retain: DUMP !== undefined });
   TRACE.active = recorder;
-  let result: ReturnType<typeof simulateStage>;
+  let run: ReturnType<typeof runColdEncounter>;
   try {
-    result = simulateStage(BIRD, prepared, coldEncounterConfig(encounter));
+    run = runColdEncounter("city-boundary");
   } finally {
     TRACE.active = undefined;
   }
+  const { encounter, result } = run;
   if (DUMP !== undefined) {
     mkdirSync(DUMP, { recursive: true });
     writeFileSync(`${DUMP}/${NAME}.trace`, `${recorder.lines()!.join("\n")}\n`);

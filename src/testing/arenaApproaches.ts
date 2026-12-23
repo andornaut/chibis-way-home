@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 
-import { traceRecorder } from "../ai/index.ts";
+import { type TraceRecorder, traceRecorder } from "../ai/index.ts";
 import { BIRD } from "../data/bird.ts";
 import type {
   ArenaApproachPolicy,
@@ -15,8 +15,10 @@ import {
   NAVIGATION_DEFAULTS,
   type PreparedStage,
   type RunResult,
+  simulateStage,
   type SimulationConfig,
   type SimulationStart,
+  stageLoader,
 } from "../sim/index.ts";
 
 interface ColdEncounter {
@@ -79,6 +81,13 @@ export function coldEncounterConfig(encounter: ColdEncounter): SimulationConfig 
       stallTicks: COLD_ENCOUNTER_CASE.maxSteps,
     },
   };
+}
+
+// The stage's canonical cold encounter, as its test and recertify run it.
+export function runColdEncounter(stage: string) {
+  const prepared = stageLoader(stage)(COLD_ENCOUNTER_CASE.seed);
+  const encounter = firstArenaEncounter(prepared);
+  return { encounter, result: simulateStage(BIRD, prepared, coldEncounterConfig(encounter)) };
 }
 
 // cold-encounter-v1 measures the current City dog case, including automatic in-case retries.
@@ -256,6 +265,14 @@ export async function canonicalApproachTrace(
   for await (const line of lines) {
     recorder.record(line);
   }
+  return coveringTrace(context, recorder);
+}
+
+// The recorder's trace, which must cover the result's physical steps.
+export function coveringTrace(
+  context: Pick<RunResult, "steps">,
+  recorder: Pick<TraceRecorder, "hash" | "ticks">,
+): string {
   if (
     !Number.isSafeInteger(context.steps) ||
     context.steps < 1 ||

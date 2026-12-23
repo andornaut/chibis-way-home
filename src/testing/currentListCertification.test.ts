@@ -12,13 +12,17 @@ vi.mock("./pairCertify.ts", async (original) => ({
 
 import { CERTIFIED_LISTS } from "../data/certified/index.ts";
 import type { CertifiedChunks, OrdinaryProofProfile } from "../data/types/index.ts";
+import { RECIPES } from "../data/zones.ts";
 import {
+  approachStages,
   completeCurrentListProposal,
   type CurrentListPreimage,
   type CurrentListProposalPlan,
   type CurrentListResult,
   prepareCurrentListProposal,
+  recertifiedLists,
 } from "./currentListCertification.ts";
+import { ZONES } from "./pairCertify.ts";
 
 const current = CERTIFIED_LISTS.map((list) => ({
   ...list,
@@ -189,3 +193,101 @@ it("preserves all facts and preimages, and blocks field-level trace, work and ar
   expect(JSON.stringify(plan)).toBe(before);
   expect(plan.lists.map(({ current }) => current)).toEqual(current as readonly CertifiedChunks[]);
 }, 60_000);
+
+it("recertifies a clean reproof and a renewed arena hash, and names every changed entry instead", () => {
+  const actual = results();
+  const clean = recertifiedLists(completeCurrentListProposal(plan, actual));
+  expect(clean.problems).toEqual([]);
+  expect(clean.lists.map(({ arenas, entries }) => ({ arenas, entries }))).toEqual(
+    current.map(({ arenas, entries }) => ({ arenas, entries })),
+  );
+
+  const hash = "0000000000000000";
+  const renewed = recertifiedLists(
+    completeCurrentListProposal(
+      plan,
+      actual.map((result) =>
+        result.kind === "arena" ? { ...result, proof: { ...result.proof, hash } } : result,
+      ),
+    ),
+  );
+  expect(renewed.problems).toEqual([]);
+  expect(renewed.lists.flatMap(({ arenas }) => arenas.map((arena) => arena.hash))).toEqual(
+    current.flatMap(({ arenas }) => arenas.map(() => hash)),
+  );
+
+  const entry = actual.find((result) => result.kind === "entry")!;
+  if (entry.kind !== "entry") {
+    throw new Error("No fixture entry");
+  }
+  const key = `${entry.zone}/${entry.id}`;
+  const trace = `${hash}:${entry.proof.work}`;
+  const work = entry.proof.work + 1;
+  for (const [field, proof, after] of [
+    ["trace", { ...entry.proof, trace }, trace],
+    ["work", { ...entry.proof, trace: `${entry.proof.trace.split(":")[0]}:${work}`, work }, work],
+  ] as const) {
+    const changed = recertifiedLists(
+      completeCurrentListProposal(
+        plan,
+        actual.map((result) => (result === entry ? { ...entry, proof } : result)),
+      ),
+    );
+    expect(changed.lists).toEqual([]);
+    expect(changed.problems.some((problem) => problem.startsWith(`${key}: ${field} changed`))).toBe(
+      true,
+    );
+    expect(changed.problems.some((problem) => problem.includes(String(after)))).toBe(true);
+  }
+}, 60_000);
+
+it("names a missing proof, a failed proof and a rejected arena, and recertifies no list", () => {
+  const actual = results();
+  const entry = actual.find((result) => result.kind === "entry")!;
+  const arena = actual.find((result) => result.kind === "arena")!;
+  if (entry.kind !== "entry" || arena.kind !== "arena") {
+    throw new Error("No fixture entry or arena");
+  }
+  for (const [subject, replaced] of [
+    [entry, actual.filter((result) => result !== entry)],
+    [
+      entry,
+      actual.map((result) =>
+        result === entry ? { ...entry, proof: { ...entry.proof, problems: ["fell"] } } : result,
+      ),
+    ],
+    [
+      arena,
+      actual.map((result) =>
+        result === arena ? { ...arena, proof: { ...arena.proof, problems: ["no exit"] } } : result,
+      ),
+    ],
+  ] as const) {
+    const refused = recertifiedLists(completeCurrentListProposal(plan, replaced));
+    expect(refused.lists).toEqual([]);
+    expect(refused.problems).toHaveLength(1);
+    expect(refused.problems[0]).toContain(`${subject.zone}/${subject.id}: `);
+  }
+}, 60_000);
+
+it("refuses a changed data hash when frozen and restores the tree's when renewed", () => {
+  const stale = preimages().map(({ contents, zone }, index) => {
+    const list = JSON.parse(contents) as CertifiedChunks;
+    const inputs = { ...list.inputs, data: index === 0 ? "0000000000000000" : list.inputs.data };
+    return { contents: JSON.stringify({ ...list, inputs }), zone };
+  });
+  expect(() => prepareCurrentListProposal(stale)).toThrow("data hash changed");
+  const renewed = prepareCurrentListProposal(stale, "renewed");
+  const { lists, problems } = recertifiedLists(completeCurrentListProposal(renewed, results()));
+  expect(problems).toEqual([]);
+  expect(lists.map(({ inputs }) => inputs.data)).toEqual(plan.lists.map(({ data }) => data));
+  expect(lists.map(({ inputs }) => inputs.data)).toEqual(current.map(({ inputs }) => inputs.data));
+}, 60_000);
+
+it("takes the stages that certify an arena approach from the recipes", () => {
+  const opted = Object.entries(RECIPES).flatMap(([stage, recipe]) =>
+    recipe.arenaApproach === undefined ? [] : [stage],
+  );
+  expect(opted.length).toBeGreaterThan(0);
+  expect(ZONES.flatMap((zone) => approachStages(zone)).sort()).toEqual(opted.sort());
+});

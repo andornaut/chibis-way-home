@@ -36,6 +36,7 @@ export {
   parseCommand,
   parseOptions,
   readJson,
+  replaceFiles,
   requiredOption,
   runMain,
   UsageError,

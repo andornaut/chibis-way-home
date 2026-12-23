@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -247,3 +255,72 @@ it("starts the sample's clock after the proofs of a changed set that outlasts it
   expect(result.stdout).toBe("");
   expect(result.status).toBe(0);
 }, 60_000);
+
+// Runs recertify in a fixture whose fake proofs answer with their recorded results, but for the
+// one fault, and reports the run and whether any list or its folder changed.
+function recertifyWith(fault: { readonly id: string; readonly kind: "problem" | "trace" }) {
+  const certified = fileURLToPath(new URL("../data/certified", import.meta.url));
+  const files = readdirSync(certified).filter((name) => name.endsWith(".json"));
+  const { root, run } = fixture([
+    'const { EventEmitter } = require("node:events");',
+    'const { readFileSync } = require("node:fs");',
+    'const passed = { problems: [], status: "passed" };',
+    "const evidence = {",
+    "  challenge: passed, functional: { evade: passed, pathOut: passed, requiredRoutes: passed },",
+    "  static: passed,",
+    "};",
+    `const fault = ${JSON.stringify(fault)};`,
+    "workers.Worker = class extends EventEmitter {",
+    "  postMessage({ arena, id, zone }) {",
+    '    const file = "src/data/certified/" + zone + ".json";',
+    '    const list = JSON.parse(readFileSync(file, "utf8"));',
+    "    const found = (arena ? list.arenas : list.entries).find((other) => other.id === id);",
+    '    const changed = id === fault.id && fault.kind === "trace";',
+    '    const problems = id === fault.id && fault.kind === "problem" ? ["no way out"] : [];',
+    "    const proof = arena",
+    '      ? { evidence, hash: found.hash, problems, trace: "0000000000000000:1", work: 1 }',
+    "      : { problems, proof: found.proof, work: found.work,",
+    '          trace: changed ? "0000000000000000:" + found.work : found.trace };',
+    '    setImmediate(() => this.emit("message", proof));',
+    "  }",
+    "  async terminate() {}",
+    "};",
+  ]);
+  const path = (name: string) => join(root, "src/data/certified", name);
+  // A list whose input hash a clean run would rewrite.
+  const stale = files.find((name) => name !== "blue.json")!;
+  writeFileSync(
+    path(stale),
+    readFileSync(path(stale), "utf8").replace(
+      /"data": "[a-f0-9]{16}"/,
+      '"data": "0000000000000000"',
+    ),
+  );
+  const read = () => files.map((name) => readFileSync(path(name), "utf8"));
+  const before = read();
+  const result = run(["recertify"], 60_000);
+  return {
+    result,
+    untouched:
+      read().every((contents, index) => contents === before[index]) &&
+      readdirSync(path("")).sort().join() === readdirSync(certified).sort().join(),
+  };
+}
+
+it("recertify names a changed trace or a rejected arena, exits 1 and leaves every list as it was", () => {
+  const blue = JSON.parse(
+    readFileSync(new URL("../data/certified/blue.json", import.meta.url), "utf8"),
+  ) as CertifiedChunks;
+  const entry = blue.entries[0]!;
+  const arena = blue.arenas[0]!;
+  for (const [fault, named] of [
+    [{ id: entry.id, kind: "trace" }, `blue/${entry.id}: trace changed from ${entry.trace} to `],
+    [{ id: arena.id, kind: "problem" }, `blue/${arena.id}: incomplete native proof: no way out`],
+  ] as const) {
+    const { result, untouched } = recertifyWith(fault);
+    expect(result.stdout).toContain(named);
+    expect(result.stdout).toContain("No list written");
+    expect(result.status).toBe(1);
+    expect(untouched).toBe(true);
+  }
+}, 120_000);

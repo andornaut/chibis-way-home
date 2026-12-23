@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -111,6 +111,39 @@ export function readJson(path: string | URL): unknown {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     throw new Error(`Cannot read ${String(path)}: ${String(error)}`, { cause: error });
+  }
+}
+
+// Replaces every file with its new contents, or leaves every one as it was: each is written
+// beside its target first, and a failed replacement restores the targets already replaced.
+export function replaceFiles(files: readonly (readonly [path: URL, contents: string])[]): void {
+  const pending = files.map(([path, contents]) => ({
+    contents,
+    path,
+    scratch: new URL(`${path.href}.${process.pid}.new`),
+  }));
+  const replaced: { path: URL; previous: string | undefined }[] = [];
+  try {
+    for (const { contents, scratch } of pending) {
+      writeFileSync(scratch, contents, { flag: "wx" });
+    }
+    for (const { path, scratch } of pending) {
+      const previous = existsSync(path) ? readFileSync(path, "utf8") : undefined;
+      renameSync(scratch, path);
+      replaced.push({ path, previous });
+    }
+  } catch (error) {
+    for (const { path, previous } of replaced) {
+      if (previous === undefined) {
+        rmSync(path, { force: true });
+      } else {
+        writeFileSync(path, previous);
+      }
+    }
+    for (const { scratch } of pending) {
+      rmSync(scratch, { force: true });
+    }
+    throw error;
   }
 }
 

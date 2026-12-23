@@ -14,17 +14,15 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isMainThread, parentPort, Worker } from "node:worker_threads";
 
 import { ARENAS } from "../data/arenas/index.ts";
 import type {
   CertifiedArena,
   CertifiedChunks,
   CertifiedEntry,
-  OrdinaryProofProfile,
   ZoneKey,
 } from "../data/types/index.ts";
 import {
@@ -32,36 +30,40 @@ import {
   numberOption,
   parseCommand,
   readJson,
+  replaceFiles,
   requiredOption,
   type RunResult,
   UsageError,
 } from "../sim/index.ts";
 import {
+  approachStages,
   ARENA_COST,
   type Candidate,
   canonicalApproachTrace,
+  canonicalColdEncounter,
   certificateFeasibilityProblems,
   certifiedArena,
   completeArenaApproachQualification,
   completeCurrentListProposal,
   completePairProposal,
+  CURRENT_LIST_HEAP,
   type CurrentListResult,
   dataHash,
   distinctLayouts,
   entryOf,
   feasibilityProblems,
   GAME_CONTEXT,
-  gameArenaOf,
   hashOf,
   layoutOf,
   newEntryProofProfile,
   ORDINARY_PROOF_PROFILE,
   prepareCurrentListProposal,
   preparePairProposal,
-  type Proof,
+  type ProofJob,
   proofsHash,
-  proveArena,
-  proveForProfile,
+  proveAll,
+  type proveArena,
+  recertifiedLists,
   routeHash,
   structuralProblems,
   verifyArenas,
@@ -94,11 +96,15 @@ const USAGE = `Usage:
   npm run pairs -- propose-current --out SCRATCH_PATH
       reprove only the current lists and their recorded profiles and arenas;
       write scratch evidence, blocking any missing, failed or changed proof
+  npm run pairs -- recertify
+      after a dependency or behaviour change, reprove exactly the current lists (every recorded
+      entry with its profile, every arena), renew each certified arena approach from its
+      canonical cold encounter and write every list; a missing, failed or changed proof names
+      itself and no list is written; never admits or drops an entry (certify does)
   npm run pairs -- report [--zone ZONE]... --out PATH
       write rejections, grade and encounter counts and distinct layouts per zone; refuses an
       existing PATH
 Exits 1 when a proof or check fails, and 2 on a usage error or when the command cannot run.`;
-const MAX_WORKERS = 4;
 
 // An entry verify proves: a pair or single, or an arena.
 type Target =
@@ -107,126 +113,25 @@ type Target =
 type ArenaResult = ReturnType<typeof proveArena>;
 const listUrl = (zone: ZoneKey) => new URL(`../data/certified/${zone}.json`, import.meta.url);
 
-// themes: the themes to walk, computed by the worker when left out. arena: the job proves an
-// arena rather than a pair or single.
-interface Job {
-  readonly arena?: true;
-  readonly id: string;
-  readonly proof?: OrdinaryProofProfile;
-  readonly themes?: readonly string[];
-  readonly zone: ZoneKey;
-}
-
-const candidatesByZone = new Map<ZoneKey, Map<string, Candidate>>();
-function candidateOf(zone: ZoneKey, id: string): Candidate {
-  let byId = candidatesByZone.get(zone);
-  if (!byId) {
-    byId = new Map(
-      zoneCandidates(GAME_CONTEXT, zone).candidates.map((candidate) => [candidate.id, candidate]),
-    );
-    candidatesByZone.set(zone, byId);
-  }
-  const candidate = byId.get(id);
-  if (!candidate) {
-    throw new Error(`No candidate ${id} in ${zone}`);
-  }
-  return candidate;
-}
-
-// Recorded walk steps a worker proves per millisecond, a conservative start for the estimate a
-// deadline uses; the observed rate replaces it as proofs finish.
-const WORK_PER_MS = 4;
-
-// Runs every job on up to MAX_WORKERS threads, the costliest first. Given a deadline, jobs run in
-// order and a worker starts only one whose estimated time (its cost over the observed rate) ends
-// before the deadline, skipping the rest; results by job index, undefined for a job not started.
-async function proveAll(
-  {
-    costs,
-    deadline = Infinity,
-    observe,
-  }: {
-    readonly costs: readonly number[];
-    readonly deadline?: number;
-    readonly observe?: (index: number, result: Proof | undefined, error?: unknown) => void;
-  },
-  jobs: readonly Job[],
-): Promise<(Proof | undefined)[]> {
-  const bounded = deadline !== Infinity;
-  const order = jobs
-    .map((_, index) => index)
-    .sort((a, b) => (bounded ? 0 : costs[b]! - costs[a]!) || a - b);
-  const results = new Array<Proof | undefined>(jobs.length);
-  const count = Math.min(MAX_WORKERS, availableParallelism(), order.length);
-  let next = 0;
-  let done = 0;
-  let work = 0;
-  let spent = 0;
-  const fits = (index: number) =>
-    !bounded ||
-    performance.now() + costs[index]! / (spent > 0 ? work / spent : WORK_PER_MS) <= deadline;
-  const take = async (worker: Worker): Promise<void> => {
-    while (next < order.length && !fits(order[next]!)) {
-      next++;
-    }
-    if (next >= order.length) {
-      return undefined;
-    }
-    const index = order[next++]!;
-    const started = performance.now();
-    try {
-      results[index] = await new Promise<Proof>((resolve, reject) => {
-        worker.once("message", resolve);
-        worker.once("error", reject);
-        worker.postMessage(jobs[index]);
-      });
-      observe?.(index, results[index]);
-    } catch (error) {
-      observe?.(index, undefined, error);
-      throw error;
-    }
-    worker.removeAllListeners("error");
-    work += results[index].work;
-    spent += performance.now() - started;
-    done++;
-    if (done % 20 === 0 || done === order.length) {
-      console.error(`proved ${done} of ${order.length}`);
-    }
-    return take(worker);
-  };
-  const workers = Array.from({ length: count }, async () => {
-    const worker = new Worker(new URL(import.meta.url));
-    try {
-      await take(worker);
-    } finally {
-      await worker.terminate();
-    }
-  });
-  if (observe === undefined) {
-    await Promise.all(workers);
-  } else {
-    const settled = await Promise.allSettled(workers);
-    const failed = settled.find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") {
-      throw failed.reason;
-    }
-  }
-  return results;
-}
-
 function readList(zone: ZoneKey): CertifiedChunks | undefined {
   const url = listUrl(zone);
   return existsSync(url) ? (readJson(url) as CertifiedChunks) : undefined;
 }
 
-async function writeList(list: CertifiedChunks): Promise<void> {
+// Writes the lists, every one or none. A list keeps the layout its file has: objects one field
+// to a line where the file reads that way, else on one line where they fit.
+async function writeLists(lists: readonly CertifiedChunks[]): Promise<void> {
   const prettier = await import("prettier");
-  const path = listUrl(list.zone);
-  const options = (await prettier.resolveConfig(path)) ?? {};
-  writeFileSync(
-    path,
-    await prettier.format(JSON.stringify(list), { ...options, filepath: path.pathname }),
-  );
+  const files = lists.map(async (list) => {
+    const path = listUrl(list.zone);
+    const options = { ...(await prettier.resolveConfig(path)), filepath: path.pathname };
+    const format = (value: unknown, indent?: number) =>
+      prettier.format(JSON.stringify(value, null, indent), options);
+    const previous = existsSync(path) ? readFileSync(path, "utf8") : undefined;
+    const spread = previous !== undefined && (await format(JSON.parse(previous), 2)) === previous;
+    return [path, await format(list, spread ? 2 : undefined)] as const;
+  });
+  replaceFiles(await Promise.all(files));
 }
 
 const ENCOUNTER_COST = 1_000_000;
@@ -245,7 +150,7 @@ async function certify(zones: readonly ZoneKey[], all: boolean): Promise<number>
     const reuse = !all && previous?.inputs.proofs === proofs;
     const before = new Map((previous?.entries ?? []).map((entry) => [entry.id, entry]));
     const entries: CertifiedEntry[] = [];
-    const pending: { candidate: Candidate; cost: number; job: Job; layout: string }[] = [];
+    const pending: { candidate: Candidate; cost: number; job: ProofJob; layout: string }[] = [];
     let failed = false;
     for (const candidate of candidates) {
       const problems = structuralProblems(zone, candidate);
@@ -337,7 +242,7 @@ async function certify(zones: readonly ZoneKey[], all: boolean): Promise<number>
       return [next];
     },
   );
-  await Promise.all(lists.flatMap((list) => (list ? [writeList(list)] : [])));
+  await writeLists(lists.flatMap((list) => list ?? []));
   return lists.includes(undefined) ? 1 : 0;
 }
 
@@ -527,37 +432,23 @@ function scratchOutput(subject: string): string {
   return out;
 }
 
-async function proposeCurrent(subject: string): Promise<number> {
-  const out = scratchOutput(subject);
-  const plan = prepareCurrentListProposal(
-    ZONES.map((zone) => ({
-      contents: readFileSync(listUrl(zone), "utf8"),
-      zone,
-    })),
+type CurrentPlan = ReturnType<typeof prepareCurrentListProposal>;
+const currentPlan = (dataHashes: "frozen" | "renewed"): CurrentPlan =>
+  prepareCurrentListProposal(
+    ZONES.map((zone) => ({ contents: readFileSync(listUrl(zone), "utf8"), zone })),
+    dataHashes,
   );
-  console.error(
-    JSON.stringify({
-      inventory: plan.lists.map(({ current, sha256 }) => ({
-        arenas: current.arenas,
-        entries: current.entries.map(({ id, proof }) => ({
-          id,
-          ...(proof !== undefined && { proof }),
-        })),
-        inputs: current.inputs,
-        sha256,
-        zone: current.zone,
-      })),
-      jobs: plan.jobs.length,
-    }),
-  );
-  writeFileSync(out, `${JSON.stringify({ plan, status: "running" }, null, 2)}\n`, { flag: "wx" });
-  const journal = openSync(`${out}.results.jsonl`, "wx");
+
+// Proves every recorded entry and arena of the plan and completes its proposal. A list that
+// changed on disk meanwhile blocks it.
+async function reproveCurrent(plan: CurrentPlan, record?: (result: CurrentListResult) => void) {
   const results: CurrentListResult[] = [];
   let failure: string | undefined;
   try {
     await proveAll(
       {
         costs: plan.jobs.map((job) => (job.kind === "arena" ? ARENA_COST : job.previous.work)),
+        heap: CURRENT_LIST_HEAP,
         observe: (index, proof, error) => {
           const job = plan.jobs[index]!;
           const identity = { id: job.previous.id, zone: job.zone };
@@ -568,8 +459,7 @@ async function proposeCurrent(subject: string): Promise<number> {
           } else {
             results.push({ ...identity, kind: "entry", proof });
           }
-          writeSync(journal, `${JSON.stringify(results.at(-1))}\n`);
-          fsyncSync(journal);
+          record?.(results.at(-1)!);
         },
       },
       plan.jobs.map((job) => ({
@@ -585,8 +475,6 @@ async function proposeCurrent(subject: string): Promise<number> {
     );
   } catch (error) {
     failure = String(error);
-  } finally {
-    closeSync(journal);
   }
   const changed = plan.lists.filter(
     ({ contents, current }) => readFileSync(listUrl(current.zone), "utf8") !== contents,
@@ -604,13 +492,93 @@ async function proposeCurrent(subject: string): Promise<number> {
             ),
           ],
           proposed: undefined,
-          status: "blocked",
+          status: "blocked" as const,
         };
+  return { failure, proposal };
+}
+
+async function proposeCurrent(subject: string): Promise<number> {
+  const out = scratchOutput(subject);
+  const plan = currentPlan("frozen");
+  console.error(
+    JSON.stringify({
+      inventory: plan.lists.map(({ current, sha256 }) => ({
+        arenas: current.arenas,
+        entries: current.entries.map(({ id, proof }) => ({
+          id,
+          ...(proof !== undefined && { proof }),
+        })),
+        inputs: current.inputs,
+        sha256,
+        zone: current.zone,
+      })),
+      jobs: plan.jobs.length,
+    }),
+  );
+  writeFileSync(out, `${JSON.stringify({ plan, status: "running" }, null, 2)}\n`, { flag: "wx" });
+  const journal = openSync(`${out}.results.jsonl`, "wx");
+  let reproved: Awaited<ReturnType<typeof reproveCurrent>>;
+  try {
+    reproved = await reproveCurrent(plan, (result) => {
+      writeSync(journal, `${JSON.stringify(result)}\n`);
+      fsyncSync(journal);
+    });
+  } finally {
+    closeSync(journal);
+  }
+  const { failure, proposal } = reproved;
   writeFileSync(
     out,
     `${JSON.stringify({ ...proposal, ...(failure !== undefined && { failure }) }, null, 2)}\n`,
   );
   return proposal.status === "proposal" && failure === undefined ? 0 : 1;
+}
+
+// Reproves the recorded lists, renews each opted-in recipe's arena approach from its canonical
+// cold encounter and writes every list, or names each problem and writes none.
+async function recertify(): Promise<number> {
+  const { failure, proposal } = await reproveCurrent(currentPlan("renewed"));
+  const renewed = recertifiedLists(proposal);
+  const problems = [...(failure === undefined ? [] : [failure]), ...renewed.problems];
+  const reproved = problems.length === 0 ? renewed.lists : [];
+  const stages = reproved.flatMap(({ zone }) => approachStages(zone));
+  const runs = await Promise.allSettled(stages.map((stage) => canonicalColdEncounter(stage)));
+  const lists = reproved.map((list) => {
+    let next = list;
+    for (const stage of approachStages(list.zone)) {
+      const run = runs[stages.indexOf(stage)]!;
+      try {
+        if (run.status === "rejected") {
+          throw run.reason;
+        }
+        const qualified = qualifiedApproach(next, { ...run.value, stage });
+        if ("problems" in qualified) {
+          problems.push(...qualified.problems.map((problem) => `${stage}: ${problem}`));
+        } else {
+          next = qualified.list;
+        }
+      } catch (error) {
+        problems.push(`${stage}: arena approach refused: ${String(error)}`);
+      }
+    }
+    return next;
+  });
+  if (problems.length === 0) {
+    problems.push(...lists.flatMap((list) => verifyStructure(GAME_CONTEXT, list)));
+  }
+  if (problems.length > 0) {
+    console.log([...problems, "No list written"].join("\n"));
+    return 1;
+  }
+  await writeLists(lists);
+  for (const { after, before, field, id, zone } of proposal.differences) {
+    console.log(`${zone}/${id}: ${field} renewed from ${before} to ${after}`);
+  }
+  for (const { approaches, arenas, entries, zone } of lists) {
+    const counts = `${entries.length} entries, ${arenas.length} arenas`;
+    console.log(`${zone}: ${counts}, ${approaches?.length ?? 0} approaches recertified`);
+  }
+  return 0;
 }
 
 const ZONE = { multiple: true, type: "string" } as const;
@@ -633,6 +601,7 @@ const COMMANDS = {
     trace: { type: "string" },
     zone: { type: "string" },
   },
+  recertify: {},
   report: { out: { type: "string" }, zone: ZONE },
   verify: {
     "changed-since": { type: "string" },
@@ -651,6 +620,16 @@ function zonesOf(named: readonly string[] | undefined): ZoneKey[] {
   return (named ?? ZONES) as ZoneKey[];
 }
 
+// The list with the stage's approach qualified by its canonical run, or why it is refused.
+function qualifiedApproach(
+  list: CertifiedChunks,
+  run: { readonly result: RunResult; readonly stage: string; readonly trace: string },
+): { readonly list: CertifiedChunks } | { readonly problems: readonly string[] } {
+  const next = completeArenaApproachQualification(run, list, run.result);
+  const problems = [...verifyArenas(next), ...certificateFeasibilityProblems(GAME_CONTEXT, next)];
+  return problems.length > 0 ? { problems } : { list: next };
+}
+
 async function qualifyApproach(values: {
   readonly input: string;
   readonly out: string;
@@ -666,13 +645,12 @@ async function qualifyApproach(values: {
   }
   const result = readJson(values.result) as RunResult;
   const trace = await canonicalApproachTrace(result, values.trace);
-  const next = completeArenaApproachQualification({ stage: values.stage, trace }, list, result);
-  const problems = [...verifyArenas(next), ...certificateFeasibilityProblems(GAME_CONTEXT, next)];
-  if (problems.length > 0) {
-    console.error(problems.join("; "));
+  const qualified = qualifiedApproach(list, { result, stage: values.stage, trace });
+  if ("problems" in qualified) {
+    console.error(qualified.problems.join("; "));
     return 1;
   }
-  writeFileSync(out, `${JSON.stringify(next, null, 2)}\n`, { flag: "wx" });
+  writeFileSync(out, `${JSON.stringify(qualified.list, null, 2)}\n`, { flag: "wx" });
   return 0;
 }
 
@@ -773,6 +751,8 @@ async function main(args: readonly string[]): Promise<number> {
     }
     case "propose-current":
       return proposeCurrent(requiredOption("out", parsed.values.out));
+    case "recertify":
+      return recertify();
     case "report":
       return report(zonesOf(parsed.values.zone), requiredOption("out", parsed.values.out));
     default:
@@ -780,20 +760,6 @@ async function main(args: readonly string[]): Promise<number> {
   }
 }
 
-// A worker proves the jobs it is sent; the main thread runs the command.
-if (!isMainThread) {
-  parentPort!.on("message", (job: Job) => {
-    if (job.arena) {
-      parentPort!.postMessage(proveArena(gameArenaOf(job.id)));
-      return;
-    }
-    const candidate = candidateOf(job.zone, job.id);
-    parentPort!.postMessage(
-      proveForProfile(job.proof, candidate, job.themes ?? layoutOf(job.zone, candidate).themes),
-    );
-  });
-} else {
-  process.exitCode = await main(process.argv.slice(2)).catch((error: unknown) =>
-    commandFailure(USAGE, error),
-  );
-}
+process.exitCode = await main(process.argv.slice(2)).catch((error: unknown) =>
+  commandFailure(USAGE, error),
+);

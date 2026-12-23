@@ -13,6 +13,7 @@ import {
   proofsHash,
   verifyEntryFacts,
   zoneCandidates,
+  zoneRecipes,
   ZONES,
 } from "./pairCertify.ts";
 
@@ -65,7 +66,7 @@ interface CurrentListDifference {
   readonly after: string | number;
 }
 
-interface CurrentListProposal {
+export interface CurrentListProposal {
   readonly status: "blocked" | "proposal";
   readonly problems: readonly string[];
   readonly differences: readonly CurrentListDifference[];
@@ -78,9 +79,12 @@ const sha256 = (contents: string) => createHash("sha256").update(contents).diges
 const keyOf = (zone: ZoneKey, id: string) => `${zone}/${id}`;
 const same = isDeepStrictEqual;
 
-// Freeze only the admitted inventory. Candidate enumeration supplies lookup and data hashes.
+// Freeze only the admitted inventory. Candidate enumeration supplies lookup and data hashes. A
+// frozen plan refuses a list whose recorded data hash differs from the tree's; a renewed one
+// replaces it.
 export function prepareCurrentListProposal(
   preimages: readonly CurrentListPreimage[],
+  dataHashes: "frozen" | "renewed" = "frozen",
 ): CurrentListProposalPlan {
   if (
     preimages.length !== ZONES.length ||
@@ -103,7 +107,7 @@ export function prepareCurrentListProposal(
         throw new Error(problems.join("; "));
       }
       const data = dataHash(GAME_CONTEXT, zone, candidates);
-      if (current.inputs.data !== data) {
+      if (dataHashes === "frozen" && current.inputs.data !== data) {
         throw new Error(`${zone}: data hash changed outside the frozen admitted preimage`);
       }
       for (const previous of current.entries) {
@@ -250,4 +254,33 @@ export function completeCurrentListProposal(
     results,
     status: problems.length > 0 || differences.length > 0 ? "blocked" : "proposal",
   };
+}
+
+// A recertification's lists: the proposal's, whose arena hashes and input hashes are renewed.
+// Any problem, and any entry whose trace or work changed, is named and leaves no list.
+export function recertifiedLists(
+  proposal: Pick<CurrentListProposal, "differences" | "problems"> & {
+    readonly proposed?: readonly CertifiedChunks[] | undefined;
+  },
+): {
+  readonly lists: readonly CertifiedChunks[];
+  readonly problems: readonly string[];
+} {
+  const problems = [
+    ...proposal.problems,
+    ...proposal.differences.flatMap(({ after, before, field, id, zone }) =>
+      field === "hash" ? [] : [`${keyOf(zone, id)}: ${field} changed from ${before} to ${after}`],
+    ),
+  ];
+  if (problems.length === 0 && proposal.proposed === undefined) {
+    problems.push("The proofs produced no lists");
+  }
+  return { lists: problems.length === 0 ? proposal.proposed! : [], problems };
+}
+
+// The stages of the zone whose recipe opts in to a certified arena approach.
+export function approachStages(zone: ZoneKey): string[] {
+  return zoneRecipes(zone).flatMap(([stage, recipe]) =>
+    recipe.arenaApproach === undefined ? [] : [stage],
+  );
 }

@@ -23,9 +23,11 @@ export {
 } from "./connectorAcceptance.ts";
 export { connectorRoute } from "./connectorRoute.ts";
 export {
+  approachStages,
   completeCurrentListProposal,
   type CurrentListResult,
   prepareCurrentListProposal,
+  recertifiedLists,
 } from "./currentListCertification.ts";
 export {
   type Candidate,
@@ -48,6 +50,12 @@ export {
   zoneCandidates,
   ZONES,
 } from "./pairCertify.ts";
+export {
+  canonicalColdEncounter,
+  CURRENT_LIST_HEAP,
+  type Job as ProofJob,
+  proveAll,
+} from "./proofWorkers.ts";
 export {
   completePairProposal,
   newEntryProofProfile,

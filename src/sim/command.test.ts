@@ -1,3 +1,8 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -6,6 +11,7 @@ import {
   numberOption,
   parseCommand,
   parseOptions,
+  replaceFiles,
   requiredOption,
   UsageError,
 } from "./command.ts";
@@ -105,4 +111,41 @@ it("exits 2 for a usage error, with the usage, and for any other error, without 
   } finally {
     error.mockRestore();
   }
+});
+
+describe("replaceFiles", () => {
+  const folder = () => {
+    const root = mkdtempSync(join(tmpdir(), "replace-files-"));
+    writeFileSync(join(root, "a.json"), "old a");
+    writeFileSync(join(root, "b.json"), "old b");
+    return { root, url: (name: string) => pathToFileURL(join(root, name)) };
+  };
+
+  it("replaces every file and leaves nothing beside them", () => {
+    const { root, url } = folder();
+    replaceFiles([
+      [url("a.json"), "new a"],
+      [url("b.json"), "new b"],
+    ]);
+    expect(readdirSync(root).sort()).toEqual(["a.json", "b.json"]);
+    expect(readFileSync(join(root, "a.json"), "utf8")).toBe("new a");
+    expect(readFileSync(join(root, "b.json"), "utf8")).toBe("new b");
+  });
+
+  it("restores the files already replaced when a later one cannot be", () => {
+    const { root, url } = folder();
+    // A folder that holds a file cannot be replaced by a file.
+    mkdirSync(join(root, "c.json"));
+    writeFileSync(join(root, "c.json", "kept"), "");
+    expect(() =>
+      replaceFiles([
+        [url("a.json"), "new a"],
+        [url("b.json"), "new b"],
+        [url("c.json"), "new c"],
+      ]),
+    ).toThrow();
+    expect(readdirSync(root).sort()).toEqual(["a.json", "b.json", "c.json"]);
+    expect(readFileSync(join(root, "a.json"), "utf8")).toBe("old a");
+    expect(readFileSync(join(root, "b.json"), "utf8")).toBe("old b");
+  });
 });
