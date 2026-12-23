@@ -5,6 +5,7 @@ import type { FlightSelectionState } from "./behaviourFlightSelection.ts";
 import type { BehaviourIdleState } from "./behaviourIdle.ts";
 import type { PursuitIntentState } from "./behaviourIntent.ts";
 import type { BehaviourMapPursuitState } from "./behaviourMapPursuit.ts";
+import type { FlightPace } from "./behaviourOverheadPace.ts";
 import type { BehaviourRearmState } from "./behaviourRearm.ts";
 import type { BehaviourScorerState } from "./behaviourScorer.ts";
 import type { BehaviourTraversalState } from "./behaviourTraversal.ts";
@@ -46,8 +47,8 @@ export interface BehaviourState extends BehaviourAttackState {
   readonly animationSeconds?: number;
   readonly axis?: "x" | "y";
   readonly flightApproachDirection?: -1 | 1;
-  // The heading of an overhead pace under way.
-  readonly flightPace?: -1 | 1;
+  // An overhead pace under way.
+  readonly flightPace?: FlightPace;
   readonly flightTarget?: Point;
   readonly intent?: PursuitIntentState;
   readonly scorer?: BehaviourScorerState;

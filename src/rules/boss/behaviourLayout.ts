@@ -218,15 +218,10 @@ function layoutMotion(tile: number, node: BehaviourNode) {
                     ...(node.motion.selection.home !== undefined && {
                       home: node.motion.selection.home * tile,
                     }),
-                    ...(node.motion.selection.keepAway !== undefined && {
-                      keepAway: node.motion.selection.keepAway * tile,
-                    }),
                     minDistance: node.motion.selection.minDistance * tile,
                   },
                 }
-              : node.motion.keepAway !== undefined
-                ? { keepAway: node.motion.keepAway * tile }
-                : {}
+              : {}
             : typeof node.motion.to === "string"
               ? {
                   ...(node.motion.to === "target-x" && {
@@ -334,6 +329,7 @@ export function layoutBehaviour(
         minMovement: watchdog.minMovement * tile,
       },
     }),
+    ...(plan.landingKeepAway !== undefined && { landingKeepAway: plan.landingKeepAway * tile }),
     ...(plan.pursuit && {
       pursuit: {
         ...plan.pursuit,

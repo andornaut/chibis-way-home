@@ -5,6 +5,7 @@ import type { Ability, AbilityResult, AbilityTable } from "../../ai/index.ts";
 import { EDGE } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point } from "../../data/types/index.ts";
 import { alignmentBlocked, flightDestination } from "./behaviourFlight.ts";
+import { landingPace } from "./behaviourOverheadPace.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
 import { pursuitKinds } from "./behaviourProfile.ts";
 import {
@@ -220,16 +221,25 @@ const TARGET_FLIGHT: BehaviourAbility<"target-flight"> = {
 };
 
 // Flight to the next proven landing waypoint of a varied perch or nearest support.
+// With no landing outside its keep-away the flyer paces instead.
 const SUPPORTED_LANDING: BehaviourAbility<"supported-landing"> = {
-  act: ({ object, perception, slice, support }, { motion }, actor) =>
-    flyToward(
-      object,
-      support.world ?? perception.world,
-      slice,
-      motion.speed,
-      support.target,
-      actor,
-    ),
+  act: ({ object, perception, slice, support }, { motion }, actor) => {
+    const { landing } = actor.state;
+    const paced =
+      !support.target && landing?.avoid && landing.status === "pending"
+        ? landingPace(perception, object, actor.at, actor.state, slice)
+        : undefined;
+    return paced
+      ? { slice, state: { ...actor.state, flightPace: paced.pace }, to: paced.to }
+      : flyToward(
+          object,
+          support.world ?? perception.world,
+          slice,
+          motion.speed,
+          support.target,
+          actor,
+        );
+  },
 };
 
 // Bounded travel along the state's track at the motion's speed, stopping at the track end,

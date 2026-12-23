@@ -19,36 +19,11 @@ import {
   supportedLanding,
   supports,
 } from "./landingContact.ts";
+import { avoidsHeight, avoidsLanding, type LandingAvoid } from "./landingKeepAway.ts";
 
 export { supportContact, supportedLanding } from "./landingContact.ts";
 
 // Candidates use complete body support and the original encounter's horizontal leash.
-// What a chosen landing keeps away from: no landing with its centre within the distance of the
-// centre and its support within the distance, in height, of the feet or of the support below
-// them.
-export interface LandingAvoid {
-  // The top of the nearest support under the feet, if any.
-  readonly below?: number;
-  readonly centre: number;
-  readonly distance: number;
-  readonly feet: number;
-}
-
-// Whether a support top at `y` lies within the keep-away's height.
-function avoidsHeight(avoid: LandingAvoid, y: number): boolean {
-  return (
-    Math.abs(y - avoid.feet) < avoid.distance ||
-    (avoid.below !== undefined && Math.abs(y - avoid.below) < avoid.distance)
-  );
-}
-
-export function avoidsLanding(avoid: LandingAvoid, object: ObjectLayout, at: Point): boolean {
-  return (
-    avoidsHeight(avoid, at.y + object.height) &&
-    Math.abs(at.x + object.width / 2 - avoid.centre) < avoid.distance
-  );
-}
-
 function landingRoute(
   preferred: Point | undefined,
   object: ObjectLayout,

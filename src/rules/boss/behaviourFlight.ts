@@ -63,8 +63,8 @@ export function alignmentBlocked(
   if (motion.kind === "fly" && motion.to === "support" && motion.selection) {
     return state.flightSelection?.status === "pending";
   }
-  if (motion.kind === "fly" && motion.to === "support" && motion.keepAway !== undefined) {
-    return state.landing?.status === "pending";
+  if (motion.kind === "fly" && motion.to === "support") {
+    return state.landing?.avoid !== undefined && state.landing.status === "pending";
   }
   if (motion.kind === "pursue" && motion.mode === "fly" && motion.overhead) {
     if (state.flightApproachDirection === undefined) {

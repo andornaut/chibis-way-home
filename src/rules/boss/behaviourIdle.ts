@@ -33,6 +33,7 @@ import {
   supportedLanding,
 } from "./flyLanding.ts";
 import { supports } from "./landingContact.ts";
+import { avoidsLanding, type LandingAvoid } from "./landingKeepAway.ts";
 
 type PursuitMotion = Extract<BehaviourMotion, { kind: "pursue" }>;
 type IdleStatus = TraversalResult<TraversalSupport>["status"] | "invalidated";
@@ -141,6 +142,8 @@ export function planIdleRecovery(
   facing: -1 | 1,
   prior: BehaviourIdleState,
   at: Point,
+  // A flyer's keep-away: no recovery lands inside it.
+  avoid?: LandingAvoid,
 ): BehaviourIdleState {
   const config = object.behaviour!.idleWatchdog!;
   const pace = object.behaviour!.pursuit?.pace;
@@ -165,7 +168,9 @@ export function planIdleRecovery(
   const targets = chosenGoal
     ? [at]
     : supportedDestinations(
-        (target) => supportedLanding(object, world, target),
+        (target) =>
+          supportedLanding(object, world, target) &&
+          !(avoid && avoidsLanding(avoid, object, target)),
         config,
         object,
         world,
@@ -246,6 +251,7 @@ export function advanceIdleRecovery(
   seconds: number,
   prior: BehaviourIdleState,
   at: Point,
+  avoid?: LandingAvoid,
 ): {
   readonly at: Point;
   readonly idle: BehaviourIdleState;
@@ -274,7 +280,7 @@ export function advanceIdleRecovery(
           segments: [{ end: seconds, from: at, start: 0, to: at }],
         };
       }
-      const fallback = flyLandingRoute(object, world, at)?.at(-1);
+      const fallback = flyLandingRoute(object, world, at, avoid)?.at(-1);
       path = fallback ? flyLandingPath(object, world, at, fallback) : undefined;
       if (fallback && path) {
         target = fallback;

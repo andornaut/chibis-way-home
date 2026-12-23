@@ -5,7 +5,8 @@ import type { BehaviourMotion, ObjectLayout, Point, Rect } from "../../data/type
 import { supportedDestinations } from "./behaviourDestinations.ts";
 import { type BehaviourWorld, flightAxis, sweptFrame } from "./behaviourReach.ts";
 import type { ScreenBand } from "./behaviourScreen.ts";
-import { avoidsLanding, type LandingAvoid, supportedLanding } from "./flyLanding.ts";
+import { supportedLanding } from "./flyLanding.ts";
+import { avoidsLanding, type LandingAvoid } from "./landingKeepAway.ts";
 
 type Motion = Extract<BehaviourMotion, { to: "support" }>;
 interface Geometry {

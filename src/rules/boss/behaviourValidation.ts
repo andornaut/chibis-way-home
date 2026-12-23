@@ -19,6 +19,9 @@ export function validatePlan(plan: BehaviourPlan): void {
   if (plan.facing !== undefined && plan.facing !== -1 && plan.facing !== 1) {
     throw new Error("Invalid behaviour facing");
   }
+  if (plan.landingKeepAway !== undefined && !isPositive(plan.landingKeepAway)) {
+    throw new Error("Invalid landing keep-away");
+  }
   if (
     plan.pursuit &&
     (!isNonnegative(plan.pursuit.distance) ||
@@ -253,21 +256,12 @@ export function validateMotion(plan: BehaviourPlan, key: string, node: Behaviour
   ) {
     throw new Error(`Invalid flight in ${key}`);
   }
-  if (
-    node.motion.kind === "fly" &&
-    node.motion.to === "support" &&
-    node.motion.keepAway !== undefined &&
-    (node.motion.selection || !isPositive(node.motion.keepAway))
-  ) {
-    throw new Error(`Invalid supported flight keep-away in ${key}`);
-  }
   if (node.motion.kind === "fly" && node.motion.to === "support" && node.motion.selection) {
     const selection = node.motion.selection;
     if (
       selection.kind !== "varied" ||
       ![selection.distance, selection.minDistance, selection.clearance].every(isPositive) ||
       selection.minDistance > selection.distance ||
-      (selection.keepAway !== undefined && !isPositive(selection.keepAway)) ||
       !Number.isSafeInteger(selection.maxAttempts) ||
       selection.maxAttempts <= 0
     ) {

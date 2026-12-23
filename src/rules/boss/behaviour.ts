@@ -135,7 +135,7 @@ function enterState(
     pendingEntry: true,
     stateKey: key,
   };
-  delete (next as { flightPace?: -1 | 1 }).flightPace;
+  delete (next as { flightPace?: unknown }).flightPace;
   delete (next as { flightTarget?: Point }).flightTarget;
   delete (next as { intent?: PursuitIntentState }).intent;
   if ((node.motion.kind === "move" || node.motion.kind === "hop") && node.motion.distance) {

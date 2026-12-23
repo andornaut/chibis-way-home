@@ -185,13 +185,13 @@ export const OVERHEAD_SWOOP: PursuitAbility<"overhead-swoop"> = {
     if (paced) {
       return {
         slice,
-        state: intentFacing(context, { ...next, flightPace: paced.direction }),
+        state: intentFacing(context, { ...next, flightPace: { direction: paced.direction } }),
         to: paced.to,
       };
     }
     if (next.flightPace !== undefined) {
       next = { ...next };
-      delete (next as { flightPace?: -1 | 1 }).flightPace;
+      delete (next as { flightPace?: unknown }).flightPace;
     }
     if (route) {
       let remaining = aim.travel;

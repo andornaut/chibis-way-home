@@ -117,9 +117,6 @@ export type BehaviourMotion =
       readonly kind: "fly";
       readonly to: "support";
       readonly speed: number;
-      // Without a selection: the nearest landing no closer than this to Chibi, as the
-      // selection's own keepAway measures it. Tiles in data.
-      readonly keepAway?: number;
       readonly selection?: {
         readonly kind: "varied";
         // Horizontal tile displacement; the same support may contain another landing point.
@@ -129,7 +126,6 @@ export type BehaviourMotion =
         readonly clearance: number;
         // Horizontal leash around the placed origin; omitted, the pursuit distance.
         readonly home?: number;
-        readonly keepAway?: number;
         readonly maxAttempts: number;
       };
     }
@@ -336,6 +332,9 @@ export interface BehaviourPlan {
   // cooldown, and pursuit continues.
   readonly tellCancelPause?: { readonly cancels: number; readonly seconds: number };
   readonly idleWatchdog?: BehaviourIdleWatchdog;
+  // Every flight to support outside a committed attack, idle recovery included, lands no
+  // closer than this to Chibi, across and in height. Tiles in data.
+  readonly landingKeepAway?: number;
   // Scored decisions in the engaged state.
   readonly scorer?: BossScorer;
   readonly pursuit?: {

@@ -922,7 +922,7 @@ describe("overhead pace", () => {
       },
     };
     const before = wait(leaving, [], 3).state;
-    expect([before.stateKey, before.flightPace]).toEqual(["approach", expect.any(Number)]);
+    expect([before.stateKey, before.flightPace]).toEqual(["approach", expect.any(Object)]);
     const { state } = wait(leaving, [], 10);
     expect(state.stateKey).toBe("hold");
     expect(state.flightPace).toBeUndefined();

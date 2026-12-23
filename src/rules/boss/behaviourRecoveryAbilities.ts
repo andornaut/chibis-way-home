@@ -17,6 +17,7 @@ import type { BehaviourState, BehaviourStep } from "./behaviourState.ts";
 import { nodeOf } from "./behaviourTrack.ts";
 import type { BehaviourTraversalState } from "./behaviourTraversal.ts";
 import { landingSupport, supportContact } from "./flyLanding.ts";
+import { landingAvoid } from "./landingKeepAway.ts";
 
 type BehaviourRecoveryParams = { readonly kind: "idle-recovery" };
 
@@ -121,6 +122,7 @@ const IDLE_RECOVERY: RecoveryAbility<"idle-recovery"> = {
       delete (pending as { recovery?: BehaviourIdleState["recovery"] }).recovery;
       return { state: { ...state, idleWatchdog: pending } };
     }
+    const avoid = landingAvoid(perception, object, state.stateKey);
     const prepared = idleReady(object, world, at, state)
       ? planIdleRecovery(
           world,
@@ -131,6 +133,7 @@ const IDLE_RECOVERY: RecoveryAbility<"idle-recovery"> = {
           state.facing,
           idle,
           at,
+          avoid,
         )
       : idle;
     const active = { ...state, idleWatchdog: prepared };
@@ -138,7 +141,7 @@ const IDLE_RECOVERY: RecoveryAbility<"idle-recovery"> = {
       return { state: active };
     }
     delete (active as { traversal?: BehaviourTraversalState }).traversal;
-    const advanced = advanceIdleRecovery(world, object, motion, seconds, prepared, at);
+    const advanced = advanceIdleRecovery(world, object, motion, seconds, prepared, at, avoid);
     const animated = animateSegments(
       object,
       seconds,

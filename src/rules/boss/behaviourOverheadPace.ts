@@ -8,18 +8,56 @@ import type { BehaviourState } from "./behaviourState.ts";
 import { contactBox, nodeOf } from "./behaviourTrack.ts";
 import { targetVisible } from "./perception.ts";
 
+type PacePerception = {
+  readonly target: BirdState;
+  readonly tuning: BirdTuning;
+  readonly world: BehaviourWorld;
+};
+export interface FlightPace {
+  // The body left x the pace turns about, kept by a pace that has no goal of its own.
+  readonly centre?: number;
+  readonly direction: -1 | 1;
+}
+
+// One slice of a pace about `centre` at its height: the plan's pace distance at the pace speed.
+// Each end lies inside Chibi's screen on a direct overhead route, which holds the leash, the
+// frame and the body's clearance; a side without such an end turns at the centre. Undefined
+// when no side is open.
+function paceAbout(
+  perception: PacePerception,
+  object: ObjectLayout,
+  at: Point,
+  centre: Point,
+  state: BehaviourState,
+  slice: number,
+): { readonly direction: -1 | 1; readonly to: Point } | undefined {
+  const pace = object.behaviour!.pursuit!.pace!;
+  const band = screenBand(perception.tuning, perception.target, object);
+  const end = (direction: -1 | 1) => {
+    const x = centre.x + (direction * pace.distance) / 2;
+    return (!band || insideScreen(band, x)) &&
+      overheadFlightRoute(perception.world, object, at, { x, y: centre.y })?.length === 2
+      ? x
+      : centre.x;
+  };
+  const first = state.flightPace?.direction ?? state.facing;
+  for (const direction of [first, first === 1 ? -1 : 1] as const) {
+    const remaining = (end(direction) - at.x) * direction;
+    if (remaining > EDGE) {
+      return {
+        direction,
+        to: { x: at.x + direction * Math.min(remaining, pace.speed * slice), y: centre.y },
+      };
+    }
+  }
+  return undefined;
+}
+
 // An engaged overhead flyer at its approach goal, outside its attack states, with its attack not
-// yet ready or Chibi out of sight, paces the plan's pace distance about the goal at the pace
-// speed and the goal's height. A pace starts at the goal and lasts while the body stays within
-// the pace span of it. Each end lies inside Chibi's screen on a direct overhead route, which
-// holds the leash, the frame and the body's clearance; a side without such an end turns at the
-// goal. Undefined when it does not pace.
+// yet ready or Chibi out of sight, paces about the goal. A pace starts at the goal and lasts
+// while the body stays within the pace span of it. Undefined when it does not pace.
 export function overheadPace(
-  perception: {
-    readonly target: BirdState;
-    readonly tuning: BirdTuning;
-    readonly world: BehaviourWorld;
-  },
+  perception: PacePerception,
   object: ObjectLayout,
   at: Point,
   goal: Point,
@@ -44,24 +82,22 @@ export function overheadPace(
   ) {
     return undefined;
   }
-  const band = screenBand(perception.tuning, perception.target, object);
-  // A side whose end is not allowed turns at the goal.
-  const end = (direction: -1 | 1) => {
-    const x = goal.x + (direction * pace.distance) / 2;
-    return (!band || insideScreen(band, x)) &&
-      overheadFlightRoute(perception.world, object, at, { x, y: goal.y })?.length === 2
-      ? x
-      : goal.x;
-  };
-  const first = state.flightPace ?? state.facing;
-  for (const direction of [first, first === 1 ? -1 : 1] as const) {
-    const remaining = (end(direction) - at.x) * direction;
-    if (remaining > EDGE) {
-      return {
-        direction,
-        to: { x: at.x + direction * Math.min(remaining, pace.speed * slice), y: goal.y },
-      };
-    }
+  return paceAbout(perception, object, at, goal, state, slice);
+}
+
+// A flyer with no landing outside its keep-away paces about where the wait began, at its
+// height, so it stays in the air and keeps moving. Undefined without a pace or an open side.
+export function landingPace(
+  perception: PacePerception,
+  object: ObjectLayout,
+  at: Point,
+  state: BehaviourState,
+  slice: number,
+): { readonly pace: FlightPace; readonly to: Point } | undefined {
+  if (!object.behaviour?.pursuit?.pace) {
+    return undefined;
   }
-  return undefined;
+  const centre = state.flightPace?.centre ?? at.x;
+  const paced = paceAbout(perception, object, at, { x: centre, y: at.y }, state, slice);
+  return paced && { pace: { centre, direction: paced.direction }, to: paced.to };
 }
