@@ -5,4 +5,6 @@
 Walkthroughs for development and maintenance. Factual command and configuration
 details belong in [Reference](../reference/README.md).
 
-- [Development](development.md): run isolated checks and produce a build.
+| Guide                         | Task                                    |
+| ----------------------------- | --------------------------------------- |
+| [Development](development.md) | Run isolated checks and produce a build |
