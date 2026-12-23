@@ -17,9 +17,5 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     with:
       admission_actor_id: ${{ fromJSON(vars.DELIVERY_ADMISSION_ACTOR_ID) }}
-      build_command: >-
-        HUSKY=0 npm ci &&
-        WORKERS_CI_COMMIT_SHA="$GITHUB_SHA"
-        SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
-        tests/container/check build
+      build_command: make build
       worker_name: chibis-way-home
