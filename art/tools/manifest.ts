@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { type ManifestEntry, writeJson } from "./pixel.ts";
 
-export const SECTIONS = ["fonts", "sprites", "data", "tilesets", "backdrops", "images"] as const;
+export const SECTIONS = ["sprites", "data", "tilesets", "backdrops", "images"] as const;
 const HAND_STAGES = [3, 3, 3, 3, 3, 6];
 
 export const HAND_IMAGES = HAND_STAGES.flatMap((stages, zone) =>

@@ -155,11 +155,6 @@ export function buildPreviewFont(): void {
 export async function build(): Promise<void> {
   buildPreviewFont();
   await buildServedFaces();
-  if (!pixel.groupedArtBuild) {
-    const manifest = pixel.readManifest();
-    manifest.fonts = [];
-    pixel.writeJson({}, pixel.MANIFEST, manifest);
-  }
   console.log("built private font-body and served Chibi Sans faces");
 }
 

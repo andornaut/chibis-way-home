@@ -38,7 +38,13 @@ const USAGE = `Usage:
                                                (public/art/, public/favicon.ico, public/icons/),
                                                and on any file there that no set's outputs and no
                                                static entry claims
-  --plan | --validate | --regenerate | --regenerate-all`;
+  node art/tools/build.ts --validate           fail when art-validation.json no longer matches the
+                                               declared inputs and shipped files; runs no producer
+  node art/tools/build.ts --plan               print as JSON the sets a regeneration would rebuild;
+                                               runs no producer
+  node art/tools/build.ts --regenerate         rebuild the sets with changed inputs or outputs and
+                                               update art-validation.json
+  node art/tools/build.ts --regenerate-all     rebuild every set and rewrite art-validation.json`;
 
 // Every set with a build command, each declared after the sets it needs. Declaration order breaks
 // ties in the build order.

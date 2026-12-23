@@ -83,7 +83,7 @@ import { blankImage } from "@andornaut/art-kit/build/rgbaImage";
 import { easeProgress } from "@andornaut/game-kit/runtime/motion";
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 
-import { run } from "./cli.ts";
+import { commands, run } from "./cli.ts";
 import { frameImage, writeImage } from "./imageArt.ts";
 import * as pixel from "./pixel.ts";
 import { Grid } from "./pixel.ts";
@@ -544,17 +544,17 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
 // Tags that play once and hold their last frame; every other tag loops.
 export const ONCE = { bird: ["jump", "land", "death", "dash", "double-jump"] };
 
-const OPTIONS: pixel.MainOptions = { once: ONCE, usage: USAGE };
-
 export async function build(): Promise<void> {
-  await pixel.build(OPTIONS, [...sprites()]);
+  await pixel.build({ once: ONCE }, [...sprites()]);
   writeImage("public/art/images/crash-bird.png", frameImage(seatedDeathPose()));
 }
 
 if (import.meta.main) {
   run(() =>
-    process.argv.length === 3 && process.argv[2] === "build"
-      ? build()
-      : pixel.main(OPTIONS, sprites),
+    commands({
+      usage: USAGE,
+      build,
+      preview: (out) => pixel.preview({ out }, [...sprites()]),
+    }),
   );
 }
