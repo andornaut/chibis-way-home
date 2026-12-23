@@ -729,7 +729,7 @@
     }
   ],
   "inputs": {
-    "data": "5c5c23ae96d14b55",
+    "data": "a0fffe3ebcbc12db",
     "proofs": "76637a61f56b639b"
   },
   "version": 1,
@@ -746,7 +746,7 @@
         "trace": "ceb665dd3f086aa4:107015"
       },
       "inputs": {
-        "data": "5c5c23ae96d14b55",
+        "data": "a0fffe3ebcbc12db",
         "proofs": "76637a61f56b639b"
       },
       "predecessors": ["outdoor-deep-ascent"],
