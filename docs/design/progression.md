@@ -5,4 +5,4 @@ starts another attempt on that layout. Statistics group Last time, Best time and
 separately from Stage, Zone and Run totals. Confirmed Restart resets progress and totals and
 preserves best times and achievements.
 
-Reference: [map](../../gameplay/design.md#map), [achievements](../../gameplay/design.md#achievements), [save data](../../src/README.md#save-data).
+Reference: [map](../../gameplay/rules.md#map), [achievements](../../gameplay/rules.md#achievements), [save data](../../src/README.md#save-data).

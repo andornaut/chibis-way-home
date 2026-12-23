@@ -5,4 +5,4 @@ telegraph charges and specials with sprite movement and outlines, and remain let
 Each encounter stage has one arena with at least two routes or levels, a loop and a countering
 refuge.
 
-Reference: [boss behaviour](../../gameplay/design.md#boss-behaviour), [boss encounter principles](../../gameplay/design.md#boss-encounter-principles).
+Reference: [boss behaviour](../../gameplay/bosses.md#boss-behaviour), [boss encounter principles](../../gameplay/bosses.md#boss-encounter-principles).

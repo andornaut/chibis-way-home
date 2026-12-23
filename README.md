@@ -10,7 +10,7 @@ Start with the [documentation index](docs/README.md) for design, work items and 
 
 ## Playing
 
-The [gameplay rules](gameplay/design.md) and [gameplay targets](gameplay/README.md) describe play.
+The [gameplay rules](gameplay/rules.md) and [gameplay targets](gameplay/playtesting.md#targets) describe play.
 
 ## Developing
 
