@@ -1,5 +1,5 @@
 {
-  "arenas": [{ "hash": "7908b6e9fd512df1", "id": "arena-bear-ravine", "stage": "ravine" }],
+  "arenas": [{ "hash": "acaf2d2f2275a18e", "id": "arena-bear-ravine", "stage": "ravine" }],
   "entries": [
     {
       "encounters": 0,
@@ -931,7 +931,7 @@
       "work": 897
     }
   ],
-  "inputs": { "data": "59e9911737b56081", "proofs": "76637a61f56b639b" },
+  "inputs": { "data": "59e9911737b56081", "proofs": "4bbd88e4a0beb038" },
   "version": 1,
   "zone": "woodland"
 }
