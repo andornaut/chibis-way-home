@@ -23,17 +23,28 @@ import {
 export { supportContact, supportedLanding } from "./landingContact.ts";
 
 // Candidates use complete body support and the original encounter's horizontal leash.
-// What a chosen landing keeps away from: no landing on a support at the feet height with its
-// centre within the distance of the centre.
+// What a chosen landing keeps away from: no landing with its centre within the distance of the
+// centre and its support within the distance, in height, of the feet or of the support below
+// them.
 export interface LandingAvoid {
+  // The top of the nearest support under the feet, if any.
+  readonly below?: number;
   readonly centre: number;
   readonly distance: number;
   readonly feet: number;
 }
 
+// Whether a support top at `y` lies within the keep-away's height.
+function avoidsHeight(avoid: LandingAvoid, y: number): boolean {
+  return (
+    Math.abs(y - avoid.feet) < avoid.distance ||
+    (avoid.below !== undefined && Math.abs(y - avoid.below) < avoid.distance)
+  );
+}
+
 export function avoidsLanding(avoid: LandingAvoid, object: ObjectLayout, at: Point): boolean {
   return (
-    Math.abs(at.y + object.height - avoid.feet) <= EDGE &&
+    avoidsHeight(avoid, at.y + object.height) &&
     Math.abs(at.x + object.width / 2 - avoid.centre) < avoid.distance
   );
 }
@@ -79,7 +90,7 @@ function landingRoute(
     for (const rect of moving) {
       cut(rect);
     }
-    if (avoid && Math.abs(support.y - avoid.feet) <= EDGE) {
+    if (avoid && avoidsHeight(avoid, support.y)) {
       // The body left x range whose centre lies within the distance of the avoided centre.
       const middle = avoid.centre - object.width / 2;
       remove(middle - avoid.distance, middle + avoid.distance);
@@ -229,6 +240,7 @@ export function proveFlyLanding(
     pending.at.y === at.y &&
     pending.avoid?.centre === state.avoid?.centre &&
     pending.avoid?.feet === state.avoid?.feet &&
+    pending.avoid?.below === state.avoid?.below &&
     pending.solids === world.solids &&
     pending.platforms.length === platforms.length &&
     pending.hazards.length === hazards.length &&

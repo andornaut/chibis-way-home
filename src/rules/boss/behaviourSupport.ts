@@ -1,3 +1,4 @@
+import { EDGE } from "../../core/index.ts";
 import type { BehaviourMotion, ObjectLayout, Point } from "../../data/types/index.ts";
 import { selectSupportedFlight } from "./behaviourFlightSelection.ts";
 import type { BehaviourPerception } from "./behaviourPerception.ts";
@@ -8,11 +9,13 @@ import type { BehaviourState } from "./behaviourState.ts";
 import {
   avoidsLanding,
   type FlyLandingState,
+  type LandingAvoid,
   landingSupport,
   landingWorldAt,
   proveFlyLanding,
   supportContact,
 } from "./flyLanding.ts";
+import { supports } from "./landingContact.ts";
 
 interface BehaviourSupport {
   readonly state: BehaviourState;
@@ -57,11 +60,28 @@ export function prepareSupport(
     supportContact(object, supportWorld, current) &&
     (motion.kind !== "wait" || next.landing !== undefined);
   let landingTarget: Point | undefined;
-  // The keep-away is measured from Chibi's position when the landing is chosen.
-  const avoiding = (distance: number | undefined) =>
-    distance === undefined
-      ? undefined
-      : { centre: target.x + tuning.width / 2, distance, feet: target.y + tuning.height };
+  // The keep-away is measured from Chibi's position when the landing is chosen, and from the
+  // support under him.
+  const avoiding = (distance: number | undefined): LandingAvoid | undefined => {
+    if (distance === undefined) {
+      return undefined;
+    }
+    const feet = target.y + tuning.height;
+    const tops = supports(object, world)
+      .filter(
+        (rect) =>
+          rect.y >= feet - EDGE &&
+          rect.x < target.x + tuning.width &&
+          rect.x + rect.width > target.x,
+      )
+      .map((rect) => rect.y);
+    return {
+      ...(tops.length > 0 && { below: Math.min(...tops) }),
+      centre: target.x + tuning.width / 2,
+      distance,
+      feet,
+    };
+  };
   if (motion.kind === "fly" && motion.to === "support" && motion.selection) {
     const avoid = avoiding(motion.selection.keepAway);
     const proof =

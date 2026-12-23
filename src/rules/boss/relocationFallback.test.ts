@@ -151,6 +151,60 @@ it("holds Pebble overhead after an ended chase until a landing outside the keep-
   expect(path[landed]!.at.y + PEBBLE.height).toBeCloseTo(floor.y);
 });
 
+// The only landing lies within 4 tiles of Chibi across, at another height than his feet.
+const narrow: Rect = { ...floor, width: 7 * TILE };
+const block = (x: number, width: number): Rect => ({
+  height: TILE,
+  width,
+  x,
+  y: floor.y - TILE,
+});
+const offHeight = [
+  ["under a jumping Chibi", [floor], { ...bird, y: bird.y - 6 * TILE }],
+  ["one tile above him", [floor, block(floor.x + 3 * TILE, PEBBLE.width)], bird],
+  ["one tile below him", [narrow, block(floor.x, 3 * TILE)], { ...bird, y: bird.y - TILE }],
+] as const;
+// A relocation chooses only landings 15 tiles or more from Pebble.
+const far = { x: at.x - 20 * TILE, y: at.y };
+
+it.each(offHeight)("offers a relocation no landing %s", (_, solids, chibi) => {
+  const path = follow(solids, far, 4, "escaped", chibi, 0);
+  expect(path.slice(1).map(({ key }) => key)).toEqual(path.slice(1).map(() => "relocation-return"));
+});
+
+it.each(offHeight)("offers a relocation's fallback no landing %s", (_, solids, chibi) => {
+  const returning = { ...relocating("engaged"), stateKey: "relocation-return" };
+  const step = stepBehaviour(BIRD, PEBBLE, world(solids), DT, chibi, at, returning);
+  expect(step.state.stateKey).toBe("pursuit");
+});
+
+it("offers the fallback no landing beside the one-way ledge under a jumping Chibi", () => {
+  const ledge: Rect = { height: TILE, width: 30, x: floor.x, y: floor.y };
+  const beside: Rect = { ...floor, width: PEBBLE.width, x: floor.x + 32 };
+  const base = world([beside]);
+  const platform = { collision: "ledge", owner: { ...PEBBLE } } as const;
+  const chibi = { ...bird, y: bird.y - 6 * TILE };
+  const step = (ledges: readonly Rect[]) =>
+    stepBehaviour(
+      BIRD,
+      PEBBLE,
+      {
+        ...base,
+        platforms: ledges.map((rect) => ({ ...platform, rect })),
+        traversalFrame: {
+          ...base.traversalFrame!,
+          platforms: ledges.map((rect) => ({ ...platform, after: rect, before: rect })),
+        },
+      },
+      DT,
+      chibi,
+      at,
+      { ...relocating("engaged"), stateKey: "relocation-return" },
+    ).state.stateKey;
+  expect(step([])).toBe("relocation-return");
+  expect(step([ledge])).toBe("pursuit");
+});
+
 it("keeps Pebble overhead and pacing when a hidden Chibi leaves no landing", () => {
   const path = follow([floor, cover], at, 12);
   const idle = PEBBLE.behaviour!.idleWatchdog!;
