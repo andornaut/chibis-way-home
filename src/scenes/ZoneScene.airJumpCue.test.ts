@@ -25,8 +25,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it.each(["accepted", "death", "area"])(
-  "advances the cue only after an actual surviving same-area step: %s",
+it.each(["accepted", "death"])(
+  "advances the cue only after an actual surviving step: %s",
   (outcome) => {
     vi.stubGlobal("window", { location: { search: "" } });
     const before = startBird(BIRD, { x: 200, y: 200 });
@@ -35,7 +35,6 @@ it.each(["accepted", "death", "area"])(
     vi.spyOn(engine, "stepZone").mockImplementation(
       (_prepared, _skillProfiles, _tuning, _layout, _seconds, _input, state) => ({
         ...state,
-        area: outcome === "area" ? "next" : "main",
         bird: after,
         death:
           outcome === "death"

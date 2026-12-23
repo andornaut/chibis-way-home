@@ -15,7 +15,7 @@ export function zoneStepRecord(before: ZoneState, after: ZoneState): ZoneStepRec
     (after.bird.dash?.remainingSeconds ?? 0) > EDGE &&
     (after.bird.dash?.remainingSeconds ?? 0) > (before.bird.dash?.remainingSeconds ?? 0);
   const skillUsed = dashStarted || (!before.bird.airJumpUsed && after.bird.airJumpUsed);
-  if (after.death !== undefined || after.area !== before.area) {
+  if (after.death !== undefined) {
     return { escaped: [], skillUsed };
   }
   const escaped: number[] = [];

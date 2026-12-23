@@ -78,7 +78,6 @@ import {
   activateBehaviour,
   areaOf,
   deathSupport,
-  enterArea,
   introductionForRun,
   leaveRoom,
   preparedZone,
@@ -530,15 +529,6 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     delete this.game.canvas.dataset.stagePreview;
     delete this.game.canvas.dataset.stagePreviewReady;
     delete this.game.canvas.dataset.stagePreviewMetadata;
-    if (preview.area && preview.area !== this.zone.area) {
-      this.zone = enterArea(
-        this.movementTuning(),
-        this.layout,
-        { area: preview.area, entry: "start" },
-        this.zone,
-      );
-      this.drawArea();
-    }
     this.input.enabled = false;
     this.drawObjects();
     this.drawBird();
@@ -652,7 +642,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     const frame = frameSteps(PLAY_STEP_LIMITS, time, this.clock);
     this.clock = frame.clock;
     const frameStart = this.zone;
-    let touches = [...this.heldTouches.values()];
+    const touches = [...this.heldTouches.values()];
     const intent = combineIntents(
       keyIntent(this.heldKeys.held, this.heldMouse),
       touchIntent(TOUCH, this.touchButtonsHeld(), touches),
@@ -697,18 +687,6 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
       recordActiveStageStep(this.stageKey(), STEP_SECONDS, beforeZone, this.zone);
       if (this.played) {
         recordStepAchievements(this.layout, this.stageKey(), beforeZone, this.zone);
-      }
-      if (this.zone.area !== beforeZone.area) {
-        this.clearControls();
-        touches = [];
-        this.birdPose = startPose;
-        this.drawArea();
-        this.drawObjects();
-        this.drawBird();
-        if (this.zone.death !== undefined) {
-          this.beginDeath();
-        }
-        break;
       }
       if (this.zone.death !== undefined) {
         this.beginDeath();

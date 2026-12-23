@@ -6,7 +6,6 @@ import { askedSeed } from "./pageParams.ts";
 import { planStage, requirePlanned, type StageContext, stageTarget } from "./stagePlans.ts";
 
 export interface StagePreview {
-  readonly area?: string;
   readonly assemblySeed: number;
   readonly key: string;
   readonly motionSeed: number;
@@ -31,18 +30,16 @@ export function askedStagePreview(
   };
   const x = numberParam("previewX");
   const y = numberParam("previewY");
-  const area = params.get("previewArea");
   if (
     !key ||
     !keys.includes(key) ||
     assemblySeed === undefined ||
     motionSeed === undefined ||
-    ![x, y].every(isNonnegative) ||
-    area === ""
+    ![x, y].every(isNonnegative)
   ) {
     throw new Error(`Invalid stage preview request ${search}`);
   }
-  return { assemblySeed, key, motionSeed, scroll: { x, y }, ...(area !== null && { area }) };
+  return { assemblySeed, key, motionSeed, scroll: { x, y } };
 }
 
 export function stagePreviewScroll(view: Size, area: Size, scroll: Point): Point {

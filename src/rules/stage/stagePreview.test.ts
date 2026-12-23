@@ -14,7 +14,6 @@ describe("deterministic screenshot requests", () => {
       motionSeed: 42,
       scroll: { x: 800, y: 240 },
     });
-    expect(askedStagePreview(keys, `${request}&previewArea=lobby`)?.area).toBe("lobby");
   });
   it.each([
     request.replace("&assembly=0", ""),

@@ -156,12 +156,12 @@ const SIZE_CEILINGS = {
   "src/scenes/MapScene.ts": { file: 574, function: 184 },
   "src/scenes/PauseScene.ts": { file: 808 },
   "src/scenes/world/zoneObjectArt.ts": { file: 764, function: 211 },
-  "src/scenes/ZoneScene.ts": { file: 1451 },
+  "src/scenes/ZoneScene.ts": { file: 1429 },
   "src/sim/bossProperties.ts": { file: 1020, function: 247 },
   "src/sim/cli.ts": { function: 217 },
   "src/sim/navigation.ts": { file: 1340, function: 562 },
   "src/sim/playability.ts": { file: 632, function: 253 },
-  "src/sim/simulate.ts": { file: 672, function: 397 },
+  "src/sim/simulate.ts": { file: 670, function: 396 },
   "src/sim/tuning.ts": { function: 182 },
   "src/sim/zoneWalk.ts": { file: 1713, function: 371 },
   "src/testing/bossScenarios.ts": { file: 563 },
@@ -175,7 +175,7 @@ const SIZE_CEILINGS = {
   "src/testing/pairCertify.ts": { file: 827 },
   "src/testing/requiredRouteIntent.ts": { function: 171 },
   "src/tools/chunkPairs.ts": { file: 799 },
-  "src/tools/stagePreviewCapture.ts": { file: 561 },
+  "src/tools/stagePreviewCapture.ts": { file: 550 },
 };
 
 // max-lines counts every line, so a module's size is its count of line ends.

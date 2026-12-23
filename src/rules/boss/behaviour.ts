@@ -376,8 +376,8 @@ function matches(
     );
   }
   if (condition.kind === "elapsed") {
-    // Timed hazard, clocked support and gust emitter boundaries tolerate arithmetic rounding,
-    // without extending legacy clocks.
+    // Timed hazard, clocked support and gust emitter boundaries tolerate arithmetic rounding;
+    // every other node's clock compares exactly.
     const node = object.behaviour?.states[state.stateKey];
     const rounding =
       node?.hazardPhase === undefined &&

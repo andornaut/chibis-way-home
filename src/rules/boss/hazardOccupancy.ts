@@ -416,7 +416,8 @@ function hasCycle(edges: ReadonlyMap<string, readonly string[]>): boolean {
   return false;
 }
 
-// Preserve the legacy envelope while exposing certified timed contacts explicitly.
+// An object's hazard occupancy: its bounds over time and its contact rect. A timed hazard has its
+// whole rect instead, with a sampler of the contacts active in an interval.
 export function hazardOccupancy(
   step: EncounterSampler,
   tuning: BirdTuning,

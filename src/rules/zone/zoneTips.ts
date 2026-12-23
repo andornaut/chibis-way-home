@@ -31,9 +31,9 @@ export function tipsInView(
 }
 
 // The tips live steps from before to after offer: bosses when a boss's pursuit acquires Chibi,
-// while he stays in the area and alive.
+// while he stays alive.
 export function stepTips(area: AreaLayout, before: ZoneState, after: ZoneState): "bosses"[] {
-  if (after.death !== undefined || after.area !== before.area) {
+  if (after.death !== undefined) {
     return [];
   }
   const acquired = after.behaviours.some((state, index) => {

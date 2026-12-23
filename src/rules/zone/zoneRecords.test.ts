@@ -54,12 +54,6 @@ describe("what a live step does for the achievement records", () => {
       state([defeatBoss(pursuit("engaged"))]),
       [],
     ],
-    [
-      "he walks into another area",
-      state([pursuit("engaged")]),
-      state([pursuit("escaped")], {}, { area: "upper" }),
-      [],
-    ],
   ])("counts escapes when %s", (_, before, after, escaped) => {
     expect(zoneStepRecord(before, after).escaped).toEqual(escaped);
   });

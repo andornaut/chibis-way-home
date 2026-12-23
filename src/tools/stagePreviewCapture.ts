@@ -24,7 +24,7 @@ import {
   stagePreviewScroll,
   zoneLayout,
 } from "../rules/stage/index.ts";
-import { areaOf, enterArea, startZone } from "../rules/zone/index.ts";
+import { areaOf, startZone } from "../rules/zone/index.ts";
 import {
   choiceOption,
   nodeArt,
@@ -127,10 +127,7 @@ export function startPreviewScroll(preview: Omit<StagePreview, "scroll">): Point
     new Set(),
     stagePreviewPlan(STAGE_CONTEXT, preview.assemblySeed, preview.key),
   );
-  let zone = startZone(BIRD, layout, preview.motionSeed);
-  if (preview.area && preview.area !== zone.area) {
-    zone = enterArea(BIRD, layout, { area: preview.area, entry: "start" }, zone);
-  }
+  const zone = startZone(BIRD, layout, preview.motionSeed);
   const { x, y } = currentScreen(BIRD, areaOf(layout, zone.area), zone.bird);
   return { x, y };
 }
@@ -204,9 +201,6 @@ export function prepareCapture(
   url.searchParams.set("seed", String(preview.motionSeed));
   url.searchParams.set("previewX", String(preview.scroll.x));
   url.searchParams.set("previewY", String(preview.scroll.y));
-  if (preview.area !== undefined) {
-    url.searchParams.set("previewArea", preview.area);
-  }
   return {
     buildReceiptSha256: context.buildReceiptSha256,
     camera: context.camera,
@@ -304,8 +298,7 @@ export function verifyCapture(
     metadata.inputEnabled !== false ||
     metadata.assemblySeed !== request.preview.assemblySeed ||
     metadata.motionSeed !== request.preview.motionSeed ||
-    !metadata.area ||
-    (request.preview.area !== undefined && metadata.area !== request.preview.area)
+    !metadata.area
   ) {
     throw new Error("Missing or mismatched actual frozen-preview observation");
   }
@@ -392,7 +385,7 @@ export function verifyCapture(
 const USAGE = `Usage:
   node src/tools/stagePreviewCapture.ts build-receipt --dist DIR [--source SHA --clean-tree] --out NEW_FILE
   node src/tools/stagePreviewCapture.ts prepare --dist DIR --build-receipt FILE [--source SHA --clean-tree] \\
-    --origin URL --stage KEY --assembly N --seed N (--x N --y N | --camera start) [--area NAME] --out NEW_DIR
+    --origin URL --stage KEY --assembly N --seed N (--x N --y N | --camera start) --out NEW_DIR
   node src/tools/stagePreviewCapture.ts verify --request FILE --observation FILE --png FILE --out NEW_FILE
 Without --source, the tool reads HEAD and requires a clean tracked tree with git. --source SHA with
 --clean-tree attests both for a checkout without git; inside the check container, CHECK_REVISION
@@ -406,7 +399,6 @@ const COMMANDS = {
   "build-receipt": { ...SOURCE, dist: { type: "string" }, out: { type: "string" } },
   prepare: {
     ...SOURCE,
-    area: { type: "string" },
     assembly: { type: "string" },
     "build-receipt": { type: "string" },
     camera: { type: "string" },
@@ -493,10 +485,7 @@ function main(args: readonly string[]): number {
       seed: requiredOption("seed", values.seed),
       stagePreview: requiredOption("stage", values.stage),
     });
-    if (values.area !== undefined) {
-      params.set("previewArea", values.area);
-    }
-    // The start scroll is computed from the same validated stage, seeds and area.
+    // The start scroll is computed from the same validated stage and seeds.
     const scroll =
       camera === "start"
         ? startPreviewScroll(

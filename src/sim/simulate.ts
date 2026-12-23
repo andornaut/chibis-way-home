@@ -84,7 +84,6 @@ export interface RunResult {
       readonly chunkId: string | undefined;
       readonly tick: number;
     }[];
-    readonly areaTransitions: number;
     readonly chunksVisited: Readonly<Record<string, readonly { index: number; id?: string }[]>>;
   };
   readonly config: SimulationConfig;
@@ -487,7 +486,6 @@ function executeStage(
     activeSeconds: steps * STEP_SECONDS,
     config,
     coverage: {
-      areaTransitions: 0,
       areasVisited: [...areasVisited],
       chunksVisited: Object.fromEntries(
         [...chunksVisited].map(([area, indices]) => [
