@@ -174,7 +174,7 @@ const SIZE_CEILINGS = {
   "src/testing/groundedGapController.ts": { function: 248 },
   "src/testing/pairCertify.ts": { file: 827 },
   "src/testing/requiredRouteIntent.ts": { function: 171 },
-  "src/tools/chunkPairs.ts": { file: 765 },
+  "src/tools/chunkPairs.ts": { file: 656 },
   "src/tools/stagePreviewCapture.ts": { file: 550 },
 };
 

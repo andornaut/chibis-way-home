@@ -7,7 +7,6 @@ export {
   acceptanceProblems,
   missedTargets,
 } from "./acceptanceTargets.ts";
-export { canonicalApproachTrace } from "./arenaApproaches.ts";
 export {
   ARENA_COST,
   certifiedArena,
@@ -24,9 +23,9 @@ export {
 export { connectorRoute } from "./connectorRoute.ts";
 export {
   approachStages,
-  completeCurrentListProposal,
+  completeRecertification,
   type CurrentListResult,
-  prepareCurrentListProposal,
+  prepareRecertification,
   recertifiedLists,
 } from "./currentListCertification.ts";
 export {

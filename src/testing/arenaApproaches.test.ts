@@ -1,7 +1,3 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import { expect, it } from "vitest";
 
 import { traceRecorder } from "../ai/trace.ts";
@@ -10,9 +6,9 @@ import type { ArenaApproachPolicy, ZoneRecipe } from "../data/types/index.ts";
 import { prepareStage, type RunResult } from "../sim/simulate.ts";
 import {
   arenaApproachCertificateProblems,
-  canonicalApproachTrace,
   coldEncounterConfig,
   coldEncounterFacts,
+  coveringTrace,
   firstArenaEncounter,
   qualifyArenaApproach,
 } from "./arenaApproaches.ts";
@@ -154,15 +150,12 @@ it("rejects changed canonical budgets, seed and tuning rather than accepting eas
   ).toThrow("matching canonical cold-encounter evidence");
 });
 
-it("imports each canonical recorder line once and rejects a trace shorter than actual physical work", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "approach-trace-")), "canonical.trace");
-  const lines = ['{"actual":1}', '{"prediction":2}'];
-  writeFileSync(file, `${lines.join("\n")}\n`);
-  const expected = traceRecorder({ retain: false });
-  for (const line of lines) {
-    expected.record(line);
+it("hashes a trace that covers the result's physical steps and rejects a shorter one", () => {
+  const recorder = traceRecorder({ retain: false });
+  recorder.record('{"actual":1}');
+  recorder.record('{"prediction":2}');
+  expect(coveringTrace({ steps: 2 }, recorder)).toBe(recorder.hash());
+  for (const steps of [0, 1.5, 3]) {
+    expect(() => coveringTrace({ steps }, recorder)).toThrow("does not cover");
   }
-  await expect(canonicalApproachTrace({ steps: 1 }, file)).resolves.toBe(expected.hash());
-  await expect(canonicalApproachTrace({ steps: 1 }, file)).resolves.toMatch(/^[a-f0-9]{16}:2$/u);
-  await expect(canonicalApproachTrace({ steps: 3 }, file)).rejects.toThrow("does not cover");
 });

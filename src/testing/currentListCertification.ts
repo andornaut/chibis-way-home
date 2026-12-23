@@ -37,7 +37,7 @@ type CurrentListJob =
       readonly previous: CertifiedChunks["arenas"][number];
     };
 
-export interface CurrentListProposalPlan {
+export interface RecertificationPlan {
   readonly lists: readonly {
     readonly contents: string;
     readonly sha256: string;
@@ -66,32 +66,28 @@ interface CurrentListDifference {
   readonly after: string | number;
 }
 
-export interface CurrentListProposal {
-  readonly status: "blocked" | "proposal";
+// reproved: the lists as their proofs came out, absent when a problem leaves none.
+interface Recertification {
   readonly problems: readonly string[];
   readonly differences: readonly CurrentListDifference[];
-  readonly preimages: CurrentListProposalPlan["lists"];
-  readonly results: readonly CurrentListResult[];
-  readonly proposed?: readonly CertifiedChunks[];
+  readonly reproved?: readonly CertifiedChunks[] | undefined;
 }
 
 const sha256 = (contents: string) => createHash("sha256").update(contents).digest("hex");
 const keyOf = (zone: ZoneKey, id: string) => `${zone}/${id}`;
 const same = isDeepStrictEqual;
 
-// Freeze only the admitted inventory. Candidate enumeration supplies lookup and data hashes. A
-// frozen plan refuses a list whose recorded data hash differs from the tree's; a renewed one
-// replaces it.
-export function prepareCurrentListProposal(
+// Freeze only the admitted inventory. Candidate enumeration supplies lookup and data hashes; the
+// tree's data hash replaces a list's recorded one.
+export function prepareRecertification(
   preimages: readonly CurrentListPreimage[],
-  dataHashes: "frozen" | "renewed" = "frozen",
-): CurrentListProposalPlan {
+): RecertificationPlan {
   if (
     preimages.length !== ZONES.length ||
     new Set(preimages.map(({ zone }) => zone)).size !== ZONES.length ||
     preimages.some(({ zone }) => !ZONES.includes(zone))
   ) {
-    throw new Error("Current-list proposals require exactly one preimage for every zone");
+    throw new Error("Recertification requires exactly one list for every zone");
   }
   const jobs: CurrentListJob[] = [];
   const lists = [...preimages]
@@ -107,9 +103,6 @@ export function prepareCurrentListProposal(
         throw new Error(problems.join("; "));
       }
       const data = dataHash(GAME_CONTEXT, zone, candidates);
-      if (dataHashes === "frozen" && current.inputs.data !== data) {
-        throw new Error(`${zone}: data hash changed outside the frozen admitted preimage`);
-      }
       for (const previous of current.entries) {
         if (
           !Number.isSafeInteger(previous.work) ||
@@ -129,11 +122,12 @@ export function prepareCurrentListProposal(
   return { jobs, lists, proofs: proofsHash() };
 }
 
-// Actual native results remain diagnostic evidence even when a comparison blocks the proposal.
-export function completeCurrentListProposal(
-  plan: CurrentListProposalPlan,
+// Compares each result with its recorded entry or arena: problems leave no list, and differences
+// name each changed trace, work and arena hash.
+export function completeRecertification(
+  plan: RecertificationPlan,
   results: readonly CurrentListResult[],
-): CurrentListProposal {
+): Recertification {
   const problems: string[] = [];
   const differences: CurrentListDifference[] = [];
   const expected = new Map(plan.jobs.map((job) => [keyOf(job.zone, job.previous.id), job]));
@@ -234,10 +228,10 @@ export function completeCurrentListProposal(
       problems.push(`${list.current.zone}: data inputs changed during execution`);
     }
     if (sha256(list.contents) !== list.sha256 || !same(JSON.parse(list.contents), list.current)) {
-      problems.push(`${list.current.zone}: frozen preimage changed`);
+      problems.push(`${list.current.zone}: list changed during execution`);
     }
   }
-  const proposed =
+  const reproved =
     problems.length === 0
       ? plan.lists.map(({ current, data }) => ({
           ...current,
@@ -246,36 +240,25 @@ export function completeCurrentListProposal(
           inputs: { data, proofs: plan.proofs },
         }))
       : undefined;
-  return {
-    differences,
-    preimages: plan.lists,
-    problems,
-    ...(proposed !== undefined && { proposed }),
-    results,
-    status: problems.length > 0 || differences.length > 0 ? "blocked" : "proposal",
-  };
+  return { differences, problems, ...(reproved !== undefined && { reproved }) };
 }
 
-// A recertification's lists: the proposal's, whose arena hashes and input hashes are renewed.
+// A recertification's lists: the reproved ones, whose arena hashes and input hashes are renewed.
 // Any problem, and any entry whose trace or work changed, is named and leaves no list.
-export function recertifiedLists(
-  proposal: Pick<CurrentListProposal, "differences" | "problems"> & {
-    readonly proposed?: readonly CertifiedChunks[] | undefined;
-  },
-): {
+export function recertifiedLists({ differences, problems: found, reproved }: Recertification): {
   readonly lists: readonly CertifiedChunks[];
   readonly problems: readonly string[];
 } {
   const problems = [
-    ...proposal.problems,
-    ...proposal.differences.flatMap(({ after, before, field, id, zone }) =>
+    ...found,
+    ...differences.flatMap(({ after, before, field, id, zone }) =>
       field === "hash" ? [] : [`${keyOf(zone, id)}: ${field} changed from ${before} to ${after}`],
     ),
   ];
-  if (problems.length === 0 && proposal.proposed === undefined) {
+  if (problems.length === 0 && reproved === undefined) {
     problems.push("The proofs produced no lists");
   }
-  return { lists: problems.length === 0 ? proposal.proposed! : [], problems };
+  return { lists: problems.length === 0 ? reproved! : [], problems };
 }
 
 // The stages of the zone whose recipe opts in to a certified arena approach.

@@ -1,7 +1,4 @@
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
-
-import { type TraceRecorder, traceRecorder } from "../ai/index.ts";
+import type { TraceRecorder } from "../ai/index.ts";
 import { BIRD } from "../data/bird.ts";
 import type {
   ArenaApproachPolicy,
@@ -253,19 +250,6 @@ export function arenaApproachCertificateProblems(
     }
   }
   return problems;
-}
-
-// Read the canonical recorder output, including speculative steps; never replay the result.
-export async function canonicalApproachTrace(
-  context: Pick<RunResult, "steps">,
-  subject: string,
-): Promise<string> {
-  const recorder = traceRecorder({ retain: false });
-  const lines = createInterface({ crlfDelay: Infinity, input: createReadStream(subject) });
-  for await (const line of lines) {
-    recorder.record(line);
-  }
-  return coveringTrace(context, recorder);
 }
 
 // The recorder's trace, which must cover the result's physical steps.

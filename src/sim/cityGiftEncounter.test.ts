@@ -74,10 +74,6 @@ it("preserves City's ordinary physical context for all three gift rooms and no g
     };
   });
   expect(new Set(variants.map((variant) => variant.plan)).size).toBe(4);
-  if (dump !== undefined) {
-    mkdirSync(dump, { recursive: true });
-    writeFileSync(`${dump}/preflight.json`, `${JSON.stringify(variants, null, 2)}\n`);
-  }
 });
 
 // Explicit, one-case qualification only. The scheduled suite keeps its canonical City case.

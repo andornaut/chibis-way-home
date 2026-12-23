@@ -15,11 +15,11 @@ import type { CertifiedChunks, OrdinaryProofProfile } from "../data/types/index.
 import { RECIPES } from "../data/zones.ts";
 import {
   approachStages,
-  completeCurrentListProposal,
+  completeRecertification,
   type CurrentListPreimage,
-  type CurrentListProposalPlan,
   type CurrentListResult,
-  prepareCurrentListProposal,
+  prepareRecertification,
+  type RecertificationPlan,
   recertifiedLists,
 } from "./currentListCertification.ts";
 import { ZONES } from "./pairCertify.ts";
@@ -36,9 +36,9 @@ const current = CERTIFIED_LISTS.map((list) => ({
 }));
 const preimages = (): CurrentListPreimage[] =>
   current.map((list) => ({ contents: JSON.stringify(list), zone: list.zone }));
-let plan: CurrentListProposalPlan;
+let plan: RecertificationPlan;
 beforeAll(() => {
-  plan = prepareCurrentListProposal(preimages());
+  plan = prepareRecertification(preimages());
 }, 60_000);
 
 // These are synthetic producer results. This suite never executes a native proof.
@@ -100,7 +100,7 @@ it("freezes only recorded mixed-profile entries and arena identities without inv
 });
 
 it("rejects missing zones, duplicate or unknown IDs, changed facts and invalid profiles before dispatch", () => {
-  expect(() => prepareCurrentListProposal(preimages().slice(1))).toThrow("every zone");
+  expect(() => prepareRecertification(preimages().slice(1))).toThrow("every zone");
   const first = current[0]!;
   for (const entries of [
     [first.entries[0]!, first.entries[0]!],
@@ -115,13 +115,13 @@ it("rejects missing zones, duplicate or unknown IDs, changed facts and invalid p
   ]) {
     const invalid = preimages();
     invalid[0] = { contents: JSON.stringify({ ...first, entries }), zone: first.zone };
-    expect(() => prepareCurrentListProposal(invalid)).toThrow();
+    expect(() => prepareRecertification(invalid)).toThrow();
   }
   expect(native.arena).not.toHaveBeenCalled();
   expect(native.entry).not.toHaveBeenCalled();
 }, 60_000);
 
-it("blocks missing, failed, exceptional, duplicate and converted-profile results without partial proposals", () => {
+it("blocks missing, failed, exceptional, duplicate and converted-profile results without partial lists", () => {
   const all = results();
   const first = all.find((result) => result.kind === "entry")!;
   if (first.kind !== "entry") {
@@ -150,23 +150,21 @@ it("blocks missing, failed, exceptional, duplicate and converted-profile results
         : result,
     ),
   ]) {
-    const proposal = completeCurrentListProposal(plan, actual);
-    expect(proposal.status).toBe("blocked");
-    expect(proposal.problems.length).toBeGreaterThan(0);
-    expect(proposal).not.toHaveProperty("proposed");
-    expect(proposal.results).toBe(actual);
+    const refused = completeRecertification(plan, actual);
+    expect(refused.problems.length).toBeGreaterThan(0);
+    expect(refused).not.toHaveProperty("reproved");
   }
 }, 60_000);
 
-it("preserves all facts and preimages, and blocks field-level trace, work and arena hash differences", () => {
+it("preserves all facts and the plan, and names field-level trace, work and arena hash differences", () => {
   const before = JSON.stringify(plan);
   const actual = results();
-  const clean = completeCurrentListProposal(plan, actual);
-  expect(clean.status).toBe("proposal");
-  expect(clean.proposed?.map(({ arenas, entries }) => ({ arenas, entries }))).toEqual(
+  const clean = completeRecertification(plan, actual);
+  expect(clean.differences).toEqual([]);
+  expect(clean.reproved?.map(({ arenas, entries }) => ({ arenas, entries }))).toEqual(
     current.map(({ arenas, entries }) => ({ arenas, entries })),
   );
-  expect(clean.proposed?.map(({ inputs }) => inputs.proofs)).toEqual(
+  expect(clean.reproved?.map(({ inputs }) => inputs.proofs)).toEqual(
     current.map(() => plan.proofs),
   );
   const changed = actual.map((result): CurrentListResult =>
@@ -183,20 +181,18 @@ it("preserves all facts and preimages, and blocks field-level trace, work and ar
         ? { ...result, proof: { ...result.proof, hash: "0000000000000000" } }
         : result,
   );
-  const blocked = completeCurrentListProposal(plan, changed);
-  expect(blocked.status).toBe("blocked");
+  const blocked = completeRecertification(plan, changed);
   expect(blocked.problems).toEqual([]);
   expect(new Set(blocked.differences.map(({ field }) => field))).toEqual(
     new Set(["trace", "work", "hash"]),
   );
-  expect(blocked.results).toBe(changed);
   expect(JSON.stringify(plan)).toBe(before);
   expect(plan.lists.map(({ current }) => current)).toEqual(current as readonly CertifiedChunks[]);
 }, 60_000);
 
 it("recertifies a clean reproof and a renewed arena hash, and names every changed entry instead", () => {
   const actual = results();
-  const clean = recertifiedLists(completeCurrentListProposal(plan, actual));
+  const clean = recertifiedLists(completeRecertification(plan, actual));
   expect(clean.problems).toEqual([]);
   expect(clean.lists.map(({ arenas, entries }) => ({ arenas, entries }))).toEqual(
     current.map(({ arenas, entries }) => ({ arenas, entries })),
@@ -204,7 +200,7 @@ it("recertifies a clean reproof and a renewed arena hash, and names every change
 
   const hash = "0000000000000000";
   const renewed = recertifiedLists(
-    completeCurrentListProposal(
+    completeRecertification(
       plan,
       actual.map((result) =>
         result.kind === "arena" ? { ...result, proof: { ...result.proof, hash } } : result,
@@ -228,7 +224,7 @@ it("recertifies a clean reproof and a renewed arena hash, and names every change
     ["work", { ...entry.proof, trace: `${entry.proof.trace.split(":")[0]}:${work}`, work }, work],
   ] as const) {
     const changed = recertifiedLists(
-      completeCurrentListProposal(
+      completeRecertification(
         plan,
         actual.map((result) => (result === entry ? { ...entry, proof } : result)),
       ),
@@ -263,24 +259,22 @@ it("names a missing proof, a failed proof and a rejected arena, and recertifies 
       ),
     ],
   ] as const) {
-    const refused = recertifiedLists(completeCurrentListProposal(plan, replaced));
+    const refused = recertifiedLists(completeRecertification(plan, replaced));
     expect(refused.lists).toEqual([]);
     expect(refused.problems).toHaveLength(1);
     expect(refused.problems[0]).toContain(`${subject.zone}/${subject.id}: `);
   }
 }, 60_000);
 
-it("refuses a changed data hash when frozen and restores the tree's when renewed", () => {
+it("restores the tree's data hash in a list whose recorded one differs", () => {
   const stale = preimages().map(({ contents, zone }, index) => {
     const list = JSON.parse(contents) as CertifiedChunks;
     const inputs = { ...list.inputs, data: index === 0 ? "0000000000000000" : list.inputs.data };
     return { contents: JSON.stringify({ ...list, inputs }), zone };
   });
-  expect(() => prepareCurrentListProposal(stale)).toThrow("data hash changed");
-  const renewed = prepareCurrentListProposal(stale, "renewed");
-  const { lists, problems } = recertifiedLists(completeCurrentListProposal(renewed, results()));
+  const renewed = prepareRecertification(stale);
+  const { lists, problems } = recertifiedLists(completeRecertification(renewed, results()));
   expect(problems).toEqual([]);
-  expect(lists.map(({ inputs }) => inputs.data)).toEqual(plan.lists.map(({ data }) => data));
   expect(lists.map(({ inputs }) => inputs.data)).toEqual(current.map(({ inputs }) => inputs.data));
 }, 60_000);
 

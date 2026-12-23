@@ -4,16 +4,7 @@
 // worker threads, longest recorded work first; output is sorted and holds no timings, so it is
 // identical for any worker count or machine.
 import { execFileSync } from "node:child_process";
-import {
-  closeSync,
-  existsSync,
-  fsyncSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-  writeSync,
-} from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,13 +30,12 @@ import {
   approachStages,
   ARENA_COST,
   type Candidate,
-  canonicalApproachTrace,
   canonicalColdEncounter,
   certificateFeasibilityProblems,
   certifiedArena,
   completeArenaApproachQualification,
-  completeCurrentListProposal,
   completePairProposal,
+  completeRecertification,
   CURRENT_LIST_HEAP,
   type CurrentListResult,
   dataHash,
@@ -57,8 +47,8 @@ import {
   layoutOf,
   newEntryProofProfile,
   ORDINARY_PROOF_PROFILE,
-  prepareCurrentListProposal,
   preparePairProposal,
+  prepareRecertification,
   type ProofJob,
   proofsHash,
   proveAll,
@@ -89,13 +79,6 @@ const USAGE = `Usage:
   npm run pairs -- propose --zone ZONE --id ID... --profile ordinary --out SCRATCH_PATH
       [--reprove-existing | --new-single]
       write a scratch ordinary proposal for selected new pairs, new singles or legacy entries only
-  npm run pairs -- qualify-approach --zone ZONE --stage STAGE --input PENDING_CERTIFICATE
-      --result CANONICAL_RESULT --trace CANONICAL_RAW_TRACE --out SCRATCH_PATH
-      record existing canonical cold-encounter evidence against the explicit pending certificate;
-      validate the complete result and write exclusively; never simulate
-  npm run pairs -- propose-current --out SCRATCH_PATH
-      reprove only the current lists and their recorded profiles and arenas;
-      write scratch evidence, blocking any missing, failed or changed proof
   npm run pairs -- recertify
       after a dependency or behaviour change, reprove exactly the current lists (every recorded
       entry with its profile, every arena), renew each certified arena approach from its
@@ -432,16 +415,12 @@ function scratchOutput(subject: string): string {
   return out;
 }
 
-type CurrentPlan = ReturnType<typeof prepareCurrentListProposal>;
-const currentPlan = (dataHashes: "frozen" | "renewed"): CurrentPlan =>
-  prepareCurrentListProposal(
+// Proves every recorded entry and arena of the current lists and completes their
+// recertification. A list that changed on disk meanwhile is a problem.
+async function reproveCurrent() {
+  const plan = prepareRecertification(
     ZONES.map((zone) => ({ contents: readFileSync(listUrl(zone), "utf8"), zone })),
-    dataHashes,
   );
-
-// Proves every recorded entry and arena of the plan and completes its proposal. A list that
-// changed on disk meanwhile blocks it.
-async function reproveCurrent(plan: CurrentPlan, record?: (result: CurrentListResult) => void) {
   const results: CurrentListResult[] = [];
   let failure: string | undefined;
   try {
@@ -459,7 +438,6 @@ async function reproveCurrent(plan: CurrentPlan, record?: (result: CurrentListRe
           } else {
             results.push({ ...identity, kind: "entry", proof });
           }
-          record?.(results.at(-1)!);
         },
       },
       plan.jobs.map((job) => ({
@@ -479,66 +457,26 @@ async function reproveCurrent(plan: CurrentPlan, record?: (result: CurrentListRe
   const changed = plan.lists.filter(
     ({ contents, current }) => readFileSync(listUrl(current.zone), "utf8") !== contents,
   );
-  const completed = completeCurrentListProposal(plan, results);
-  const proposal =
+  const completed = completeRecertification(plan, results);
+  const reproved =
     changed.length === 0
       ? completed
       : {
           ...completed,
           problems: [
             ...completed.problems,
-            ...changed.map(
-              ({ current }) => `${current.zone}: certificate preimage changed during execution`,
-            ),
+            ...changed.map(({ current }) => `${current.zone}: list changed during execution`),
           ],
-          proposed: undefined,
-          status: "blocked" as const,
+          reproved: undefined,
         };
-  return { failure, proposal };
-}
-
-async function proposeCurrent(subject: string): Promise<number> {
-  const out = scratchOutput(subject);
-  const plan = currentPlan("frozen");
-  console.error(
-    JSON.stringify({
-      inventory: plan.lists.map(({ current, sha256 }) => ({
-        arenas: current.arenas,
-        entries: current.entries.map(({ id, proof }) => ({
-          id,
-          ...(proof !== undefined && { proof }),
-        })),
-        inputs: current.inputs,
-        sha256,
-        zone: current.zone,
-      })),
-      jobs: plan.jobs.length,
-    }),
-  );
-  writeFileSync(out, `${JSON.stringify({ plan, status: "running" }, null, 2)}\n`, { flag: "wx" });
-  const journal = openSync(`${out}.results.jsonl`, "wx");
-  let reproved: Awaited<ReturnType<typeof reproveCurrent>>;
-  try {
-    reproved = await reproveCurrent(plan, (result) => {
-      writeSync(journal, `${JSON.stringify(result)}\n`);
-      fsyncSync(journal);
-    });
-  } finally {
-    closeSync(journal);
-  }
-  const { failure, proposal } = reproved;
-  writeFileSync(
-    out,
-    `${JSON.stringify({ ...proposal, ...(failure !== undefined && { failure }) }, null, 2)}\n`,
-  );
-  return proposal.status === "proposal" && failure === undefined ? 0 : 1;
+  return { failure, reproved };
 }
 
 // Reproves the recorded lists, renews each opted-in recipe's arena approach from its canonical
 // cold encounter and writes every list, or names each problem and writes none.
 async function recertify(): Promise<number> {
-  const { failure, proposal } = await reproveCurrent(currentPlan("renewed"));
-  const renewed = recertifiedLists(proposal);
+  const { failure, reproved: proofs } = await reproveCurrent();
+  const renewed = recertifiedLists(proofs);
   const problems = [...(failure === undefined ? [] : [failure]), ...renewed.problems];
   const reproved = problems.length === 0 ? renewed.lists : [];
   const stages = reproved.flatMap(({ zone }) => approachStages(zone));
@@ -571,7 +509,7 @@ async function recertify(): Promise<number> {
     return 1;
   }
   await writeLists(lists);
-  for (const { after, before, field, id, zone } of proposal.differences) {
+  for (const { after, before, field, id, zone } of proofs.differences) {
     console.log(`${zone}/${id}: ${field} renewed from ${before} to ${after}`);
   }
   for (const { approaches, arenas, entries, zone } of lists) {
@@ -590,15 +528,6 @@ const COMMANDS = {
     out: { type: "string" },
     profile: { type: "string" },
     "reprove-existing": { type: "boolean" },
-    zone: { type: "string" },
-  },
-  "propose-current": { out: { type: "string" } },
-  "qualify-approach": {
-    input: { type: "string" },
-    out: { type: "string" },
-    result: { type: "string" },
-    stage: { type: "string" },
-    trace: { type: "string" },
     zone: { type: "string" },
   },
   recertify: {},
@@ -628,30 +557,6 @@ function qualifiedApproach(
   const next = completeArenaApproachQualification(run, list, run.result);
   const problems = [...verifyArenas(next), ...certificateFeasibilityProblems(GAME_CONTEXT, next)];
   return problems.length > 0 ? { problems } : { list: next };
-}
-
-async function qualifyApproach(values: {
-  readonly input: string;
-  readonly out: string;
-  readonly result: string;
-  readonly stage: string;
-  readonly trace: string;
-  readonly zone: ZoneKey;
-}): Promise<number> {
-  const out = scratchOutput(values.out);
-  const list = readJson(values.input) as CertifiedChunks;
-  if (list.zone !== values.zone) {
-    throw new Error("Pending certificate zone does not match --zone");
-  }
-  const result = readJson(values.result) as RunResult;
-  const trace = await canonicalApproachTrace(result, values.trace);
-  const qualified = qualifiedApproach(list, { result, stage: values.stage, trace });
-  if ("problems" in qualified) {
-    console.error(qualified.problems.join("; "));
-    return 1;
-  }
-  writeFileSync(out, `${JSON.stringify(qualified.list, null, 2)}\n`, { flag: "wx" });
-  return 0;
 }
 
 async function propose(
@@ -737,20 +642,6 @@ async function main(args: readonly string[]): Promise<number> {
       const mode = reprove ? "reprove-existing" : single ? "single" : "pair";
       return propose(zone!, mode, id, requiredOption("out", out));
     }
-    case "qualify-approach": {
-      const { input, out, result, stage, trace } = parsed.values;
-      const [zone] = zonesOf([requiredOption("zone", parsed.values.zone)]);
-      return qualifyApproach({
-        input: requiredOption("input", input),
-        out: requiredOption("out", out),
-        result: requiredOption("result", result),
-        stage: requiredOption("stage", stage),
-        trace: requiredOption("trace", trace),
-        zone: zone!,
-      });
-    }
-    case "propose-current":
-      return proposeCurrent(requiredOption("out", parsed.values.out));
     case "recertify":
       return recertify();
     case "report":
