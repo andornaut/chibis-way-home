@@ -995,14 +995,13 @@ const PIGEON_WANDER_SELECTION = {
   minDistance: 2,
 } as const;
 // A relocation lands 15 to 60 tiles away, on Chibi's screen, trying up to 8 candidates.
-// Relocation never chooses a landing within this many tiles of Chibi's position at decision
-// time: half Pebble's 44 px collision width, half Chibi's 24 px and one 12 px tile make 46 px,
-// rounded up to whole tiles.
-const PIGEON_RELOCATION_KEEP_AWAY = 4;
+// No landing outside a committed attack is chosen within this many tiles of Chibi's position
+// at decision time: half Pebble's 44 px collision width, half Chibi's 24 px and one 12 px tile
+// make 46 px, rounded up to whole tiles.
+const PIGEON_LANDING_KEEP_AWAY = 4;
 const PIGEON_RELOCATION_SELECTION = {
   clearance: PIGEON_OVERHEAD_CLEARANCE,
   distance: SCREEN.width / TILE,
-  keepAway: PIGEON_RELOCATION_KEEP_AWAY,
   kind: "varied",
   maxAttempts: 8,
   minDistance: SCREEN.width / (4 * TILE),
@@ -1119,6 +1118,27 @@ function pigeonLanding(next: string): BehaviourNode {
   };
 }
 
+// The landing of an abandoned approach or tell and of a failed relocation. With no landing
+// outside the keep-away Pebble paces where he is until one opens or, while engaged, until his
+// overhead goal is reachable, and then goes on with the chase.
+function pigeonReturn(): BehaviourNode {
+  return {
+    animation: "fly",
+    motion: { kind: "fly", speed: PIGEON_FLIGHT_SPEED, to: "support" },
+    transitions: [
+      {
+        to: "pursuit",
+        when: [
+          { kind: "alignment-blocked" },
+          { condition: { kind: "pursuit-ended" }, kind: "not" },
+          { kind: "reachable", tolerance: 1 },
+        ],
+      },
+      { to: "land-perch", when: [{ kind: "arrived", tolerance: 0.1 }] },
+    ],
+  };
+}
+
 function pigeonSwoop(x: number): BehaviourNode {
   return {
     animation: "swoop",
@@ -1174,6 +1194,7 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
     idleWatchdog: ANIMAL_IDLE_WATCHDOG,
     inactiveAnimation: "idle",
     initial: WANDER_STATE,
+    landingKeepAway: PIGEON_LANDING_KEEP_AWAY,
     pursuit: persistentPursuit({ line: "pebble-escaped", speaker: "pigeon" }),
     scorer: PEBBLE_SCORER,
     spotted: { line: "pebble-spotted", speaker: "pigeon" },
@@ -1223,7 +1244,7 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
               { kind: "line-of-sight" },
             ],
           },
-          { to: "relocation-return", when: [{ kind: "alignment-blocked" }] },
+          { to: "return-high", when: [{ kind: "alignment-blocked" }] },
           { to: "relocation-rest", when: [{ kind: "arrived", tolerance: 0.1 }] },
         ],
       },
@@ -1247,28 +1268,6 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
           { to: "relocate", when: [{ kind: "elapsed", seconds: PIGEON_RELOCATION_SECONDS }] },
         ],
       },
-      // The landing of a failed relocation. With no landing outside the keep-away, an engaged
-      // Pebble goes on with the chase from where he is; after an ended chase he waits overhead
-      // until one opens.
-      "relocation-return": {
-        animation: "fly",
-        motion: {
-          keepAway: PIGEON_RELOCATION_KEEP_AWAY,
-          kind: "fly",
-          speed: PIGEON_FLIGHT_SPEED,
-          to: "support",
-        },
-        transitions: [
-          {
-            to: "pursuit",
-            when: [
-              { kind: "alignment-blocked" },
-              { condition: { kind: "pursuit-ended" }, kind: "not" },
-            ],
-          },
-          { to: "land-perch", when: [{ kind: "arrived", tolerance: 0.1 }] },
-        ],
-      },
       rest: {
         allowIdleReposition: true,
         animation: "rest",
@@ -1284,7 +1283,7 @@ export const PIGEON_BEHAVIOUR: BehaviourPlan = attackProfile(
           { to: "relocate", when: [{ kind: "elapsed", seconds: PIGEON_RELOCATION_SECONDS }] },
         ],
       },
-      "return-high": pigeonLanding("land-perch"),
+      "return-high": pigeonReturn(),
       "swoop-land": pigeonLanding("swoop-rest"),
       "swoop-left": pigeonSwoop(-20),
       "swoop-rest": supportedRest("pursuit"),
