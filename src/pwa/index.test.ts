@@ -265,27 +265,6 @@ it("shows first-install progress on the bar, and a failure as Loading failed who
   expect(launchOptions().onFailure).toBe(loading.failure);
 });
 
-it("plays from the network where the device cannot install, arming its notice once", async () => {
-  kit.launch.run.mockImplementationOnce(async () => {
-    launchOptions().onNetworkPlay({ reason: "quota" });
-    launchOptions().onNetworkPlay({ reason: "unsupported" });
-    return "play";
-  });
-  const pwa = await import("./index.ts");
-  expect(await pwa.setupPhoneApp(preparation, beforeLaunch)).toBe("play");
-  expect([pwa.networkPlay.take(), pwa.networkPlay.take()]).toEqual([
-    { reason: "quota" },
-    undefined,
-  ]);
-  expect(loading.failure).not.toHaveBeenCalled();
-  expect(feedback.reportFailure).not.toHaveBeenCalled();
-  // Loading failed has no unsupported or quota path: those reasons reach only onNetworkPlay.
-  // @ts-expect-error onFailure receives only "network" or "verification"
-  launchOptions().onFailure({ reason: "quota", retry: vi.fn() });
-  // @ts-expect-error onFailure receives only "network" or "verification"
-  launchOptions().onFailure({ reason: "unsupported", retry: vi.fn() });
-});
-
 it("keeps background update state off the bar and Loading failed", async () => {
   const pwa = await import("./index.ts");
   void pwa.setupPhoneApp(preparation, beforeLaunch);

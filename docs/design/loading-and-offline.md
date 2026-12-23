@@ -1,7 +1,7 @@
 # Loading and offline
 
-The shared loader installs and verifies a full build before offline play. Devices that cannot
-install can play over the network. A staged build switches silently at launch or through Update
+The shared loader installs and verifies a full build before play. A device that cannot install
+sees Loading failed with Retry. A staged build switches silently at launch or through Update
 now after play starts and pending saves settle. Dismissing an offer defers it for the session.
 A newer save keeps gameplay and writes fenced until a compatible build loads.
 

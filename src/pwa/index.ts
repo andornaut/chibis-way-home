@@ -8,10 +8,7 @@
 // a fresh document already runs a complete staged build, which the router promotes silently at
 // the launch navigation. During play, a newer build stages in the background and switches only
 // through Update now or the newer-save guard.
-import type {
-  LaunchResult,
-  NetworkPlayNotice,
-} from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { browserExitPage, exitApp } from "@andornaut/game-kit/runtime/web/pwa/dom/exitApp";
 import {
   type BrowserLaunchPreparation,
@@ -48,9 +45,6 @@ export const updateOffer = createUpdateOffer();
 // The forced update for a save a newer version wrote (requireNewer), as the kit reports it: each
 // report reaches every listener, and a new listener gets the latest at once.
 export const requiredUpdate = createReplayState<RequiredUpdateState>();
-// The launch reports an outer unsupported or quota fallback before the game exists. The notice
-// scene takes the first network-play report once. Grouped installation failures use Retry.
-export const networkPlay = createReplayState<NetworkPlayNotice>();
 
 // The page's platform Back owner, which also holds Exit eligibility.
 let backNavigation: PageBackNavigation | undefined;
@@ -60,7 +54,6 @@ let screenWakeLock: ScreenWakeLock | undefined;
 function setupLaunch(context: LaunchContext): Promise<LaunchResult> {
   launch = createLaunch(context, {
     onFailure: launchLoading.onFailure(installationFailure.reportFailure),
-    onNetworkPlay: networkPlay.report,
     onProgress: launchLoading.report,
     onRequireNewer: requiredUpdate.report,
     onUpdateReady: updateOffer.offer,

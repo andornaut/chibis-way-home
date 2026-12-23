@@ -11,7 +11,6 @@ import {
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { createHeldKeys } from "@andornaut/game-kit/runtime/input/heldKeys";
-import { cullToCameraView } from "@andornaut/game-kit/runtime/view/phaser/tilemapCull";
 import { bindHeldKeys } from "@andornaut/game-kit/runtime/web/input/dom/heldKeys";
 import { type GameObjects, Scene, Scenes, type Tilemaps } from "phaser";
 
@@ -1361,7 +1360,6 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
     if (!layer) {
       throw new Error(`No tilemap layer for ${key}`);
     }
-    cullToCameraView(layer);
     layer.setDepth(DEPTHS.terrain);
     for (const { col, index, row } of terrainTiles(tileset, map.width, map.height, area.terrain)) {
       layer.putTileAt(index, col, row);

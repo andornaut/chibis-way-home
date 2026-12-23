@@ -1,5 +1,5 @@
-import { memoryStorage } from "@andornaut/game-kit/runtime/save/storage";
 import { encodeSave } from "@andornaut/game-kit/runtime/save/versionedSave";
+import { storageFixture } from "@andornaut/game-kit/test/storageFixture";
 import { expect, it, vi } from "vitest";
 
 import { wholeRunSummary } from "./runSummary.ts";
@@ -9,7 +9,7 @@ const stageIds = ["first", "second"] as const;
 const stages = new Set<string>(stageIds);
 const destinations = [{ id: "zone", stages: stageIds }];
 it("retains per-ID and whole-run totals across retries, stage replacement, visit changes and reopen", async () => {
-  const storage = memoryStorage(),
+  const storage = storageFixture(),
     clock = stageStatsStore(storage, stages, destinations);
   await clock.load(true);
   clock.beginVisit("zone");
@@ -61,7 +61,7 @@ it("retains per-ID and whole-run totals across retries, stage replacement, visit
   expect(reopened.visitSummary("zone").bestSeconds).toBe(zoneBest);
 });
 it("rejects a death without a live known stage run without altering whole-run totals", async () => {
-  const clock = stageStatsStore(memoryStorage(), stages);
+  const clock = stageStatsStore(storageFixture(), stages);
   await clock.load(true);
   expect(() => clock.recordDeath("missing")).toThrow("Unknown stats stage");
   expect(() => clock.recordDeath("first")).toThrow("active stage run");
@@ -105,7 +105,7 @@ it("initializes missing cumulative maps once while preserving every saved counte
     wholeRun: { activeSeconds: 42, deaths: 3 },
     zones: { zone: 5 },
   };
-  const storage = memoryStorage();
+  const storage = storageFixture();
   await storage.write(
     "chibis-way-home.stats",
     JSON.stringify({ ...legacy, version: STATS_VERSION }),

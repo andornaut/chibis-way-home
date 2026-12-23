@@ -1,5 +1,5 @@
 import { CelebrationQueue } from "@andornaut/game-kit/runtime/achievements";
-import { memoryStorage } from "@andornaut/game-kit/runtime/save/storage";
+import { storageFixture } from "@andornaut/game-kit/test/storageFixture";
 import { describe, expect, it } from "vitest";
 
 import { ACHIEVEMENTS_VERSION, achievementsStore } from "./achievements.ts";
@@ -8,7 +8,7 @@ const KEY = "chibis-way-home.achievements";
 
 describe("the earned achievements store", () => {
   it("awards once, keeps unannounced ids until announced, and reopens what it wrote", async () => {
-    const storage = memoryStorage();
+    const storage = storageFixture();
     const store = achievementsStore(storage);
     expect((await store.load()).save).toEqual({ earned: [], unannounced: [] });
     const first = await store.award(["escape-archie", "gift-rooms"]);
@@ -33,7 +33,7 @@ describe("the earned achievements store", () => {
   });
 
   it("drops unknown ids on load instead of resetting", async () => {
-    const storage = memoryStorage();
+    const storage = storageFixture();
     await storage.write(
       KEY,
       JSON.stringify({
