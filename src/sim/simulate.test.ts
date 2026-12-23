@@ -21,7 +21,6 @@ import {
   replayCompletionWitness,
   simulateStage,
   type SimulationConfig,
-  simulationGoalReached,
   validateSimulation,
 } from "./simulate.ts";
 
@@ -224,31 +223,6 @@ describe("simulation sections and diagnostics", () => {
 });
 
 describe("bounded section goals and reproducibility", () => {
-  it("recognizes an area-local goal crossed before a forward stair transition", () => {
-    const original = fixture(ground);
-    const main = original.areas.main;
-    if (!main) {
-      throw new Error("Missing fixture area");
-    }
-    const layout = {
-      ...original,
-      areaOrder: ["main", "upper"],
-      areas: {
-        main: { ...main, walkLinks: { right: { area: "upper", entry: "start" } } },
-        upper: { ...main, walkLinks: { left: { area: "main", entry: "start" } } },
-      },
-    };
-    const initial = startZone(BIRD, layout, config.seed);
-    const before = {
-      ...initial,
-      bird: { ...initial.bird, grounded: true, vx: BIRD.walkSpeed, x: main.exitX - BIRD.width - 1 },
-    };
-    const after = { ...initial, area: "upper" };
-    const goal = { area: "main", x: main.exitX };
-    expect(simulationGoalReached(BIRD, layout, 1, goal, before, after)).toBe(true);
-    expect(simulationGoalReached(BIRD, layout, 1, goal, before, before)).toBe(false);
-    expect(simulationGoalReached(BIRD, layout, -1, goal, before, after)).toBe(false);
-  });
   it("reports section success independently of stage completion and joins chunk IDs", () => {
     const layout = fixture(ground);
     const main = layout.areas.main;
@@ -488,40 +462,6 @@ it("retains the run prediction budget across retry reseeding", () => {
     counters.mockRestore();
     step.mockRestore();
   }
-});
-
-it("records actual linked-area and chunk coverage independently of trace sampling", () => {
-  const base = fixture(ground, 200);
-  const main = base.areas.main!;
-  const stage = {
-    ...prepareStage({
-      ...base,
-      areaOrder: ["main", "upper"],
-      areas: {
-        main: {
-          ...main,
-          chunks: [{ width: 1100, x: 0 }],
-          walkLinks: { right: { area: "upper", entry: "start" } },
-        },
-        upper: {
-          ...main,
-          chunks: [{ width: 1100, x: 0 }],
-          walkLinks: { left: { area: "main", entry: "start" } },
-        },
-      },
-    }),
-    source: { chunkIds: { main: ["lower-fixture"], upper: ["upper-fixture"] } },
-  };
-  const run = simulateStage(BIRD, stage, { ...config, maxSteps: 300 });
-  expect(run.status).toBe("cleared");
-  expect(run.coverage).toMatchObject({
-    areaTransitions: 1,
-    areasVisited: ["main", "upper"],
-    chunksVisited: {
-      main: [{ id: "lower-fixture", index: 0 }],
-      upper: [{ id: "upper-fixture", index: 0 }],
-    },
-  });
 });
 
 it("reports zero prediction allowance before exhausting real ticks on a frozen policy", () => {

@@ -130,36 +130,19 @@ export function prepareStage(layout: ZoneLayout): PreparedStage {
   };
 }
 
-// A scoped goal at a linked edge is crossed before the bird is placed in the next area.
-export function simulationGoalReached(
+// Whether his leading edge has crossed the goal in its area.
+function simulationGoalReached(
   tuning: Pick<BirdTuning, "width">,
-  layout: ZoneLayout,
   direction: BotPolicy["move"],
   goal: NonNullable<SimulationConfig["goal"]>,
-  before: ZoneState,
   after: ZoneState,
 ): boolean {
-  if (after.death !== undefined || direction === 0) {
-    return false;
-  }
-  if (goal.area === after.area) {
-    return direction * (after.bird.x + (direction === 1 ? tuning.width : 0) - goal.x) >= 0;
-  }
-  if (goal.area !== before.area || before.area === after.area) {
-    return false;
-  }
-  const link = areaOf(layout, before.area).walkLinks?.[direction === 1 ? "right" : "left"];
-  if (link?.area !== after.area) {
-    return false;
-  }
-  const order = layout.areaOrder;
-  if (!order) {
-    const opposite = areaOf(layout, before.area).walkLinks?.[direction === 1 ? "left" : "right"];
-    return opposite?.area !== after.area;
-  }
-  const from = order.indexOf(before.area);
-  const to = order.indexOf(after.area);
-  return from >= 0 && to >= 0 && direction * (to - from) > 0;
+  return (
+    after.death === undefined &&
+    direction !== 0 &&
+    goal.area === after.area &&
+    direction * (after.bird.x + (direction === 1 ? tuning.width : 0) - goal.x) >= 0
+  );
 }
 
 // Runs the actual fixed-step rules. UI-only conversations are acknowledged at their real
@@ -214,7 +197,6 @@ function executeStage(
   let lastAdvance = 0;
   let furthest = config.policy.move * zone.bird.x;
   const heardByArea = new Map<string, Set<number>>();
-  let previousArea = zone.area;
   let steps = 0;
   let retries = 0;
   let dialogues = 0;
@@ -230,7 +212,6 @@ function executeStage(
   };
   const areasVisited = new Set<string>();
   const chunksVisited = new Map<string, Set<number>>();
-  let areaTransitions = 0;
   let lastMove = 0;
   let lastInput: ZoneInput = { jumpHeld: false, move: 0, useHeld: false };
   const failures: TraceEvent[] = [];
@@ -282,19 +263,6 @@ function executeStage(
     if (config.maxWallTimeMs !== undefined && performance.now() - started >= config.maxWallTimeMs) {
       status = "wall-budget";
       break;
-    }
-    if (zone.area !== previousArea) {
-      for (const index of heardByArea.get(zone.area) ?? []) {
-        zone = activateBehaviour(index, zone);
-      }
-      previousArea = zone.area;
-      resetNavigation(bot);
-      bot.holding = 0;
-      bot.targetY = undefined;
-      bot.waited = 0;
-      bot.noticed = 0;
-      furthest = config.policy.move * zone.bird.x;
-      lastAdvance = attemptTick;
     }
     let heard = heardByArea.get(zone.area);
     if (!heard) {
@@ -355,26 +323,15 @@ function executeStage(
     }
     lastInput = input;
     lastMove = input.move;
-    const before = zone;
     const maps = preparedZone(layout);
     zone = stepZone(maps, SKILL_PROFILES, tuning, layout, STEP_SECONDS, input, zone);
     steps++;
     onStep?.(steps);
     attemptTick++;
     visit();
-    if (zone.area !== before.area) {
-      areaTransitions++;
-      terminalFurthest = config.policy.move * zone.bird.x;
-      terminalLastAdvance = attemptTick;
-    }
     if (config.policy.move * zone.bird.x > terminalFurthest + 1e-6) {
       terminalFurthest = config.policy.move * zone.bird.x;
       terminalLastAdvance = attemptTick;
-    }
-    if (zone.area !== before.area) {
-      // A new local coordinate origin is advancement, not a stalled previous floor.
-      furthest = config.policy.move * zone.bird.x;
-      lastAdvance = attemptTick;
     }
     if (config.trace) {
       if (config.policy.move * zone.bird.x > furthest + 1e-6) {
@@ -431,7 +388,7 @@ function executeStage(
     peakProgress = Math.max(peakProgress, progress);
     if (
       config.goal !== undefined &&
-      simulationGoalReached(tuning, layout, config.policy.move, config.goal, before, zone)
+      simulationGoalReached(tuning, config.policy.move, config.goal, zone)
     ) {
       status = "goal-reached";
       break;
@@ -514,7 +471,7 @@ function executeStage(
           truncated,
         }
       : undefined;
-  const finalArea = stage.layout.areaOrder?.at(-1) ?? stage.layout.start.area;
+  const finalArea = stage.layout.start.area;
   const fullPass =
     status === "cleared" &&
     zone.area === finalArea &&
@@ -530,7 +487,7 @@ function executeStage(
     activeSeconds: steps * STEP_SECONDS,
     config,
     coverage: {
-      areaTransitions,
+      areaTransitions: 0,
       areasVisited: [...areasVisited],
       chunksVisited: Object.fromEntries(
         [...chunksVisited].map(([area, indices]) => [
@@ -702,7 +659,7 @@ export function replayCompletionWitness(
     if (
       result.status !== "cleared" ||
       result.terminal.area !== witness.finalArea ||
-      result.terminal.area !== (stage.layout.areaOrder?.at(-1) ?? stage.layout.start.area) ||
+      result.terminal.area !== stage.layout.start.area ||
       result.steps !== witness.steps ||
       result.retries !== witness.retries
     ) {

@@ -307,29 +307,8 @@ describe("bounded real-rule navigation", () => {
       JSON.stringify({ bird: result.zone.bird, navigation: result.bot.navigation }),
     ).toBe(true);
   });
-  it("clears queued decisions on linked-area changes and never predicts after exhausting its budget", () => {
+  it("never predicts after exhausting its budget", () => {
     const layout = fixture([{ height: 60, width: 400, x: 0, y: 240 }]);
-    const main = layout.areas.main!;
-    const linked: ZoneLayout = {
-      ...layout,
-      areas: {
-        main: { ...main, exitX: 180, walkLinks: { right: { area: "upper", entry: "start" } } },
-        upper: {
-          ...main,
-          entries: { start: { x: 24, y: 240 } },
-          walkLinks: { left: { area: "main", entry: "start" } },
-        },
-      },
-    };
-    const result = traverse(linked);
-    expect(
-      result.zone.cleared,
-      JSON.stringify({
-        area: result.zone.area,
-        bird: result.zone.bird,
-        navigation: result.bot.navigation,
-      }),
-    ).toBe(true);
     const bot = newBot(1, 0),
       state = startZone(BIRD, layout, 1);
     expect(plannedInput(BIRD, layout, { maxPhysicsSteps: 0 }, 1, state, bot).move).toBe(0);

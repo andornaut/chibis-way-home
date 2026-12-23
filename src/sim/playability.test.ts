@@ -50,7 +50,6 @@ const chunk: ChunkPlan = {
   theme: "test",
 };
 const plan: ZonePlan = {
-  areaOrder: ["second", "first"],
   areas: Object.fromEntries(
     ["first", "second"].map((id) => [
       id,
@@ -95,7 +94,7 @@ describe("structural playability assessment", () => {
   it("counts reachable graph capabilities and preserves actual area/chunk order without simulating", () => {
     const report = assessPlayability(context(), [7]);
     const stage = report.stages[0]!;
-    expect(stage.areas.map(({ id }) => id)).toEqual(["second", "first"]);
+    expect(stage.areas.map(({ id }) => id)).toEqual(["first", "second"]);
     expect(stage.mechanics).toEqual({
       "committed-charge": 2,
       "force-gust": 2,

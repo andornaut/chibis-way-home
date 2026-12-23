@@ -216,7 +216,7 @@ export const activateAll = (zone: ZoneState): ZoneState =>
   zone.behaviours.reduce((state, _, index) => activateBehaviour(index, state), zone);
 
 // Where Chibi's box leaves the area, as the zone step decides it: the stage exit or last column
-// clears, the first column turns back. A walk link at either edge also leaves the area.
+// clears, the first column turns back.
 export function areaExit(
   tuning: BirdTuning,
   layout: ZoneLayout,
@@ -234,8 +234,7 @@ export function areaExit(
   if (box.x < area.backX) {
     return "turned-back";
   }
-  // With a stage exit elsewhere, the last column leaves only through a walk link.
-  return box.x + box.width > area.exitX && area.walkLinks?.right ? "cleared" : undefined;
+  return undefined;
 }
 
 // Where a scripted setup places Chibi's feet centre at the start of a tick, if anywhere.
@@ -253,7 +252,7 @@ export function placeChibi(
 
 // The boss pipeline and the physics it perceives: object frames with every behaviour object's
 // perceive, decide and act, crumbling, forced transit and Chibi's body, contact and death.
-// Barks, doors, walk links and the stage exit are left out; leaving the area ends the run,
+// Barks, doors and the stage exit are left out; leaving the area ends the run,
 // and a death retries with every behaviour active. A placement for the next tick applies at
 // the end of each step, so the step's sample records where the bosses next perceive Chibi.
 export function bossModel(

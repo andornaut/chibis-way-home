@@ -1,5 +1,5 @@
 // Stage building: tiles to layouts, chunks, modules and arenas, zone assembly and plans, stage
-// plans, previews, requests and barks, walk links and the page parameters that pick a stage.
+// plans, previews, requests and barks, and the page parameters that pick a stage.
 export { arenaApproachProblems } from "./arenaApproaches.ts";
 export {
   assembleStage,
@@ -25,7 +25,6 @@ export {
 } from "./stagePreview.ts";
 export { type StageEntry, type StageEntryContext, stageRequest } from "./stageRequest.ts";
 export { objectLayout, tileRect, zoneLayout } from "./tiles.ts";
-export { validateWalkEntries } from "./zoneLinks.ts";
 export {
   arenaChunks,
   CHUNK_LIBRARY,

@@ -55,7 +55,7 @@ export function applyStageGeometry(
   if (!options.stageExit) {
     return { ...plan, areas };
   }
-  const area = plan.areaOrder?.at(-1) ?? plan.start.area;
+  const area = plan.start.area;
   const finish = areas[area];
   const cap = finish?.chunks?.at(-1);
   const rect = options.stageExit;

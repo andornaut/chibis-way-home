@@ -19,16 +19,6 @@
   "layout": {
     "areas": {
       "fire-escape-1": {
-        "walkLinks": {
-          "left": {
-            "area": "restaurant",
-            "entry": "return"
-          },
-          "right": {
-            "area": "pool",
-            "entry": "start"
-          }
-        },
         "backX": 12,
         "chunks": [
           {

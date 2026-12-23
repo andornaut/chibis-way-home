@@ -425,12 +425,7 @@ function runWith(step: WalkStep, start: ZoneState) {
       const before = run.zone.restarts;
       run.zone = step(input, run.zone);
       run.steps++;
-      return (
-        run.zone.death === undefined &&
-        run.zone.restarts === before &&
-        !run.zone.turnedBack &&
-        run.zone.area === start.area
-      );
+      return run.zone.death === undefined && run.zone.restarts === before && !run.zone.turnedBack;
     },
     steps: 0,
     zone: start,
@@ -504,7 +499,6 @@ function prepare(
 }
 
 interface TrialResult {
-  readonly entered: ZoneState | undefined;
   readonly landed: Spot | undefined;
   readonly steps: number;
 }
@@ -541,7 +535,6 @@ function trialsFrom(
     }
     if (!prefix.ready) {
       return {
-        entered: prefix.zone.area === start.area ? undefined : prefix.zone,
         landed: undefined,
         steps,
       };
@@ -558,7 +551,6 @@ function trialsFrom(
       releasedSteps = release.steps;
       if (!alive || !release.zone.bird.grounded) {
         return {
-          entered: release.zone.area === start.area ? undefined : release.zone,
           landed: undefined,
           steps: releasedSteps,
         };
@@ -592,7 +584,6 @@ function play(
   const continuous = attempt.continuous === true;
   const run = runWith(step, start);
   const missed = (): TrialResult => ({
-    entered: run.zone.area === start.area ? undefined : run.zone,
     landed: undefined,
     steps: run.steps,
   });
@@ -618,7 +609,6 @@ function play(
           steer(tuning, layout, attempt.target, run.zone) === 0
         ) {
           return {
-            entered: run.zone.area === start.area ? undefined : run.zone,
             landed: spotOf(under, run.zone, layout, tuning),
             steps: run.steps,
           };
@@ -629,7 +619,6 @@ function play(
       }
       const landed = comeToRest(tuning, layout, surfaces, run);
       return {
-        entered: run.zone.area === start.area ? undefined : run.zone,
         landed:
           landed && pathSpotKey(layout, landed) !== pathSpotKey(layout, from) ? landed : undefined,
         steps: run.steps,
@@ -687,7 +676,6 @@ function walkInto(
       const under = surfaceUnder(tuning, layout, surfaces, run.zone);
       const spot = under ? spotOf(under, run.zone, layout, tuning) : undefined;
       return {
-        entered: undefined,
         landed: spot && (target.fixed || spotKey(spot) === target.key) ? spot : undefined,
         steps: run.steps,
       };
@@ -697,7 +685,6 @@ function walkInto(
     }
   }
   return {
-    entered: run.zone.area === start.area ? undefined : run.zone,
     landed: undefined,
     steps: run.steps,
   };
@@ -708,7 +695,7 @@ function walkOff(
   tuning: BirdTuning,
   layout: ZoneLayout,
   start: ZoneState,
-): { cleared: boolean; entered: ZoneState | undefined; steps: number } {
+): { cleared: boolean; steps: number } {
   const run = runner(tuning, layout, start);
   for (let i = 0; i < WALK_STEPS && !run.zone.cleared; i++) {
     if (!run.step({ ...STILL, move: 1 })) {
@@ -717,7 +704,6 @@ function walkOff(
   }
   return {
     cleared: run.zone.cleared,
-    entered: run.zone.area === start.area ? undefined : run.zone,
     steps: run.steps,
   };
 }
@@ -738,14 +724,13 @@ function waitStates(
   layout: ZoneLayout,
   start: ZoneState,
   count: number,
-): { entered: ZoneState | undefined; states: ZoneState[]; steps: number } {
+): { states: ZoneState[]; steps: number } {
   const run = runner(tuning, layout, start);
   const states = [start];
   while (states.length < count) {
     for (let i = 0; i < WAIT_STEP; i++) {
       if (!run.step(STILL)) {
         return {
-          entered: run.zone.area === start.area ? undefined : run.zone,
           states,
           steps: run.steps,
         };
@@ -753,7 +738,7 @@ function waitStates(
     }
     states.push(run.zone);
   }
-  return { entered: undefined, states, steps: run.steps };
+  return { states, steps: run.steps };
 }
 
 // How far he might go in one move, in px: up to rise, and along x when the landing is drop
@@ -1015,12 +1000,7 @@ function targetsFrom(
       const stopping =
         tuning.walkSpeed ** 2 / (2 * tuning.brakeAccel) + tuning.walkSpeed * STEP_SECONDS;
       const beforeExit = Math.min(surface.right, area.exitX) - tuning.width - stopping;
-      if (
-        WALK_WITNESSES.has(layout) &&
-        area.walkLinks?.right === undefined &&
-        surface.right > area.exitX &&
-        beforeExit >= surface.left
-      ) {
+      if (WALK_WITNESSES.has(layout) && surface.right > area.exitX && beforeExit >= surface.left) {
         aims.unshift({ ...target, left: beforeExit, right: beforeExit + tuning.width });
       }
       return [...aims, target];
@@ -1355,7 +1335,6 @@ function walkSearch(
       if (
         complete() ||
         zone.cleared ||
-        area.walkLinks?.right !== undefined ||
         (layout.stageExit !== undefined && layout.stageExit.area !== zone.area) ||
         placed(support, zone, layout).right <= area.exitX ||
         !required.witnesses.ready(zone) ||
@@ -1366,9 +1345,6 @@ function walkSearch(
       terminalAttempts.add(zone);
       const off = walkOff(tuning, layout, zone);
       steps += off.steps;
-      if (off.entered) {
-        arrive(off.entered);
-      }
       cleared ||= off.cleared;
     });
   }
@@ -1430,9 +1406,6 @@ function walkSearch(
       const waited = phaseStarts((start: ZoneState) => {
         const result = waitStates(tuning, layout, start, 2);
         steps += result.steps;
-        if (result.entered) {
-          arrive(result.entered);
-        }
         return result.states[1];
       }, from.state);
       const startsFor = (corridor: { left: number; right: number }, target?: Surface) =>
@@ -1458,13 +1431,6 @@ function walkSearch(
           }
           const off = walkOff(tuning, layout, start);
           steps += off.steps;
-          if (off.entered) {
-            arrive(off.entered);
-            if (priority.length) {
-              yield;
-            }
-            break;
-          }
           if (off.cleared) {
             cleared = true;
             break;
@@ -1487,7 +1453,6 @@ function walkSearch(
       const terminal = (target: Target) =>
         required !== undefined &&
         target.surface !== from.surface &&
-        area.walkLinks?.right === undefined &&
         sweptSpan(bounds, layout, target.surface).right > area.exitX;
       const stretches = required
         ? progressFirst(required, profile, terminal, from.state, [...own, ...others])
@@ -1524,9 +1489,6 @@ function walkSearch(
           if (target.surface === from.surface) {
             const walked = walkInto(tuning, layout, surfaces, start, target);
             steps += walked.steps;
-            if (walked.entered) {
-              arrive(walked.entered);
-            }
             if (walked.landed) {
               reach(walked.landed);
               if (priority.length) {
@@ -1553,9 +1515,6 @@ function walkSearch(
               variants.add(key);
               const continued = trial.continuous(attempt);
               steps += continued.steps;
-              if (continued.entered) {
-                arrive(continued.entered);
-              }
               if (continued.landed) {
                 reach(continued.landed);
               }
@@ -1581,9 +1540,6 @@ function walkSearch(
           if (immediate) {
             const launched = trial.launch(immediate);
             steps += launched.steps;
-            if (launched.entered) {
-              arrive(launched.entered);
-            }
             if (launched.landed) {
               reach(launched.landed);
             }
@@ -1594,9 +1550,6 @@ function walkSearch(
           if (lower && !done()) {
             const dropped = trial.drop(target);
             steps += dropped.steps;
-            if (dropped.entered) {
-              arrive(dropped.entered);
-            }
             if (dropped.landed) {
               reach(dropped.landed);
             }
@@ -1612,11 +1565,8 @@ function walkSearch(
               if (done()) {
                 break;
               }
-              const { entered, landed, steps: ran } = trial.jump(policy);
+              const { landed, steps: ran } = trial.jump(policy);
               steps += ran;
-              if (entered) {
-                arrive(entered);
-              }
               if (landed) {
                 reach(landed);
               }
@@ -1662,9 +1612,6 @@ function walkSearch(
           }
           const walked = walkInto(tuning, layout, surfaces, start, target);
           steps += walked.steps;
-          if (walked.entered) {
-            arrive(walked.entered);
-          }
           if (walked.landed?.surface.key === beyond.key) {
             reach(walked.landed);
             break;
@@ -1687,10 +1634,6 @@ function walkSearch(
         })) {
           const off = walkOff(tuning, layout, start);
           steps += off.steps;
-          if (off.entered) {
-            arrive(off.entered);
-            break;
-          }
           if (off.cleared) {
             cleared = true;
             break;

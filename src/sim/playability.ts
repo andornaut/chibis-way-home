@@ -311,13 +311,7 @@ export function assessPlayability(
     for (const id of zone.stages) {
       for (const seed of seeds) {
         const plan = context.load(seed, id);
-        const order = plan.areaOrder ?? Object.keys(plan.areas).sort();
-        if (
-          order.length !== Object.keys(plan.areas).length ||
-          new Set(order).size !== order.length
-        ) {
-          throw new Error(`Incomplete area order for ${id}`);
-        }
+        const order = Object.keys(plan.areas).sort();
         const mechanics: Record<string, number> = {};
         const physicalAreas: unknown[] = [];
         const demands: unknown[] = [];

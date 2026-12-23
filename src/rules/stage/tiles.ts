@@ -38,7 +38,6 @@ import {
   validateSupportPhases,
 } from "../boss/index.ts";
 import { resolveForcedTransit, validateForcedTransitGroups } from "./forcedTransitLayout.ts";
-import { validateZoneLinks } from "./zoneLinks.ts";
 
 export function tileRect(tile: number, rect: TileRect): Rect {
   return {
@@ -430,7 +429,6 @@ export function areaLayout(
   });
   validateForcedTransitGroups(objects);
   const layout: AreaLayout = {
-    ...(area.walkLinks && { walkLinks: area.walkLinks }),
     backX: tile,
     chunks: (area.chunks ?? []).map(({ col, cols }) => ({ width: cols * tile, x: col * tile })),
     entries: Object.fromEntries(
@@ -476,11 +474,10 @@ export function zoneLayout(
       throw new Error(`Stage exit must fit inside a real area: ${area}`);
     }
   }
-  const layout: ZoneLayout = {
+  return {
     ...(plan.stageExit && {
       stageExit: { area: plan.stageExit.area, rect: tileRect(tile, plan.stageExit.rect) },
     }),
-    ...(plan.areaOrder && { areaOrder: plan.areaOrder }),
     areas: Object.fromEntries(
       Object.entries(plan.areas).map(([name, area]) => [
         name,
@@ -490,6 +487,4 @@ export function zoneLayout(
     birdFrame,
     start: plan.start,
   };
-  validateZoneLinks(layout);
-  return layout;
 }

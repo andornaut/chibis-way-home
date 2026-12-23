@@ -84,7 +84,6 @@ import { ordinaryTransitControl } from "./forcedTransitProfile.ts";
 import { centreOf, objectStep, pathAt } from "./objectPaths.ts";
 import { futureSupportSampler } from "./supportSampler.ts";
 export { preparedZone } from "../boss/index.ts";
-import { validateWalkEntries } from "../stage/index.ts";
 import {
   clockedSupportPrediction,
   crumblingActors,
@@ -176,8 +175,8 @@ export interface ZoneState {
   readonly forcedTransitForecast?: ForcedTransitForecast | undefined;
   readonly sceneryPlayback?: readonly (SceneryPlaybackState | undefined)[] | undefined;
   readonly spotted: Readonly<Record<string, readonly number[]>>;
-  // Per area, the bosses that have died this attempt; area links keep them dead, and a retry
-  // restores them with the rest of the area.
+  // Per area, the bosses that have died this attempt; a retry restores them with the rest of
+  // the area.
   readonly defeated?: Readonly<Record<string, readonly number[]>>;
   readonly barks: readonly ZoneBark[];
   // The escapes of the step that produced this state. A held zone returns itself unchanged, so
@@ -336,7 +335,6 @@ export function roomOf(layout: ZoneLayout, zone: ZoneState): string | undefined 
 
 // Zone start prepares every area's pursuit maps, so no play step builds one.
 export function startZone(tuning: BirdTuning, layout: ZoneLayout, seed: number): ZoneState {
-  validateWalkEntries(tuning, layout);
   prepareZone(layout);
   return enterArea(tuning, layout, layout.start, { attempt: 0, restarts: 0, seed, steps: 0 });
 }
@@ -449,11 +447,11 @@ function transitObservation(
 
 // The physical part of one live zone step: object frames, with every behaviour object's perceive,
 // decide and act, crumbling, forced transit, Chibi's body, transients, contact and death.
-// stepZone adds spotting and escape barks, walk links and the stage exit to it.
+// stepZone adds spotting and escape barks and the stage exit to it.
 interface ZoneBodyStep {
   // Each behaviour object's events this step, by object index.
   readonly events: readonly (readonly EncounterEvent[] | undefined)[];
-  // The zone after the step, without its barks, walk link or exit; a death freezes it.
+  // The zone after the step, without its barks or exit; a death freezes it.
   readonly zone: ZoneState;
 }
 
@@ -1206,41 +1204,12 @@ function stepZoneInternal(
   if (body.zone.death) {
     return { ...body.zone, barks, escapes: [], spotted };
   }
-  const { bird, steps } = body.zone;
+  const { bird } = body.zone;
   const box = birdBox(tuning, bird);
   const atStageExit =
     layout.stageExit !== undefined &&
     layout.stageExit.area === zone.area &&
     rectsOverlap(box, layout.stageExit.rect);
-  const link = atStageExit
-    ? undefined
-    : box.x < area.backX
-      ? area.walkLinks?.left
-      : box.x + box.width > area.exitX
-        ? area.walkLinks?.right
-        : undefined;
-  if (link) {
-    const arrival = enterArea(tuning, layout, link, {
-      attempt: zone.attempt,
-      ...(body.zone.defeated && { defeated: body.zone.defeated }),
-      restarts: zone.restarts,
-      seed: zone.seed,
-      spotted,
-      steps,
-    });
-    return {
-      ...arrival,
-      barks,
-      bird: {
-        ...arrival.bird,
-        airJumpUsed: bird.airJumpUsed,
-        dash: bird.dash,
-        facing: bird.facing,
-        jumpHeld: input.jumpHeld,
-      },
-      escapes,
-    };
-  }
   const door = atStageExit ? undefined : body.zone.door;
   // Entering a room door ends every engaged pursuit in the area as an escape, without a bark.
   const behaviours =

@@ -1130,11 +1130,9 @@ export function plannedInput(
       }
       airborne ||= !predicted.bird.grounded;
     }
-    const forwardArea =
-      layout.areas[zone.area]!.walkLinks?.[direction === 1 ? "right" : "left"]?.area;
     const rejection: NavigationCandidateSummary["rejection"] = !safe
       ? "death"
-      : predicted.area !== zone.area && predicted.area !== forwardArea
+      : predicted.area !== zone.area
         ? "wrong-area"
         : !predicted.bird.grounded && !predicted.cleared && predicted.area === zone.area
           ? "airborne"

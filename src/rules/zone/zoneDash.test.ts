@@ -134,9 +134,8 @@ describe("fresh Use arbitration", () => {
     });
   });
 
-  it("preserves active dash state across linked areas and resets it on retry", () => {
-    const main = { ...area(), exitX: 160, walkLinks: { right: { area: "next", entry: "start" } } };
-    const plan = { ...layout(main), areas: { main, next: area() } };
+  it("resets active dash state on retry", () => {
+    const plan = layout(area());
     let zone = stepZone(
       preparedZone(plan),
       SKILL_PROFILES,
@@ -148,7 +147,6 @@ describe("fresh Use arbitration", () => {
     );
     const elapsed = tuning.dash!.durationSeconds / 2;
     zone = stepZone(preparedZone(plan), SKILL_PROFILES, tuning, plan, elapsed, use, zone);
-    expect(zone.area).toBe("next");
     expect(zone.bird.dash!.remainingSeconds).toBeCloseTo(tuning.dash!.durationSeconds - elapsed);
     expect(zone.bird.dash!.cooldownRemainingSeconds).toBeCloseTo(
       tuning.dash!.cooldownSeconds - elapsed,
@@ -168,10 +166,9 @@ describe("fresh Use arbitration", () => {
       remainingSeconds: 0,
     });
   });
-  it("does not restore the air jump at an area boundary, but Retry starts a fresh airtime", () => {
+  it("starts a fresh airtime on Retry after a used air jump", () => {
     const profile = { ...tuning, doubleJump: true };
-    const main = { ...area(), exitX: 160, walkLinks: { right: { area: "next", entry: "start" } } };
-    const plan = { ...layout(main), areas: { main, next: area() } };
+    const plan = layout(area());
     let zone = startZone(profile, plan, 1);
     zone = {
       ...zone,
@@ -187,7 +184,6 @@ describe("fresh Use arbitration", () => {
       use,
       zone,
     );
-    expect(zone.area).toBe("next");
     expect(zone.bird.airJumpUsed).toBe(true);
     const retry = retryZone(profile, plan, {
       ...zone,

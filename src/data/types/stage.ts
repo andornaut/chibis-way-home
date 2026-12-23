@@ -230,7 +230,6 @@ export interface NoCross {
 export interface AreaPlan {
   // Assembly-only source indices from ChunkPlan.scenery, before carried-choice filtering.
   readonly sceneryIndices?: readonly number[];
-  readonly walkLinks?: { readonly left?: AreaLink; readonly right?: AreaLink };
   readonly chunks?: readonly PlacedChunk[];
   readonly cols: number;
   readonly entries: Readonly<Record<string, TilePoint>>;
@@ -247,7 +246,6 @@ export interface AreaPlan {
 // puts him back there.
 export interface ZonePlan {
   readonly stageExit?: { readonly area: string; readonly rect: TileRect };
-  readonly areaOrder?: readonly string[];
   readonly areas: Readonly<Record<string, AreaPlan>>;
   readonly start: AreaLink;
 }
@@ -506,7 +504,6 @@ export type CrumblingSupportId = Rect | ObjectLayout;
 // camera; none in a hand-built one.
 export interface AreaLayout {
   readonly crumbling?: readonly CrumblingDefinition<CrumblingSupportId>[];
-  readonly walkLinks?: { readonly left?: AreaLink; readonly right?: AreaLink };
   readonly backX: number;
   readonly chunks: readonly { readonly width: number; readonly x: number }[];
   readonly entries: Readonly<Record<string, Point>>;
@@ -521,7 +518,6 @@ export interface AreaLayout {
 
 export interface ZoneLayout {
   readonly stageExit?: { readonly area: string; readonly rect: Rect };
-  readonly areaOrder?: readonly string[];
   readonly areas: Readonly<Record<string, AreaLayout>>;
   // His drawn frame's size, from art: Use reaches a door his drawn frame covers any of.
   readonly birdFrame: Size;
