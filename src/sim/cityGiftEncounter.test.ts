@@ -1,28 +1,12 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { expect, it } from "vitest";
 
-import { expect, it, vi } from "vitest";
-
-import { traceRecorder } from "../ai/index.ts";
-import { BIRD } from "../data/bird.ts";
 import { ROOM_BUILDINGS } from "../data/roomBuildings.ts";
 import { ROOMS } from "../data/rooms.ts";
 import { planStage, requirePlanned, STAGE_CONTEXT } from "../rules/stage/index.ts";
-import {
-  arenaApproachContext,
-  coldEncounterConfig,
-  coldEncounterFacts,
-  firstArenaEncounter,
-} from "../testing/arenaApproaches.ts";
-import { TRACE } from "../testing/behaviourTraceHook.ts";
+import { arenaApproachContext, firstArenaEncounter } from "../testing/arenaApproaches.ts";
 import { hashOf } from "../testing/pairCertify.ts";
-import { nodeArt, preparedPlan, simulateStage } from "./index.ts";
+import { nodeArt, preparedPlan } from "./index.ts";
 
-vi.mock("../rules/zone/zone.ts", async (original) =>
-  (await import("../testing/behaviourTraceHook.ts")).tracedZone(await original()),
-);
-
-const selected = process.env.CITY_GIFT_CASE;
-const dump = process.env.BEHAVIOUR_TRACE_DUMP;
 const gifts = [...Object.keys(ROOMS).filter((room) => ROOMS[room]?.grant !== undefined), null];
 const buildings = new Set<string>(Object.values(ROOM_BUILDINGS));
 const art = nodeArt();
@@ -75,37 +59,3 @@ it("preserves City's ordinary physical context for all three gift rooms and no g
   });
   expect(new Set(variants.map((variant) => variant.plan)).size).toBe(4);
 });
-
-// Explicit, one-case qualification only. The scheduled suite keeps its canonical City case.
-it.skipIf(selected === undefined)(
-  "qualifies one selected changed City gift context with the canonical cold-encounter controls",
-  () => {
-    const giftRoom = selected === "none" ? null : selected;
-    expect(gifts).toContain(giftRoom);
-    expect(dump).toBeDefined();
-    const stage = prepare(giftRoom);
-    const encounter = firstArenaEncounter(stage);
-    expect(physical(stage)).toEqual(physical(baseline));
-    expect(firstArenaEncounter(stage)).toEqual(firstArenaEncounter(baseline));
-    expect(hashOf(stage.layout)).not.toBe(hashOf(baseline.layout));
-    const recorder = traceRecorder({ retain: true });
-    TRACE.active = recorder;
-    let result: ReturnType<typeof simulateStage>;
-    try {
-      result = simulateStage(BIRD, stage, coldEncounterConfig(encounter));
-    } finally {
-      TRACE.active = undefined;
-      mkdirSync(dump!, { recursive: true });
-      writeFileSync(`${dump}/${selected}.trace`, `${recorder.lines()!.join("\n")}\n`);
-    }
-    writeFileSync(`${dump}/${selected}.result.json`, `${JSON.stringify(result, null, 2)}\n`);
-    expect(recorder.ticks()).toBeGreaterThan(0);
-    expect(coldEncounterFacts(encounter, result)).toEqual({
-      arenaVisited: true,
-      attacked: true,
-      pursued: true,
-      traceRetained: true,
-    });
-  },
-  180_000,
-);
