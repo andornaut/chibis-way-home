@@ -1,6 +1,6 @@
 {
   "arenas": [
-    { "hash": "1aadfac331389084", "id": "arena-goose-river-crossing", "stage": "river-crossing" }
+    { "hash": "d04eff60e6e10966", "id": "arena-goose-river-crossing", "stage": "river-crossing" }
   ],
   "entries": [
     {
@@ -704,7 +704,7 @@
       "work": 10121
     }
   ],
-  "inputs": { "data": "00a9358a412d6a50", "proofs": "9259177c68ecd66a" },
+  "inputs": { "data": "00a9358a412d6a50", "proofs": "76637a61f56b639b" },
   "version": 1,
   "zone": "countryside"
 }
