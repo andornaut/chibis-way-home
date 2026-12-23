@@ -364,11 +364,11 @@ if [[ ${action} == check ]]; then
     done
 elif [[ ${export_requested} == 1 ]]; then
     focused=()
-    if [[ ${action} == test && -n ${TEST_ARGS:-} ]]; then read -r -a focused <<< "${TEST_ARGS}"; fi
+    if [[ ${action} == test && -n ${ARGS:-} ]]; then read -r -a focused <<< "${ARGS}"; fi
     run_category "${action}" "${focused[@]}" "$@" > "${scratch}/artifacts.tar"
 else
     focused=()
-    if [[ ${action} == test && -n ${TEST_ARGS:-} ]]; then read -r -a focused <<< "${TEST_ARGS}"; fi
+    if [[ ${action} == test && -n ${ARGS:-} ]]; then read -r -a focused <<< "${ARGS}"; fi
     run_category "${action}" "${focused[@]}" "$@"
 fi
 if [[ ${action} != exec ]]; then
