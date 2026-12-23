@@ -79,7 +79,8 @@ export default gameViteConfig<typeof ConfigModules>({
     // Each worker's V8 sizes its heap from the whole container's memory, so four workers let
     // garbage grow past the check container's limit together. The suite's largest live heap is
     // about 250 MB; the cap makes each worker collect well before the four reach the limit.
-    execArgv: ["--max-old-space-size=512"],
+    // A trace dump retains and joins a 208 MB trace in its one worker, so it gets a larger heap.
+    execArgv: [`--max-old-space-size=${process.env.BEHAVIOUR_TRACE_DUMP ? 2048 : 512}`],
     projects: [
       { extends: true, test: { exclude: DOM_TESTS, include: [TESTS], name: "node" } },
       { extends: true, test: { environment: "happy-dom", include: DOM_TESTS, name: "dom" } },
