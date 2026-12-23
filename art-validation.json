@@ -87,7 +87,7 @@
     "src/data/achievements.ts": "5bffc9de66eb5fdf60a191df1deb6507de405100cc22d452408b34a8c97099fc",
     "src/data/archetypes.ts": "65bd5e90de91739bcef251b84cf41c6378142edf4be8da2049de23e42510d414",
     "src/data/backgrounds.ts": "e0ac00642f18b23455e131df1897e2ac2a9af2b3d5f3f88f27c78806975983ee",
-    "src/data/behaviours.ts": "0fb4d6f9dc4417a9c1ec9fd1cf8ec7cc2d7e217dd58bbe1de9ba5f1d5002a9c7",
+    "src/data/behaviours.ts": "0b835d496d8c5dbbc737faeb05ee1b3034117492b9679b482562aaaf05f5c9be",
     "src/data/bird.ts": "04f392f87ed6169513b4eb178b08a0f1e562953cf851bfc6f63f6325bc863d63",
     "src/data/bossScorers.ts": "a3751dae150cef8ad376dd41e4bfd275d96ff71e231ba46bc8b3e51655a2719b",
     "src/data/characters.ts": "fb3b10564a60b6329eb6cb768b7dc5c256bfebd238d1a4d6df6a4415878e3b51",
