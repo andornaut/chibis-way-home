@@ -12,7 +12,7 @@ Every served art asset. Sizes are in base pixels at 720x360. Tags are in frame o
 
 ## Fonts
 
-The private preview-label body BMFont is a build input under `art/generated/fonts/`, not a served runtime font. The served manifest's `fonts` array is empty.
+The private preview-label body BMFont is a build input under `art/generated/fonts/`, not a served runtime font. The served manifest has no font section.
 
 | Build input | Type                            | Size                                          | Files                                                                      |
 | ----------- | ------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
