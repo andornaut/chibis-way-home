@@ -229,16 +229,22 @@ const SUPPORTED_LANDING: BehaviourAbility<"supported-landing"> = {
       !support.target && landing?.avoid && landing.status === "pending"
         ? landingPace(perception, object, actor.at, actor.state, slice)
         : undefined;
-    return paced
-      ? { slice, state: { ...actor.state, flightPace: paced.pace }, to: paced.to }
-      : flyToward(
-          object,
-          support.world ?? perception.world,
-          slice,
-          motion.speed,
-          support.target,
-          actor,
-        );
+    if (paced) {
+      return { slice, state: { ...actor.state, flightPace: paced.pace }, to: paced.to };
+    }
+    const state = { ...actor.state };
+    delete (state as { flightPace?: unknown }).flightPace;
+    return flyToward(
+      object,
+      support.world ?? perception.world,
+      slice,
+      motion.speed,
+      support.target,
+      {
+        ...actor,
+        state,
+      },
+    );
   },
 };
 

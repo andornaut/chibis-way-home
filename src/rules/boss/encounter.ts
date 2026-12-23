@@ -196,7 +196,9 @@ function moveEncounter(
   };
   const perception: BehaviourPerception = { target, tuning, world };
   const acted = actBehaviour(perception, object, seconds, at, state);
-  const clear = keepClear(perception, object, at, acted);
+  // A pace with a centre of its own never comes closer to Chibi than that centre.
+  const clear =
+    acted.state.flightPace?.centre === undefined ? keepClear(perception, object, at, acted) : acted;
   return stampPreparation(clear);
 }
 

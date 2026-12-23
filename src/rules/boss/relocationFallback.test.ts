@@ -135,13 +135,23 @@ it("keeps the fallback's landing when Chibi moves onto it after the decision", (
   expect(landed!.at.x).toBeLessThanOrEqual(ledge.x + ledge.width);
 });
 
-it("holds Pebble overhead after an ended chase until a landing outside the keep-away opens", () => {
+it("paces Pebble away from Chibi after an ended chase until a clear landing opens", () => {
   const leaves = Math.round(5 / DT);
   const gone = { ...bird, x: bird.x + 20 * TILE };
   const path = follow([floor], at, 9, "escaped", gone, leaves);
   const waiting = path.slice(1, leaves);
   expect(waiting.every(({ key }) => key === "return-high")).toBe(true);
-  expect(waiting.every((entry) => entry.at.x === at.x && entry.at.y === at.y)).toBe(true);
+  expect(waiting.every((entry) => entry.at.y === at.y)).toBe(true);
+  expect(waiting.every((entry) => centreGap(entry.at) >= centreGap(at))).toBe(true);
+  const moves = (span: typeof path) => {
+    const xs = span.map((entry) => entry.at.x);
+    return Math.max(...xs) - Math.min(...xs) >= TILE;
+  };
+  // He moves a tile in every second of the wait, out and back.
+  const second = Math.round(1 / DT);
+  expect(
+    waiting.slice(0, -second).every((_, tick) => moves(waiting.slice(tick, tick + second + 1))),
+  ).toBe(true);
   const landed = path.findIndex(({ key }) => key === "rest");
   expect(landed).toBeGreaterThan(leaves);
   expect(path[landed]!.at.y + PEBBLE.height).toBeCloseTo(floor.y);
