@@ -25,9 +25,9 @@ Chibi walks, jumps and flutters on a grid of 12 px tiles, tuned to fixed reaches
 - Speedy raises running and airborne control speed by 20% and changes neither the jump nor Dash (cwh-0046).
 - A grant never selects its skill, the first one included (cwh-0250). Tapping the selected skill turns it off (cwh-0252).
 - Skill icons keep one size in every state (cwh-0046).
+- The skill discs stay visible and usable during barks (cwh-0206, [Skill controls](../../gameplay/movement.md#chibi)).
 - Skills last for the zone visit: entering a stage in another zone or confirming Restart clears them, while retries and Continue keep them (cwh-0332).
 
 ## Limits
 
-- The rule is that the skill discs stay visible during barks (cwh-0206, [Skill controls](../../gameplay/movement.md#chibi)), but the code hides them while a bark shows or waits (`src/scenes/ZoneScene.ts`).
 - The values in `src/data/bird.ts` are starting values to tune within the fixed reaches ([`src/data/bird.ts`](../../src/data/bird.ts)).

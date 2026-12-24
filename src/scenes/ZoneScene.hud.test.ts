@@ -173,6 +173,15 @@ it("hides the move hint while play is covered", () => {
   expect(Object.values(scene.hud!.controls).every(({ shown }) => !shown)).toBe(true);
 });
 
+it("keeps the skill HUD while a bark shows, and hides it while play is covered", () => {
+  const scene = fixture();
+  Object.assign(scene.scene, { get: () => ({ idle: () => false }) });
+  Object.assign(scene, { movementTuning: () => ({}) });
+  expect(scene.skillState()?.shown).toBe(true);
+  scene.zone.death = {};
+  expect(scene.skillState()?.shown).toBe(false);
+});
+
 it("holds Jump and Use while a touch holds their disc, pressed until it lifts", () => {
   const scene = fixture();
   scene.createHud();

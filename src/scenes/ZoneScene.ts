@@ -151,7 +151,6 @@ import {
   ZONE_ART_DEPTHS as DEPTHS,
 } from "./world/zoneObjectArt.ts";
 import { bindZoneBarks } from "./zoneBarks.ts";
-import type { ZoneBarkScene } from "./ZoneBarkScene.ts";
 import type { ZoneDepartureData } from "./ZoneDepartureScene.ts";
 import { type MountedZoneHud, mountZoneHud } from "./zoneHud.ts";
 import type { IntroductionOpener, ZoneIntroductionData } from "./ZoneIntroductionScene.ts";
@@ -745,8 +744,7 @@ export class ZoneScene extends Scene implements DeathOpener, DialogueOpener, Int
         !this.inRoom &&
         !this.opening &&
         !this.zone.cleared &&
-        !this.zone.turnedBack &&
-        (!this.scene.isActive("zoneBark") || (this.scene.get("zoneBark") as ZoneBarkScene).idle()),
+        !this.zone.turnedBack,
       tuning: this.movementTuning(),
     };
   }
