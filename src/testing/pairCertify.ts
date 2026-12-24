@@ -81,8 +81,6 @@ export const ZONES: readonly ZoneKey[] = [
   "industrial",
   "woodland",
 ];
-// Distinct layouts every zone's certified list reaches, split across grades by its shares.
-export const POOL_TARGET = 125;
 // Seeds of the stage assembly feasibility check.
 const FEASIBILITY_SEEDS = 64;
 
@@ -784,31 +782,6 @@ export function verifyEntryFacts(
     }
   }
   return problems;
-}
-
-// Grade shares over the band, normalized to 1.
-function gradeShares(recipe: ZoneRecipe): ReadonlyMap<Difficulty, number> {
-  const grades: Difficulty[] = [];
-  for (let grade = recipe.difficulty.min; grade <= recipe.difficulty.max; grade++) {
-    if (inBand(recipe, grade)) {
-      grades.push(grade);
-    }
-  }
-  const total = grades.reduce((sum, grade) => sum + (recipe.difficultyWeights?.[grade] ?? 1), 0);
-  return new Map(grades.map((grade) => [grade, (recipe.difficultyWeights?.[grade] ?? 1) / total]));
-}
-
-// The pool-size targets for a zone: total distinct layouts and each grade's share of them.
-export function poolTargets(
-  total: number,
-  recipe: ZoneRecipe,
-): { readonly grades: ReadonlyMap<Difficulty, number>; readonly total: number } {
-  return {
-    grades: new Map(
-      [...gradeShares(recipe)].map(([grade, share]) => [grade, Math.ceil(total * share)]),
-    ),
-    total,
-  };
 }
 
 // Distinct layouts in a certified list, in all and by grade.

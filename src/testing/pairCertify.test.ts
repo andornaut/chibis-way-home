@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CERTIFIED_LISTS } from "../data/certified/index.ts";
 import { MODULE_RULES } from "../data/modules/index.ts";
-import type { CertifiedChunks, Difficulty, ZoneKey, ZoneRecipe } from "../data/types/index.ts";
+import type { CertifiedChunks, ZoneKey } from "../data/types/index.ts";
 import { ZONE_FRAMES } from "../data/zoneFrames.ts";
 import { recipeChunkPool } from "../rules/stage/assemble.ts";
 import { certifiedChunks } from "../rules/stage/modules.ts";
@@ -14,11 +14,8 @@ import {
   distinctLayouts,
   GAME_CONTEXT,
   ORDINARY_PROOF_PROFILE,
-  POOL_TARGET,
-  poolTargets,
   prepareArenaApproachCandidate,
   verifyStructure,
-  zoneRecipes,
   ZONES,
 } from "./pairCertify.ts";
 
@@ -143,49 +140,14 @@ describe("certifiedChunks", () => {
   });
 });
 
-// CLEANUP (added 2026-11-04): each zone's floor rises to "target" (POOL_TARGET distinct layouts,
-// split by grade shares) in the commit that adds its modules; remove this table once every zone
-// is at its target.
-const FLOORS: Readonly<
-  Record<
-    ZoneKey,
-    "target" | { readonly grades: Partial<Record<Difficulty, number>>; total: number }
-  >
-> = {
-  apartment: { grades: { 4: 10, 5: 5 }, total: 15 },
-  blue: { grades: { 3: 15, 4: 20 }, total: 35 },
-  countryside: { grades: { 3: 10, 4: 14, 5: 3 }, total: 27 },
-  home: { grades: { 4: 14, 5: 4 }, total: 18 },
-  industrial: { grades: { 3: 11, 4: 13, 5: 5 }, total: 29 },
-  woodland: { grades: { 4: 14, 5: 4 }, total: 18 },
-};
+// The distinct layouts with an ordinary proof that every zone's list holds (gameplay/playtesting.md,
+// Targets). Legacy entries stay eligible but do not count.
+const ORDINARY_LAYOUTS = 35;
 
-describe("pool size", () => {
-  it.each([
-    ["blue", 125, { 3: 63, 4: 63 }],
-    ["industrial", 125, { 3: 42, 4: 42, 5: 42 }],
-    ["countryside", 125, { 3: 32, 4: 32, 5: 63 }],
-    ["woodland", 125, { 4: 32, 5: 94 }],
-    ["home", 125, { 4: 21, 5: 105 }],
-    ["apartment", 125, { 4: 14, 5: 112 }],
-  ] as const)("%s targets %i layouts split by grade share", (zone, total, grades) => {
-    const [[, recipe]] = zoneRecipes(zone) as [[string, ZoneRecipe]];
-    const target = poolTargets(POOL_TARGET, recipe);
-    expect(target.total).toBe(total);
-    expect(Object.fromEntries(target.grades)).toEqual(grades);
-  });
-
-  it.each(ZONES)("%s certifies at least its floor of distinct layouts", (zone) => {
-    const floor = FLOORS[zone];
-    const [[, recipe]] = zoneRecipes(zone) as [[string, ZoneRecipe]];
-    const { grades, total } =
-      floor === "target"
-        ? poolTargets(POOL_TARGET, recipe)
-        : { grades: new Map(Object.entries(floor.grades)), total: floor.total };
-    const actual = distinctLayouts(listOf(zone));
-    expect(actual.total).toBeGreaterThanOrEqual(total);
-    for (const [grade, minimum] of grades) {
-      expect(actual.grades.get(Number(grade) as Difficulty) ?? 0).toBeGreaterThanOrEqual(minimum);
-    }
-  });
+it.each(ZONES)("%s certifies enough distinct ordinary layouts", (zone) => {
+  const list = listOf(zone);
+  const ordinary = list.entries.filter(({ proof }) => proof?.kind === "ordinary");
+  expect(distinctLayouts({ ...list, entries: ordinary }).total).toBeGreaterThanOrEqual(
+    ORDINARY_LAYOUTS,
+  );
 });

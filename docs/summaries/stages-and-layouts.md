@@ -47,5 +47,5 @@ The V1 route has six zones and twenty-one stages. Each stage is a fixed start ch
 
 - The clear-time targets are not calibrated; only four clears by the user are recorded ([Reported playtimes](../../gameplay/playtesting.md#reported-playtimes)).
 - The Blue module `city-roof-ledge-ascent` stays out of the pool, because its pair did not clear within the route budget (cwh-0073).
-- No check enforces the 35 layouts: the floors in `src/testing/pairCertify.test.ts` are lower, count legacy entries and still name 125 as their goal (cwh-0329). A layout shifted as a whole does not count as distinct, but the tool counts it (cwh-0320).
+- A layout shifted as a whole does not count as distinct, but the test that enforces the 35 counts it (cwh-0320, `src/testing/pairCertify.test.ts`).
 - The park is a debug prototype outside the route (cwh-0092).

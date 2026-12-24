@@ -172,7 +172,7 @@ const SIZE_CEILINGS = {
   "src/testing/evadeLaunch.ts": { function: 279 },
   "src/testing/evadeProjectileAvoidance.ts": { function: 194 },
   "src/testing/groundedGapController.ts": { function: 248 },
-  "src/testing/pairCertify.ts": { file: 827 },
+  "src/testing/pairCertify.ts": { file: 800 },
   "src/testing/requiredRouteIntent.ts": { function: 171 },
   "src/tools/chunkPairs.ts": { file: 656 },
   "src/tools/stagePreviewCapture.ts": { file: 550 },
