@@ -66,6 +66,7 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | icon-browser-menu         | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-install              | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-ios-share            | sprite                                                     | 16x16  | rest                                                                                         |
+| icon-reduced-motion       | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-settings-nav         | sprite                                                     | 20x20  | rest                                                                                         |
 | icon-skill-dash           | skill glyph, no contact                                    | 16x16  | ready, muted                                                                                 |
 | icon-skill-double-jump    | skill glyph, no contact                                    | 16x16  | ready, muted                                                                                 |
@@ -92,6 +93,7 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | portrait-bird             | portrait                                                   | 48x48  | neutral, happy, worried                                                                      |
 | portrait-ferret           | portrait                                                   | 48x48  | neutral, smug, annoyed                                                                       |
 | portrait-goose            | Trixi dialogue portrait, transparent                       | 48x48  | neutral                                                                                      |
+| portrait-mallow           | Mallow dialogue portrait, transparent                      | 48x48  | idle                                                                                         |
 | portrait-pigeon           | Pebble dialogue portrait, transparent                      | 48x48  | neutral                                                                                      |
 | portrait-raccoon          | Kiwi dialogue portrait, transparent                        | 48x48  | neutral                                                                                      |
 | portrait-tip              | Tip dialogue portrait, transparent                         | 48x48  | neutral                                                                                      |
@@ -278,19 +280,20 @@ Pieces placed from stage data by their bottom-left corner at the bottom y given:
 
 ## Industrial materials
 
-| Key                     | Type                               | Size    | Contract                                      |
-| ----------------------- | ---------------------------------- | ------- | --------------------------------------------- |
-| freight-crane-cable     | sprite, crane tether segment       | 8x8     | Centred on the tether; cable, hook            |
-| freight-crane-container | sprite, crane container ledge      | 72x36   | Bottom-centre, 6x3; idle                      |
-| freight-gantry          | decorative backdrop                | 144x192 | Bottom-left, y 600, no repeat                 |
-| freight-gantry-rail     | decorative backdrop                | 48x24   | Bottom-left, y 600, repeat x                  |
-| freight-mid             | repeating backdrop                 | 720x600 | Bottom-left, y 600, repeat x                  |
-| industrial-far          | repeating backdrop                 | 720x600 | Bottom-left, y 600, repeat x                  |
-| industrial-sky          | repeating backdrop                 | 48x600  | Bottom-left, y 600, repeat x                  |
-| tiles-industrial        | tileset, 12px cells, eight columns | 96x84   | Four material families, 13 terrain tiles each |
-| warehouse-loading-bay   | decorative closed loading bay      | 120x144 | Bottom-left, y 600, no repeat                 |
-| warehouse-mid           | repeating backdrop                 | 720x600 | Bottom-left, y 600, repeat x                  |
-| warehouse-wall          | repeating backdrop                 | 48x240  | Bottom-left, y 600, repeat x                  |
+| Key                          | Type                                          | Size    | Contract                                      |
+| ---------------------------- | --------------------------------------------- | ------- | --------------------------------------------- |
+| freight-crane-cable          | sprite, crane tether segment                  | 8x8     | Centred on the tether; cable, hook            |
+| freight-crane-container      | sprite, crane container ledge                 | 72x36   | Bottom-centre, 6x3; idle                      |
+| freight-gantry               | decorative backdrop                           | 144x192 | Bottom-left, y 600, no repeat                 |
+| freight-gantry-rail          | decorative backdrop                           | 48x24   | Bottom-left, y 600, repeat x                  |
+| freight-mid                  | repeating backdrop                            | 720x600 | Bottom-left, y 600, repeat x                  |
+| industrial-far               | repeating backdrop                            | 720x600 | Bottom-left, y 600, repeat x                  |
+| industrial-sky               | repeating backdrop                            | 48x600  | Bottom-left, y 600, repeat x                  |
+| industrial-underwater-window | repeating opaque backdrop, tiles on both axes | 48x240  | Bottom-left, y 600, repeat x                  |
+| tiles-industrial             | tileset, 12px cells, eight columns            | 96x84   | Four material families, 13 terrain tiles each |
+| warehouse-loading-bay        | decorative closed loading bay                 | 120x144 | Bottom-left, y 600, no repeat                 |
+| warehouse-mid                | repeating backdrop                            | 720x600 | Bottom-left, y 600, repeat x                  |
+| warehouse-wall               | repeating backdrop                            | 48x240  | Bottom-left, y 600, repeat x                  |
 
 ## Raccoon antagonist
 
