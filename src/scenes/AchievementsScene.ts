@@ -9,6 +9,7 @@ import {
   type AchievementsCardView,
   achievementsPerPage,
   createAchievementsCard,
+  reducedMotion,
   showAchievementsPage,
 } from "../ui/index.ts";
 import { achievementIconFrame } from "./AchievementNoticeScene.ts";
@@ -40,9 +41,9 @@ const ICON = "icon-achievement";
 // lands on it and lifts on it; Tab and the arrows move the keyboard's focus, which starts on the
 // card itself, through the enabled pager buttons and the close X, and Enter and Space press the
 // focused one (the kit's modalLayer). The pager (the kit's) steps a page under this scene's
-// guard and disables a step with no page to turn to. Changing pages invalidates held presses, and
-// moves the focus off a pager button the change disables to the first enabled control. The opener
-// passes this scene back.
+// guard; a step with no page to turn to leaves the Tab order and refuses a press with the refusal
+// cue. Changing pages invalidates held presses, and moves the focus off a pager button the change
+// disables to the first enabled control. The opener passes this scene back.
 export class AchievementsScene extends Scene {
   private opener = "";
   private page = 0;
@@ -77,6 +78,7 @@ export class AchievementsScene extends Scene {
         active: () => this.acceptsActions(),
         countText: ({ page, pages }) =>
           fillNames(words.pages.page, { page: String(page + 1), pages: String(pages) }),
+        reducedMotion: () => reducedMotion(window),
         state: () => pagerState(this.page, this.pages()),
         step: (direction) => this.step(direction),
       },
@@ -123,6 +125,7 @@ export class AchievementsScene extends Scene {
         card.root,
       ),
     ];
+    input.subscribe(() => card.pager.stopRefusal());
     let shown = true;
     this.events.once("shutdown", () => {
       shown = false;
@@ -184,7 +187,7 @@ export class AchievementsScene extends Scene {
     }
     const focused = card.root.ownerDocument.activeElement;
     showAchievementsPage({ page: this.page, perPage: this.perPage }, card);
-    if (focused instanceof HTMLButtonElement && focused.disabled) {
+    if (focused?.getAttribute("aria-disabled") === "true") {
       const target = focusTargets(card.dialog)[0];
       if (target !== undefined) {
         focusTarget(target);

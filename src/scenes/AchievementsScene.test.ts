@@ -46,6 +46,7 @@ import {
   bindGameAction,
   createGameActionRoot,
   createUiLayer,
+  setReducedMotion,
   type UiLayer,
 } from "../ui/index.ts";
 import { AchievementsScene } from "./AchievementsScene.ts";
@@ -58,6 +59,7 @@ let layer: UiLayer;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setReducedMotion(window, false);
   gate.accepts.mockReturnValue(true);
   gate.capture.mockImplementation(() => () => gate.accepts());
   saved.entries = ACHIEVEMENT_IDS.map((id, index) =>
@@ -131,7 +133,7 @@ it("shows every entry as a list named from TEXT, a page at a time, focused on th
     modal: dialog.getAttribute("aria-modal"),
     name: named(dialog.getAttribute("aria-labelledby")),
     page: dialog.querySelector("[aria-live=polite]")?.textContent,
-    previous: button(WORDS.pages.previous).disabled,
+    previous: button(WORDS.pages.previous).getAttribute("aria-disabled"),
     shown: shown(),
   }).toEqual({
     entries: ACHIEVEMENT_IDS.length,
@@ -139,7 +141,7 @@ it("shows every entry as a list named from TEXT, a page at a time, focused on th
     modal: "true",
     name: WORDS.cardTitle,
     page: WORDS.pages.page.replace("{page}", "1").replace("{pages}", String(PAGES)),
-    previous: true,
+    previous: "true",
     shown: titles(0),
   });
   expect(dialog.querySelector(".ui-modal-footer .achievements-summary")?.textContent).toBe(
@@ -198,9 +200,9 @@ it("pages with Next and Previous, and moves the focus off Next on the last page"
     key("Enter");
     expect(shown()).toEqual(titles(page));
   }
-  expect({ focused: focused(), next: button(next).disabled }).toEqual({
+  expect({ focused: focused(), next: button(next).getAttribute("aria-disabled") }).toEqual({
     focused: previous,
-    next: true,
+    next: "true",
   });
   expect(gate.invalidate).toHaveBeenCalledTimes(PAGES - 1);
   key("Enter");
@@ -334,12 +336,35 @@ it("shows only the available pager button pressed and clears it on pointer relea
     );
   pointer(previous, "pointerdown");
   expect(previous.hasAttribute("data-ui-pressed")).toBe(false);
+  pointer(previous, "pointerup");
   pointer(next, "pointerdown");
   expect(next.hasAttribute("data-ui-pressed")).toBe(true);
   expect(next.hasAttribute("data-pressed")).toBe(false);
   pointer(next, "pointerup");
   expect(next.hasAttribute("data-ui-pressed")).toBe(false);
   expect(shown()).toEqual(titles(1));
+});
+
+it.each([
+  { cue: "shakes", reduced: false },
+  { cue: "holds red without shaking", reduced: true },
+])("$cue on a press of a pager button with no page to turn to", async ({ reduced }) => {
+  setReducedMotion(window, reduced);
+  const { button, events, shown } = await openCard();
+  const previous = button(WORDS.pages.previous);
+  for (const type of ["pointerdown", "pointerup"]) {
+    previous.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),
+    );
+  }
+  const cue = () => ({
+    red: previous.hasAttribute("data-ui-refusal-red"),
+    shake: previous.hasAttribute("data-ui-refusal-shake"),
+  });
+  expect(cue()).toEqual({ red: true, shake: !reduced });
+  expect(shown()).toEqual(titles(0));
+  events.emit("shutdown");
+  expect(cue()).toEqual({ red: false, shake: false });
 });
 
 it("removes the card and gives back the keys when the scene shuts down", async () => {

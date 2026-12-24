@@ -27,6 +27,7 @@ import { setTextButtonRole } from "./buttonLayout.ts";
 import { type CardFrame, createCardFrame } from "./cardFrame.ts";
 import { elementsOf } from "./element.ts";
 import { rendered, watchLayout } from "./refit.ts";
+import { REFUSAL_CUE } from "./refusal.ts";
 import { TEXT_BUTTON_APPEARANCE, textButton } from "./textButton.ts";
 
 // The Achievements card in the HTML UI (achievements.css) on the card frame: its title, a list
@@ -57,6 +58,7 @@ export interface AchievementsCardWords {
 export interface AchievementsPager {
   readonly active: () => boolean;
   readonly countText: (state: PagerState) => string;
+  readonly reducedMotion: () => boolean;
   readonly state: () => PagerState;
   readonly step: (direction: -1 | 1) => void;
 }
@@ -149,6 +151,7 @@ export function createAchievementsCard(
     className: "achievements-pager",
     countText: paging.countText,
     labels: { next: words.next, previous: words.previous },
+    refusal: { cue: REFUSAL_CUE, reducedMotion: paging.reducedMotion },
     state: paging.state,
     step: paging.step,
   });
