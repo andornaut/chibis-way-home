@@ -5,7 +5,7 @@ Chibi’s ordinary movement, grid reaches and optional skills. [Stage principles
 ## Grid
 
 - **Chibi:** 2 tiles wide and 3 tall
-- **Reaches:** stages are built to Chibi's reaches, measured in tiles from the top of the ground he leaves to the top of the ledge he lands on. A short press rises 3 tiles (clearing a 3-tile ledge with a little room); a full jump rises 6; an ordinary full running jump with flutter crosses a 17-tile gap at the same height, with the jump pressed at its best moment, coyote time included. A ledge at a reach is always makeable, and one tile beyond it never is
+- **Reaches:** stages are built to Chibi's reaches without a skill, measured in tiles from the top of the ground he leaves to the top of the ledge he lands on. A short press rises 3 tiles (clearing a 3-tile ledge with a little room); a full jump rises 6; an ordinary full running jump with flutter crosses a 17-tile gap at the same height, with the jump pressed at its best moment, coyote time included. A ledge at a reach is always makeable, and one tile beyond it never is
 - **Tiles:** stages are built on a grid of 12 px tiles, so the screen is 60 columns by 30 rows. Every solid, ledge and door sits on whole tiles and spans whole tiles. Hazards follow the grid, except for the thickness of edge hazards
 - **Travel distances:** generally author movement travel distances as whole multiples of the tile size defined in `src/data/screen.ts`, including dash and moving-object routes. Physics remains smooth and continuous: this does not quantize per-step displacement, speed, acceleration or gravity, or snap final positions to the grid. Collisions, support and endpoint constraints can stop movement between grid lines
 
