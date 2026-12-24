@@ -42,7 +42,7 @@ The custom image (`tests/container/Dockerfile`) has two stages. The `toolchain` 
 
 ## Dependency workarounds
 
-WORKAROUND: The `markdownlint-cli2@0.24.2` subtree pins [KaTeX](https://github.com/advisories/GHSA-238p-pmpm-9mq7) `0.19.1` and [markdownlint](https://github.com/advisories/GHSA-gg6h-894w-4m9c) `0.42.1`. A global override holds [markdown-it](https://github.com/advisories?query=markdown-it) at `15.0.3`, its first release past the open advisories, so no dependent resolves an earlier release. Remove each override when its upstream dependency range supports the fixed version. Chibi uses Game Kit’s import-x boundary configuration, which keeps cycle detection and restricted paths enabled.
+WORKAROUND: The `markdownlint-cli2@0.25.0` subtree pins [KaTeX](https://github.com/advisories/GHSA-238p-pmpm-9mq7) `0.19.1` and [markdownlint](https://github.com/advisories/GHSA-gg6h-894w-4m9c) `0.42.2`. A global override holds [markdown-it](https://github.com/advisories?query=markdown-it) at `15.0.3`, its first release past the open advisories, so no dependent resolves an earlier release. Remove each override when its upstream dependency range supports the fixed version. Chibi uses Game Kit’s import-x boundary configuration, which keeps cycle detection and restricted paths enabled.
 
 ## Site pages
 

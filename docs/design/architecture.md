@@ -2,8 +2,8 @@
 
 Typed data selects entity profiles, traits and tuning. ESLint enforces component layering. Phaser
 stays at the scene boundary. Bosses take one perception snapshot per object per tick, decide from
-seeded streams and act through registered abilities. Behaviour refactors preserve recorded traces.
-Shared kits own reusable mechanisms.
+seeded streams and act through registered abilities. Property tests and the acceptance batch pin
+behaviour. Shared kits own reusable mechanisms.
 
 Reference: [architecture](../../src/README.md#architecture),
 [source layout](../../src/README.md#source-layout), [game data](../../src/README.md#game-data).
@@ -23,3 +23,5 @@ where an absent check means no restriction (such as `accepts?()`, `available?()`
 readiness lookups, guard gates or an `applicable` record), stay as they are, as do CLI overrides
 of a profile preset, such as the simulation's `--[no-]adaptive-jump`, where omission keeps the
 preset.
+
+Decisions and reasons: [Architecture](../summaries/architecture.md).

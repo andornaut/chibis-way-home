@@ -6,3 +6,5 @@ separately from Stage, Zone and Run totals. Confirmed Restart resets progress an
 preserves best times and achievements.
 
 Reference: [map](../../gameplay/rules.md#map), [achievements](../../gameplay/rules.md#achievements), [save data](../../src/README.md#save-data).
+
+Decisions and reasons: [Progress and achievements](../summaries/progress-and-achievements.md).

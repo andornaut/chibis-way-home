@@ -5,6 +5,9 @@
 Each user request is one file, `docs/work/<id>.md`, whether or not it is approved. It records scope and milestones; live
 progress (start, blocks, stage commits and finish) stays in the Coordination Kit store.
 
+The [summaries](../summaries/README.md) replace the oldest closed work files; read them first. Where a remaining work
+file and a summary differ, the work file wins.
+
 | Front matter | Content                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `id`         | `cwh-` and a zero-padded sequence (`cwh-0001`), allocated in chronological order.                             |
@@ -34,6 +37,6 @@ revision. Finished items keep their original sections (Scope, Criteria, Decision
 - A backfilled item whose user approval date was inferred from handoff history reads
   `user, <date> (inferred from handoff history)`. One with no traceable approval reads
   `unrecorded (<role>-shipped, <date>)`, dated by its first implementing commit.
-- Changes confined to `docs/` skip the hosted Test job ([cwh-0026](cwh-0026.md)).
+- Changes confined to `docs/` skip the hosted Test job ([cwh-0026 (Checks and delivery)](../summaries/checks-and-delivery.md)).
 - The game never serves or deploys `docs/`: the build reads `pages/` and `public/`, and
   deployment uploads only the Build Output.

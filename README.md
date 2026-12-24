@@ -18,4 +18,4 @@ The scheduled Delivery Kit runner gates, pushes and deploys local `main`. See [d
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) for design, work items and the Art, Gameplay and Source references.
+Start with the [documentation index](docs/README.md) for design, work items and the Art, Gameplay and Source references. The [summaries](docs/summaries/README.md) state the decisions that hold now and their reasons, by topic.

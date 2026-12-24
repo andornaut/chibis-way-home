@@ -7,3 +7,5 @@ principles](../../gameplay/stages.md#stage-design-principles) and [forced
 transit](../../gameplay/bosses.md#forced-transit) rules.
 
 Reference: [stages](../../gameplay/stages.md#stages), [chunks](../../gameplay/stages.md#chunks), [targets](../../gameplay/playtesting.md#targets).
+
+Decisions and reasons: [Stages and layouts](../summaries/stages-and-layouts.md) and [Obstacles and hazards](../summaries/obstacles-and-hazards.md).

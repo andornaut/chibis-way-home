@@ -6,3 +6,5 @@ Delivery Kit runner gates, pushes and deploys reviewed main. Shared kits are pin
 
 Reference: [developing](../../README.md#developing), [deploying](../../README.md#deploying),
 [assets and build](../../src/README.md#assets-and-build), [dev tools](../../src/README.md#dev-tools).
+
+Decisions and reasons: [Checks and delivery](../summaries/checks-and-delivery.md).

@@ -9,3 +9,5 @@
 ## Site routing
 
 The `domains` entry in `cloudflare.config.ts` serves the custom domain.
+
+Decisions and reasons: [Checks and delivery](../summaries/checks-and-delivery.md).

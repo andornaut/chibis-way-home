@@ -12,6 +12,7 @@
 | [Reference](reference/README.md)  | Commands, prerequisites, containers, configuration and operational details.                                                                       |
 | [Gameplay](../gameplay/README.md) | Scope, tuning and playtesting, with [rules](../gameplay/rules.md), [undecided ideas](../gameplay/ideas.md) and [later work](../gameplay/next.md). |
 | [Source](../src/README.md)        | Architecture, data, saves, assets and development tools.                                                                                          |
+| [Summaries](summaries/README.md)  | Decisions and reasons from the oldest closed work files, by topic.                                                                                |
 | [Work items](work/README.md)      | Request records and approval conventions.                                                                                                         |
 
 ## Design and work
