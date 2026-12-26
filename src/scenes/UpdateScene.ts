@@ -9,6 +9,7 @@ import { startWakeLock, stopWakeLock, updateOffer, watchPromptShown } from "../p
 import { createGameActionRoot, kitCardFrame, TEXT_BUTTON_APPEARANCE } from "../ui/index.ts";
 import { frameInput } from "./cardModal.ts";
 import { mountSceneView, sceneDomUi } from "./domUi.ts";
+import { requestFrame } from "./frameRequest.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import type { PauseScene } from "./PauseScene.ts";
@@ -23,6 +24,7 @@ const PAUSE = "pause";
 export function installUpdateModalBridge(game: Game): void {
   let waiting: (() => void) | undefined;
   const unsubscribe = watchPromptShown(updateOffer, (shown) => {
+    requestFrame(game);
     waiting?.();
     waiting = undefined;
     if (!shown) {

@@ -80,6 +80,7 @@ import { SCREEN } from "../data/screen.ts";
 import { TEXT } from "../data/text.ts";
 import { requiredLoading } from "../loading/index.ts";
 import { createUiLayer, type UiLayer } from "../ui/index.ts";
+import { FRAME_REQUEST_EVENT } from "./frameRequest.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { dispatchNativeKey, releaseKey } from "./nativeKeyFixture.ts";
 import { installUpdateModalBridge, UpdateScene } from "./UpdateScene.ts";
@@ -401,9 +402,12 @@ function bridgedGame(keys: string[], entered: boolean) {
   return { enter: () => running.add("pause"), events, scene };
 }
 
-it("runs the update scene wherever the player is while the prompt shows", () => {
-  const { scene } = bridgedGame(["zone", "dialogue"], true);
+it("runs the update scene wherever the player is while the prompt shows, waking the loop", () => {
+  const { events, scene } = bridgedGame(["zone", "dialogue"], true);
+  const woken = vi.fn();
+  events.on(FRAME_REQUEST_EVENT, woken);
   offer.show(true);
+  expect(woken).toHaveBeenCalled();
   expect(scene.start).toHaveBeenCalledExactlyOnceWith("update");
   offer.show(false);
   expect(scene.stop).toHaveBeenCalledExactlyOnceWith("update");
