@@ -1,4 +1,7 @@
-import { mountFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
+import {
+  type FpsReadout,
+  mountFpsReadout,
+} from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 import palette from "../../../public/art/palette.json" with { type: "json" };
 import { THEME_TEXT } from "../../data/layout.ts";
@@ -11,8 +14,11 @@ const REFRESH_MS = 500;
 // The FPS counter: the kit's readout (mountFpsReadout), which places itself at the screen's
 // bottom-right corner 8 CSS px in from the safe-area edges, above every layer, the letterbox bars
 // included. It shows fps(), rounded, while the FPS counter setting is on, in cream on an ink panel
-// in the UI font's label role. Returns its removal.
-export function mountFpsCounter(document: Document, fps: () => number): () => void {
+// in the UI font's label role, and Idle while setLoopState's last state is idle.
+export function mountFpsCounter(
+  document: Document,
+  fps: () => number,
+): Pick<FpsReadout, "dispose" | "setLoopState"> {
   const { cream, ink } = palette.colours;
   const readout = mountFpsReadout(
     {
@@ -29,8 +35,11 @@ export function mountFpsCounter(document: Document, fps: () => number): () => vo
   );
   readout.setVisible(fpsCounterShown());
   const unwatch = watchFpsCounter(readout.setVisible);
-  return () => {
-    unwatch();
-    readout.dispose();
+  return {
+    dispose() {
+      unwatch();
+      readout.dispose();
+    },
+    setLoopState: readout.setLoopState,
   };
 }

@@ -38,6 +38,7 @@ import { MENU_FPS } from "@andornaut/game-kit/runtime/clock/frameCap";
 import { capFrameRate } from "@andornaut/game-kit/runtime/clock/phaser/capFrameRate";
 import { LOADER_CONFIG } from "@andornaut/game-kit/runtime/load/loaderConfig";
 import type { LoadingAttempt } from "@andornaut/game-kit/runtime/load/loadingAttempts";
+import { filterWithoutUpload } from "@andornaut/game-kit/runtime/view/phaser/textureFilter";
 import { MAX_RENDER_SCALE } from "@andornaut/game-kit/runtime/view/renderScale";
 import { followFrameTurn } from "@andornaut/game-kit/runtime/web/view/phaser/followFrameTurn";
 import { Core, Game, Scale, WEBGL } from "phaser";
@@ -55,6 +56,7 @@ import {
   DialogueChoiceScene,
   DialogueScene,
   ExitScene,
+  followFrameDemand,
   installUpdateModalBridge,
   MapScene,
   mountDomUi,
@@ -184,10 +186,10 @@ function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
   game.events.once("destroy", mountDomUi(game, gameHost));
   installUpdateModalBridge(game);
   // The FPS counter, on the page outside the game's view.
-  game.events.once(
-    "destroy",
-    mountFpsCounter(document, () => game.loop.actualFps),
-  );
+  const counter = mountFpsCounter(document, () => game.loop.actualFps);
+  game.events.once("destroy", counter.dispose);
+  // Phaser uploads each texture, then sets nearest. The renderer sets it without a second upload.
+  game.events.once(Core.Events.READY, () => filterWithoutUpload(game.renderer));
   // Phaser fits the canvas to #game and measures and maps pointers through the frame's turn, and
   // the page is kept to the visible area with the fit refreshed whenever it or the turn may have
   // changed (the kit's followFrameTurn).
@@ -201,8 +203,9 @@ function startGame(attempt: LoadingAttempt, handOffEntry: () => void): void {
     game,
   );
   // Menus draw at most about MENU_FPS frames a second; gameplay and the animated opening draw
-  // every display frame.
+  // every display frame. On a still screen the loop sleeps until something changes.
   capFrameRate(MENU_FPS, () => game.scene.isActive("zone") || game.scene.isActive("opening"), game);
+  game.events.once("destroy", followFrameDemand(counter.setLoopState, game));
   CRASH_SCREEN.stopGameOnCrash(() => game.pause());
 }
 

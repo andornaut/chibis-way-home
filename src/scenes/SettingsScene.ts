@@ -28,6 +28,7 @@ import {
 import { openCardModal } from "./cardModal.ts";
 import { bindSceneButtons, type SceneButtonAction } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, sceneDomUi } from "./domUi.ts";
+import { requestFrame } from "./frameRequest.ts";
 import { showModalBackdrop } from "./modalBackdrop.ts";
 import { modalInput } from "./modalInput.ts";
 import { paletteColour } from "./scenePalette.ts";
@@ -217,9 +218,10 @@ export class SettingsScene extends Scene {
         card.root,
       ),
       // The Install row comes and goes as the game becomes installable or installed.
-      installOffer().onChange(() =>
-        this.scene.restart({ opener: this.opener } satisfies SettingsData),
-      ),
+      installOffer().onChange(() => {
+        this.scene.restart({ opener: this.opener } satisfies SettingsData);
+        requestFrame(this.game);
+      }),
     ];
     let shown = true;
     this.events.once("shutdown", () => {

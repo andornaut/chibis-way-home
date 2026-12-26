@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 it("is off by default, then shows the rounded frame rate after <body> in the palette and label role", () => {
-  const unmount = mountFpsCounter(document, () => 59.6);
+  const counterMount = mountFpsCounter(document, () => 59.6);
   const counter = document.querySelector<HTMLElement>(".ui-fps-readout")!;
   expect([fpsCounterShown(), counter.hidden]).toEqual([false, true]);
   setFpsCounterShown(true);
@@ -35,7 +35,7 @@ it("is off by default, then shows the rounded frame rate after <body> in the pal
     textColour: palette.colours.cream,
     weight: String(THEME_TEXT.label.weight),
   });
-  unmount();
+  counterMount.dispose();
   expect(document.querySelector(".ui-fps-readout")).toBeNull();
 });
 
@@ -43,7 +43,7 @@ it("follows the frame rate while shown and stops when turned off", () => {
   vi.useFakeTimers();
   let fps = 30.2;
   const sample = vi.fn(() => fps);
-  const unmount = mountFpsCounter(document, sample);
+  const counterMount = mountFpsCounter(document, sample);
   const counter = document.querySelector<HTMLElement>(".ui-fps-readout")!;
   expect(sample).not.toHaveBeenCalled();
   setFpsCounterShown(true);
@@ -59,8 +59,20 @@ it("follows the frame rate while shown and stops when turned off", () => {
   expect([counter.hidden, counter.textContent]).toEqual([true, "59"]);
   setFpsCounterShown(true);
   expect(counter.textContent).toBe("12");
-  unmount();
+  counterMount.dispose();
   setFpsCounterShown(true);
   vi.advanceTimersByTime(1000);
   expect(sample).toHaveBeenCalledTimes(3);
+});
+
+it("shows Idle while the game loop sleeps and samples again once it runs", () => {
+  const sample = vi.fn(() => 60);
+  const { dispose, setLoopState } = mountFpsCounter(document, sample);
+  setFpsCounterShown(true);
+  const counter = document.querySelector<HTMLElement>(".ui-fps-readout")!;
+  setLoopState("idle");
+  expect([counter.textContent, sample.mock.calls.length]).toEqual(["Idle", 1]);
+  setLoopState("running");
+  expect([counter.textContent, sample.mock.calls.length]).toEqual(["60", 2]);
+  dispose();
 });

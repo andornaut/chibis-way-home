@@ -8,6 +8,7 @@ import type { HoldActionsBinding } from "@andornaut/game-kit/runtime/web/input/d
 import type { Scene } from "phaser";
 
 import { refreshForegroundInput } from "../ui/binding/index.ts";
+import { requestFrame } from "./frameRequest.ts";
 
 const gates = new WeakMap<object, ModalInputGate>();
 const owners = new WeakMap<object, object>();
@@ -85,6 +86,7 @@ export function modalInput(scene: Scene): SceneInput {
     const unsubscribe = gameGate.subscribe(() => {
       host?.toggleAttribute("data-modal-open", !gameGate.accepts());
       refreshForegroundInput(host?.ownerDocument);
+      requestFrame(scene.game);
     });
     scene.game.events?.once("destroy", () => {
       unsubscribe();
@@ -141,6 +143,7 @@ export function modalInput(scene: Scene): SceneInput {
         actionBindings.get(input)?.forEach((binding) => binding.cancel());
         menuReadyCancels.get(scene.game)?.forEach((cancel) => cancel());
         refreshForegroundInput(scene.game.canvas?.ownerDocument);
+        requestFrame(scene.game);
       }
     },
     subscribe(clear) {

@@ -123,6 +123,11 @@ export class AchievementNoticeScene extends Scene {
     return this.notice !== undefined;
   }
 
+  // Whether the showing notice's time runs, or waits only for its icon.
+  timing(): boolean {
+    return this.showing() && !this.blocked();
+  }
+
   // Whether the showing notice, or an unlock about to start, must wait.
   private blocked(): boolean {
     return this.notice?.kind === "tip" ? tipBlocked(this) : noticeBlocked(this);

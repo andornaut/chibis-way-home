@@ -185,10 +185,10 @@ describe("the unlock notice", () => {
     const { panel, running, scene } = await notice();
     running.room = true;
     scene.update(0, ACHIEVEMENT_NOTICE_SECONDS * 2000);
-    expect([panel().hidden, scene.showing()]).toEqual([true, true]);
+    expect([panel().hidden, scene.showing(), scene.timing()]).toEqual([true, true, false]);
     running.room = false;
     scene.update(0, ACHIEVEMENT_NOTICE_SECONDS * 1000 - 1);
-    expect([panel().hidden, scene.showing()]).toEqual([false, true]);
+    expect([panel().hidden, scene.showing(), scene.timing()]).toEqual([false, true, true]);
     const at = {
       bubbles: true,
       button: 0,

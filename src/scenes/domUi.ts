@@ -28,6 +28,7 @@ import {
   type UiLayer,
 } from "../ui/index.ts";
 import { registerSceneForeground } from "./foreground.ts";
+import { requestFrame } from "./frameRequest.ts";
 import { sceneFit } from "./playCamera.ts";
 import { palette } from "./scenePalette.ts";
 
@@ -110,6 +111,7 @@ function followInsets(game: Game, document: Document): () => void {
     return followFrameInsets(document, (insets) => {
       frameInsets.set(game, insets);
       game.events.emit(FRAME_INSETS_EVENT);
+      requestFrame(game);
     });
   } catch (error) {
     console.warn("The frame's safe-area insets are unavailable", error);

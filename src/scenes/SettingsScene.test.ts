@@ -19,7 +19,7 @@ const gate = vi.hoisted(() => ({
 const dom = vi.hoisted(() => ({ layer: undefined as undefined | object }));
 const offer = vi.hoisted(() => ({
   install: vi.fn(() => Promise.resolve("steps")),
-  onChange: vi.fn(() => () => undefined),
+  onChange: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
   state: vi.fn((): InstallState => "installed"),
   stepsKind: "ios",
 }));
@@ -62,6 +62,7 @@ import {
   touchSettingShown,
   type UiLayer,
 } from "../ui/index.ts";
+import { FRAME_REQUEST_EVENT } from "./frameRequest.ts";
 import { dispatchNativeKey } from "./nativeKeyFixture.ts";
 import { SettingsScene } from "./SettingsScene.ts";
 
@@ -101,6 +102,7 @@ async function openCard(opener = "start", install = false) {
   const events = new EventEmitter();
   const game = {
     canvas: document.createElement("canvas"),
+    events: new EventEmitter(),
     renderer: { gl: undefined as unknown },
   };
   const owner = {
@@ -400,7 +402,7 @@ it("changes only the FPS device preference and overlay from Settings", async () 
   for (const [key, value] of saved) {
     localStorage.setItem(key, value);
   }
-  const unmount = mountFpsCounter(document, () => 59.6);
+  const counter = mountFpsCounter(document, () => 59.6);
   try {
     const { control, key, owner } = await openCard("pause");
     const button = control(WORDS.fps);
@@ -449,7 +451,7 @@ it("changes only the FPS device preference and overlay from Settings", async () 
       expect(localStorage.getItem(storageKey)).toBe(value);
     }
   } finally {
-    unmount();
+    counter.dispose();
     setFpsCounterShown(false);
     vi.useRealTimers();
     for (const storageKey of saved.keys()) {
@@ -590,6 +592,15 @@ it("removes the card and gives back the keys when the scene shuts down", async (
 });
 
 // Openers can forward back before Phaser processes a queued scene launch.
+it("restarts with a frame request when the install offer changes", async () => {
+  const { game, scene } = await openCard("pause");
+  const requested = vi.fn();
+  game.events.on(FRAME_REQUEST_EVENT, requested);
+  offer.onChange.mock.calls[0]![0]();
+  expect(scene.scene.restart).toHaveBeenCalledExactlyOnceWith({ opener: "pause" });
+  expect(requested).toHaveBeenCalledOnce();
+});
+
 it("ignores back before its scene starts", () => {
   const scene = Object.assign(new SettingsScene(), { sys: { isActive: () => false } });
   expect(() => scene.back()).not.toThrow();
