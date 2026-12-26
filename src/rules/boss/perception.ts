@@ -36,6 +36,11 @@ export function targetInCurrentView(world: BehaviourWorld, observer: Rect, targe
   );
 }
 
+// Whether the observer notices the target: they share a chunk, or both are on screen.
+export function targetNoticed(world: BehaviourWorld, observer: Rect, target: Rect): boolean {
+  return targetInSameChunk(world, observer, target) || targetInCurrentView(world, observer, target);
+}
+
 function crosses(rect: Rect, from: Point, to: Point): boolean {
   let near = 0;
   let far = 1;

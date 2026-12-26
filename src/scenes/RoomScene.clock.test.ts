@@ -27,8 +27,9 @@ it("counts gift-room time once, equally in the attempt and in every total", asyn
   };
   room.init({ room: "dash-gift", stage });
   const steps = 24;
-  room.update(1000);
-  room.update(1000 + steps * STEP_MS);
+  for (let step = 0; step <= steps; step += 2) {
+    room.update(1000 + step * STEP_MS);
+  }
   const run = save.stageRunStats(stage);
   const seconds = run.attemptSeconds;
   expect(seconds).toBeCloseTo((steps * STEP_MS) / 1000, 9);

@@ -15,7 +15,7 @@ import {
 import { probeRearm } from "./behaviourRearm.ts";
 import type { BehaviourState } from "./behaviourState.ts";
 import { contactBox, nodeOf, pursuitTrack } from "./behaviourTrack.ts";
-import { targetInCurrentView, targetInSameChunk } from "./perception.ts";
+import { targetNoticed } from "./perception.ts";
 
 export function pursuitReachable(
   perception: BehaviourPerception,
@@ -181,7 +181,11 @@ export function updatePursuit(
   const { target: bird, tuning, world } = perception;
   let currentState = state;
   const config = object.behaviour!.pursuit;
-  if (!config) {
+  const observer = { ...at, height: object.height, width: object.width };
+  const target = birdBox(tuning, bird);
+  const aware = targetNoticed(world, observer, target);
+  // Before the first chase, an unaware boss never uses the verdict, so it does not search for one.
+  if (!config || (!state.pursuit && !aware)) {
     observePursuit(perception, undefined, false, state, at, currentState);
     return { reachable: undefined, state: currentState };
   }
@@ -209,10 +213,6 @@ export function updatePursuit(
   }
   const cooled =
     prior?.phase !== "escaped" || prior.endedSeconds! >= (config.rearmSeconds ?? 0) - EDGE;
-  const observer = { ...at, height: object.height, width: object.width };
-  const target = birdBox(tuning, bird);
-  const aware =
-    targetInSameChunk(world, observer, target) || targetInCurrentView(world, observer, target);
   const entry = pursuitKinds(object.behaviour!).groundTraversal ? world.groundMap : undefined;
   if (
     prior?.phase === "escaped" &&

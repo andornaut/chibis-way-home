@@ -37,6 +37,7 @@ import {
   type BehaviourPursuitObservation,
   createBehaviourObserver,
 } from "./behaviourObserver.ts";
+import { updatePursuit } from "./behaviourPursuit.ts";
 import type { BehaviourWorld } from "./behaviourReach.ts";
 import { probeRearm } from "./behaviourRearm.ts";
 import type { BehaviourState } from "./behaviourState.ts";
@@ -167,6 +168,29 @@ it("counts actual map queries and explicit route reuse without changing the rout
   expect(calls).toBe(3);
   expect(observations.report().work.map_search_calls).toEqual({ status: "captured", value: calls });
   expect(observations.report().work.traversal_steps).toEqual({ status: "not_evaluated" });
+});
+
+it("searches the map for a boss's first chase only once he notices Chibi", () => {
+  const area = chunksLayout("city-boundary", ["arena-dog-city-boundary"]).areas.main!;
+  const actor = area.objects.find(({ character }) => character === "dog-antagonist")!;
+  const entry = pursuitGroundMap(area, actor)!;
+  const decisions = namedStreams(1, "dog");
+  const unaware = { ...entry.terrain.world, decisions, groundMap: entry };
+  const aware = { ...unaware, chunks: [{ width: area.width, x: 0 }] };
+  const bird = { ...startBird(BIRD, { x: 43 * TILE, y: 74 * TILE - BIRD.height }), grounded: true };
+  const update = (world: BehaviourWorld) =>
+    updatePursuit(
+      { target: bird, tuning: BIRD, world },
+      actor,
+      STEP_SECONDS,
+      actor.origin,
+      startBehaviour(BIRD, actor, bird),
+    ).state.pursuit;
+  vi.mocked(pathTo).mockClear();
+  expect(update(unaware)).toBeUndefined();
+  expect(pathTo).not.toHaveBeenCalled();
+  expect(update(aware)?.phase).toBe("engaged");
+  expect(pathTo).toHaveBeenCalledTimes(1);
 });
 
 function rearmFixture() {
