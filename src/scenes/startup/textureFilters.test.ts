@@ -28,10 +28,16 @@ describe("texture filters", () => {
 
   it("skips verified nearest art and repairs a shared atlas source with stale GL filtering", () => {
     const font = { setFilter: vi.fn() };
-    const gl = { LINEAR: 0x2601, NEAREST: 0x2600, isContextLost: () => false };
+    const gl = {
+      LINEAR: 0x2601,
+      NEAREST: 0x2600,
+      isContextLost: () => false,
+      texParameteri: vi.fn(),
+    };
+    const glTextureUnits = { bind: vi.fn(), units: [] };
     const source = (minFilter: number) => ({
       glTexture: { magFilter: gl.NEAREST, minFilter, webGLTexture: {} },
-      renderer: { gl },
+      renderer: { gl, glTextureUnits },
       scaleMode: 1,
       setFilter: vi.fn(),
     });
@@ -61,7 +67,11 @@ describe("texture filters", () => {
     });
     expect(textures.get.mock.calls.flat()).toEqual(["cover", "sprite", atlasPageKey(0)]);
     expect(font.setFilter).not.toHaveBeenCalled();
+    // The shared source is set once, in place, without the upload setFilter makes.
+    expect(glTextureUnits.bind).toHaveBeenCalledExactlyOnceWith(stale.glTexture, 0);
+    expect(gl.texParameteri).toHaveBeenCalledTimes(2);
+    expect(stale.glTexture).toMatchObject({ magFilter: gl.NEAREST, minFilter: gl.NEAREST });
     expect(matching.setFilter).not.toHaveBeenCalled();
-    expect(stale.setFilter).toHaveBeenCalledExactlyOnceWith(1);
+    expect(stale.setFilter).not.toHaveBeenCalled();
   });
 });
