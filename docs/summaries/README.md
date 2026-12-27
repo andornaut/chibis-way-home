@@ -1,5 +1,5 @@
 ---
-covers: cwh-0001 to cwh-0351
+covers: cwh-0001 to cwh-0368, cwh-0370 to cwh-0376
 ---
 
 # Summaries

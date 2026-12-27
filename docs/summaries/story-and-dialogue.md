@@ -1,7 +1,7 @@
 ---
 title: Story and dialogue
 read-when: You write player text or change the opening, conversations, barks, tips or the cast
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
@@ -19,7 +19,7 @@ Fert mails the sleeping Chibi far from the apartment they shared, and Chibi trav
 
 ### Opening
 
-- The opening is four still shots that the player advances; it is not extended to five or animated (cwh-0071).
+- The opening is four shots that the player advances, still except for the characters' idle loops; it is not extended to five (cwh-0071).
 - Finishing or skipping it marks it seen; an interrupted opening starts again at its first shot (cwh-0045).
 
 ### Conversations
@@ -41,4 +41,4 @@ Fert mails the sleeping Chibi far from the apartment they shared, and Chibi trav
 
 ## Limits
 
-- The cause of the fight, the ending of the friendship and quest mechanics are open questions ([Ideas](../../gameplay/ideas.md#open-questions)).
+- Quest mechanics are an open question, as are the fight and the friendship above ([Ideas](../../gameplay/ideas.md#open-questions)).

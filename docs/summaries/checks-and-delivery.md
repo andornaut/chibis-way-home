@@ -1,7 +1,7 @@
 ---
 title: Checks and delivery
 read-when: You change a check, a container, CI, a kit version, hosting, the home page or how main is shipped
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
@@ -25,7 +25,7 @@ Checks run in capped containers through Make, locally and in CI. Delivery Kit ga
 
 ### Dependencies and hosting
 
-- Game Kit and Art Kit are pinned, published releases, resolved through package exports without source aliases (cwh-0011). Workflows pin Delivery Kit by commit (`.github/workflows/`).
+- Game Kit and Art Kit are pinned, published releases, resolved through package exports without source aliases (cwh-0011). Workflows pin Delivery Kit by commit, all at one revision (cwh-0367, `.github/workflows/`).
 - The site is static assets with no Worker script, because the game needs no server code (cwh-0001).
 - The home page holds the hero with Play before Install, then About and Controls, without a navigation bar or footer (cwh-0340, cwh-0342).
 - Each page has its own Content-Security-Policy, with its inline blocks hashed at build time (cwh-0001).

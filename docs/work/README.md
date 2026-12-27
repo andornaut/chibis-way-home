@@ -5,8 +5,9 @@
 Each user request is one file, `docs/work/<id>.md`, whether or not it is approved. It records scope and milestones; live
 progress (start, blocks, stage commits and finish) stays in the Coordination Kit store.
 
-The [summaries](../summaries/README.md) replace the oldest closed work files; read them first. Where a remaining work
-file and a summary differ, the work file wins.
+The [summaries](../summaries/README.md) replace the oldest closed work files; read them first. A `done` work
+file that closed later than the work a summary cites wins over it, and a `proposed` or `approved` one is planned work. Whoever changes a rule
+updates its summary.
 
 | Front matter | Content                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |

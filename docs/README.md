@@ -19,7 +19,7 @@
 
 `work/` holds numbered request files, including proposed, approved, completed and
 superseded work. Each records its scope, criteria and any recorded decisions or
-outcome. Its README defines the convention and retains the historical index.
+outcome. Its README defines the convention.
 Follow a work item's design-area link for the current rules.
 
 The shared [game policies](https://github.com/andornaut/games-workspace/blob/main/docs/design/game-policies.md)

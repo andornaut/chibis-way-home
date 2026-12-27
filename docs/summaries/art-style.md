@@ -1,7 +1,7 @@
 ---
 title: Art style
 read-when: You draw or restyle a character, a zone, scenery, the map or the logo
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
@@ -16,7 +16,7 @@ Pixel art on the 720 by 360 view, with one house palette and one muted primary p
 - Fractional nearest-neighbour scaling is accepted (cwh-0075).
 - Each zone has one muted primary, assigned only in `art/tools/zoneThemes.ts` and shared by the map and the stage backgrounds (cwh-0109).
 - Background layers darken step by step from far to near, by ranks computed in OKLab; background animals keep at least a 2:1 contrast against the near layer (cwh-0172).
-- In the world, bright red marks a hazard; the interface also flashes it on a refused control. A timed hazard's or trap's warning is amber, and a boss's tell is a thin muted-red outline (cwh-0170, cwh-0190). A gust carries neither red nor amber (cwh-0191, [style guide](../../art/style-guide.md)).
+- In the world, bright red marks a hazard, except in costumes and the boss-removal puff; the interface also flashes it on a refused control. A timed hazard's or trap's warning is amber, and a boss's tell is a thin muted-red outline (cwh-0170, cwh-0190). A gust carries neither red nor amber (cwh-0191, [style guide](../../art/style-guide.md)).
 
 ### Characters
 

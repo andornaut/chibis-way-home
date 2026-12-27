@@ -1,12 +1,12 @@
 ---
 title: Stages and layouts
 read-when: You change stage assembly, chunks, zones, rooms, difficulty or the pool of layouts
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
 
-The V1 route has six zones and twenty-one stages. Each stage is a fixed start chunk, a seeded middle drawn from its zone's certified pool and a fixed finish chunk; an encounter stage adds its one arena in the middle's second half. A fresh entry draws a new layout and a retry keeps it. Doors lead to optional rooms. The rules are in [Stages and routes](../../gameplay/stages.md), the targets in [Targets](../../gameplay/playtesting.md#targets) and the implementation in [Stages](../../src/README.md#stages).
+The V1 route has six zones and twenty-one stages. Each stage is a fixed start chunk, a seeded middle drawn from its zone's certified pool and, outdoors, its connectors, and a fixed finish chunk; an encounter stage adds its one arena in the middle's second half. A fresh entry draws a new layout and a retry keeps it. Doors lead to optional rooms. The rules are in [Stages and routes](../../gameplay/stages.md), the targets in [Targets](../../gameplay/playtesting.md#targets) and the implementation in [Stages](../../src/README.md#stages).
 
 ## Decisions
 
@@ -23,10 +23,11 @@ The V1 route has six zones and twenty-one stages. Each stage is a fixed start ch
 
 - Judge variety by the action that the primary route requires, not by chunk IDs or skins (cwh-0043).
 - The primary route never has more than one screen of flat travel without a challenge (cwh-0043).
-- Horizontal ferry crossings have 22-tile gaps, which an ordinary jump cannot cross without the platform (cwh-0043).
+- Horizontal ferry crossings have 18 to 22-tile gaps, beyond the 17 tiles of an ordinary running jump (cwh-0043).
 - The route uses ledges and cliffs, not ladders ([Stages](../../gameplay/stages.md#stages)).
 - Each zone aims at 35 or more physically distinct certified layouts (cwh-0329). Aliases, seeds and boss arenas do not count ([Targets](../../gameplay/playtesting.md#targets)).
 - A new layout needs an ordinary proof without skills (cwh-0065); legacy certificates stay eligible but do not count towards the 35 (cwh-0320). A route proof gets 600 ticks unless the user approves an exception ([Method](../../gameplay/playtesting.md#method)).
+- Prove new pairs with `npm run pairs -- propose` and its `--profile ordinary`, which writes a scratch proposal, not the list: in a zone whose list still holds a legacy entry, `certify` proves new entries with the skill-capable profile, which does not count towards the 35 (cwh-0368, `newEntryProofProfile` in `src/testing/selectedCertification.ts`).
 
 ### Route
 

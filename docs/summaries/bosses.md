@@ -1,7 +1,7 @@
 ---
 title: Bosses
 read-when: You change an antagonist's behaviour, attacks, contact, arena or fairness bounds
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
@@ -17,20 +17,20 @@ Six antagonists chase Chibi without combat. Each wanders, spots him, chases acro
 
 ### Contact and tells
 
-- A boss's body is always lethal, during tells and rest too (the Invincibility cheat aside), but only where the current frame is drawn; transparent space never kills (cwh-0040, cwh-0133).
+- A living boss's body is always lethal, during tells and rest too (the Invincibility cheat aside), but only where the current frame is drawn; transparent space never kills (cwh-0040, cwh-0133).
 - Every charge and special has a tell of 0.5 to 1.2 seconds, with an outline around the silhouette (cwh-0040).
 - Every told attack names at least one ordinary dodge in `src/data/bossFairness.ts` that keeps Chibi alive (cwh-0050).
 - A scored charge needs Chibi at least 2.5 tiles out, within reach and near the boss's height, so that high ground denies it, and room for the rush to move. The opening attack is exempt (see Limits) (cwh-0263, [Attack choice](../../gameplay/bosses.md#boss-behaviour)).
-- Every attack is admitted by one test, `attackGate`, before its tell starts; a refused attack starts no tell, rush or cooldown, and the boss keeps pursuing (cwh-0263).
+- Every attack is admitted by one test, `attackGate`, before its tell starts; a refused attack starts no tell, rush or cooldown, and a pursuing boss keeps pursuing (cwh-0263).
 - A ground boss that rests partly on a ledge counts as resting, not airborne, so that it keeps deciding and does not stand still (cwh-0263, `src/rules/boss/behaviourResting.ts`).
 - Kiwi starts her climb and drop only while Chibi is above her, so that she does not climb into open air from beside him on her own floor (cwh-0263).
 
 ### Chase
 
 - A ground boss chases at Chibi's walking speed, so that he cannot simply walk past; Bini is slightly slower (cwh-0050, [Enemy pursuit](../../gameplay/bosses.md#boss-behaviour)).
-- A chase ends beyond one screen width, at a room door or when the boss gives up: at a seeded 30 to 60 seconds, or after 6 seconds without a path to him (cwh-0040, cwh-0050).
+- A chase ends beyond one screen width, at a room door, when the boss dies or when it gives up: in the first chase pause once a seeded 30 to 60 seconds have passed, or after 6 seconds without a path to him (cwh-0040, cwh-0050).
 - While engaged and able to attack, a boss starts a tell within 20 seconds and its special within 40 (cwh-0050).
-- Wander, relocation and walk-home destinations stay inside Chibi's screen, unless the boss is already outside it (cwh-0050).
+- Wander, relocation and walk-home destinations are chosen inside Chibi's screen, unless the boss is already outside it (cwh-0050).
 
 ### Arenas
 

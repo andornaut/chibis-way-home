@@ -1,22 +1,22 @@
 ---
 title: Art pipeline
 read-when: You add, regenerate, export or load an art asset
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
 
-TypeScript generators in `art/tools/` draw the served art on Art Kit, except the captured stage previews and the hand-kept FPS icon. `make build` packs the game art into atlas pages; logos and icons stay separate files. `art-validation.json` records the inputs and outputs, and the build checks it. The steps are in [Pipeline](../../art/README.md#pipeline) and the file formats in [Export contracts](../../art/style-guide.md#export-contracts).
+TypeScript generators in `art/tools/` draw the served art on Art Kit, except the captured stage previews and the hand-kept FPS icon. `make build` packs the game art into atlas pages; logos, app icons and the crash screen's bird stay separate files. `art-validation.json` records the inputs and outputs, and the build checks it. The steps are in [Pipeline](../../art/README.md#pipeline) and the file formats in [Export contracts](../../art/style-guide.md#export-contracts).
 
 ## Decisions
 
 ### Generators
 
 - Change the generator, never its output: the generator's next `build` overwrites it ([Pipeline](../../art/README.md#pipeline)). Generators are TypeScript, run in the check container (cwh-0174).
-- A new generator goes into `SETS` of `art/tools/build.ts` with its `OUTPUTS`, into `MANIFEST_PRODUCERS` when it registers manifest entries, into `TOOL_INPUTS` when it imports other tools and into `NEEDS` when it reads another set's exports. `build.ts --check` fails on a file under the art and icon paths that no set, `STATIC` entry or captured stage preview claims, so that leftovers do not stay (cwh-0182, cwh-0262).
+- A new generator goes into `SETS` of `art/tools/build.ts` with its `OUTPUTS`, into `MANIFEST_PRODUCERS` when it registers manifest entries, into `TOOL_INPUTS` when it imports tools outside `SHARED_INPUTS` and into `NEEDS` when it reads another set's exports. `build.ts --check` fails on a file under the art and icon paths that no set, `STATIC` entry or captured stage preview claims, so that leftovers do not stay (cwh-0182, cwh-0262).
 - Use Art Kit's drawing, sheet and font mechanisms instead of a local copy (cwh-0144); generators import only data and pure modules from `src/` and Game Kit (cwh-0231, [Pipeline](../../art/README.md#pipeline)).
 - The Chibi Sans faces are subsets of Liberation Sans. They need another name, because the font licence reserves the original's name for unmodified versions (cwh-0258).
-- The build and the coverage test take the characters from the same `playerCodePoints()`, so a new character in a player string fails `build.ts --check` until the faces are rebuilt (cwh-0258, [Pipeline](../../art/README.md#pipeline)).
+- The build and the coverage test take the characters from the same `playerCodePoints()`, so a new character outside printable ASCII in a player string fails `build.ts --check` until the faces are rebuilt (cwh-0258, [Pipeline](../../art/README.md#pipeline)).
 
 ### Atlas and formats
 

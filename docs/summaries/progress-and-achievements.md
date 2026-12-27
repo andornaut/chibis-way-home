@@ -1,7 +1,7 @@
 ---
 title: Progress and achievements
 read-when: You change the map, saves, statistics, death and retry, cheats or achievements
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Current state
@@ -12,7 +12,7 @@ Clearing a stage unlocks the next one on a linear map. A stage entry draws a run
 
 ### Map
 
-- Completed stages stay replayable, and reopening the app shows the start screen, never the map or a zone (cwh-0035), except through a `?zone=` run link ([Runs and attempts](../../gameplay/rules.md#runs-and-attempts)).
+- Completed stages stay replayable, and reopening the app shows the start screen, never the map or a zone (cwh-0035), except through a `?zone=` run link ([Runs and attempts](../../gameplay/rules.md#runs-and-attempts)) or while a save is newer than the game, which then updates first ([Save data](../../src/README.md#save-data)).
 - In a stage entered from the map, walking back off the left edge shows the map and changes no completion (cwh-0035).
 - After a zone's last stage, except Penthouse, Chibi walks to the next zone, which waits for the player to choose it (cwh-0035).
 
@@ -22,7 +22,7 @@ Clearing a stage unlocks the next one on a linear map. A stage entry draws a run
 - Try again keeps the run and its seed (cwh-0038).
 - The first try, each Try again and each entry after leaving uncleared count as attempts (cwh-0041).
 - Time in a stage's gift rooms counts as active play (cwh-0041); the death pan, sequence and card do not (cwh-0038).
-- Only a confirmed Restart, or a progress save that is refused, clears the Stage, Zone and Run totals. Best times and achievements survive both (cwh-0041, [Save data](../../src/README.md#save-data)).
+- A confirmed Restart, or a progress save that is refused, clears the Stage, Zone and Run totals and keeps best times and achievements. A refused statistics save clears the totals and the best times (cwh-0041, [Save data](../../src/README.md#save-data)).
 - A divider separates the current stage's fields from the three totals on every statistics screen (cwh-0068).
 - The progress bar and the death card show Chibi's current horizontal position, not the furthest point, so climbing does not move them (cwh-0058).
 - Zone visit times and attempts are saved but not shown; only a no-death zone's count appears, on the Achievements card (cwh-0058).
@@ -31,6 +31,7 @@ Clearing a stage unlocks the next one on a linear map. A stage entry draws a run
 
 - The list is the user's 26 entries, with none hidden (cwh-0049).
 - An escape on the same step as a death does not count (cwh-0049).
+- On the card, an earned entry's text is `forest` and a locked one's `dslate`, so that earned ones stand out; both keep a contrast of at least 4.5:1 on the card (cwh-0371, `src/ui/dom/contrast.test.ts`).
 - An unlock notice is nonmodal and lasts about 3 seconds (cwh-0049).
 
 ### Cheats
