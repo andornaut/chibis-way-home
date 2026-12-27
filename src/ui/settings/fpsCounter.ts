@@ -1,5 +1,5 @@
 // The FPS counter tool's setting: off by default, a device setting kept in localStorage under its
-// own key as the kit's stored switch, apart from the versioned save, so Reset save keeps it.
+// own key as the kit's stored switch, apart from the versioned save, so Restart keeps it.
 import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 import { decodeSwitch, encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
 

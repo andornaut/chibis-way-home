@@ -88,7 +88,7 @@ it.each([false, true])(
       expect(buttons.skip.parentElement?.classList.contains("ui-modal-end")).toBe(true);
       expect(placed.end!.x + placed.end!.width).toBe(SCREEN.width - CARD_CONTENT.padding);
       expect(view.caption.closest(".ui-modal-body")).not.toBeNull();
-      // The focus order: Skip, then Previous when shown, then Next.
+      // The page's order, the header first.
       expect([...view.root.querySelectorAll("button")]).toEqual([
         buttons.skip,
         buttons.previous,

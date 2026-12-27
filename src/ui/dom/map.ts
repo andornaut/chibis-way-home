@@ -107,10 +107,12 @@ function focusGroup(hit: Rect, label: Rect, ink: TextInk, element: HTMLElement):
 // The map on the kit's modal frame as a menu page whose body bleeds under its header and footer
 // (MAP_PAGE_FRAME): the title in the header, the destinations in the body and Back to title and
 // Continue in the footer. Marker press areas keep their canvas geometry. Names remain separate
-// from those press areas; measure gives their ink in the loaded font (canvasInk).
+// from those press areas; measure gives their ink in the loaded font (canvasInk). A press on a
+// destination that is not open calls refuse with its button and its name.
 export function createMap(
   document: Document,
   measure: TextInkMeasure,
+  refuse: (parts: readonly HTMLElement[]) => void,
   words: MapWords,
   faces: readonly MapFace[],
 ): MapView {
@@ -148,6 +150,10 @@ export function createMap(
     marker.className = "map-marker";
     marker.alt = "";
     marker.draggable = false;
+    const label = document.createElement("p");
+    label.className = "map-label ui-text-label";
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = name;
     const blocked = state === "locked" || state === "unbuilt";
     const { element: button } = createGameButton(
       document,
@@ -156,6 +162,7 @@ export function createMap(
       {
         admitNativeClick: (event) => event.detail === 0,
         getState: () => ({ availability: { kind: blocked ? "pointer-refusal" : "available" } }),
+        onPointerRefusal: () => refuse([button, label]),
       },
     );
     button.dataset.destination = id;
@@ -193,10 +200,6 @@ export function createMap(
     description.id = descriptionId;
     description.textContent = words.states[state];
     button.append(description);
-    const label = document.createElement("p");
-    label.className = "map-label ui-text-label";
-    label.setAttribute("aria-hidden", "true");
-    label.textContent = name;
     box(labelBox, label);
     content.append(button, label);
     destinations.set(id, button);

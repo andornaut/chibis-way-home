@@ -42,6 +42,8 @@ import {
   type MapView,
   type PathLook,
   pathRects,
+  reducedMotion,
+  refuseControl,
 } from "../ui/index.ts";
 import { bindSceneActions } from "./domTaps.ts";
 import { artFrameUrl, mountSceneView, revealSceneView, sceneDomUi } from "./domUi.ts";
@@ -54,6 +56,7 @@ import {
   mapSelectionOpener,
   restoreMapFocus,
 } from "./mapFocus.ts";
+import { loadMapMarkers } from "./mapMarkers.ts";
 import { modalInput } from "./modalInput.ts";
 import { fitPlayCamera } from "./playCamera.ts";
 import { mapFullyOpen, savedMap, saveStand } from "./save.ts";
@@ -94,6 +97,7 @@ export class MapScene extends Scene implements StageSelectOpener {
   private restoreFocus: MapFocus | undefined;
   private open!: OpenMap;
   private stand = ZONE_MAP.start;
+  private refusals = new Set<() => void>();
   private selectionOpen = false;
   private mapBird!: GameObjects.Sprite;
   private travelRequested: string | undefined;
@@ -128,6 +132,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     this.view = undefined;
     this.domReady = false;
     this.generation += 1;
+    this.refusals = new Set();
     this.restoreFocus = data.restoreFocus;
     this.selectionOpen = false;
     this.travelling = false;
@@ -299,45 +304,15 @@ export class MapScene extends Scene implements StageSelectOpener {
       state: destinationState(PLANS, ZONE_MAP, this.open, this.completed, this.stand, destination),
     }));
     const { ownerDocument } = layer.element;
-    const view = createMap(ownerDocument, canvasInk(ownerDocument), MAP_WORDS, faces);
-    this.view = view;
-    const urls = Promise.all(
-      faces.map(async ({ id, state }) => {
-        const frame = sheetTags(this.cache.json.get("map-zone") as AsepriteSheet).get(state)?.[0]
-          ?.frame;
-        if (frame === undefined) {
-          throw new Error(`No map-zone frame ${state}`);
-        }
-        const url = await artFrameUrl(this, "map-zone", frame);
-        const marker = view.markers.get(id)!;
-        marker.src = url;
-        if (state === "locked" || state === "unbuilt") {
-          return [url];
-        }
-        const miniature = destinationOf(ZONE_MAP, id).icon;
-        const miniatureTag = state === "visited" ? "visited" : "normal";
-        const miniatureFrame = sheetTags(this.cache.json.get(miniature) as AsepriteSheet).get(
-          miniatureTag,
-        )?.[0]?.frame;
-        if (miniatureFrame === undefined) {
-          throw new Error(`No miniature frame ${miniature}`);
-        }
-        const miniatureUrl = await artFrameUrl(this, miniature, miniatureFrame);
-        const frameSize = this.textures.getFrame(miniature, miniatureFrame);
-        marker.dataset.miniature = "";
-        writeLayoutProperties(
-          {
-            "--map-miniature-height": frameSize.cutHeight,
-            "--map-miniature-image": `url("${miniatureUrl}")`,
-            "--map-miniature-width": frameSize.cutWidth,
-            "--map-miniature-x": MAP_SCREEN.icon.x - MAP_SCREEN.marker.zone.x,
-            "--map-miniature-y": MAP_SCREEN.icon.y - MAP_SCREEN.marker.zone.y,
-          },
-          marker,
-        );
-        return [url, miniatureUrl];
-      }),
+    const view = createMap(
+      ownerDocument,
+      canvasInk(ownerDocument),
+      (parts) => this.refuse(parts),
+      MAP_WORDS,
+      faces,
     );
+    this.view = view;
+    const urls = loadMapMarkers(this, faces, view.markers);
     const birdFrames = this.birdFrames;
     const walks = sheetTags(this.cache.json.get("bird") as AsepriteSheet).get("walk");
     if (walks === undefined || walks.length === 0) {
@@ -356,6 +331,7 @@ export class MapScene extends Scene implements StageSelectOpener {
       Promise.all([urls, travelUrls]).then(([markers, travel]) => [...markers.flat(), ...travel]),
     );
     mountSceneView(this, view.root, view);
+    input.subscribe(() => this.stopRefusals());
     const live = () => this.domReady && !this.selectionOpen && !this.travelling;
     const controls = new Map<HTMLElement, Control>([
       [view.buttons.home, { kind: "home" }],
@@ -419,6 +395,7 @@ export class MapScene extends Scene implements StageSelectOpener {
     this.events.once("shutdown", () => {
       this.generation += 1;
       reveal.cancel();
+      this.stopRefusals();
       stop();
       view.root.removeEventListener("touchstart", keep, true);
       view.root.removeEventListener("touchend", keep, true);
@@ -511,6 +488,16 @@ export class MapScene extends Scene implements StageSelectOpener {
         keyboard ? ({ restoreFocus: { destination: id } } satisfies MapData) : undefined,
       );
     }
+  }
+
+  // A destination that is not open refuses a press with the refusal cue.
+  private refuse(parts: readonly HTMLElement[]): void {
+    parts.forEach((part) => this.refusals.add(refuseControl(reducedMotion(window), part)));
+  }
+
+  private stopRefusals(): void {
+    this.refusals.forEach((stop) => stop());
+    this.refusals.clear();
   }
 
   private selectDestination(id: string): void {

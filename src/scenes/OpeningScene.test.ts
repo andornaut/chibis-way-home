@@ -7,6 +7,7 @@ import { TEXT_BUTTON } from "../data/layout.ts";
 import { OPENING } from "../data/opening.ts";
 import { SCREEN } from "../data/screen.ts";
 import { TEXT } from "../data/text.ts";
+import { foregroundTargets } from "../ui/binding/index.ts";
 import { mountFixtureForeground } from "./foregroundFixture.ts";
 
 const dom = vi.hoisted(() => ({
@@ -260,7 +261,7 @@ it("returns to the first caption without saving and moves focus from hidden Prev
   expect(scene.scene.start).not.toHaveBeenCalled();
 });
 
-it("steps Skip, then Previous when visible, then Next, with Next the default focus", async () => {
+it("steps Previous when visible, then Next, then Skip, with Next the default focus", async () => {
   const { root, scene } = await htmlOpening();
   const caption = root.querySelector(".opening-caption")!;
   const control = (name: string) =>
@@ -270,6 +271,11 @@ it("steps Skip, then Previous when visible, then Next, with Next the default foc
   (document.activeElement as HTMLElement).blur();
   scene.events.emit("postupdate");
   expect(document.activeElement).toBe(control("continue"));
+  expect(foregroundTargets(root)).toEqual([
+    control("previous"),
+    control("continue"),
+    control("skip"),
+  ]);
   const steps = [];
   for (let step = 0; step < 3; step += 1) {
     key(scene, "Tab");

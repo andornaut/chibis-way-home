@@ -30,16 +30,12 @@ export function bossDeath(
 }
 
 // A dead boss: its pursuit ends without an escape and its removal starts.
-export function defeatBoss(state: BehaviourState, seconds = 0): BehaviourState {
-  const next: BehaviourState = { ...state, defeat: { seconds } };
+export function defeatBoss(state: BehaviourState): BehaviourState {
+  const next: BehaviourState = { ...state, defeat: { seconds: 0 } };
   delete (next as { pursuit?: BehaviourState["pursuit"] }).pursuit;
   delete (next as { activeAttack?: BehaviourState["activeAttack"] }).activeAttack;
   return next;
 }
-
-// A boss that died earlier in the attempt, met again through an area link, already removed.
-export const removedBoss = (state: BehaviourState): BehaviourState =>
-  defeatBoss(state, BOSS_REMOVAL_SECONDS);
 
 // A dead boss holds still while its removal plays, then stays removed.
 export function holdDefeated(seconds: number, at: Point, state: BehaviourState): BehaviourStep {

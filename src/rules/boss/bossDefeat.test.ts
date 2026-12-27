@@ -87,7 +87,6 @@ it.each([
   const state = zone.behaviours[f.first]!;
   expect(state.defeat).toEqual({ seconds: 0 });
   expect(state.pursuit).toBeUndefined();
-  expect(zone.defeated).toEqual({ [zone.area]: [f.first] });
   // Its removal runs once, and the dead boss no longer kills Chibi on contact.
   const after = run(f, zone, Math.ceil(BOSS_REMOVAL_SECONDS / STEP_SECONDS) + 2).zone;
   expect(after.behaviours[f.first]!.defeat).toEqual({ seconds: BOSS_REMOVAL_SECONDS });
@@ -135,7 +134,6 @@ it("a boss death is no escape, leaves the next encounter and returns on a retry"
       velocity: { x: 0, y: 0 },
     },
   });
-  expect(retried.defeated).toBeUndefined();
   expect(retried.behaviours[f.first]!.defeat).toBeUndefined();
   expect(retried.behaviours[f.next]!.defeat).toBeUndefined();
 });

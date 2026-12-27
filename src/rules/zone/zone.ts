@@ -175,9 +175,6 @@ export interface ZoneState {
   readonly forcedTransitForecast?: ForcedTransitForecast | undefined;
   readonly sceneryPlayback?: readonly (SceneryPlaybackState | undefined)[] | undefined;
   readonly spotted: Readonly<Record<string, readonly number[]>>;
-  // Per area, the bosses that have died this attempt; a retry restores them with the rest of
-  // the area.
-  readonly defeated?: Readonly<Record<string, readonly number[]>>;
   readonly barks: readonly ZoneBark[];
   // The escapes of the step that produced this state. A held zone returns itself unchanged, so
   // read them when `steps` advances, as barks are.
@@ -218,7 +215,7 @@ export function enterArea(
   layout: ZoneLayout,
   link: AreaLink,
   zone: Pick<ZoneState, "attempt" | "restarts" | "seed" | "steps"> &
-    Partial<Pick<ZoneState, "defeated" | "spotted">>,
+    Partial<Pick<ZoneState, "spotted">>,
 ): ZoneState {
   const area = areaOf(layout, link.area);
   const entry = area.entries[link.entry];
@@ -245,13 +242,9 @@ export function enterArea(
     area: link.area,
     barks: [],
     behaviours: area.objects.some((object) => object.behaviour)
-      ? area.objects.map((object, index) =>
+      ? area.objects.map((object) =>
           object.behaviour
-            ? stepEncounter({ object, tuning }, undefined, {
-                ...(zone.defeated?.[link.area]?.includes(index) && { defeated: true }),
-                kind: "enter",
-                target: bird,
-              }).state
+            ? stepEncounter({ object, tuning }, undefined, { kind: "enter", target: bird }).state
             : undefined,
         )
       : [],
@@ -516,7 +509,7 @@ function stepZoneBodiesInternal(
   let bird = preparedBird.bird;
   const crushed = preparedBird.crushed;
   const { hazardIndices, hazards } = liveHazards(kinds, objects);
-  const { behaviours, defeated, events } = settleBossDeaths(
+  const { behaviours, events } = settleBossDeaths(
     area,
     kinds,
     hazardIndices,
@@ -524,7 +517,6 @@ function stepZoneBodiesInternal(
     positions,
     steppedBehaviours(kinds, objects, zone),
     objects.map((frame) => frame.behaviour?.events),
-    zone,
   );
   const fixedLedges =
     kinds.fixedLedges &&
@@ -621,7 +613,6 @@ function stepZoneBodiesInternal(
   ) {
     const frozen: ZoneState = {
       ...zone,
-      ...(defeated && { defeated }),
       ...(forcedTransit && { forcedTransit }),
       behaviours,
       bird,
@@ -684,7 +675,6 @@ function stepZoneBodiesInternal(
     events,
     zone: {
       ...zone,
-      ...(defeated && { defeated }),
       ...(forcedTransit && { forcedTransit }),
       behaviours,
       bird,
@@ -1039,7 +1029,6 @@ function settleBossDeaths(
   positions: readonly Point[],
   behaviours: ZoneState["behaviours"],
   events: readonly (EncounterStep["events"] | undefined)[],
-  zone: ZoneState,
 ) {
   const killed = kinds.behaviours.flatMap((index) => {
     const state = behaviours[index];
@@ -1055,7 +1044,7 @@ function settleBossDeaths(
     return killedBy ? [{ index, killedBy, state }] : [];
   });
   if (killed.length === 0) {
-    return { behaviours, defeated: zone.defeated, events };
+    return { behaviours, events };
   }
   const settledBehaviours = behaviours.slice();
   const settledEvents = events.slice();
@@ -1064,17 +1053,7 @@ function settleBossDeaths(
     settledBehaviours[index] = settled.state;
     settledEvents[index] = settled.events;
   }
-  const deaths = settledEvents.flatMap((entries, index) =>
-    entries?.some(({ kind }) => kind === "defeated") ? [index] : [],
-  );
-  return {
-    behaviours: settledBehaviours,
-    defeated: {
-      ...zone.defeated,
-      [zone.area]: [...(zone.defeated?.[zone.area] ?? []), ...deaths],
-    },
-    events: settledEvents,
-  };
+  return { behaviours: settledBehaviours, events: settledEvents };
 }
 
 // The effects behaviour objects' actions emit this step: force pulses, numbered on from the

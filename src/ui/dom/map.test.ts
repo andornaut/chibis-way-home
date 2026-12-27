@@ -43,7 +43,7 @@ const face = (width: number) => ({ height: TEXT_BUTTON.height, width });
 const number = (name: string, element: HTMLElement) => Number(element.style.getPropertyValue(name));
 
 it("names the Map page by its title and its footer actions from the text data", () => {
-  const view = createMap(document, INK, WORDS, FACES);
+  const view = createMap(document, INK, () => {}, WORDS, FACES);
   const title = view.root.querySelector(`#${view.page.card.getAttribute("aria-labelledby")}`)!;
   expect(title).toBe(view.page.title);
   expect(title.textContent).toBe(TEXT.map.title);
@@ -64,7 +64,7 @@ it("names the Map page by its title and its footer actions from the text data", 
 });
 
 it("moves the Tab focus from Back to title to Continue, the default, and never to a destination", () => {
-  const view = createMap(document, INK, WORDS, FACES);
+  const view = createMap(document, INK, () => {}, WORDS, FACES);
   const buttons = [...view.root.querySelectorAll("button")];
   expect(buttons.filter((button) => button.tabIndex >= 0)).toEqual([
     view.buttons.home,
@@ -81,7 +81,7 @@ it("moves the Tab focus from Back to title to Continue, the default, and never t
 });
 
 it("names every destination and describes its state", () => {
-  const view = createMap(document, INK, WORDS, FACES);
+  const view = createMap(document, INK, () => {}, WORDS, FACES);
   expect([...view.destinations.keys()]).toEqual(LOOKS);
   for (const { id, name, state } of FACES) {
     const button = view.destinations.get(id)!;
@@ -102,7 +102,7 @@ it("names every destination and describes its state", () => {
 });
 
 it("shows each name once, outside its destination's press area and hidden from its accessible name", () => {
-  const view = createMap(document, INK, WORDS, FACES);
+  const view = createMap(document, INK, () => {}, WORDS, FACES);
   const labels = [...view.root.querySelectorAll<HTMLElement>("p")];
   expect(labels.map((label) => label.textContent)).toEqual(FACES.map(({ name }) => name));
   for (const [index, label] of labels.entries()) {
@@ -114,7 +114,7 @@ it("shows each name once, outside its destination's press area and hidden from i
 });
 
 it("places each destination's press area and name from the map's geometry", () => {
-  const view = createMap(document, INK, WORDS, FACES);
+  const view = createMap(document, INK, () => {}, WORDS, FACES);
   for (const { centre, id } of FACES) {
     const button = view.destinations.get(id)!;
     expect(number("--map-width", button)).toBe(MAP_SCREEN.nodeHit.width);
@@ -133,7 +133,7 @@ it("places each destination's press area and name from the map's geometry", () =
 
 it("fits each destination's focus ring round its press area and its name's ink, clear of the ink", () => {
   const faces = [...FACES, { ...FACES[0]!, centre: { x: 100, y: 200 }, id: "short", name: "Zo" }];
-  const view = createMap(document, INK, WORDS, faces);
+  const view = createMap(document, INK, () => {}, WORDS, faces);
   const clear = MAP_LAYOUT.focusClearance;
   const { size } = TEXT_ROLE_STYLES.label;
   const fits = faces.map(({ id, name }) => {

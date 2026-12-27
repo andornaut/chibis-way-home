@@ -11,7 +11,7 @@ import type { BehaviourPerception } from "./behaviourPerception.ts";
 import type { BehaviourWorld, SupportSampler } from "./behaviourReach.ts";
 import type { BehaviourEvent, BehaviourState, BehaviourStep } from "./behaviourState.ts";
 import { contactBox } from "./behaviourTrack.ts";
-import { defeatBoss, holdDefeated, removedBoss } from "./bossDefeat.ts";
+import { defeatBoss, holdDefeated } from "./bossDefeat.ts";
 import type { PursuitGroundMap } from "./movementMaps.ts";
 import { targetVisible } from "./perception.ts";
 
@@ -35,8 +35,6 @@ export interface EncounterContext {
 
 // How an object's encounter begins when Chibi enters its area.
 export interface EncounterEntry {
-  // The boss died earlier in the attempt.
-  readonly defeated?: true;
   readonly kind: "enter";
   readonly target: BirdState;
 }
@@ -98,7 +96,7 @@ export type EncounterInput = EncounterEntry | EncounterTick;
 // arguments replay an equal step.
 //
 // An entry starts the object at its origin in its plan's initial state, inactive while a
-// conversation holds it; a boss that died earlier in the attempt enters already removed.
+// conversation holds it.
 //
 // A tick runs one fixed step from the state, in this order:
 // 1. spot: an active, living object with an unsaid spotted line says it on a clear line of sight
@@ -128,9 +126,8 @@ export function stepEncounter(
 ): EncounterStep {
   const { object, tuning } = context;
   if (input.kind === "enter") {
-    const entered = startBehaviour(tuning, object, input.target);
-    const start = input.defeated ? removedBoss(entered) : entered;
-    return { at: object.origin, events: [], segments: [], state: start };
+    const state = startBehaviour(tuning, object, input.target);
+    return { at: object.origin, events: [], segments: [], state };
   }
   if (!state) {
     throw new Error("An encounter ticks only after its entry");

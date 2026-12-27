@@ -531,7 +531,6 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
     const row = this.enabledSkills();
     const shown = this.skillHudShown();
     const selected = activeSkill();
-    const tabbable = live && this.state === "open";
     for (const skill of SKILL_IDS) {
       const slot = shown && row.includes(skill);
       const look = {
@@ -540,14 +539,14 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       };
       const glyph = this.glyphs.get(skill);
       view.skills[skill].button.disabled = !live;
-      const key = [slot, glyph?.ready, look.ready, look.selected, tabbable].join();
+      const key = [slot, glyph?.ready, look.ready, look.selected].join();
       if (this.shownSkills.get(skill) === key) {
         continue;
       }
       this.shownSkills.set(skill, key);
       const button = view.skills[skill];
       moved ||= button.button.hidden === slot;
-      showSkillButton(view.readiness, { ...look, shown: slot, tabbable }, button);
+      showSkillButton(view.readiness, { ...look, shown: slot }, button);
       if (glyph !== undefined) {
         const src = look.ready ? glyph.ready : glyph.muted;
         button.glyph.src = src;

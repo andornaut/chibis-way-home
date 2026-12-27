@@ -140,7 +140,7 @@ it("shows the selected skill pressed and described by its readiness, and the oth
   const view = mount();
   const [selected, other] = SKILL_IDS as readonly [SkillId, SkillId];
   const show = (skill: SkillId, state: { ready: boolean; selected: boolean; shown: boolean }) =>
-    showSkillButton(view.readiness, { ...state, tabbable: true }, view.skills[skill]);
+    showSkillButton(view.readiness, state, view.skills[skill]);
   show(selected, { ready: true, selected: true, shown: true });
   show(other, { ready: false, selected: false, shown: true });
   const state = (skill: SkillId) => {
@@ -156,13 +156,13 @@ it("shows the selected skill pressed and described by its readiness, and the oth
     described: TEXT.skillHud.ready,
     hidden: false,
     pressed: "true",
-    tabIndex: 0,
+    tabIndex: -1,
   });
   expect(state(other)).toEqual({
     described: undefined,
     hidden: false,
     pressed: "false",
-    tabIndex: 0,
+    tabIndex: -1,
   });
   show(selected, { ready: false, selected: true, shown: true });
   expect(state(selected).described).toBe(TEXT.skillHud.recharging);
@@ -174,7 +174,7 @@ it("marks a skill's disc ready and changes the entry's mode without replacing ei
   const view = mount();
   const [skill] = SKILL_IDS as readonly [SkillId];
   const { button, glyph } = view.skills[skill];
-  const look = { selected: true, shown: true, tabbable: false };
+  const look = { selected: true, shown: true };
   showSkillButton(view.readiness, { ...look, ready: false }, view.skills[skill]);
   expect(button.hasAttribute("data-ready")).toBe(false);
   showSkillButton(view.readiness, { ...look, ready: true }, view.skills[skill]);

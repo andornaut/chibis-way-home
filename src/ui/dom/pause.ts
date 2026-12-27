@@ -243,12 +243,11 @@ export function createPauseView(document: Document, id: string, words: PauseWord
   };
 }
 
-// How a skill button shows: whether it has a slot in the row, its disc's look, and whether the
-// keyboard's focus may reach it.
+// How a skill button shows: whether it has a slot in the row, and its disc's look. The
+// keyboard's focus never reaches it.
 export interface SkillButtonState extends SkillDiscLook {
   readonly selected: boolean;
   readonly shown: boolean;
-  readonly tabbable: boolean;
 }
 
 // Shows a skill button in state: its disc yellow while ready, pressed while selected, and the
@@ -262,7 +261,6 @@ export function showSkillButton(
   view.state.selected = state.selected;
   view.state.shown = state.shown;
   view.disc.refresh();
-  button.tabIndex = state.tabbable ? 0 : -1;
   if (state.selected) {
     button.setAttribute(
       "aria-describedby",

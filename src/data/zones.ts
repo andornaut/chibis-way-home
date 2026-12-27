@@ -147,7 +147,7 @@ const outdoorRecipe = (
   };
 };
 
-// Generated stages use one continuous area or ordered floor sections.
+// Every generated stage is one continuous area.
 export const RECIPES: Readonly<Record<string, ZoneRecipe>> = {
   "back-streets": outdoorRecipe("home", "second", "back-streets"),
   "city-boundary": {

@@ -38,8 +38,8 @@ export interface OpeningWords {
 
 // The opening on the kit's modal frame as a page (modalFrame.css): a region named by words.name,
 // Skip in the header's end slot at the top right, the caption at the body's foot and Previous and
-// Next in the footer at its start and end edges, alone or together. The focus moves in that order:
-// Skip, then Previous when visible, then Next. Next is the screen's default action.
+// Next in the footer at its start and end edges, alone or together. OpeningScene
+// declares the focus order. Next is the screen's default action.
 export function createOpeningView(document: Document, words: OpeningWords): OpeningView {
   const root = document.createElement("div");
   root.className = "opening-scene";

@@ -125,7 +125,14 @@ it("keeps native input disabled through decoding until successful reveal", async
   expect(current.hasAttribute("data-ui-pressed")).toBe(false);
   pointer(locked, "pointerdown");
   expect(locked.hasAttribute("data-ui-pressed")).toBe(false);
+  expect(locked.hasAttribute("data-ui-refusal-red")).toBe(false);
   pointer(locked, "pointerup");
+  // It refuses with the cue: the marker and the name shake, and the name flashes red.
+  for (const part of [locked, locked.nextElementSibling!]) {
+    expect(part.hasAttribute("data-ui-refusal-red")).toBe(true);
+    expect(part.hasAttribute("data-ui-refusal-shake")).toBe(true);
+  }
+  expect(current.hasAttribute("data-ui-refusal-red")).toBe(false);
   expect(document.activeElement).toBe(current);
   expect(route.restart).not.toHaveBeenCalled();
   expect(route.launch).not.toHaveBeenCalled();
