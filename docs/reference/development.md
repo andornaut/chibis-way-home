@@ -6,7 +6,7 @@ Run commands from the repository root.
 
 ## Commands
 
-Make commands need Docker whose `docker build` supports `--resource`; the container runner exits 2 without it. CI installs Docker 29.10.2 and Buildx 0.39.1. Native development commands use Node 24.24.0 from `.nvmrc`, dependencies installed with `npm ci --ignore-scripts && npm run prepare` and ShellCheck 0.12.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The native check scripts call those recipes in the current environment, including inside a check container or the delivery gate.
+Make commands need Docker whose `docker build` supports `--resource`; the container runner exits 2 without it. CI installs Docker 29.10.2 and Buildx 0.39.1. Native development commands use Node 26.15.1 from `.nvmrc`, dependencies installed with `npm ci --ignore-scripts && npm run prepare` and ShellCheck 0.12.0 on `PATH`. Make runs the project recipes in `tests/container/check` inside the custom dependency image used by CI. The native check scripts call those recipes in the current environment, including inside a check container or the delivery gate.
 
 | Command                                     | Does                                                                                                             |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
