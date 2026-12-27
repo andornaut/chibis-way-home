@@ -31,6 +31,7 @@ jobs:
   changes:
     name: Changes
     runs-on: ubuntu-latest
+    # A job that reaches its cap has hung rather than failed; the default cap is six hours.
     timeout-minutes: 5
     outputs:
       code: ${{ steps.classify.outputs.code }}
@@ -78,8 +79,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     # A run takes 6 to 12 minutes on a hosted runner, and a busy runner is up to
-    # 1.8x slower, so a job still going at 28 has hung rather than merely
-    # running slowly. The cap ends it before delivery-kit stops watching CI at 30.
+    # 1.8x slower, so the cap is 28 minutes. It ends before delivery-kit stops watching CI at 30.
     timeout-minutes: 28
 
     steps:
@@ -113,7 +113,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     # Lint normally takes a few minutes. A job still running at 15 minutes
-    # has hung rather than merely running slowly.
+    # has exceeded its expected duration.
     timeout-minutes: 15
 
     steps:
