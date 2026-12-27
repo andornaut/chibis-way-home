@@ -17,6 +17,8 @@
     "acceptance": "node src/tools/arenaAcceptance.ts",
     "pairs": "node src/tools/chunkPairs.ts",
     "lint": "./tests/container/check lint-only",
+    "lint:markdown": "markdownlint-cli2",
+    "lint:node": "prettier --check . && eslint --max-warnings 0 .",
     "format": "prettier --write . && eslint --fix .",
     "test": "./tests/container/check test",
     "test:game-kit": "./tests/container/check game-kit-test",
