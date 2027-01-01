@@ -157,7 +157,7 @@ function platform(im: RgbaImage, x: number, y: number, width: number): void {
 /**
  * The bird's side view redrawn at s times its size: every shape scales, the outline and rim stay
  * 1px. pose is "rest" (standing, wing folded) or "downstroke" (in the air, the wing level behind
- * her, feet tucked under her belly).
+ * him, feet tucked under his belly).
  */
 function birdAt(s: number, pose: "rest" | "downstroke" = "rest"): RgbaImage {
   const width = pixel.round(birdArt.W * s);

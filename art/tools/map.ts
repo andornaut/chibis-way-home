@@ -24,10 +24,10 @@
  * marker is locked or unbuilt. No region depicts a playable layout.
  *
  * Paths and labels are runtime drawings. Open paths are 4px solid dslate; built, locked paths are
- * 2px slate dashes (6 on, 4 off); unbuilt paths are 2x2 slate dots every 6px. Zone names use
- * font-title at 2x, ink, with at most 212px of visible ink, centred under their markers. Visible
- * capitals occupy cy+20..29, with an lgrey knock-out behind.
- * Back to title is ui-button at 164,300,192,48; Continue is ui-button-primary at 364,300,192,48.
+ * 2px slate dashes (6 on, 4 off); unbuilt paths are 2x2 slate dots every 6px. Zone names are
+ * ink HTML text in the label role, on an lgrey knock-out centred under their markers (MAP_LAYOUT
+ * in src/data/layout.ts). Back to title (ui-button) and Continue (ui-button-primary) form the page
+ * footer, sized and placed by src/ui/layout/mapScreen.ts and art/layout.md.
  *
  * map-bird remains 26x22 with idle 2x400ms, centred on the current node and standing on its top
  * edge. The six-zone V1 route has no fork markers.

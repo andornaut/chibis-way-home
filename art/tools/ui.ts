@@ -6,10 +6,10 @@
  *                                          the manifest
  *   node art/tools/ui.ts preview OUT.png   a contact sheet of every frame
  *
- * Run from the repository root. Text is never baked in: the game sets it with font-body or
- * font-title at 2x. A text origin below is a BitmapText's top-left at scale 2, and A is the text's
- * advance width at 2x (the sum of xadvance, doubled). Positions are in base pixels, top-left of the
- * frame, matching art/layout.md.
+ * Run from the repository root. Text is never baked in: the game sets it as HTML text in the roles
+ * of the style guide's typography scale. Placement, sizes on screen and press areas belong to the
+ * runtime layout (src/data/layout.ts, src/ui/layout/), art/layout.md and art/controls.md; this
+ * header describes the drawn frames. Offsets are in base pixels, from the frame's top-left.
  *
  * Nine-slice textures carry their margins (left, top, right, bottom) as a sheet slice named
  * after the key and as "slice" in the manifest entry. Single-state art has one tag, "rest", at
@@ -17,82 +17,40 @@
  *
  * Dialogue
  * - ui-dialogue-box, 480x60. Navy, ink border with cut corners, slate rim top-left, dslate
- *   bottom-right. Body text cream, at most two lines, 20 apart.
+ *   bottom-right. Body text cream.
  * - ui-portrait-frame, 52x52. Recessed dslate well round the 48px portrait slot, 2px in.
  * - ui-name-tab, nine-slice 12x20, margins 2,2,2,2; tags amber, green, pink, tan (the fill; one per
- *   speaker). Drawn A+12 wide, overhanging the box's top edge by 10. Name ink, origin x+6.
- * Placement belongs to the runtime layout (DIALOGUE_LAYOUT in src/data/layout.ts) and the style guide's
- * dialogue box table.
+ *   speaker). Name ink.
  *
- * Touch controls (the move hint at the left; Use and Jump are Game Kit HUD discs the game draws)
- * - Positions here are the base 720x360 layout as drawn. At runtime the game keeps every control
- *   and its press area in the game's 2:1 view, anchored to its top-left, with Use, Jump and the
- *   move hint at its bottom, and sizes their press areas (src/ui/layout/hitAreas.ts). Each drawn
- *   edge sits at least 8px from the edge it is placed against. Use, Jump and move hint placement
- *   belongs to the runtime layout (src/data/layout.ts) and the style guide's touch controls table.
- * - ui-move-hint, 75x75, centre pixel 37,37: a drawing only, with no press area. An open ring 73px
- *   across with no face, a 2px cream band between 1px ink lines, and a 2x chevron (8x10) each side,
- *   22px from the centre, fringed in ink, so it reads on any ground, sky, character or prop. At
- *   rest it mirrors Jump at the bottom-left. While a touch moves her, the game
- *   draws it centred on that touch's neutral point (where the drag began), anywhere on screen, and
- *   puts it back on release. Tags rest; held-left and held-right (the dragged side's chevron
- *   white); one frame each.
- * - ui-move-knob, 11x11, centre pixel 5,5: a 9px knob fringed in ink, drawn on the hint's centre
- *   and offset by the drag's distance from its neutral point, left or right, capped at 12px. Tags
- *   rest (cream), held (white).
+ * Touch controls (the game draws the live move hint and knob as SVG; Use and Jump are Game Kit HUD
+ * discs)
+ * - ui-move-hint, 75x75, centre pixel 37,37: an open ring 73px across with no face, a 2px cream
+ *   band between 1px ink lines, and a 2x chevron (8x10) each side, 22px from the centre, fringed in
+ *   ink, so it reads on any ground, sky, character or prop. Tags rest; held-left and held-right
+ *   (the dragged side's chevron white); one frame each.
+ * - ui-move-knob, 11x11, centre pixel 5,5: a 9px knob fringed in ink. Tags rest (cream), held
+ *   (white).
  *
- * Button labels
- * - Every button's label is font-body at 2x, mixed case ("Start", "Resume", "Continue",
- *   "Install"), set by the game. It is centred on the button: origin x = the button's centre x -
- *   floor(ink width / 2), where the ink width is the label's visible width (advance - 2). Start,
- *   Resume and Continue lead with ui-play-mark: the mark, a 6px gap and the label's ink are centred
- *   as one group by the same rule, the mark at the group's x and the label's origin 11 to its
- *   right. Origin y is fixed per button, below; the label and the mark sink 2px while pressed.
+ * Play mark
  * - ui-play-mark, 5x10: rest is ink for pale/green faces; light is cream for dark primary faces.
- *   Both static 100ms tags share the same triangle, its top 4 rows below the label's origin y.
+ *   Both static 100ms tags share the same triangle.
  *
- * Start screen (720x360, over the street)
+ * Start screen
  * - ui-nav-bar, nine-slice 12x48, margins 1,1,1,3: a navy band ending in a slate line over an ink
- *   line, drawn 720x48 at 0,0.
+ *   line.
  * - ui-icon-button, 36x36, tags normal and pressed (the face sinks 2px): an ink line with cut
- *   corners, a dslate face with a slate top highlight on a navy lip. Its 20x20 icon goes at button
- *   + (8,6), or (8,8) pressed. Exit, the only nav button, where supported: at 676,8, its face
- *   above the lip centred on y 24 (hit 667,0,54,54, icon 684,14).
+ *   corners, a dslate face with a slate top highlight on a navy lip. A 20x20 icon goes at button
+ *   + (8,6), or (8,8) pressed. The game draws its nav buttons as Game Kit HUD discs instead.
  * - Nav icons, 20x20: icon-settings-nav (the cog) and ui-quit's normal frame (Exit: the doorway
  *   and arrow).
  *
- * Pause card, settings card and install steps card (each over the game dimmed two ramp steps, one
- * at a time)
+ * Cards and controls
  * - ui-settings-card, nine-slice 16x16, margins 2,2,2,2: an ink border with cut corners round an
  *   lgrey face (pale steel), a white rim on the top and left and a grey rim on the bottom and
- *   right; no header. Every card is drawn 368 wide at 176,88. Title ink in font-title (11.0:1 on
- *   lgrey), centred on x 360: origin x = 358 minus floor((A - 4) / 2), where A is its advance width
- *   at 2x, origin y 96.
- * - ui-close, 24x24, at 510,94 (hit 500,88,44,44), the card's top right, on every card. Tags normal
- *   (ink X), pressed (white X on dslate).
- * - A settings row has no art, as on dog-walker-game's settings card: a 352x48 hit area at x 184
- *   holding its 16x16 icon at 198,y+16 (Reduced motion and Install; Display joystick and Display
- *   Jump and Use buttons show the game's inline control icons instead), its label (font-body, ink)
- *   at origin 228,y+15 and, for a toggle, ui-switch at 496,y+16.
- * - Pause card, 368x236, title "Paused": three buttons 352x48 at x 184, 4 apart: Resume
- *   (ui-button-primary) at y 136, Settings at y 188 and Back to title at y 240 (ui-button). Labels
- *   centred, origin y = button y + 13.
- * - Settings card, title "Settings": 368x236 with the Install row, 368x184 without it. Rows:
- *   "Display joystick" at y 136 (the move hint), "Display Jump and Use buttons" at y 188 (Use
- *   and Jump) and
- *   "Reduced motion" (icon-reduced-motion), each with ui-switch, the first two on by default;
- *   Install last, only while the app is installable
- *   (icon-install; ui-button drawn 72x28 at 452,250, centred on x 488, label ink, origin y 253;
- *   room 56). The build label, dslate in font-body (5.83:1 on lgrey), for example "v0.0.1 · dev",
- *   is centred on x 360 with its origin 28 above the card's foot: y 296, or 244 without Install.
- * - Install steps card, 368x160, title "Install". Two steps, each a 16x16 glyph and up to two lines
- *   of ink font-body at a 20px pitch, room 296: step 1's glyph (icon-ios-share on iOS,
- *   icon-browser-menu where the browser installs from its menu) at 198,145, text origin 228,144;
- *   step 2's glyph (icon-install) at 198,197, text origin 228,196.
- * - ui-focus, nine-slice 16x16, margins 4,4,4,4: the keyboard focus ring, a 2px yellow band between
- *   1px ink lines with cut corners. Draw it at (x-4, y-4, w+8, h+8) round the focused element's hit
- *   area or face: a row (360x56, the Install row included), Resume (168x52), a nav button (44x44)
- *   or the close X's 24x24 mark (32x32). One tag, rest.
+ *   right; no header. Ink text is 11.0:1 on lgrey, dslate text 5.83:1.
+ * - ui-close, 24x24: tags normal (ink X), pressed (white X on dslate).
+ * - ui-focus, nine-slice 16x16, margins 4,4,4,4: a focus ring, a 2px yellow band between 1px ink
+ *   lines with cut corners. One tag, rest.
  * - ui-switch, 32x16, dog-walker-game's switch: an ink-rimmed track with a white knob, at the right
  *   with a white tick on dgreen when on, at the left with a white cross on slate when off, so the
  *   state reads by knob side and glyph as well as colour. Tags on, off.
@@ -111,9 +69,8 @@
  *   (Safari's Share button), icon-browser-menu (three stacked dots) and icon-reduced-motion (a ball
  *   with three speed lines). All are flat dslate; line icons use 2px strokes (5.83:1 on the
  *   card's lgrey).
- * - ui-resume, 160x44: a green button with the play mark, the map's Continue at 280,300 (the hit
- *   area; art/tools/map.ts places its label). Tags normal, pressed (the face sinks 2px into its
- *   lip).
+ * - ui-resume, 160x44: a green button, the Celebration screen's Continue face. Tags normal,
+ *   pressed (the face sinks 2px into its lip).
  */
 
 import { run } from "./cli.ts";

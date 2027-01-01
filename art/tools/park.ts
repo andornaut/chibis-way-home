@@ -46,7 +46,7 @@
  * - hazard-pond-left, hazard-pond, hazard-pond-right; hazard-pond-bed-left, hazard-pond-bed,
  *   hazard-pond-bed-right: a shallow pond two rows deep, drawn for a pond hazard placed with a
  *   width; not solid. The first row's water surface sits 4px below its top with 2px ripples; the
- *   second row is darker water over a mud bed. Touching the water restarts her: the first row's
+ *   second row is darker water over a mud bed. Touching the water restarts Chibi: the first row's
  *   tiles hit {x 0, y 4, width 12, height 8} (the tileset's "hitboxes") and the bed row its whole
  *   cell, so 20px from the water surface down. The grass banks beside it stay solid; solid soil
  *   goes under the bed row.
@@ -73,7 +73,7 @@
  *   wrought-iron arch (ink with plum lit edges) on two posts with leaf finials and ochre and rust
  *   leaves along the arch, over a pale skin1 opening above a brown path (the way on); two leaves
  *   of 2px bars with scrolls. Tags idle (closed, 1 frame at 400ms) and open (4 frames at 80ms,
- *   played once: the leaves swing back to the posts and hold open) when she uses it.
+ *   played once: the leaves swing back to the posts and hold open) when Chibi uses it.
  * Props (none; y is the ground top they stand on, given for row 50; add -120 per seam row up)
  * - park-tree 96x150 (y 600): an irregular autumn crown, branching trunk and restrained peach leaf
  *   planes; its one-way-branch row is 6 rows up.

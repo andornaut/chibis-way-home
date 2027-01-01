@@ -7,7 +7,7 @@
  *                                            32 at 8x
  *
  * Plain PNGs (and one ICO), not sprite sheets and not manifest entries. Every pixel is fully
- * opaque or fully transparent. She is drawn from the sprite's shapes in art/tools/bird.ts at each
+ * opaque or fully transparent. He is drawn from the sprite's shapes in art/tools/bird.ts at each
  * icon's own size, so each drawing is its own rasterization rather than a downscale: the round
  * cream head set into the body, the nape dip, the softened back, the tail tip, a flat tan wing, a
  * square ink dot eye and the short orange bill, with tan cel crescents, a white rim from 32px up
@@ -23,12 +23,12 @@
  * | public/icons/icon-512.png          | 512x512 | 64, scaled 8x          | disc, transparent outside        |
  * | public/icons/icon-maskable-512.png | 512x512 | 64 at 78%, scaled 8x   | full-bleed sunburst, bird in 80% |
  *
- * From 32px up she stands whole in the disc, her head 0.18 of the side. At 16px she is a close-up,
- * her head and the top of her back cut off by the disc inside a 1px edge, so the 3x3 bill and the
+ * From 32px up he stands whole in the disc, his head 0.18 of the side. At 16px he is a close-up,
+ * his head and the top of his back cut off by the disc inside a 1px edge, so the 3x3 bill and the
  * 2x2 eye still read.
  *
  * The ground is a sunburst: twelve rays, alternating zone-blue and zone-blue-shade, from a point
- * just above the icon's centre (behind her), filling the disc and, on the full-bleed icons, the
+ * just above the icon's centre (behind him), filling the disc and, on the full-bleed icons, the
  * whole square. At 16px the rays do not hold, so the disc is flat zone-blue.
  */
 
@@ -63,8 +63,8 @@ const OUTPUTS: Readonly<Record<string, readonly [side: number, ground: Ground, z
 const ICO = "public/favicon.ico";
 const MASK_SCALE = 0.78; // the subject's scale in the maskable icon, about the centre
 
-// Her size in each drawing: her head's radius as a fraction of the side. From 32px up she stands
-// whole in the disc; at 16px only her head and the top of her back show, cut off by the disc, so
+// His size in each drawing: his head's radius as a fraction of the side. From 32px up he stands
+// whole in the disc; at 16px only his head and the top of his back show, cut off by the disc, so
 // the bill and eye still read.
 const WHOLE_R = 0.18;
 const CLOSE = [0.54, 0.44, 0.3] as const; // the 16px close-up: head centre x, y and radius, as fractions of the side
@@ -72,7 +72,7 @@ const CLOSE = [0.54, 0.44, 0.3] as const; // the 16px close-up: head centre x, y
 type Bounds = readonly [left: number, top: number, right: number, bottom: number];
 
 /**
- * Her side view with her head radius hr px, drawn from bird.ts's shapes: the round head set into
+ * His side view with his head radius hr px, drawn from bird.ts's shapes: the round head set into
  * the body, the 3px nape dip, the softened back, the tail tip, a folded wing, the short bill, the
  * dot eye and, unless closeUp, the stub feet. place(bounds) returns the head centre for the figure's bounds
  * (left, top, right, bottom, relative to the head centre).
@@ -138,7 +138,7 @@ function birdPx(
 
 /**
  * One drawing: ground is "disc" (transparent outside), "full" (sunburst square) or "mask"
- * (sunburst square, her shrunk into the central 80%).
+ * (sunburst square, him shrunk into the central 80%).
  */
 function icon(side: number, ground: Ground): pixel.Frame {
   const f = ground === "mask" ? MASK_SCALE : 1.0;

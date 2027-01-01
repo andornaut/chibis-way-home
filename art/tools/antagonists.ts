@@ -7,7 +7,7 @@
  * have exact alpha-derived contact masks.
  *
  * Usage: node art/tools/antagonists.ts build | preview OUT.png, from the repository root.
- * Sources: art/antagonists/. Exports: public/art/sprites/.
+ * Exports: public/art/sprites/.
  *
  * dog-antagonist is Archie, an Australian Shepherd with a brown coat, white blaze, ruff and paws.
  * Frame 60x40, feet on row 39; all visible pixels stay inside hitbox x2,y2,width56,height38.

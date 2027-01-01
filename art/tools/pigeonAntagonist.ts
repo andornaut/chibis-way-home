@@ -8,7 +8,7 @@
  * have exact alpha-derived contact masks.
  *
  * Usage: node art/tools/pigeonAntagonist.ts build | preview OUT.png, from the repository root.
- * Sources: art/antagonists/. Exports: public/art/sprites/.
+ * Exports: public/art/sprites/.
  *
  * pigeon-antagonist: 48x48, facing right; bottom-centre anchor 24,48. Fixed hitbox 2,2,44,46
  * contains every pose and its mirror. Perched feet end on row 46, with their outline on 47. Grey

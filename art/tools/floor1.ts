@@ -1,7 +1,7 @@
 /**
- * Zone 1 art: a New York street (downtown on a pale steel morning, two screens tall, climbed into
- * its upper screen) as a 12px tileset and modular backdrop pieces that the game places from level
- * data, plus the boutique lobby tileset. Nothing here is a fixed panorama.
+ * Zone 1 art: a New York street (downtown on a pale steel morning) as a 12px tileset and modular
+ * backdrop pieces that the game places from level data, plus the boutique lobby tileset.
+ * Nothing here is a fixed panorama.
  *
  * Usage, from the repository root:
  *   node art/tools/floor1.ts build            write public/art/tilesets/<key>.png + .json and
@@ -14,10 +14,11 @@
  * Scale
  * - Outdoors the world is drawn as if zoomed out 4x while the bird and the 12px tiles keep their
  *   size: a storey is 180px and an ordinary room entrance is 84px, twice the bird's 42px frame
- *   height. The street is 720px (60 tiles) tall: the sidewalk's top is y 600 (row 50) with 10 rows
- *   of sidewalk and road below it, the ground storey runs from y 420 to it, and storeys stack every
- *   180px above (a two-storey brownstone's roof is at y 240, row 20). Indoors (the lobby) is a
- *   separate scene at full scale, also 720px tall, its floor at y 672.
+ *   height. The street is drawn in a 720px (60-tile) frame, half the height of a four-screen
+ *   stage: the sidewalk's top is y 600 (row 50) with 10 rows of sidewalk and road below it, the
+ *   ground storey runs from y 420 to it, and storeys stack every 180px above (a two-storey
+ *   brownstone's roof is at y 240, row 20). Indoors (the lobby) is a separate scene at full scale,
+ *   also 720px tall, its floor at y 672.
  *
  * Palette (the street; the lobby keeps its own)
  * - A pale steel atmosphere: flat zone-blue sky, zone-blue-shade window-free distant skyline and
@@ -38,7 +39,7 @@
  *   Names are kebab-case. A tile whose name starts with "one-way-" is a one-way ledge: it stops a
  *   fall onto its top edge and nothing else. A tile whose name starts with "door-" or "exit-" is a
  *   doorway: it has no collision, and where the level gives it a room, the game puts a Use zone over
- *   its piece. A tile whose name starts with "pit-" is a pit: it has no collision, so she falls
+ *   its piece. A tile whose name starts with "pit-" is a pit: it has no collision, so Chibi falls
  *   through it and out of the level. Every other tile with art is solid on all sides.
  * - The manifest lists each as {"key": "<key>", "png": "tilesets/<key>.png", "json":
  *   "tilesets/<key>.json"}.
@@ -120,7 +121,7 @@
  *      "anchor": "bottom-left", "y": y, "repeat": "x" | "none"}
  *   The piece's bottom-left corner sits at world y (its bottom edge), at an x the level data
  *   chooses. "repeat": "x" tiles it horizontally across a run; "none" places it once. Street y
- *   values are in the two-screen frame (the sidewalk's top at y 600, row 50); the sidewalk and road
+ *   values are in the 720px frame (the sidewalk's top at y 600, row 50); the sidewalk and road
  *   tiles fill rows 50 to 59 below it. Draw order, back to front: sky, city layers, facades and
  *   their rooflines, storefronts, street furniture, then the play layer.
  * - Sky and city (repeat x): street-sky 48x600 (y 600), flat zone-blue. street-city-far and
@@ -589,7 +590,7 @@ function hatchTiles(): Tile[] {
 
 // ---------------------------------------------------------------- lobby tiles
 
-// The boutique lobby: wood walls a step darker than everything she stands on. Every walkable top,
+// The boutique lobby: wood walls a step darker than everything Chibi stands on. Every walkable top,
 // the floor and each one-way ledge, carries the same 2px cream lip under a 1px plum edge, so in
 // greyscale the standable edges are the brightest lines in the room. Indoor scale: a door is 180px
 // (15 tiles).
