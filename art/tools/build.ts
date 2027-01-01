@@ -384,7 +384,6 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
   ],
   woodland: [
     ...backdrops(
-      "forest-mid",
       "forest-mid-birch",
       "forest-mid-conifers",
       "forest-shrub",

@@ -905,15 +905,17 @@ The earlier actor tags loop. `portrait-bear` is 48x48, authored facing right, wi
 
 `tiles-woodland` contains 52 cells of 12x12 in eight columns, exported as a 96x84 sheet. Every family supplies `top`, `top-left`, `top-right`, `top-joint`, `face`, `face-left` and `face-right`. Every family also supplies `bottom-left`, `bottom` and `bottom-right`, appended after all the families' other tiles: the face closed by a 2px dslate band along its bottom, as the side tiles close their open side, for the underside of a raised or floating block. After those come `slab-left`, `slab` and `slab-right`: a one-row block closed top and bottom, the top's edge and lip over the bottom's closing band. Safe tops keep the dark edge and white lip. Shared one-way ledges, moving elements and red hazard strips retain their existing skins and geometry.
 
-| Backdrop     | Size    | Repeat | Plane                |
-| ------------ | ------- | ------ | -------------------- |
-| forest-mid   | 720x600 | x      | Middle distance      |
-| forest-shrub | 48x48   | x      | Gameplay, decorative |
-| forest-tree  | 96x216  | none   | Gameplay, decorative |
-| ravine-mid   | 720x600 | x      | Middle distance      |
-| ravine-rock  | 72x72   | none   | Gameplay, decorative |
-| woodland-far | 720x600 | x      | Far distance         |
-| woodland-sky | 48x600  | x      | Fixed sky            |
+| Backdrop              | Size    | Repeat | Plane                |
+| --------------------- | ------- | ------ | -------------------- |
+| forest-mid-birch      | 720x600 | x      | Middle distance      |
+| forest-mid-conifers   | 720x600 | x      | Middle distance      |
+| forest-shrub          | 48x48   | x      | Gameplay, decorative |
+| forest-tree           | 96x216  | none   | Gameplay, decorative |
+| ravine-mid            | 720x600 | x      | Middle distance      |
+| ravine-rock           | 72x72   | none   | Gameplay, decorative |
+| woodland-far          | 720x600 | x      | Far distance         |
+| woodland-far-conifers | 720x600 | x      | Far distance         |
+| woodland-sky          | 48x600  | x      | Fixed sky            |
 
 All backdrops use bottom-left anchors and default bottom y 600. Sky factors are 0,0; far factors 0.15,0.05; middle factors 0.4,0.15. Select the appropriate stage middle layer. Near props use factors 1,1 and placement data aligns them to the local floor. Decorative silhouettes carry no white safe lips or red contact bands and must not imply usable platforms. Scenery adds no collision, hidden hazard or movement rules. Room entrances may reuse the existing street-door artwork.
 

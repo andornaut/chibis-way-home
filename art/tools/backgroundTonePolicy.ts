@@ -37,7 +37,6 @@ const FAR: ReadonlySet<string> = new Set([
 const MID: ReadonlySet<string> = new Set([
   "apartment-exterior-mid",
   "farmland-mid",
-  "forest-mid",
   "forest-mid-birch",
   "forest-mid-conifers",
   "freight-mid",

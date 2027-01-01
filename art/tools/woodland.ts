@@ -11,14 +11,14 @@
  * Generic geometry unchanged. Only top tiles have dark edge and white lip. Shared ledges, hazards
  * and movers retain tiles-platforming.
  *
- * Backdrops bottom-left y 600: woodland-sky 48x600 repeat x factor 0,0; woodland-far 720x600 repeat
- * x .15,.05; forest-mid/ravine-mid 720x600 repeat x .4,.15; forest-tree 96x216 none, forest-shrub
- * 48x48 repeat x, ravine-rock 72x72 none at 1,1. Near pieces align local floor. Decor has no
+ * Backdrops bottom-left y 600: woodland-sky 48x600 repeat x factor 0,0; woodland-far and
+ * woodland-far-conifers 720x600 repeat x .15,.05; forest-mid-birch, forest-mid-conifers and
+ * ravine-mid 720x600 repeat x .4,.15; forest-tree 96x216 none, forest-shrub 48x48 repeat x,
+ * ravine-rock 72x72 none at 1,1. Near pieces align local floor. Decor has no
  * collision, white safe lips or red hazard marking. Natural decor uses tonal fills without dark
  * contour bands. Keep silhouettes clear of required routes. Distant ravine water is decorative
  * only. Large overlapping far and middle canopies span the upper texture bands; trunks extend to
- * the base. The birch middle and conifer far/middle variants keep 720x600/repeat x/bottom 600 and
- * the same parallax contracts. No actors or natural hidden lethality. Context uses identical
+ * the base. No actors or natural hidden lethality. Context uses identical
  * illustrative geometry, not validated stages.
  *
  * Sprites, for the ravine gusts (once: none). Green leaves (green, dgreen), tan leaves (tan,
@@ -157,20 +157,6 @@ function far(): RgbaImage {
     [636, 12, 196, 268],
   ] as const) {
     woodlandMass(im, mass, SHADE, 18);
-  }
-  return im;
-}
-
-function forestMid(): RgbaImage {
-  const im = image(720, 600);
-  // Large near-middle trees overlap the distant canopy without a decorative contour band.
-  for (const mass of [
-    [-84, 144, 236, 232],
-    [110, 108, 224, 254],
-    [304, 164, 242, 230],
-    [506, 126, 244, 252],
-  ] as const) {
-    woodlandMass(im, mass, "forest", 30);
   }
   return im;
 }
@@ -600,7 +586,6 @@ const ONCE = { [EMITTER]: [], [STREAM]: [] };
 
 export const BACKDROPS: Readonly<Record<string, readonly [draw: () => RgbaImage, repeat: string]>> =
   {
-    "forest-mid": [forestMid, "x"],
     "forest-mid-birch": [birches, "x"],
     "forest-mid-conifers": [() => conifers(true), "x"],
     "forest-shrub": [shrub, "x"],
@@ -628,11 +613,11 @@ export async function build(): Promise<void> {
 /** Identical geometry with different skins; no simulation or stage-design assertion. */
 function context(skin: "forest" | "ravine"): RgbaImage {
   const im = image(720, 720, PRIMARY);
-  for (const key of [
-    "woodland-sky",
-    "woodland-far",
-    skin === "forest" ? "forest-mid" : "ravine-mid",
-  ]) {
+  const layers =
+    skin === "forest"
+      ? ["woodland-sky", "woodland-far", "forest-mid-birch"]
+      : ["woodland-sky", "woodland-far-conifers", "ravine-mid"];
+  for (const key of layers) {
     const p = readImage(`${BACKDROPS_DIR}/${key}.png`);
     for (let x = 0; x < 720; x += p.width) {
       over([x, BOTTOM - p.height], p, im);

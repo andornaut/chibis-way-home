@@ -248,7 +248,6 @@ Pieces placed from stage data by their bottom-left corner at the bottom y given:
 
 | Key                   | Type                                   | Size    | Contract                                              |
 | --------------------- | -------------------------------------- | ------- | ----------------------------------------------------- |
-| forest-mid            | decorative backdrop                    | 720x600 | Bottom-left, y 600, repeat x                          |
 | forest-shrub          | decorative backdrop                    | 48x48   | Bottom-left, y 600, repeat x                          |
 | forest-tree           | decorative backdrop                    | 96x216  | Bottom-left, y 600, repeat none                       |
 | ravine-mid            | decorative backdrop                    | 720x600 | Bottom-left, y 600, repeat x                          |
