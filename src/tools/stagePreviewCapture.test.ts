@@ -23,7 +23,15 @@ import {
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const source = "a".repeat(40);
+const buildManifest = JSON.stringify({
+  files: [{ byteSize: 1, sha256: hash("grouped"), url: "/art/grouped.json" }],
+});
 const dist = [
+  {
+    bytes: buildManifest.length,
+    path: "dist/.game-kit/manifest-1.json",
+    sha256: hash(buildManifest),
+  },
   { bytes: 1, path: "dist/assets/main.js", sha256: hash("s") },
   { bytes: 1, path: "dist/play/index.html", sha256: hash("h") },
 ];
@@ -32,6 +40,7 @@ const context = {
     artifact: { treeSha256: hash(JSON.stringify(dist, ["path", "bytes", "sha256"])) },
     source,
   },
+  buildManifest,
   buildReceiptSha256: hash("build owner receipt"),
   camera: "explicit" as const,
   dist,
@@ -85,7 +94,7 @@ it("prepares only one explicit existing image key and rejects incomplete or unbo
   expect(request).not.toHaveProperty("raw");
   expect(() => prepareCapture(context, search.replace("&seed=42", ""))).toThrow();
   expect(() => prepareCapture({ ...context, source: "b".repeat(40) }, search)).toThrow();
-  expect(() => prepareCapture({ ...context, dist: dist.slice(1) }, search)).toThrow();
+  expect(() => prepareCapture({ ...context, dist: dist.slice(0, 2) }, search)).toThrow();
   expect(prepareCapture({ ...context, origin: "http://chibi-preview:4173" }, search).url).toMatch(
     /^http:\/\/chibi-preview:4173\/play\/\?/,
   );
@@ -95,7 +104,7 @@ it("prepares only one explicit existing image key and rejects incomplete or unbo
 });
 it("writes the owner build receipt that prepare binds to", () => {
   expect(buildReceipt(source, dist)).toEqual({
-    artifact: { files: 2, path: "dist", treeSha256: context.build.artifact.treeSha256 },
+    artifact: { files: 3, path: "dist", treeSha256: context.build.artifact.treeSha256 },
     source,
   });
   expect(() => buildReceipt("abc", dist)).toThrow();
@@ -158,6 +167,23 @@ it("verifies the unchanged raw frame with actual clamped camera, served bytes an
     imageKey: STAGE_PREVIEWS.street,
     size: { height: 84, width: 168 },
   });
+});
+it("accepts a file served from a group archive only with the digest dist's own manifest records", () => {
+  const { observation, png, request } = fixture();
+  const url = new URL("/art/grouped.json", context.origin).href;
+  const serving = (sha256: string) => ({
+    ...observation,
+    resources: [...observation.resources, { sha256, url }],
+  });
+  expect(verifyCapture(request, serving(hash("grouped")), png).status).toBe(
+    "verified-observed-frame",
+  );
+  expect(() => verifyCapture(request, serving(hash("other build")), png)).toThrow("exact build");
+  const forged = { ...request, buildManifest: buildManifest.replace("grouped.json", "other.json") };
+  expect(() => verifyCapture(forged, observation, png)).toThrow("build manifest");
+  expect(() => prepareCapture({ ...context, buildManifest: "{}" }, search)).toThrow(
+    "build manifest",
+  );
 });
 it("refuses request-derived camera, missing readiness, changed served build or letterboxed frames", () => {
   const { observation, png, request } = fixture();

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { gitSourceState } from "@andornaut/game-kit/build/gitHead";
 import { isPositive } from "@andornaut/game-kit/runtime/json";
+import type { BuildManifest } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 
 import { BIRD_FRAME } from "../assets/index.ts";
 import { ARCHETYPES } from "../data/archetypes.ts";
@@ -92,6 +93,8 @@ interface CaptureRequest {
   readonly sourceCheck: CaptureSourceCheck;
   readonly camera: CaptureCamera;
   readonly buildReceiptSha256: string;
+  // The text of dist's build manifest, which hashes the files its group archives hold.
+  readonly buildManifest: string;
   readonly dist: readonly CaptureFile[];
   readonly distSha256: string;
   readonly preview: StagePreview;
@@ -101,6 +104,29 @@ interface CaptureRequest {
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const treeHash = (files: readonly CaptureFile[]) =>
   digest(JSON.stringify(files, ["path", "bytes", "sha256"]));
+const BUILD_MANIFEST = /^dist\/\.game-kit\/manifest-[^/]+\.json$/;
+const servedPath = (pathname: string) =>
+  `dist${pathname.endsWith("/") ? `${pathname}index.html` : pathname}`;
+
+// Each served path's sha256: the files of dist, and those the build manifest lists, which the
+// router serves from group archives. The manifest must be dist's own.
+function servedFiles(
+  dist: readonly CaptureFile[],
+  buildManifest: string,
+): ReadonlyMap<string, string> {
+  const listed = dist.filter(({ path }) => BUILD_MANIFEST.test(path));
+  if (listed.length !== 1 || listed[0]!.sha256 !== digest(buildManifest)) {
+    throw new Error("Missing or mismatched build manifest");
+  }
+  const { files } = JSON.parse(buildManifest) as BuildManifest;
+  return new Map([
+    ...files.map(
+      ({ sha256, url }) => [servedPath(new URL(url, "http://localhost").pathname), sha256] as const,
+    ),
+    ...dist.map(({ path, sha256 }) => [path, sha256] as const),
+  ]);
+}
+
 // The browser probe repeats this list, since it runs as standalone source.
 const PREVIEW_HOSTS = ["localhost", "127.0.0.1", "[::1]", "chibi-preview"];
 const CAMERAS: readonly CaptureCamera[] = ["explicit", "start"];
@@ -166,6 +192,7 @@ export function prepareCapture(
     readonly sourceCheck: CaptureSourceCheck;
     readonly build: CaptureBuild;
     readonly buildReceiptSha256: string;
+    readonly buildManifest: string;
     readonly dist: readonly CaptureFile[];
   },
   search: string,
@@ -195,6 +222,7 @@ export function prepareCapture(
   ) {
     throw new Error("Missing or mismatched exact source/build/dist evidence");
   }
+  servedFiles(context.dist, context.buildManifest);
   const url = new URL("/play/", origin);
   url.searchParams.set("stagePreview", preview.key);
   url.searchParams.set("assembly", String(preview.assemblySeed));
@@ -202,6 +230,7 @@ export function prepareCapture(
   url.searchParams.set("previewX", String(preview.scroll.x));
   url.searchParams.set("previewY", String(preview.scroll.y));
   return {
+    buildManifest: context.buildManifest,
     buildReceiptSha256: context.buildReceiptSha256,
     camera: context.camera,
     dist: context.dist,
@@ -336,14 +365,14 @@ export function verifyCapture(
   ) {
     throw new Error("Actual start camera does not match the prepared start scroll");
   }
-  const expected = new Map(request.dist.map((file) => [file.path, file.sha256]));
+  const expected = servedFiles(request.dist, request.buildManifest);
   const observed = new Map<string, string>();
   for (const resource of observation.resources) {
     const url = new URL(resource.url);
     if (url.origin !== new URL(request.url).origin) {
       throw new Error("Unexpected capture resource origin");
     }
-    const path = `dist${url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname}`;
+    const path = servedPath(url.pathname);
     if (expected.get(path) !== resource.sha256) {
       throw new Error("Served resource differs from exact build");
     }
@@ -494,12 +523,19 @@ function main(args: readonly string[]): number {
         : { x: requiredOption("x", values.x), y: requiredOption("y", values.y) };
     params.set("previewX", String(scroll.x));
     params.set("previewY", String(scroll.y));
+    const directory = requiredOption("dist", values.dist);
+    const dist = captureDist(directory);
+    const manifest = dist.find(({ path }) => BUILD_MANIFEST.test(path));
+    if (manifest === undefined) {
+      throw new Error("Capture dist has no build manifest");
+    }
     const request = prepareCapture(
       {
         build: JSON.parse(receipt.toString()),
+        buildManifest: readFileSync(join(directory, manifest.path.slice("dist/".length)), "utf8"),
         buildReceiptSha256: digest(receipt),
         camera,
-        dist: captureDist(requiredOption("dist", values.dist)),
+        dist,
         origin: requiredOption("origin", values.origin),
         source,
         sourceCheck,
