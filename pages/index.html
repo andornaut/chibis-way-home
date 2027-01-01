@@ -210,6 +210,12 @@
       .controls th:first-child {
         width: 28%;
       }
+      /* Room for the widest label beside its illustration. */
+      @media (max-width: 359px) {
+        .controls th:first-child {
+          width: 84px;
+        }
+      }
       .controls .action-help-action {
         min-height: 0;
         max-width: 100%;
