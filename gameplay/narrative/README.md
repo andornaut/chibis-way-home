@@ -1,6 +1,6 @@
 # Homeward journey: design notes
 
-These notes hold the journey's connective scenes and story beats; undecided rule proposals belong in [`ideas.md`](../ideas.md). Established facts come from the [rulebook](../design.md#setting). The proposed scenes, optional rooms, characters, items, quests and rewards are unapproved and unimplemented.
+These notes hold the journey's connective scenes and story beats; undecided rule proposals belong in [`ideas.md`](../ideas.md). Established facts come from the [rulebook](../design.md#setting). The proposed scenes, optional rooms, characters, items, quests and rewards are unapproved and unimplemented, except that Mallow already appears in the [gift rooms](../stages.md#rooms).
 
 ## Established direction
 
