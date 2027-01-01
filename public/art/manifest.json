@@ -964,15 +964,6 @@
       "repeat": "x"
     },
     {
-      "key": "forest-mid",
-      "png": "backdrops/forest-mid.png",
-      "width": 720,
-      "height": 600,
-      "anchor": "bottom-left",
-      "y": 600,
-      "repeat": "x"
-    },
-    {
       "key": "forest-mid-birch",
       "png": "backdrops/forest-mid-birch.png",
       "width": 720,
