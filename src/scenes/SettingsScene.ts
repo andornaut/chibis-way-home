@@ -83,11 +83,11 @@ function settingOn(setting: SettingsSwitch): boolean {
 // they change. The close X, back, Escape, P and a tap outside close the card, back to the scene
 // that opened it. Install shows the browser's install prompt where it holds one, otherwise the
 // install steps card for the browser's own install steps over the settings card, which the same
-// controls close, back to the settings card. The card is HTML in the UI layer (src/ui/dom/settings.ts), shown once the dim
-// under it and the rows' sprite icons are ready: a row acts when a press lands on it and lifts on
-// it; Tab and the arrows move the keyboard's focus, which starts on the card itself, through the
-// rows, Copy diagnostics, Install, Back and the close X. Enter and Space press the focused one (the kit's
-// modalLayer).
+// controls close, back to the settings card. The card is HTML in the UI layer
+// (src/ui/dom/settings.ts), shown once the dim under it and the rows' sprite icons are ready: a
+// row acts when a press lands on it and lifts on it; Tab and the arrows move the keyboard's focus,
+// which starts on the card itself, through the rows, Copy diagnostics, Install, Back and the close
+// X. Enter and Space press the focused one (the kit's modalLayer).
 // The steps card's focus starts on its close X, so Enter and Space close it.
 export class SettingsScene extends Scene {
   private opener = "";
