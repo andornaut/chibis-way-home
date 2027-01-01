@@ -154,7 +154,7 @@ Pieces placed from stage data by their bottom-left corner at the bottom y given:
 
 | Key               | Type                               | Size  | Contents                                                                                                                           |
 | ----------------- | ---------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| tiles-platforming | tileset, 12px cells, eight columns | 96x48 | 29 tiles: solid faces, corners and slabs, one-way ledges, four directional red contact strips, intact and warning crumbling ledges |
+| tiles-platforming | tileset, 12px cells, eight columns | 96x48 | 26 tiles: solid faces, corners and slabs, one-way ledges, four directional red contact strips, intact and warning crumbling ledges |
 
 ## Street atmosphere layers
 

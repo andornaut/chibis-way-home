@@ -527,7 +527,7 @@ Stage, Zone and Run totals accumulate until a confirmed Restart. The rulebook an
 
 - Motion is in whole pixels. Tag names are the animation names. New tags go after existing ones so frame indices hold.
 - Squash and stretch are per-frame tables of height, squash, stretch and shadow size. Volume stays roughly constant during normal locomotion; the death squat deliberately deflates it. The contact frame's shadow is the largest. Effects have a clear peak frame.
-- Short reactions run 60 to 80ms per frame (shake 60ms, tap burst 4 x 60ms). Anything that opens a modal waits for the tap burst to finish.
+- Short reactions run 60 to 80ms per frame.
 
 ### Failure poses
 
@@ -581,7 +581,6 @@ A placed thing combines an archetype (its behaviour), a character configuration 
 ### Reduced motion
 
 - Every loop shows frame 0, and effects hold their peak frame.
-- A white flash becomes one 120ms blink.
 
 ## Effects and lighting
 
