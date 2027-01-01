@@ -52,6 +52,8 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | logo-nav         | nav-bar logo, one line                            | 226x30  | `public/art/logo-nav.png`                |
 | start-background | static start-screen sky, skyline and ground       | 720x360 | `public/art/images/start-background.png` |
 
+`art/tools/bird.ts` also writes the crash screen's seated bird, `public/art/images/crash-bird.png` (48x42), which is not a manifest entry.
+
 ## Sprites
 
 | Key                       | Type                                                       | Size   | Tags                                                                                         |
@@ -116,7 +118,7 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 
 ## Tilesets
 
-12x12 tiles in rows of 8: `tiles-lobby` and `tiles-street` from `art/tools/floor1.ts`, `tiles-park` from `art/tools/park.ts`. One-way ledges are named `one-way-*`; doorways (`door-*`, `exit-*`) and pits (`pit-*`) have no collision.
+12x12 tiles in rows of 8: `tiles-lobby` from `art/tools/floor1.ts`, `tiles-park` from `art/tools/park.ts` and `tiles-street` from `art/tools/roomDoors.ts`, which draws `floor1.ts`'s street tiles. One-way ledges are named `one-way-*`; doorways (`door-*`, `exit-*`) and pits (`pit-*`) have no collision.
 
 | Key          | Type                                                                                                                            | Size            | Pieces      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------- |
@@ -152,7 +154,7 @@ Pieces placed from stage data by their bottom-left corner at the bottom y given:
 
 | Key               | Type                               | Size  | Contents                                                                                                                           |
 | ----------------- | ---------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| tiles-platforming | tileset, 12px cells, eight columns | 96x48 | 26 tiles: solid faces, corners and slabs, one-way ledges, four directional red contact strips, intact and warning crumbling ledges |
+| tiles-platforming | tileset, 12px cells, eight columns | 96x48 | 29 tiles: solid faces, corners and slabs, one-way ledges, four directional red contact strips, intact and warning crumbling ledges |
 
 ## Street atmosphere layers
 
