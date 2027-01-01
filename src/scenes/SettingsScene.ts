@@ -77,14 +77,13 @@ function settingOn(setting: SettingsSwitch): boolean {
   }
 }
 
-// The settings card, which the pause card opens in its place over the same dim, or the start
-// screen over itself: the touch and display switches, the Install row
-// until the game is installed, and graphics diagnostics beside the build label. Switches save at
-// once and touch controls update in the opener's dim as they change. The close X, back, Escape, P
-// and a tap outside close the card, back to the scene that opened it. Install shows the browser's
-// install prompt where it holds one, otherwise the install steps card for the browser's own
-// install steps over the settings card, which the same controls close, back to the
-// settings card. The card is HTML in the UI layer (src/ui/dom/settings.ts), shown once the dim
+// The settings card, which the Pause or Menu card opens in its place over the same dim: the touch
+// and display switches, the Install row until the game is installed, and graphics diagnostics
+// beside the build label. Switches save at once and touch controls update in the opener's dim as
+// they change. The close X, back, Escape, P and a tap outside close the card, back to the scene
+// that opened it. Install shows the browser's install prompt where it holds one, otherwise the
+// install steps card for the browser's own install steps over the settings card, which the same
+// controls close, back to the settings card. The card is HTML in the UI layer (src/ui/dom/settings.ts), shown once the dim
 // under it and the rows' sprite icons are ready: a row acts when a press lands on it and lifts on
 // it; Tab and the arrows move the keyboard's focus, which starts on the card itself, through the
 // rows, Copy diagnostics, Install, Back and the close X. Enter and Space press the focused one (the kit's

@@ -796,7 +796,7 @@ export class PauseScene extends Scene implements AchievementsOpener, CheatsOpene
       event.stopPropagation();
       this.act(action);
     };
-    // Capture before full-page story and room handlers can consume Escape or P.
+    // Only P: foregroundGameEscape owns Escape. Capture, so it runs before any bubbling handler.
     document.addEventListener("keydown", onPauseKey, true);
     this.input.keyboard?.on("keydown", onPauseKey);
     this.events.once("shutdown", () => {

@@ -3,7 +3,7 @@ import { modalDimmer } from "@andornaut/game-kit/runtime/view/modalDim";
 
 import type { Palette } from "./dim.ts";
 
-// Modals share one strength while the title screen keeps its separate ambient treatment.
+// One ramp step per palette colour, the strength every modal shares.
 export function modalColour(palette: Palette): (colour: number) => number {
   const oneStep = new Map(
     Object.entries(palette.darker).map(([from, to]) => [hexColour(from), hexColour(to)]),

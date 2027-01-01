@@ -47,8 +47,9 @@ export interface BossScoredMove extends BossScoredAction {
 // The engaged state's utility scorer. Each decision scores the scored transitions whose gate
 // holds and the moves; the best wins (game-kit ai/utility). Moves are decided at a seeded
 // interval; a gated attack is scored as soon as its gate holds, against the held move.
-// Pressure ramps attacks and every move but standoff up over threatSeconds:
-// p = clamp((threatSeconds - graceSeconds) / rampSeconds, 0, 1), multiplier 1 + weight * p.
+// Pressure ramps attacks and every move but standoff up over pressureSeconds, the engaged seconds
+// since the last attack or chase pause:
+// p = clamp((pressureSeconds - graceSeconds) / rampSeconds, 0, 1), multiplier 1 + weight * p.
 // Attacks also gain 1 + due.weight * clamp(due / cadence), where due is threatSeconds against
 // anySeconds, or specialDueSeconds against specialSeconds for a special.
 export interface BossScorer {

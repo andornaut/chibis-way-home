@@ -41,7 +41,7 @@ export function zoneOfTheme(theme: string): ZoneKey | undefined {
 }
 
 // Each arena's chunk by id, in its stage's theme, height and zone frame, and each stage's arena
-// chunk id. Throws on an arena whose stage is no flat zone stage, or a second arena for a stage.
+// chunk id. Throws on an arena whose stage is no zone stage, or a second arena for a stage.
 export function arenaChunks(arenas: readonly ChunkArena[]): {
   readonly chunks: Readonly<Record<string, ChunkPlan>>;
   readonly stages: Readonly<Record<string, string>>;

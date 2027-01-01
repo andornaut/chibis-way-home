@@ -47,7 +47,8 @@ export interface ChunkArena {
   readonly objects: readonly Instance[];
   // At least one of a kind that counters the boss (ARENA_COUNTERS).
   readonly refuges: readonly ArenaRefuge[];
-  // Required-route targets beyond the encounter profile's raised refuges and exit landing.
+  // Required-route targets beyond the encounter profile's: platforms, raised refuges and the exit
+  // landing.
   readonly route: { readonly targets?: readonly ModuleRouteTarget[] };
   // At least 2, one of them a loop of at least ARENA_RULES.loopTiles tiles.
   readonly routes: readonly ArenaRoute[];

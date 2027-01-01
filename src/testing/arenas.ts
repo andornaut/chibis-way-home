@@ -217,7 +217,7 @@ export function arenaProblems(found: ArenaCase, layout: ZoneLayout): string[] {
   return [...new Set(problems)];
 }
 
-// The stages that hold an encounter: every flat recipe with a positive encounter count.
+// The stages that hold an encounter: every recipe with a positive encounter count.
 export function encounterStages(recipes: Readonly<Record<string, ZoneRecipe>>): string[] {
   return Object.entries(recipes)
     .flatMap(([key, recipe]) => ((recipe.encounters ?? 0) > 0 ? [key] : []))

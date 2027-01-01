@@ -53,7 +53,7 @@ type DialogueTarget = DialogueControl | "panel";
 // time, consuming input until the conversation and its optional required terminal choice finish.
 // The HTML modal owns fresh presses. Previous restores a paragraph, Next and panel presses
 // advance, and Skip reaches the terminal choice or closes a linear conversation. Focus navigation
-// visits only shown controls; pause keys and foreground/modal guards retain their normal scope.
+// visits only shown controls. Escape skips while Skip shows, and neither it nor P opens Pause.
 export class DialogueScene extends Scene implements DialogueChoiceOpener {
   private paragraphs: readonly DialogueParagraph[] = [];
   private opener = "zone";

@@ -636,7 +636,7 @@ describe("assembleStage", () => {
   });
 });
 
-describe("flat recipe chunk pools", () => {
+describe("recipe chunk pools", () => {
   it("keeps repeated chunk-local orbit references in their own placement", () => {
     const objects = [
       { character: "lift", col: 18, id: "lift", row: 40 },
