@@ -28,7 +28,6 @@ Fert mails the sleeping Chibi far from the apartment they shared, and Chibi trav
 - Chibi's portrait is on the left and every other speaker's on the right (cwh-0031).
 - The controls are Previous, Next and Skip (cwh-0326). Skip shows only while the next page also has Next (cwh-0337).
 - Conversations, barks, achievement notices and tips share one panel, translucent at `DIALOGUE_PANEL_ALPHA`, while its text, portraits and icons stay opaque (cwh-0031, cwh-0194, cwh-0198). Gift-room conversations are the exception, with an opaque panel ([Dialogue](../../gameplay/player-copy.md#dialogue)).
-
 - A gift room offers an optional Talk with Mallow, a mouse parcel clerk. It grants nothing and returns to the gift card, whose Continue stays the primary exit (cwh-0333, [Rooms](../../gameplay/stages.md#rooms)).
 
 ### Introductions, barks and tips
