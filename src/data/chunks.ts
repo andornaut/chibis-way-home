@@ -206,9 +206,7 @@ const WOODLAND_BINDINGS: Readonly<Record<string, ElementBinding>> = {
   "antagonist-intro": { character: "bear-antagonist", scene: null },
   "boundary-wall": { character: "facade-one-storey", skin: { art: "forest-shrub", tileset: null } },
   door: { character: "street-door", skin: { art: "door", tileset: "tiles-street" } },
-  "far-background": { character: "street-city-far", skin: { art: "woodland-far", tileset: null } },
   "loading-bay": { character: "depot-loading-bay", skin: { art: "forest-tree", tileset: null } },
-  "mid-background": { character: "street-city-mid", skin: { art: "forest-mid", tileset: null } },
   "near-wall": { character: "facade-one-storey", skin: { art: "forest-tree", tileset: null } },
   sky: { character: "street-sky", skin: { art: "woodland-sky", tileset: null } },
 };
@@ -525,7 +523,7 @@ export const THEMES: Readonly<Record<string, ThemePlan>> = {
     background: outdoorBackground(true),
     bindings: {
       ...WOODLAND_BINDINGS,
-      ...woodlandSpecies("woodland-far-conifers", "forest-mid-birch"),
+      ...woodlandSpecies("woodland-far-conifers", "ravine-mid"),
       "boundary-wall": {
         character: "facade-one-storey",
         skin: { art: "ravine-rock", tileset: null },
@@ -533,10 +531,6 @@ export const THEMES: Readonly<Record<string, ThemePlan>> = {
       "loading-bay": {
         character: "depot-loading-bay",
         skin: { art: "ravine-rock", tileset: null },
-      },
-      "mid-background": {
-        character: "street-city-mid",
-        skin: { art: "ravine-mid", tileset: null },
       },
       "near-wall": { character: "facade-one-storey", skin: { art: "ravine-rock", tileset: null } },
     },

@@ -53,8 +53,14 @@ describe("background catalogue", () => {
   });
 
   it("preserves the Woodland species bindings independently of terrain chunk selection", () => {
-    for (const id of ["forest-paths", "deep-woods", "ravine"]) {
+    for (const [id, far, middle] of [
+      ["forest-paths", "woodland-far", "forest-mid-birch"],
+      ["deep-woods", "woodland-far", "forest-mid-conifers"],
+      ["ravine", "woodland-far-conifers", "ravine-mid"],
+    ] as const) {
       const theme = THEMES[id]!;
+      expect(theme.bindings["woodland-far"]!.skin?.art).toBe(far);
+      expect(theme.bindings["woodland-mid"]!.skin?.art).toBe(middle);
       for (const sectionId of theme.background!.sections) {
         expect(BACKGROUND_SECTIONS[sectionId]!.backdrops.map((layer) => layer.role)).toEqual([
           "woodland-far",
