@@ -64,12 +64,10 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | dog-pug                   | street cast                                                | 44x32  | idle, walk, perk (once), talk                                                                |
 | ferret                    | character, upright champagne ferret                        | 64x80  | idle, scheme, talk                                                                           |
 | icon-achievement          | achievement glyph, no contact                              | 16x16  | one per achievement ID (frames unlocked, locked)                                             |
-| icon-achievements         | sprite                                                     | 20x20  | rest                                                                                         |
 | icon-browser-menu         | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-install              | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-ios-share            | sprite                                                     | 16x16  | rest                                                                                         |
 | icon-reduced-motion       | sprite                                                     | 16x16  | rest                                                                                         |
-| icon-settings-nav         | sprite                                                     | 20x20  | rest                                                                                         |
 | icon-skill-dash           | skill glyph, no contact                                    | 16x16  | ready, muted                                                                                 |
 | icon-skill-double-jump    | skill glyph, no contact                                    | 16x16  | ready, muted                                                                                 |
 | icon-skill-speedy         | skill glyph, no contact                                    | 16x16  | ready, muted                                                                                 |
@@ -101,20 +99,13 @@ Plain PNGs from their drawing tools, listed in the manifest under `images` with 
 | portrait-tip              | Tip dialogue portrait, transparent                         | 48x48  | neutral                                                                                      |
 | ui-button                 | nine-slice (2,4,2,6)                                       | 16x28  | normal, pressed, disabled                                                                    |
 | ui-button-primary         | nine-slice (2,4,2,6)                                       | 16x28  | normal, pressed, disabled                                                                    |
-| ui-close                  | sprite                                                     | 24x24  | normal, pressed                                                                              |
 | ui-dialogue-box           | sprite                                                     | 480x60 | rest                                                                                         |
-| ui-focus                  | nine-slice (4,4,4,4)                                       | 16x16  | rest                                                                                         |
-| ui-icon-button            | sprite                                                     | 36x36  | normal, pressed                                                                              |
-| ui-move-hint              | sprite                                                     | 75x75  | rest, held-left, held-right                                                                  |
-| ui-move-knob              | sprite                                                     | 11x11  | rest, held                                                                                   |
 | ui-name-tab               | nine-slice (2,2,2,2)                                       | 12x20  | amber, green, pink, tan                                                                      |
 | ui-nav-bar                | nine-slice (1,1,1,3)                                       | 12x48  | rest                                                                                         |
 | ui-play-mark              | sprite                                                     | 5x10   | rest, light                                                                                  |
 | ui-portrait-frame         | sprite                                                     | 52x52  | rest                                                                                         |
-| ui-quit                   | sprite                                                     | 20x20  | normal, pressed                                                                              |
 | ui-resume                 | sprite                                                     | 160x44 | normal, pressed                                                                              |
 | ui-settings-card          | nine-slice (2,2,2,2)                                       | 16x16  | rest                                                                                         |
-| ui-switch                 | sprite                                                     | 32x16  | on, off                                                                                      |
 
 ## Tilesets
 

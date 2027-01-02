@@ -182,7 +182,7 @@ const CONTACT_SILHOUETTES = "public/art/contact-silhouettes.json";
 
 // Every shipped file each set writes. Producer fragments are added to the ownership table below.
 const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
-  achievementIcons: [...sprites("icon-achievement", "icon-achievements")],
+  achievementIcons: [...sprites("icon-achievement")],
   antagonists: [...sprites("dog-antagonist", "portrait-dog")],
   apartment: [
     ...backdrops(
@@ -363,23 +363,15 @@ const OUTPUTS: Readonly<Record<ArtSet, readonly string[]>> = {
       "icon-install",
       "icon-ios-share",
       "icon-reduced-motion",
-      "icon-settings-nav",
       "ui-button",
       "ui-button-primary",
-      "ui-close",
       "ui-dialogue-box",
-      "ui-focus",
-      "ui-icon-button",
-      "ui-move-hint",
-      "ui-move-knob",
       "ui-name-tab",
       "ui-nav-bar",
       "ui-play-mark",
       "ui-portrait-frame",
-      "ui-quit",
       "ui-resume",
       "ui-settings-card",
-      "ui-switch",
     ),
   ],
   woodland: [

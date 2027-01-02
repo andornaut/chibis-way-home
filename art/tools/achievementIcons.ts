@@ -1,14 +1,11 @@
 /**
- * Achievement art: the nav icon and one glyph per achievement.
+ * Achievement art: one glyph per achievement.
  *
  * Usage: node art/tools/achievementIcons.ts build | preview OUT.png, from the repository root.
- * preview writes the review board: the nav icon at 1x and 4x on the nav button's dslate face, then
- * every achievement labelled with its ID in font-body, unlocked and locked at 1x and 4x on the
- * ui-settings-card lgrey face (the list card) and again on navy.
+ * preview writes the review board: every achievement labelled with its ID in font-body,
+ * unlocked and locked at 1x and 4x on the ui-settings-card lgrey face (the list card) and again on
+ * navy.
  *
- * - icon-achievements, 20x20, one tag rest (100ms): the nav icon, a trophy cup with two handles, a
- *   stem and a stepped foot, cream with tan on its lower-right edges and no outline, like
- *   icon-home-nav. It goes in ui-icon-button at button + (8,6), or (8,8) pressed.
  * - icon-achievement, 16x16: one tag per achievement ID, in ACHIEVEMENTS order. Each tag has frame
  *   0 unlocked (full colour) and frame 1 locked (the same alpha geometry in flat slate, 3.36:1 on
  *   the lgrey card face), 100ms each. Transparent ground, no contact box, hit box or slice. The
@@ -102,7 +99,6 @@ export const ACHIEVEMENTS: readonly (readonly [id: string, earns: string, art: A
 ];
 
 const ICON = "icon-achievement";
-const NAV = "icon-achievements";
 const SIDE = 16;
 const LOCKED = "slate";
 const CARD = "lgrey"; // the ui-settings-card face the list sits on
@@ -553,41 +549,7 @@ function locked(frame: pixel.Frame): pixel.Frame {
   return frame.map((row) => row.map((colour) => (colour ? flat : null)));
 }
 
-// a is cream, o tan on the lower-right edges, as icon-home-nav
-const TROPHY_20 = [
-  "..aaaaaaaaaaao..",
-  "aaaaaaaaaaaaaooo",
-  "a..aaaaaaaaao..o",
-  "a..aaaaaaaaao..o",
-  ".a.aaaaaaaaao.o.",
-  "..aaaaaaaaaaoo..",
-  "....aaaaaaao....",
-  ".....aaaaao.....",
-  "......aaao......",
-  "......aaao......",
-  "......aaao......",
-  ".....aaaaao.....",
-  "....aaaaaaao....",
-  "...aaaaaaaaao...",
-  "...oooooooooo...",
-];
-
-function trophy(): pixel.Frame {
-  const g = new pixel.Grid(20, 20);
-  const x0 = Math.floor((20 - (TROPHY_20[0] as string).length) / 2);
-  const y0 = Math.floor((20 - TROPHY_20.length) / 2);
-  TROPHY_20.forEach((row, y) =>
-    [...row].forEach((ch, x) => {
-      if (ch !== ".") {
-        g.p(x0 + x, y0 + y, ch === "a" ? "cream" : "tan");
-      }
-    }),
-  );
-  return g.px;
-}
-
 export function* sprites(): Generator<pixel.SpriteEntry> {
-  yield [NAV, [["rest", [trophy()], 100]]];
   yield [
     ICON,
     ACHIEVEMENTS.map(([id, , art]) => {
@@ -618,31 +580,21 @@ function well(colour: string, at: { x: number; y: number }, im: RgbaImage, sheet
 }
 
 /**
- * The review board: the nav icon on its button face, then per achievement its ID and, on the card
- * face and then on navy, unlocked and locked at 1x and at 4x.
+ * The review board: per achievement its ID and, on the card face and then on navy, unlocked and
+ * locked at 1x and at 4x.
  */
 function preview(out: string): void {
   const rows = Math.ceil(ACHIEVEMENTS.length / COLUMNS);
-  const head = 20 * ZOOM + 3 * GAP;
-  const top = head + 20 + GAP;
+  const top = GAP + 20 + GAP;
   const sheet = filledImage(
     [...pixel.rgb("ink"), 255],
     COLUMNS * CELL_W + GAP,
     top + rows * CELL_H + GAP,
   );
-  const nav = frameImage(trophy());
-  drawLabel({ colour: "cream", x: GAP, y: GAP }, NAV, sheet);
-  well("dslate", { x: LABEL_W, y: GAP }, nav, sheet);
-  well(
-    "dslate",
-    { x: LABEL_W + 20 + 2 * GAP, y: GAP },
-    resizeNearest(20 * ZOOM, 20 * ZOOM, nav),
-    sheet,
-  );
   for (let column = 0; column < COLUMNS; column++) {
     GROUNDS.forEach((ground, g) =>
       drawLabel(
-        { colour: "cream", x: GAP + column * CELL_W + LABEL_W + g * GROUP_W, y: head },
+        { colour: "cream", x: GAP + column * CELL_W + LABEL_W + g * GROUP_W, y: GAP },
         ground === CARD ? "card face: 1x, 4x" : "navy: 1x, 4x",
         sheet,
       ),

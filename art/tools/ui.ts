@@ -1,5 +1,5 @@
 /**
- * UI art: the dialogue box, touch controls, start screen and cards, at the 720x360 base resolution.
+ * UI art: the dialogue box, start screen and cards, at the 720x360 base resolution.
  *
  * Usage:
  *   node art/tools/ui.ts build             write public/art/sprites/<key>.png + .json and list them in
@@ -22,15 +22,6 @@
  * - ui-name-tab, nine-slice 12x20, margins 2,2,2,2; tags amber, green, pink, tan (the fill; one per
  *   speaker). Name ink.
  *
- * Touch controls (the game draws the live move hint and knob as SVG; Use and Jump are Game Kit HUD
- * discs)
- * - ui-move-hint, 75x75, centre pixel 37,37: an open ring 73px across with no face, a 2px cream
- *   band between 1px ink lines, and a 2x chevron (8x10) each side, 22px from the centre, fringed in
- *   ink, so it reads on any ground, sky, character or prop. Tags rest; held-left and held-right
- *   (the dragged side's chevron white); one frame each.
- * - ui-move-knob, 11x11, centre pixel 5,5: a 9px knob fringed in ink. Tags rest (cream), held
- *   (white).
- *
  * Play mark
  * - ui-play-mark, 5x10: rest is ink for pale/green faces; light is cream for dark primary faces.
  *   Both static 100ms tags share the same triangle.
@@ -38,24 +29,11 @@
  * Start screen
  * - ui-nav-bar, nine-slice 12x48, margins 1,1,1,3: a navy band ending in a slate line over an ink
  *   line.
- * - ui-icon-button, 36x36, tags normal and pressed (the face sinks 2px): an ink line with cut
- *   corners, a dslate face with a slate top highlight on a navy lip. A 20x20 icon goes at button
- *   + (8,6), or (8,8) pressed. The game draws its nav buttons as Game Kit HUD discs instead.
- * - Nav icons, 20x20: icon-settings-nav (the cog) and ui-quit's normal frame (Exit: the doorway
- *   and arrow).
  *
  * Cards and controls
  * - ui-settings-card, nine-slice 16x16, margins 2,2,2,2: an ink border with cut corners round an
  *   lgrey face (pale steel), a white rim on the top and left and a grey rim on the bottom and
  *   right; no header. Ink text is 11.0:1 on lgrey, dslate text 5.83:1.
- * - ui-close, 24x24: tags normal (ink X), pressed (white X on dslate).
- * - ui-focus, nine-slice 16x16, margins 4,4,4,4: a focus ring, a 2px yellow band between 1px ink
- *   lines with cut corners. One tag, rest.
- * - ui-switch, 32x16, dog-walker-game's switch: an ink-rimmed track with a white knob, at the right
- *   with a white tick on dgreen when on, at the left with a white cross on slate when off, so the
- *   state reads by knob side and glyph as well as colour. Tags on, off.
- * - ui-quit, 20x20: the doorway with an arrow leaving it, the nav's Exit icon. Tags normal (cream),
- *   pressed (white, the arrow 2px further out).
  * - ui-button, nine-slice 16x28, margins 2,4,2,6: the secondary button, dog-walker-game's shape
  *   with no outline, cut upper corners and square lower face/lip corners: a grey face, with an lgrey
  *   highlight on its top row and a slate lip 4px deep. Label ink (6.39:1 on grey). Tags normal,
@@ -107,14 +85,11 @@ function stamp(g: Grid, pts: Points, x: number, y: number, c: Colour): void {
 }
 
 /**
- * A box: a 1px border with cut corners, and a 1px rim inside it (the first colour on the top and
+ * A box: a 1px ink border with cut corners, and a 1px rim inside it (the first colour on the top and
  * left, the second on the bottom and right).
  */
 function panel(
-  {
-    border = "ink",
-    rim = ["slate", "dslate"],
-  }: { border?: string; rim?: readonly Colour[] | null },
+  { rim = ["slate", "dslate"] }: { rim?: readonly Colour[] | null },
   g: Grid,
   x: number,
   y: number,
@@ -122,7 +97,7 @@ function panel(
   h: number,
   fill: string,
 ): void {
-  g.rect(x, y, w, h, border);
+  g.rect(x, y, w, h, "ink");
   for (const [cx, cy] of [
     [x, y],
     [x + w - 1, y],
@@ -178,7 +153,7 @@ function nameTab(fill: string): pixel.Frame {
   return g.px;
 }
 
-// ---------------------------------------------------------------- touch controls
+// ---------------------------------------------------------------- touch controls, for previews
 
 type ButtonKey = "jump" | "use";
 
@@ -205,9 +180,9 @@ const ICON: Record<ButtonKey, readonly [Points, number]> = {
 };
 
 /**
- * Use or Jump at rest, 75x75 with centre pixel 37,37, for generator previews: the move hint's open
- * ring, 73px across with no face, a 2px cream band between 1px ink lines, with its icon centred in
- * 2px strokes and fringed in ink: three round dots (25x7) on Use, their top 3px above the centre,
+ * Use or Jump at rest, 75x75 with centre pixel 37,37, for generator previews: an open ring, 73px
+ * across with no face, a 2px cream band between 1px ink lines, with its icon centred in 2px strokes
+ * and fringed in ink: three round dots (25x7) on Use, their top 3px above the centre,
  * and a caret (21x11) on Jump, its top 5px above. No label.
  */
 export function touchButtonRest(key: ButtonKey): pixel.Frame {
@@ -260,20 +235,6 @@ function resume(state: string): pixel.Frame {
   return g.px;
 }
 
-const X: Points = [];
-for (let i = 0; i < 12; i++) {
-  X.push([i, i]);
-}
-for (let i = 0; i < 11; i++) {
-  X.push([i + 1, i]);
-}
-for (let i = 0; i < 12; i++) {
-  X.push([11 - i, i]);
-}
-for (let i = 0; i < 11; i++) {
-  X.push([10 - i, i]);
-}
-
 /**
  * 16x28 nine-slice: no outline, cut upper corners and square lower face/lip corners, with a 1px
  * top highlight and a lip 4px deep; pressed, the face sinks 2px and the lip is gone.
@@ -303,46 +264,6 @@ function button(state: string): pixel.Frame {
 /** The primary button: a dslate face, a slate highlight and a navy lip. */
 function buttonPrimary(state: string): pixel.Frame {
   return plate({ face: "dslate", lip: "navy", hi: "slate" }, state);
-}
-
-/**
- * 32x16, dog-walker-game's switch on the card: an ink-rimmed track, the white knob at the right
- * and a white tick on dgreen when on, at the left with a white cross on slate when off.
- */
-function toggle(on: boolean): pixel.Frame {
-  const [track, sh] = on ? ["dgreen", "forest"] : ["slate", "dslate"];
-  const g = new Grid(32, 16);
-  for (let dy = 0; dy < 16; dy++) {
-    const inset = Math.abs(dy - 7.5) < 8 ? pixel.round(8 - Math.sqrt(64 - (dy - 7.5) ** 2)) : 8;
-    g.rect(inset, dy, 32 - 2 * inset, 1, "ink");
-    if (dy > 0 && dy < 15) {
-      const inner = Math.abs(dy - 7.5) < 7 ? pixel.round(8 - Math.sqrt(49 - (dy - 7.5) ** 2)) : 8;
-      g.rect(inner + 1, dy, 30 - 2 * inner, 1, dy === 1 ? sh : track);
-    }
-  }
-  const kx = on ? 23.5 : 8.5;
-  g.ell(kx, 8, 6, 6, "ink");
-  g.ell(kx, 8, 5, 5, "white", "lgrey");
-  if (on) {
-    for (const [x, y] of [
-      [4, 8],
-      [5, 9],
-      [6, 10],
-      [7, 9],
-      [8, 8],
-      [9, 7],
-      [10, 6],
-      [11, 5],
-    ] as const) {
-      g.rect(x, y, 1, 2, "white");
-    }
-  } else {
-    for (let i = 0; i < 5; i++) {
-      g.rect(19 + i, 5 + i, 1, 2, "white");
-      g.rect(23 - i, 5 + i, 1, 2, "white");
-    }
-  }
-  return g.px;
 }
 
 // 16x16 icons sit on the card's lgrey face: 5.83:1.
@@ -425,11 +346,6 @@ const ICONS: Record<string, readonly string[]> = {
   ],
 };
 
-// ui-move-hint's ring: 73 across, like Use and Jump.
-const MOVE_R = 36;
-// A 4x5 design at 2x: 8x10, pointing left.
-const CHEVRON_2X = ["..##", ".##.", "##..", ".##.", "..##"];
-
 /** Stamp marks (a Grid of fills) onto g with a 1px ink fringe round them, so they hold on any ground. */
 function fringed(g: Grid, marks: Grid): void {
   const nH = marks.px.length;
@@ -463,119 +379,6 @@ function fringed(g: Grid, marks: Grid): void {
   }
 }
 
-/**
- * 75x75, centre pixel 37,37: an open ring with no face, a 2px cream band between 1px ink lines, and
- * a 2x chevron each side with an ink fringe. lit is the dragged side (-1 left, 1 right), whose
- * chevron turns white.
- */
-function moveHint(lit = 0): pixel.Frame {
-  const n = 2 * (MOVE_R + 1) + 1;
-  const c = Math.floor(n / 2);
-  const g = new Grid(n, n);
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const d = hypot(x - c, y - c);
-      if (MOVE_R - 3.5 < d && d <= MOVE_R + 0.5) {
-        g.p(x, y, d > MOVE_R - 0.5 || d <= MOVE_R - 2.5 ? "ink" : "cream");
-      }
-    }
-  }
-  const marks = new Grid(n, n);
-  for (const side of [-1, 1]) {
-    CHEVRON_2X.forEach((row, y) => {
-      [...row].forEach((ch, x) => {
-        if (ch === "#") {
-          const xx = side > 0 ? 3 - x : x;
-          marks.rect(
-            c + side * 22 - 4 + xx * 2,
-            c - 5 + y * 2,
-            2,
-            2,
-            side === lit ? "white" : "cream",
-          );
-        }
-      });
-    });
-  }
-  fringed(g, marks);
-  return g.px;
-}
-
-/** 11x11, centre pixel 5,5: a round 9px knob (cream at rest, white while held) with an ink fringe. */
-function moveKnob(held: boolean): pixel.Frame {
-  const g = new Grid(11, 11);
-  const marks = new Grid(11, 11);
-  marks.ell(5.5, 5.5, 4.5, 4.5, held ? "white" : "cream");
-  fringed(g, marks);
-  return g.px;
-}
-
-/**
- * 16x16 nine-slice, margins 4: the keyboard focus ring. From the outside in: a 1px ink fringe, a
- * 2px yellow band and a 1px ink line, with cut corners, and a clear centre. Drawn 4px outside the
- * element on every side, so the yellow band sits 2 to 3px outside its edge and the ink holds it
- * apart from any fill on either side.
- */
-function focus(): pixel.Frame {
-  const g = new Grid(16, 16);
-  for (const [k, c] of [
-    [0, "ink"],
-    [1, "yellow"],
-    [3, "ink"],
-  ] as const) {
-    const w = 16 - 2 * k;
-    g.rect(k, k, w, w, c);
-    for (const [cx, cy] of [
-      [k, k],
-      [k + w - 1, k],
-      [k, k + w - 1],
-      [k + w - 1, k + w - 1],
-    ] as const) {
-      g.p(cx, cy, k === 0 ? null : k === 1 ? "ink" : "yellow");
-    }
-  }
-  g.rect(4, 4, 8, 8, null);
-  return g.px;
-}
-
-// The nav icons share their shapes with dog-walker-game's: the cog (icon-settings-nav) and the
-// doorway with an arrow leaving it (ui-quit).
-
-/**
- * icon-settings-nav, the cog at 20x20: a 4px-wide tooth on each axis, a 3x3 tooth on each
- * diagonal, a ring and a round hole.
- */
-function cog20(): pixel.Frame {
-  const g = new Grid(20, 20);
-  for (let y = 0; y < 20; y++) {
-    for (let x = 0; x < 20; x++) {
-      const dx = Math.abs(x + 0.5 - 10);
-      const dy = Math.abs(y + 0.5 - 10);
-      const r = hypot(dx, dy);
-      const diag = dx >= 5.5 && dx <= 7.5 && dy >= 5.5 && dy <= 7.5;
-      if (r > 3.6 && (r <= 7.2 || Math.min(dx, dy) <= 1.5 || diag)) {
-        g.p(x, y, "cream");
-      }
-    }
-  }
-  return g.px;
-}
-
-/**
- * 36x36: a nav button for a 20x20 icon at 8,6 (8,8 pressed). An ink line with cut corners, a
- * dslate face with a slate top highlight on a navy lip 4px deep; pressed, the face sinks 2px.
- */
-function iconButton(state: string): pixel.Frame {
-  const top = state === "normal" ? 0 : 2;
-  const g = new Grid(36, 36);
-  panel({ rim: null }, g, 0, top, 36, 36 - top, "navy");
-  g.rect(1, top + 1, 34, 30, "dslate");
-  if (state === "normal") {
-    g.rect(2, 1, 32, 1, "slate");
-  }
-  return g.px;
-}
-
 /** 12x48 nine-slice, margins 1,1,1,3: a navy band ending in a slate line over an ink line. */
 function navBar(): pixel.Frame {
   const g = new Grid(12, 48);
@@ -592,32 +395,6 @@ function playIcon(colour = "ink"): pixel.Frame {
   return g.px;
 }
 
-/**
- * 20x20: a doorway (2px strokes, open on the right) with an arrow leaving through it. Pressed, the
- * arrow steps 2px further out and turns white.
- */
-function quitIcon(state: string): pixel.Frame {
-  const [c, dx] = state === "pressed" ? ["white", 2] : ["cream", 0];
-  const g = new Grid(20, 20);
-  g.rect(1, 1, 12, 2, c);
-  g.rect(1, 17, 12, 2, c);
-  g.rect(1, 1, 2, 18, c);
-  g.rect(11, 1, 2, 5, c);
-  g.rect(11, 14, 2, 5, c);
-  g.rect(6 + dx, 9, 7, 2, c);
-  triRight(g, 13 + dx, 5, 10, c);
-  return g.px;
-}
-
-function close(state: string): pixel.Frame {
-  const g = new Grid(24, 24);
-  if (state === "pressed") {
-    panel({ border: "dslate", rim: null }, g, 0, 0, 24, 24, "dslate");
-  }
-  stamp(g, X, 6, 6, state === "pressed" ? "white" : "ink");
-  return g.px;
-}
-
 // ---------------------------------------------------------------- the set
 
 export const SLICES: Record<string, pixel.Margins> = {
@@ -625,7 +402,6 @@ export const SLICES: Record<string, pixel.Margins> = {
   "ui-nav-bar": [1, 1, 1, 3],
   "ui-button": [2, 4, 2, 6],
   "ui-button-primary": [2, 4, 2, 6],
-  "ui-focus": [4, 4, 4, 4],
   "ui-settings-card": [2, 2, 2, 2],
 };
 
@@ -637,29 +413,9 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
   for (const key of Object.keys(ICONS).sort()) {
     yield [key, one(icon(ICONS[key] as string[]))];
   }
-  yield ["icon-settings-nav", one(cog20())];
   yield ["ui-button", states(["normal", "pressed", "disabled"], button)];
   yield ["ui-button-primary", states(["normal", "pressed", "disabled"], buttonPrimary)];
-  yield ["ui-switch", states(["on", "off"], (state) => toggle(state === "on"))];
-  yield ["ui-close", states(["normal", "pressed"], close)];
   yield ["ui-dialogue-box", one(dialogueBox())];
-  yield ["ui-focus", one(focus())];
-  yield ["ui-icon-button", states(["normal", "pressed"], iconButton)];
-  yield [
-    "ui-move-hint",
-    [
-      ["rest", [moveHint()], 100],
-      ["held-left", [moveHint(-1)], 100],
-      ["held-right", [moveHint(1)], 100],
-    ],
-  ];
-  yield [
-    "ui-move-knob",
-    [
-      ["rest", [moveKnob(false)], 100],
-      ["held", [moveKnob(true)], 100],
-    ],
-  ];
   yield ["ui-name-tab", TAB_FILLS.map((c) => [c, [nameTab(c)], 100])];
   yield ["ui-nav-bar", one(navBar())];
   yield [
@@ -670,7 +426,6 @@ export function* sprites(): Generator<pixel.SpriteEntry> {
     ],
   ];
   yield ["ui-portrait-frame", one(portraitFrame())];
-  yield ["ui-quit", states(["normal", "pressed"], quitIcon)];
   yield ["ui-resume", states(["normal", "pressed"], resume)];
   yield ["ui-settings-card", one(settingsCard())];
 }
