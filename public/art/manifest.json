@@ -201,12 +201,6 @@
       "once": []
     },
     {
-      "key": "icon-achievements",
-      "png": "sprites/icon-achievements.png",
-      "json": "sprites/icon-achievements.json",
-      "once": []
-    },
-    {
       "key": "icon-browser-menu",
       "png": "sprites/icon-browser-menu.png",
       "json": "sprites/icon-browser-menu.json",
@@ -228,12 +222,6 @@
       "key": "icon-reduced-motion",
       "png": "sprites/icon-reduced-motion.png",
       "json": "sprites/icon-reduced-motion.json",
-      "once": []
-    },
-    {
-      "key": "icon-settings-nav",
-      "png": "sprites/icon-settings-nav.png",
-      "json": "sprites/icon-settings-nav.json",
       "once": []
     },
     {
@@ -499,45 +487,9 @@
       }
     },
     {
-      "key": "ui-close",
-      "png": "sprites/ui-close.png",
-      "json": "sprites/ui-close.json",
-      "once": []
-    },
-    {
       "key": "ui-dialogue-box",
       "png": "sprites/ui-dialogue-box.png",
       "json": "sprites/ui-dialogue-box.json",
-      "once": []
-    },
-    {
-      "key": "ui-focus",
-      "png": "sprites/ui-focus.png",
-      "json": "sprites/ui-focus.json",
-      "once": [],
-      "slice": {
-        "left": 4,
-        "top": 4,
-        "right": 4,
-        "bottom": 4
-      }
-    },
-    {
-      "key": "ui-icon-button",
-      "png": "sprites/ui-icon-button.png",
-      "json": "sprites/ui-icon-button.json",
-      "once": []
-    },
-    {
-      "key": "ui-move-hint",
-      "png": "sprites/ui-move-hint.png",
-      "json": "sprites/ui-move-hint.json",
-      "once": []
-    },
-    {
-      "key": "ui-move-knob",
-      "png": "sprites/ui-move-knob.png",
-      "json": "sprites/ui-move-knob.json",
       "once": []
     },
     {
@@ -577,12 +529,6 @@
       "once": []
     },
     {
-      "key": "ui-quit",
-      "png": "sprites/ui-quit.png",
-      "json": "sprites/ui-quit.json",
-      "once": []
-    },
-    {
       "key": "ui-resume",
       "png": "sprites/ui-resume.png",
       "json": "sprites/ui-resume.json",
@@ -599,12 +545,6 @@
         "right": 2,
         "bottom": 2
       }
-    },
-    {
-      "key": "ui-switch",
-      "png": "sprites/ui-switch.png",
-      "json": "sprites/ui-switch.json",
-      "once": []
     },
     {
       "key": "windmill-sail-ledge",

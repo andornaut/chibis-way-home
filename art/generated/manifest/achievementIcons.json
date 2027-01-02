@@ -5,12 +5,6 @@
       "png": "sprites/icon-achievement.png",
       "json": "sprites/icon-achievement.json",
       "once": []
-    },
-    {
-      "key": "icon-achievements",
-      "png": "sprites/icon-achievements.png",
-      "json": "sprites/icon-achievements.json",
-      "once": []
     }
   ]
 }
