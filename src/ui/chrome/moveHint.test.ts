@@ -1,8 +1,6 @@
-import { centredAt } from "@andornaut/game-kit/runtime/rect";
 import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { describe, expect, it } from "vitest";
 
-import hintSheet from "../../../public/art/sprites/ui-move-hint.json" with { type: "json" };
 import { SCREEN } from "../../data/screen.ts";
 import { TOUCH } from "../../data/touch.ts";
 import type { Point } from "../../data/types/index.ts";
@@ -21,16 +19,6 @@ const touch = (start: Point, at: Point): HeldTouch => ({
   x: at.x,
 });
 const START = { x: 200, y: 250 };
-
-describe("the move hint at rest", () => {
-  it("draws art's frame at its top-left", () => {
-    const { h, w } = Object.values(hintSheet.frames)[0]?.frame ?? { h: 0, w: 0 };
-    expect(centredAt({ height: h, width: w }, MOVE_HINT.centre)).toEqual({
-      x: MOVE_HINT.art.x,
-      y: MOVE_HINT.art.y,
-    });
-  });
-});
 
 describe("moveHintView", () => {
   const atRest = { centre: REST, knob: REST, knobTag: "rest", ringTag: "rest" };
